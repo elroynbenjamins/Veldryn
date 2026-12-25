@@ -5,7 +5,9 @@
  *   compare   reads only. Every function, table, constraint, index, trigger and policy of the Market, and the rows of its
  *             price and item rules, against release-207-market-expected.json: what the files of this repository make in an
  *             empty database. Before the installation the stage is 'v23', after it 'final'.
- *   prepare   refuses when compare finds a difference. Closes the Market and puts the two locks back that the activation
+ *             The leftovers of an experiment of November (LEFTOVERS: nothing uses them, nobody may call them) are only named.
+ *   prepare   refuses when compare finds a difference it does not know. Prints the two functions of REPLACED as they are
+ *             there and puts the ones of the files in their place (staging had a draft and an old branch). Closes the Market and puts the two locks back that the activation
  *             files remove, so that those files run again in their place, after the tester list. Gear goes back
  *             to not approved, as the resource file expects; the gear file approves it again. Deletes nothing.
  *
@@ -47,10 +49,24 @@ export function differences(expected,found){
   if(expected[name]!==found[name])lines.push(`${!(name in found)?'MISSING':!(name in expected)?'EXTRA':'DIFFERENT'} ${name}${name in found?`\n    there: ${found[name]}`:''}${name in expected?`\n    files: ${expected[name]}`:''}`);
  return lines;
 }
+/** 20261119100000/20261119103000 of an old branch, replaced by the partial fills of V21. */
+const LEFTOVERS=/^EXTRA (constraint private\.(market_partial_custody_lineage_v17|market_partial_fills_v17) |(table|index) private\.market_partial_(custody_lineage|fills|source_offer)_v17|function private\.market_(purchase_resource_quantity|queue_due_returns)_v17\()/;
+/** Known differences on staging and the file that has the right one. */
+const REPLACED=[['market_browse_verified_offers_v12','20261224190000'],['market_purchase_stack_offer_v3','20261224193000']];
+const TIER_LOCK='constraint private.market_equipment_tier_bands_v10 market_equipment_tier_bands_v10_unapproved_check';
+/** The last definition of a function in a file. */
+export function functionOf(name,version){
+ const sql=FILES.find(f=>f.version===version),text=readFileSync(new URL(`../${sql.path}`,import.meta.url),'utf8').replace(/\r/g,'');
+ const found=[...text.matchAll(new RegExp(`^create or replace function private\\.${name}\\([\\s\\S]*?\\bas (\\$\\w*\\$)[\\s\\S]*?\\1;`,'gm'))].at(-1);
+ if(!found)throw Error(`${name} is not in ${version}`);
+ return found[0];
+}
 /** Reads the Market of the project and says which stage it is compared with. */
 export async function compare(target){
  const stage=await target.read("to_jsonb(to_regprocedure('private.market_access_v24(uuid)') is not null)")?'final':'v23';
- return {stage,lines:differences(JSON.parse(readFileSync(EXPECTED,'utf8'))[stage],await target.read(FINGERPRINT))};
+ const all=differences(JSON.parse(readFileSync(EXPECTED,'utf8'))[stage],await target.read(FINGERPRINT));
+ const unused=line=>LEFTOVERS.test(line)&&(!/^EXTRA (table|function) /.test(line)||/nobody$/.test(line));
+ return {stage,lines:all.filter(line=>!unused(line)),leftovers:all.filter(unused).map(line=>line.split('\n')[0])};
 }
 export const PREPARE=`begin;set local lock_timeout='5s';set local statement_timeout='60s';
 do $release_207_prepare$ begin
@@ -58,6 +74,10 @@ do $release_207_prepare$ begin
  if to_regprocedure('private.market_access_v24(uuid)') is not null then raise exception 'RELEASE_207_ALREADY_HAS_THE_TESTER_LIST';end if;
  if exists(select 1 from supabase_migrations.schema_migrations where version in ('20261224200710','20261224200720')) then raise exception 'RELEASE_207_ACTIVATION_ALREADY_RECORDED';end if;
 end $release_207_prepare$;
+${REPLACED.map(([name,version])=>functionOf(name,version)).join('\n')}
+update private.market_equipment_tier_bands_v10 set approved=false where approved;
+alter table private.market_equipment_tier_bands_v10 drop constraint if exists market_equipment_tier_bands_v10_unapproved_check;
+alter table private.market_equipment_tier_bands_v10 add constraint market_equipment_tier_bands_v10_unapproved_check check (not approved);
 update private.market_runtime_guard_v1 set trading_enabled=false;
 update private.market_equipment_guard_v8 set equipment_transfers_enabled=false;
 update private.market_price_bands_v10 set approved=false where asset_kind='equipment';
@@ -72,8 +92,13 @@ export async function prepare(target){
  const {stage,lines}=await compare(target);
  if(stage!=='v23')throw Error('The Market already has the tester list: nothing to prepare');
  // The activation files write the price and item rules again, so older rules are no reason to stop. 'final' checks them.
- const wrong=lines.filter(line=>!/^\w+ rules /.test(line));
+ const known=line=>/^\w+ rules /.test(line)||line.startsWith('MISSING '+TIER_LOCK)||REPLACED.some(([name])=>line.startsWith(`DIFFERENT function private.${name}(`));
+ const wrong=lines.filter(line=>!known(line));
  if(wrong.length)throw Error(`Nothing was changed. The Market differs from the files in ${wrong.length} place(s):\n${wrong.join('\n')}`);
+ for(const [name] of REPLACED)if(lines.some(line=>line.startsWith(`DIFFERENT function private.${name}(`)))
+  console.log(`Replaced on staging, for undoing:\n${await target.read(`(select to_jsonb(pg_get_functiondef(p.oid)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='${name}')`)}\n`);
  await target.write(PREPARE);
+ const left=(await compare(target)).lines.filter(line=>/ function | constraint /.test(line.split('\n')[0])&&!/_guard_v|_unapproved_check/.test(line));
+ if(left.length)throw Error(`The Market is closed, but it still differs:\n${left.join('\n')}`);
  console.log('The Market on staging is closed and ready for the files from V24 on.');
 }

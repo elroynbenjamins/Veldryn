@@ -317,8 +317,8 @@ export async function main(argv=process.argv.slice(2),env=process.env){
  else if(mode==='compare'||mode==='prepare'){
   const market=await import('./release-207-market-adoption.mjs');
   if(mode==='prepare')return market.prepare(target);
-  const {stage,lines}=await market.compare(target);
-  print([`### The Market on ${environment}, compared at '${stage}'`,'',...lines,`${lines.length} difference(s). Nothing was changed.`]);
+  const {stage,lines,leftovers}=await market.compare(target);
+  print([`### The Market on ${environment}, compared at '${stage}'`,'',...lines,...(leftovers.length?[`Left over from an old experiment, unused: ${leftovers.length}`,...leftovers.map(line=>'  '+line)]:[]),`${lines.length} difference(s). Nothing was changed.`]);
  }
  else{const rehearsal=await import('./release-207-rehearsal.mjs');await (mode==='rehearse'?rehearsal.rehearse(target,files):rehearsal.cleanup(target));}
 }

@@ -322,7 +322,21 @@ try{
  await fresh();for(const file of byHand)await simple(world.database,file.sql);for(const file of openers)await simple(world.database,file.sql.replace(/do \$(\w+order)\$[\s\S]*?\$\1\$;/,''));
  // Older price rules are written again by the activation.
  await simple(world.database,"update private.market_price_bands_v10 set max_unit_price=max_unit_price+1 where item_id=(select min(item_id) from private.market_price_bands_v10 where approved)");
- assert.match(await ok('prepare','staging'),/closed and ready/);
+ // What staging really had: a draft of the purchase, another browse, a lock less, and an experiment nothing uses.
+ const altered=async(call,from,to)=>{const def=await one(world.database,`select pg_get_functiondef(to_regprocedure('${call}'))`);assert.ok(def.includes(from),call);await simple(world.database,def.replace(from,to));};
+ await altered('private.market_purchase_stack_offer_v3(uuid,uuid,bigint,integer,bigint,bigint,text,text)','v_seller_gold:=v_seller_wallet;','null;');
+ await altered('private.market_browse_verified_offers_v12(text,text,text,text,bigint,bigint,integer,integer)',"'hasMore',","'hasmore',");
+ await simple(world.database,`alter table private.market_equipment_tier_bands_v10 drop constraint market_equipment_tier_bands_v10_unapproved_check;update private.market_equipment_tier_bands_v10 set approved=true;
+  create table private.market_partial_fills_v17(a uuid primary key);alter table private.market_partial_fills_v17 enable row level security;revoke all on private.market_partial_fills_v17 from public,anon,authenticated,service_role;
+  create function private.market_queue_due_returns_v17(p_limit integer) returns integer language sql as 'select 1';revoke all on function private.market_queue_due_returns_v17(integer) from public,anon,authenticated,service_role`);
+ assert.match(await ok('compare','staging'),/unused: 4[\s\S]*\n4 difference\(s\)/);
+ // An experiment that somebody may call is not unused.
+ await simple(world.database,'grant execute on function private.market_queue_due_returns_v17(integer) to authenticated');
+ await no(/differs from the files in 1 place[\s\S]*EXTRA function private\.market_queue_due_returns_v17/,'prepare','staging');
+ await simple(world.database,'revoke execute on function private.market_queue_due_returns_v17(integer) from authenticated');
+ assert.match(await ok('prepare','staging'),/for undoing:[\s\S]*'hasmore'[\s\S]*for undoing:[\s\S]*closed and ready/);
+ assert.match(await ok('compare','staging'),/unused: 4/);
+ await simple(world.database,'drop table private.market_partial_fills_v17;drop function private.market_queue_due_returns_v17(integer)');
  assert.match(await ok('inspect','staging'),/To install: 28\. Blocked: 0\./);
  const adopted=await ok('apply','staging');assert.equal(adopted.match(/^installed \d/gm).length,20);assert.equal(adopted.match(/^recorded /gm).length,8);assert.equal(await recorded(),28);
  assert.deepEqual(await one(world.database,FINGERPRINT),final,'the adopted Market is not the Market of a new installation');

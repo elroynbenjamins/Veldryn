@@ -1,3 +1,4 @@
+import {isProfileRecordEligible} from '../core/personal-records-v43';
 import {supabase} from './supabase';
 import {ACCOUNT_SOCIAL_IDENTITY_RELEASED} from './social-identity-client-gate';
 import {RequestSingleflight} from '../core/request-singleflight';
@@ -28,7 +29,7 @@ export interface PublicPlayerProfileV43{
 }
 function client(){if(!supabase)throw new Error('Online services are not configured in this build.');return supabase;}
 export async function selfProfileExtensionV43(){
- const {data,error}=await client().rpc('profile_extension_self_v43');if(error)throw error;const row=data as ProfileExtensionSelfV43;return {...row,masteryShowcaseActionIds:Array.isArray(row?.masteryShowcaseActionIds)?row.masteryShowcaseActionIds:[]};
+ const {data,error}=await client().rpc('profile_extension_self_v43');if(error)throw error;const row=data as ProfileExtensionSelfV43;return {...row,recordShowcaseIds:(row.recordShowcaseIds??[]).filter(isProfileRecordEligible),masteryShowcaseActionIds:Array.isArray(row?.masteryShowcaseActionIds)?row.masteryShowcaseActionIds:[]};
 }
 export async function updateProfileExtensionV43(input:{
  visibility:ProfileVisibilityV43;worldFeedOptOut:boolean;selectedCharacterId?:string|null;bio:string;favoriteSkillId?:string|null;favoriteCompanionId?:string|null;
@@ -37,7 +38,7 @@ export async function updateProfileExtensionV43(input:{
  const {data,error}=await client().rpc('profile_extension_update_v43',{
   p_visibility:input.visibility,p_world_feed_opt_out:input.worldFeedOptOut,p_selected_character_id:input.selectedCharacterId??null,p_bio:input.bio,
   p_favorite_skill_id:input.favoriteSkillId??null,p_favorite_companion_id:input.favoriteCompanionId??null,
-  p_achievement_showcase_ids:input.achievementShowcaseIds,p_collection_showcase:input.collectionShowcase,p_record_showcase_ids:input.recordShowcaseIds,p_mastery_showcase_action_ids:input.masteryShowcaseActionIds,
+  p_achievement_showcase_ids:input.achievementShowcaseIds,p_collection_showcase:input.collectionShowcase,p_record_showcase_ids:input.recordShowcaseIds.filter(isProfileRecordEligible),p_mastery_showcase_action_ids:input.masteryShowcaseActionIds,
  });if(error)throw error;return data as ProfileExtensionSelfV43;
 }
 /** Account bio and visibility, without ever changing the active or featured character. */
@@ -55,7 +56,7 @@ export async function updateCharacterShowcaseV2(characterId:string,input:Charact
   p_favorite_companion_id:input.favoriteCompanionId??null,
   p_achievement_showcase_ids:input.achievementShowcaseIds,
   p_collection_showcase:input.collectionShowcase,
-  p_record_showcase_ids:input.recordShowcaseIds,
+  p_record_showcase_ids:input.recordShowcaseIds.filter(isProfileRecordEligible),
   p_mastery_showcase_action_ids:input.masteryShowcaseActionIds,
  });if(error)throw error;
  return data as CharacterShowcaseFieldsV1;
@@ -81,7 +82,7 @@ export async function characterShowcaseSelfV1(characterId:string):Promise<Charac
   favoriteCompanionId:row.favoriteCompanionId??null,
   achievementShowcaseIds:Array.isArray(row.achievementShowcaseIds)?row.achievementShowcaseIds:[],
   collectionShowcase:Array.isArray(row.collectionShowcase)?row.collectionShowcase:[],
-  recordShowcaseIds:Array.isArray(row.recordShowcaseIds)?row.recordShowcaseIds:[],
+  recordShowcaseIds:Array.isArray(row.recordShowcaseIds)?row.recordShowcaseIds.filter(isProfileRecordEligible):[],
   masteryShowcaseActionIds:Array.isArray(row.masteryShowcaseActionIds)?row.masteryShowcaseActionIds:[],
  };
 }

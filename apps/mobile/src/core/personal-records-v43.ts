@@ -28,7 +28,7 @@ export const PERSONAL_RECORDS_V43:PersonalRecordDefinition[]=[
  {id:'largest_crafting_batch',category:'profession',label:'Largest craft result',unit:'number',rule:'max',description:'Largest completed quantity from one trusted craft.'},
  {id:'most_profession_xp_settlement',category:'profession',label:'Most profession XP in one settlement',unit:'xp',rule:'max',description:'Largest profession XP payout from one trusted settlement.'},
  {id:'longest_activity_seconds',category:'activity',label:'Longest uninterrupted activity',unit:'seconds',rule:'max',description:'Longest continuous eligible activity before stopping.'},
- {id:'most_actions_single_settlement',category:'activity',label:'Most actions in one settlement',unit:'number',rule:'max',description:'Largest number of completed actions in one trusted settlement.'},
+ {id:'most_actions_single_settlement',category:'activity',label:'Most kills in one settlement',unit:'number',rule:'max',description:'Historical largest kill count in one trusted settlement.'},
  {id:'most_xp_single_settlement',category:'activity',label:'Most XP in one settlement',unit:'xp',rule:'max',description:'Largest total XP payout from one trusted activity settlement.'},
  {id:'most_items_single_settlement',category:'activity',label:'Most items in one settlement',unit:'number',rule:'max',description:'Largest total item quantity produced by one trusted settlement.'},
  {id:'most_gold_single_settlement',category:'activity',label:'Most Gold in one settlement',unit:'gold',rule:'max',description:'Largest Gold payout from one trusted settlement.'},
@@ -51,3 +51,7 @@ export function applyPersonalRecord(previous:PersonalRecordEntry|undefined,event
  return {changed:true,entry};
 }
 export function recordCategories(){return [...new Set(PERSONAL_RECORDS_V43.map(row=>row.category))]}
+
+/** Retain historical private records, but do not expose these as prestige pins. */
+export const RETIRED_PROFILE_RECORD_IDS=new Set<string>(['longest_activity_seconds', 'most_actions_single_settlement', 'most_xp_single_settlement', 'most_items_single_settlement', 'most_gold_single_settlement', 'largest_crafting_batch', 'most_profession_xp_settlement', 'fastest_companion_trial_clear_ms', 'highest_companion_trial_floor', 'highest_raid_damage', 'highest_raid_healing', 'fastest_raid_clear_ms']);
+export function isProfileRecordEligible(id:string){return !!personalRecordDefinition(id)&&!RETIRED_PROFILE_RECORD_IDS.has(id)}

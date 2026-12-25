@@ -37,7 +37,7 @@ export const JOURNAL_ACHIEVEMENTS_V42:JournalAchievementDefinition[]=[
 export function newJournalState(accountId:string):JournalState{if(!accountId)throw new Error('account_required');return {schemaVersion:42,accountId,revision:0,unlockedAchievements:{},unlockedTitles:{},selectedTitleByCharacter:{},records:{}}}
 const clamp=(value:number)=>Math.max(0,Math.min(1,value));
 export function journalAchievementProgress(state:JournalState,snapshot:JournalProgressSnapshot){
- return JOURNAL_ACHIEVEMENTS_V42.map(definition=>{const current=Math.max(0,snapshot.metrics[definition.metricKey]??0);return {definition,current,target:definition.target,progress:clamp(definition.target?current/definition.target:1),complete:current>=definition.target,unlockedAtMs:state.unlockedAchievements[definition.id]}});
+ return JOURNAL_ACHIEVEMENTS_V42.map(definition=>{const earned=state.unlockedAchievements[definition.id]!==undefined;const current=Math.max(earned?definition.target:0,snapshot.metrics[definition.metricKey]??0);return {definition,current,target:definition.target,progress:clamp(definition.target?current/definition.target:1),complete:current>=definition.target,unlockedAtMs:state.unlockedAchievements[definition.id]}});
 }
 export function applyJournalSnapshot(state:JournalState,snapshot:JournalProgressSnapshot,nowMs:number){
  const newlyUnlockedAchievementIds:string[]=[],newlyUnlockedTitleIds:string[]=[];

@@ -1,3 +1,4 @@
+import {isProfileRecordEligible} from '../core/personal-records-v43';
 import {timeUnits} from '../i18n/duration-format';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
@@ -199,7 +200,7 @@ function ChatPlayerSheetContent({
 
  const achievementEntries=profile?.achievementShowcaseIds.map(id=>{const prestige=profileAchievementPrestige(id);return {key:id,label:contentText(language,profileAchievementLabel(id)),prestige:prestige.tone,badge:profileBadge(language,prestige.badge)}})??[];
  const recordPrestige=profileRecordPrestige();
- const recordEntries=profile?.recordShowcaseIds.map(id=>{const record=profile.recordEntries?.[id];return {key:id,label:profileText(language,profileRecordLabel(id)),value:record?timeUnits(language,formatProfileRecordValue(id,record.value)):'—',meta:record?.contextLabel,prestige:recordPrestige.tone,badge:profileBadge(language,recordPrestige.badge)}})??[];
+ const recordEntries=profile?.recordShowcaseIds.filter(id=>isProfileRecordEligible(id)&&!!profile.recordEntries?.[id]).map(id=>{const record=profile.recordEntries?.[id];return {key:id,label:profileText(language,profileRecordLabel(id)),value:record?timeUnits(language,formatProfileRecordValue(id,record.value)):'—',meta:record?.contextLabel,prestige:recordPrestige.tone,badge:profileBadge(language,recordPrestige.badge)}})??[];
  const collectionEntries=profile?.collectionShowcase.map(ref=>{const prestige=profileCollectionPrestige(ref);return {key:ref.kind+':'+ref.id,label:contentText(language,profileCollectionLabel(ref)),meta:contentText(language,ref.kind.replace(/_/g,' ')),art:profileShowcaseArt(ref),artMode:ref.kind==='background'?'cover' as const:'contain' as const,prestige:prestige.tone,badge:profileBadge(language,prestige.badge)}})??[];
  const relationshipPresentation=friendRelationshipActionPresentation(relationship.relationship);
  const partyInviteHint=inviteCapabilities?.party.reason==='leader_required'?st('Only your Party leader can invite other players.'):inviteCapabilities?.party.reason==='target_in_party'?st('This player already belongs to another Party.'):null;

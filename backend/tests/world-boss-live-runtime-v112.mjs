@@ -19,6 +19,7 @@ const require=createRequire(import.meta.url);
 const built='../dist/online/backend/';
 const {createWorldBossLiveRuntimeV112,applyWorldBossGrantV112,worldBossSuggestedWorldHpV112}=require(built+'online/world-boss-runtime-live-v112.js');
 const {wbAccountState}=require(built+'online/tests/world-boss-fixtures-v112.js');
+const {purchaseWorldSigilItemV108,creditWorldSigilsV108}=require(built+'src/server/combat/v2/world-boss-sigil-shop-v108.js');
 const {openWorldBossChestV108}=require(built+'src/server/combat/v2/world-boss-chest-opening-v108.js');
 const migration=readFileSync(new URL('../supabase/migrations/20261224170100_world_boss_runtime_v110.sql',import.meta.url),'utf8');
 
@@ -192,15 +193,36 @@ try{
  assert.equal((await saveOf(A)).revision,revision,'nothing is delivered twice');
  assert.equal(Number((await one('select count(*)::int as n from world_boss_v110.grants where delivered_at is null')).n),0);
 
- // 7. World Sigils buy from the shop, and the purchase reaches the bank.
- const wallet=(await ok(A,{action:'overview'})).walletBalance;
- assert.ok(wallet>=15,'three attempts and donations earn enough Sigils for a crate ('+wallet+')');
+ // 7. Collection-only live shop: legacy utility receipt accepted before withdrawal remains deliverable once.
+ const beforeCollection=await ok(A,{action:'overview'}),wallet=beforeCollection.walletBalance;
+ assert.deepEqual(beforeCollection.shop.utility,[]);assert.deepEqual(beforeCollection.shop.archive,[]);
+ assert.equal(beforeCollection.shop.featured.length,4);assert.ok(wallet>=15);
  const mossBefore=held((await saveOf(A)).state,'MOSS_FIBER');
+ const legacyAccepted=await runtime.store.transaction({eventId:E,accountId:A},async tx=>{
+  const before=await tx.wallet(),bought=purchaseWorldSigilItemV108({wallet:before,window:{eventId:E,featuredBossId:'hollowroot',opensAtMs:START,closesAtMs:END+14*24*HOUR},nowMs:clock.now,requestId:'request-a-buy-1',itemId:'WBS_BASIC_SUPPLY_CRATE',optionId:'moss_fiber'});
+  await tx.putWallet(bought.wallet);await tx.enqueueGrant('shop:'+A+':request-a-buy-1',{kind:'shop',grant:bought.receipt.grant});return bought.receipt;
+ });
  const bought=await ok(A,{action:'buy',requestId:'request-a-buy-1',itemId:'WBS_BASIC_SUPPLY_CRATE',optionId:'moss_fiber'});
- assert.equal(bought.balance,wallet-15);assert.equal(bought.delivered,true);
+ assert.equal(bought.repeated,true);assert.deepEqual(bought.receipt,legacyAccepted);assert.equal(bought.balance,wallet-15);assert.equal(bought.delivered,true);
  assert.equal(held((await saveOf(A)).state,'MOSS_FIBER'),mossBefore+40);
  assert.equal((await ok(A,{action:'buy',requestId:'request-a-buy-1',itemId:'WBS_BASIC_SUPPLY_CRATE',optionId:'moss_fiber'})).repeated,true);
- assert.equal(held((await saveOf(A)).state,'MOSS_FIBER'),mossBefore+40,'a repeated purchase is delivered once');
+ assert.equal(held((await saveOf(A)).state,'MOSS_FIBER'),mossBefore+40,'an old purchase still delivers once');
+ assert.deepEqual(await call(A,{action:'buy',requestId:'request-a-buy-1',itemId:'WBS_BONDSTONE'}),{ok:false,code:'world_sigil_shop_v108_request_reused'});
+ for(const [i,itemId] of ['WBS_BASIC_SUPPLY_CRATE','WBS_ADVANCED_RESOURCE_CRATE','WBS_COMPANION_ESSENCE_CACHE','WBS_BONDSTONE'].entries()){
+  assert.deepEqual(await call(A,{action:'buy',requestId:'retired-utility-'+i,itemId,optionId:i===0?'moss_fiber':i===1?'wolf_pelt':null}),{ok:false,code:'world_sigil_shop_v108_closed'});
+ }
+ assert.equal((await ok(A,{action:'overview'})).walletBalance,wallet-15);
+ // Synthetic historical earnings only in this disposable fixture, to exercise the exact collection price.
+ await runtime.store.transaction({eventId:E,accountId:A},async tx=>{let w=await tx.wallet();w=creditWorldSigilsV108(w,'fixture-earlier-1',100);w=creditWorldSigilsV108(w,'fixture-earlier-2',100);await tx.putWallet(w);});
+ const collectionBalance=(await ok(A,{action:'overview'})).walletBalance;
+ const collect=await ok(A,{action:'buy',requestId:'collection-buy-1',itemId:'WBS_HOLLOWROOT_BORDER'});
+ assert.equal(collect.balance,collectionBalance-180);assert.equal(collect.delivered,true);
+ assert.ok((await saveOf(A)).state.account.unlockedProfileBorderIds.includes('WBS_HOLLOWROOT_BORDER'));
+ assert.equal((await ok(A,{action:'buy',requestId:'collection-buy-1',itemId:'WBS_HOLLOWROOT_BORDER'})).repeated,true);
+ const collectedView=await ok(A,{action:'overview'});assert.equal(collectedView.walletBalance,collectionBalance-180);
+ assert.equal(collectedView.shop.featured.find(o=>o.item.itemId==='WBS_HOLLOWROOT_BORDER').state,'owned');
+ assert.deepEqual(await call(A,{action:'buy',requestId:'collection-buy-2',itemId:'WBS_HOLLOWROOT_BORDER'}),{ok:false,code:'world_sigil_shop_v108_owned'});
+ assert.deepEqual(await call(A,{action:'buy',requestId:'collection-wrong-boss',itemId:'WBS_SUNSCAR_PET'}),{ok:false,code:'world_sigil_shop_v108_preview_only'});
 
  // 8. Rankings carry both accounts under their character names.
  const board=await ok(A,{action:'rankings',board:'damage'});
@@ -233,6 +255,15 @@ try{
  const publicSeason=await ok(A,{action:'rankings',board:'season',presentation:'wb_public_ranks_v114'});
  assert.equal(publicSeason.viewer.creditedDamage,season.viewer.creditedDamage);assert.equal(publicSeason.viewer.displayName,'A Social');
  assert.deepEqual(await ok(A,{action:'rankings',board:'damage'}),board);
+ for(let i=0;i<30;i++){
+  const id='90000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),score=board.viewer.creditedDamage+1000+i;
+  await db.query('insert into world_boss_v110.rankings(event_id,account_id,display_name,attempts,credited_damage,impact,best_attempt_damage,reached_at_ms) values($1,$2,$3,1,$4,1,$4,$5)',[E,id,'Fixture '+i,score,START+i]);
+ }
+ const top25=await ok(A,{action:'rankings',board:'damage',limit:50,presentation:'wb_public_ranks_v114'});
+ assert.equal(top25.top.length,25);assert.equal(top25.viewer.rank,31);assert.equal(top25.viewer.creditedDamage,board.viewer.creditedDamage);
+ assert.ok(top25.aroundViewer.some(r=>r.isViewer));assert.doesNotMatch(JSON.stringify(top25),/accountId|party/);
+ const legacyPage=await ok(A,{action:'rankings',board:'damage',limit:50});assert.equal(legacyPage.top.length,32);assert.equal(legacyPage.viewer.rank,31);
+
 
  assert.deepEqual(await call(A,{action:'rankings',board:'impact'}),{ok:false,code:'world_boss_v109_invalid_board'});
 

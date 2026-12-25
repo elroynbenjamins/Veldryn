@@ -57,7 +57,7 @@ export function sampleApi():WorldBossScreenApi{
  let remaining=state==='defeated'?0:31_416_000,balance=155,sigils=5,donations=1;
  const attempts:WorldBossLiveReceipt[]=[];
  const chests:WorldBossLiveOverview['chests'][number][]=[{sourceKey:'donations_goal',kind:'donations_goal',opened:false}];
- const shop=previewWorldSigilShopV108(createWorldBossSeasonPreviewV108(FIXTURE));
+ const shop=previewWorldSigilShopV108(createWorldBossSeasonPreviewV108(FIXTURE),true);
  const between=state==='rest'||state==='left';
  const left:WorldBossLiveEarlier[]=state==='left'||state==='earlier'?[{eventId:'OLD',bossId:'frostmarch',endsAtMs:Date.now()-20*86_400_000,pendingRequestId:state==='left'?'wb-attack-review':null,
   chests:[{sourceKey:'old-1',kind:'three_attempts',opened:false},{sourceKey:'old-2',kind:'community_damage_goal',opened:false}]}]:[];
@@ -70,7 +70,7 @@ export function sampleApi():WorldBossScreenApi{
   phase:remaining>MAX*.7?'armored':remaining>MAX*.3?'exposed':'enraged',remainingBps:Math.round(remaining*10_000/MAX),defeated:state==='defeated',worldMaxHp:MAX,remainingHp:remaining,
   campLevels:{fortifications:1,fieldProvisions:0,siegecraft:0},attemptsLeft:state==='tester'?1:state==='spent'||over?0:3-attempts.length,attemptsUsed:attempts.length,unlimitedAttempts:state==='tester',donationsLeft:2-donations,
   sigilsThisEvent:sigils,sigilCap:100,impactTotal:attempts.reduce((sum,a)=>sum+a.impact,0),creditedTotal:attempts.reduce((sum,a)=>sum+a.creditedDamage,0),pendingRequestId:state==='pending'&&!attempts.length?'wb-attack-review':null,
-  attempts:[...attempts],chests:chests.map(c=>({...c})),walletBalance:balance,shop:{...shop,balance,featured:shop.featured.map(priced),utility:shop.utility.map(priced)},
+  attempts:[...attempts],chests:chests.map(c=>({...c})),walletBalance:balance,shop:{...shop,balance,featured:shop.featured.map(priced)},
   preparation:{saveRevision:1,
    party:fight.party.slice(0,state==='solo'?1:3).map((p,i)=>({characterId:p.characterId,name:p.name,classId:p.classId,role:(roles.get(p.characterId)??'damage') as 'tank'|'damage'|'support',
     level:p.level,combatPower:3_600+i*240,companionId:state==='away'&&i===0?null:p.companionId,build:i===0&&state!=='away'?'Boss build':null,companionAway:state==='away'&&i===0?'UNIT_001':null,
@@ -127,7 +127,7 @@ export function sampleApi():WorldBossScreenApi{
    return {receipts,delivered:true,view:view()};
   },
   buy:async(_event,_requestId,itemId)=>{
-   const item=[...shop.featured,...shop.utility].find(o=>o.item.itemId===itemId)!.item;balance-=item.price;
+   const item=shop.featured.find(o=>o.item.itemId===itemId)!.item;balance-=item.price;
    if(item.shelf==='featured')owned.add(itemId);
    return {balance,repeated:false,delivered:true,view:view(),receipt:{grant:{kind:'collectible',name:item.name,quantity:1}}} as unknown as Awaited<ReturnType<WorldBossScreenApi['buy']>>;
   },

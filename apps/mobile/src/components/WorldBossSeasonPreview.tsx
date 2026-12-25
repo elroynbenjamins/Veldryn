@@ -53,7 +53,6 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
  const [replay,setReplay]=useState<WorldBossBattleInput|null>(null);
  const [showResult,setShowResult]=useState(false);
  const [board,setBoard]=useState<'damage'|'season'>('damage');
- const [options,setOptions]=useState<Record<string,string>>({});
  const [notice,setNotice]=useState<string|null>(null);
  const boss=WORLD_BOSS_PRESENTATION[state.event.bossId];
  const summary=worldBossPreviewSummaryV108(state),phase=worldBossPreviewPhaseV108(state);
@@ -159,23 +158,15 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
   </>:null}
 
   {section==='shop'?(()=>{
-   const shop=previewWorldSigilShopV108(state);
+   const shop=previewWorldSigilShopV108(state,true);
    const offer=(o:(typeof shop.featured)[number])=>{
-    const utility=o.item.shelf==='utility'?o.item:null;
-    const chosen=utility?(options[o.item.itemId]??utility.options[0].optionId):null;
+    if(o.item.shelf!=='featured')return null;
     return <View key={o.item.itemId} style={s.panel}>
      <View style={s.row}><View style={s.flex}><Text style={s.value}>{o.item.name}</Text><Text style={s.small}>{o.item.description}</Text>
-      {o.item.shelf==='featured'&&o.item.activeBonus?<Text style={s.small}>{t('Epic · {bonus} when equipped',{bonus:o.item.activeBonus})}</Text>:null}
-      {o.item.shelf==='featured'&&!o.item.activeBonus?<Text style={s.small}>{t('Epic · cosmetic only')}</Text>:null}
-      {utility?<Text style={s.small}>{t('{bought} / {limit} bought this event',{bought:o.bought,limit:o.limit??0})}</Text>:null}</View>
+      {o.item.activeBonus?<Text style={s.small}>{t('Epic · {bonus} when equipped',{bonus:o.item.activeBonus})}</Text>:<Text style={s.small}>{t('Epic · cosmetic only')}</Text>}</View>
       <Text style={s.value}>{t('{count} Sigils',{count:o.item.price})}</Text></View>
-     {utility&&utility.options.length>1?<View style={s.choices} accessibilityRole="radiogroup">
-      {utility.options.map(option=><Pressable key={option.optionId} accessibilityRole="radio" accessibilityState={{selected:chosen===option.optionId}}
-       onPress={()=>setOptions({...options,[o.item.itemId]:option.optionId})} style={[s.chip,chosen===option.optionId&&s.choiceActive]}>
-       <Text style={s.small}>{option.quantity} {option.name}</Text></Pressable>)}
-     </View>:null}
      {o.state==='available'?button(t('Buy · {price} Sigils',{price:o.item.price}),()=>act(()=>{
-       const bought=previewWorldSigilBuyV108(state,o.item.itemId,chosen);
+       const bought=previewWorldSigilBuyV108(state,o.item.itemId,null,true);
        setState(bought.state);setNotice(t('Bought {quantity} × {name} · {left} Sigils left',{quantity:bought.receipt.grant.quantity,name:bought.receipt.grant.name,left:bought.receipt.balanceAfter}));
       })):<Text style={s.small}>{OFFER[o.state]?t(OFFER[o.state]):o.state}{o.state==='insufficient_sigils'?' · '+t('{count} more needed',{count:o.missingSigils}):''}</Text>}
     </View>;
@@ -183,10 +174,6 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
    return <>
     <Text style={s.label}>{t('FEATURED · {boss} COLLECTION · ROTATES IN {days} DAYS',{boss:boss.name.toUpperCase(),days:Math.ceil(shop.rotatesInMs/86_400_000)})}</Text>
     {shop.featured.map(offer)}
-    <Text style={s.label}>{t('ALWAYS AVAILABLE')}</Text>
-    {shop.utility.map(offer)}
-    <Text style={s.label}>{t('OTHER COLLECTIONS')}</Text>
-    {shop.archive.map(o=>row(o.item.name+' · '+WORLD_BOSS_PRESENTATION[(o.item as {bossId:keyof typeof WORLD_BOSS_PRESENTATION}).bossId].name,o.state==='owned'?t('Owned'):t('{count} Sigils',{count:o.item.price})))}
     <Text style={s.small}>{t('Sigils are account-wide, never traded or sold. Collectibles are bought once and kept forever; other collections return with their boss.')}</Text>
    </>;
   })():null}

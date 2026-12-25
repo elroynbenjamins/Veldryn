@@ -142,7 +142,7 @@ function offerState(wallet:WorldSigilWalletV108,window:WorldSigilShopWindowV108,
  return {item,state,bought,limit:item.perEventLimit,missingSigils};
 }
 /** The whole shop for one account: featured collection, utility shelf and the archive of other themes. */
-export function worldSigilShopViewV108(wallet:WorldSigilWalletV108,window:WorldSigilShopWindowV108,nowMs:number){
+export function worldSigilShopViewV108(wallet:WorldSigilWalletV108,window:WorldSigilShopWindowV108,nowMs:number,collectionOnly=false){
  checkWallet(wallet);
  if(!window||!ID.test(window.eventId)||!WORLD_BOSS_ROTATION_V108.includes(window.featuredBossId)||!whole(window.opensAtMs)||
   !whole(window.closesAtMs)||window.closesAtMs<=window.opensAtMs||!whole(nowMs))fail('invalid_window');
@@ -151,8 +151,8 @@ export function worldSigilShopViewV108(wallet:WorldSigilWalletV108,window:WorldS
   balance:wallet.balance,featuredBossId:window.featuredBossId,
   rotatesInMs:Math.max(0,window.closesAtMs-nowMs),
   featured:WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId===window.featuredBossId).map(offer),
-  utility:WORLD_SIGIL_UTILITY_SHELF_V108.map(offer),
-  archive:WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId!==window.featuredBossId).map(offer),
+  utility:collectionOnly?[]:WORLD_SIGIL_UTILITY_SHELF_V108.map(offer),
+  archive:collectionOnly?[]:WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId!==window.featuredBossId).map(offer),
  };
 }
 /**
@@ -160,7 +160,7 @@ export function worldSigilShopViewV108(wallet:WorldSigilWalletV108,window:WorldS
  * changes nothing; reusing it for a different purchase is rejected.
  */
 export function purchaseWorldSigilItemV108(input:{wallet:WorldSigilWalletV108;window:WorldSigilShopWindowV108;nowMs:number;
- requestId:string;itemId:string;optionId?:string|null}):{wallet:WorldSigilWalletV108;receipt:WorldSigilReceiptV108;replayed:boolean}{
+ requestId:string;itemId:string;optionId?:string|null;collectionOnly?:boolean}):{wallet:WorldSigilWalletV108;receipt:WorldSigilReceiptV108;replayed:boolean}{
  const {wallet,window,nowMs,requestId,itemId}=input,optionId=input.optionId??null;
  const view=worldSigilShopViewV108(wallet,window,nowMs);
  if(!ID.test(requestId))fail('invalid_request');
@@ -171,6 +171,8 @@ export function purchaseWorldSigilItemV108(input:{wallet:WorldSigilWalletV108;wi
  }
  const item=worldSigilShopItemV108(itemId);
  if(!item)fail('unknown_item');
+ // V115 retires new utility purchases only. Prior paid requests were returned above, even after rotation.
+ if(input.collectionOnly&&item!.shelf==='utility')fail('closed');
  const offer=[...view.featured,...view.utility,...view.archive].find(o=>o.item.itemId===itemId)!;
  if(offer.state!=='available')fail(offer.state);
  let grant:WorldSigilReceiptV108['grant'];

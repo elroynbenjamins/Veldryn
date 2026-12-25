@@ -61,9 +61,9 @@ function buildCards(shop:GuildTokenShopSnapshot|null,skills:GuildSkillsSnapshot|
  return cards;
 }
 
-export function GuildUpgradeOverview({shop,onOpenSkills,onOpenConstruction,onOpenBank,onOpenShop,onOpenLegacy,refreshKey}:{
+export function GuildUpgradeOverview({shop,onOpenSkills,onOpenConstruction,onOpenBank,onOpenShop,onOpenLegacy,refreshKey,onRefresh}:{
  shop:GuildTokenShopSnapshot|null;onOpenSkills:(skillId?:string)=>void;onOpenConstruction:(templateId?:string)=>void;
- onOpenBank:()=>void;onOpenShop:()=>void;onOpenLegacy:()=>void;refreshKey?:number;
+ onOpenBank:()=>void;onOpenShop:()=>void;onOpenLegacy:()=>void;refreshKey?:number;onRefresh?:()=>void;
 }){
  const language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const ui=(key:Parameters<typeof guildRedesignText>[1],params:Parameters<typeof guildRedesignText>[2]={})=>guildRedesignText(language,key,params);
@@ -112,7 +112,7 @@ export function GuildUpgradeOverview({shop,onOpenSkills,onOpenConstruction,onOpe
   </Pressable>;
  };
  return <View style={s.root}>
-  {skills?<Text style={s.copy}>{ui('{count} skill points',{count:number(skills.skillPoints)})} · {ui('{count} active skills',{count:number(skills.nodes.filter(row=>row.rank>0).length)})}</Text>:null}
+  <View style={s.summary}>{skills?<Text style={[s.copy,s.flex]}>{ui('{count} skill points',{count:number(skills.skillPoints)})} · {ui('{count} active skills',{count:number(skills.nodes.filter(row=>row.rank>0).length)})}</Text>:<View style={s.flex}/>}{onRefresh?<GameButton compact tone="secondary" title={contentText(language,'Refresh')} disabled={loading} onPress={onRefresh}/>:null}</View>
   {loading?<ActivityIndicator color={C.accent}/>:null}
   {failed?<View style={s.card}><Text accessibilityRole="alert" style={s.warning}>{ui('Guild progression data unavailable')}</Text><GameButton compact tone="secondary" title={contentText(language,'Retry')} onPress={()=>setRetry(value=>value+1)}/></View>:null}
   <SectionHeadingV2 domain="social">{ui('Current priorities')}</SectionHeadingV2>
@@ -130,7 +130,7 @@ export function GuildUpgradeOverview({shop,onOpenSkills,onOpenConstruction,onOpe
  </View>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- root:{gap:10,minWidth:0},card:{padding:10,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel,gap:6,minHeight:44},
+ root:{gap:10,minWidth:0},summary:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},card:{padding:10,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel,gap:6,minHeight:44},
  cardHead:{flexDirection:'row',alignItems:'center',gap:9},flex:{flex:1,minWidth:0},art:{width:54,height:54},
  title:{fontSize:15,lineHeight:21,fontWeight:'800',color:C.text},benefit:{fontSize:12,lineHeight:18,color:C.good,fontWeight:'700'},copy:{fontSize:12,lineHeight:18,color:C.muted},
  warning:{fontSize:12,lineHeight:18,color:C.warning},link:{fontSize:12,lineHeight:18,fontWeight:'800',color:C.accent,textAlign:'right'},chevron:{fontSize:20,color:C.selectionLine},

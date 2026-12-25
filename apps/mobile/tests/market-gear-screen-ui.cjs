@@ -83,15 +83,27 @@ test('the screen is not flush against the edge of the phone',()=>{
 });
 
 test('filters are a server query, not a sieve on the device',()=>{
- assert.match(screen,/slotItemIds\(tradableGearIds,slot,classId\)/);
+ assert.match(screen,/slotItemIds\(tradableGearIds,slot,classId,tier\)/);
  // status returns TWO id arrays and the resource one silently makes every
  // slot filter match nothing, so the prop is named for what it must be.
  assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh,onBack,preview\}/);
  assert.ok(!/\btradableItemIds\b(?![^\n]*\*\/)/.test(
    screen.split('\n').filter(line=>!line.trim().startsWith('*')).join('\n')),
   'the gear screen must read the GEAR id list, not the resource one');
- assert.match(screen,/loadMarketGear\(\{itemIds:filterIds\.length\?filterIds:null/);
- assert.match(client,/p_item_ids:input\.itemIds\?\.length\?\[\.\.\.input\.itemIds\]\.slice\(0,800\):null/);
+ assert.match(screen,/loadMarketGear\(\{itemIds:restricted\?filterIds:null/);
+ assert.match(client,/p_item_ids:input\.itemIds\?\[\.\.\.input\.itemIds\]:null/);
+});
+
+test('empty filters do not fetch everything, and paging preserves the selected query',()=>{
+ assert.match(screen,/if\(filterIsEmpty\)\{pageRef.current=EMPTY_PAGE/);
+ assert.match(client,/!input.itemIds.length\)return \{entries:\[\],total:0/);
+ assert.match(screen,/token!==browseGeneration.current\|\|mine!==currentQuery.current/);
+ assert.match(screen,/current.entries.length:0/);
+ assert.match(screen,/offset\}/);
+ assert.match(screen,/next.total!==current.total\|\|next.entries.some/);
+ assert.equal((screen.match(/<FilterChipV2 /g)??[]).length,3);
+ assert.match(screen,/classEmblemIconArtwork\[row.id\]/);
+ assert.match(screen,/GameModalSurface visible=\{filterOpen!==null\}/);
 });
 
 test('the sell list offers only copies the server would accept',()=>{

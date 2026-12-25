@@ -9,6 +9,27 @@ import {recentScreenText} from './recent-screens';
 const ORDER:readonly Language[]=['de','es','nl','it','fr','ru','tr','id','pt'];
 type Row=readonly [string,string,string,string,string,string,string,string,string];
 export const MARKET_TEXT_ROWS={
+ "Active":["Aktiv","Activo","Actief","Attivo","Actif","Активные","Etkin","Aktif","Ativo"],
+ "Completed history":["Abgeschlossene Historie","Historial completado","Afgeronde geschiedenis","Cronologia completati","Historique terminé","История завершённых","Tamamlanan geçmişi","Riwayat selesai","Histórico concluído"],
+ "No matching trades":["Keine passenden Handelsvorgänge","No hay operaciones coincidentes","Geen passende transacties","Nessuno scambio corrispondente","Aucune transaction correspondante","Нет подходящих сделок","Eşleşen işlem yok","Tidak ada transaksi yang cocok","Nenhuma negociação correspondente"],
+ "{units} units remaining":["{units} Stück übrig","Quedan {units} unidades","{units} stuks over","{units} unità rimanenti","{units} unités restantes","Осталось {units} ед.","{units} birim kaldı","{units} unit tersisa","{units} unidades restantes"],
+ "Expires {date}":["Läuft aus {date}","Caduca el {date}","Verloopt {date}","Scade il {date}","Expire le {date}","Истекает {date}","{date} tarihinde sona erer","Berakhir {date}","Expira em {date}"],
+ "Load more":["Mehr laden","Cargar más","Meer laden","Carica altro","Charger plus","Загрузить ещё","Daha fazla yükle","Muat lainnya","Carregar mais"],
+ "Sort":["Sortieren","Ordenar","Sorteren","Ordina","Trier","Сортировка","Sırala","Urutkan","Ordenar"],
+ "Best asking price":["Niedrigster Angebotspreis","Mejor precio de venta","Laagste vraagprijs","Miglior prezzo richiesto","Meilleur prix demandé","Лучшая цена предложения","En iyi satış fiyatı","Harga penawaran terbaik","Melhor preço anunciado"],
+ "Asking prices are not appraisals.":["Angebotspreise sind keine Bewertungen.","Los precios anunciados no son tasaciones.","Vraagprijzen zijn geen taxaties.","I prezzi richiesti non sono valutazioni.","Les prix demandés ne sont pas des estimations.","Цены предложений не являются оценкой стоимости.","İstenen fiyatlar değer biçimi değildir.","Harga penawaran bukan taksiran nilai.","Preços anunciados não são avaliações."],
+ "Market changed. Showing fresh listings.":["Markt geändert. Neue Angebote werden angezeigt.","El mercado cambió. Mostrando ofertas actualizadas.","De markt is gewijzigd. Nieuwe aanbiedingen worden getoond.","Il mercato è cambiato. Mostra le offerte aggiornate.","Le marché a changé. Affichage des offres actualisées.","Рынок изменился. Показаны свежие предложения.","Pazar değişti. Güncel ilanlar gösteriliyor.","Pasar berubah. Menampilkan daftar terbaru.","Mercado mudou. Exibindo anúncios atualizados."],
+ "All tiers":["Alle Stufen","Todos los niveles","Alle tiers","Tutti i livelli","Tous les paliers","Все уровни","Tüm kademeler","Semua tingkatan","Todos os tiers"],
+ "All classes":["Alle Klassen","Todas las clases","Alle klassen","Tutte le classi","Toutes les classes","Все классы","Tüm sınıflar","Semua kelas","Todas as classes"],
+ "Close filters":["Filter schließen","Cerrar filtros","Filters sluiten","Chiudi filtri","Fermer les filtres","Закрыть фильтры","Filtreleri kapat","Tutup filter","Fechar filtros"],
+ "Showing {shown} of {total}":["{shown} von {total} angezeigt","Mostrando {shown} de {total}","{shown} van {total} getoond","Mostrati {shown} di {total}","{shown} sur {total} affichés","Показано {shown} из {total}","{total} içinden {shown} gösteriliyor","Menampilkan {shown} dari {total}","Exibindo {shown} de {total}"],
+ "Comparable asking listings":["Vergleichbare Verkaufsangebote","Ofertas comparables","Vergelijkbare vraagprijzen","Annunci comparabili","Offres comparables","Сопоставимые предложения","Benzer satış ilanları","Daftar penawaran sebanding","Anúncios comparáveis"],
+ "No comparable listings found":["Keine vergleichbaren Angebote gefunden","No se encontraron ofertas comparables","Geen vergelijkbare aanbiedingen gevonden","Nessun annuncio comparabile trovato","Aucune offre comparable trouvée","Нет сопоставимых предложений","Benzer ilan bulunamadı","Tidak ada daftar sebanding","Nenhum anúncio comparável encontrado"],
+ "In stock":["Vorrätig","En existencias","Op voorraad","Disponibile","En stock","В наличии","Stokta","Tersedia","Em estoque"],
+ "Owned":["Im Besitz","En propiedad","In bezit","Posseduto","Possédé","В собственности","Sahip olunan","Dimiliki","Possuído"],
+ "Availability":["Verfügbarkeit","Disponibilidad","Beschikbaarheid","Disponibilità","Disponibilité","Доступность","Mevcudiyet","Ketersediaan","Disponibilidade"],
+ "Equipment slot":["Ausrüstungsplatz","Ranura de equipo","Uitrustingsslot","Slot equipaggiamento","Emplacement d’équipement","Слот снаряжения","Ekipman yuvası","Slot perlengkapan","Espaço de equipamento"],
+ "Equipment tier":["Ausrüstungsstufe","Nivel de equipo","Uitrustingstier","Livello equipaggiamento","Palier d’équipement","Уровень снаряжения","Ekipman kademesi","Tingkatan perlengkapan","Tier de equipamento"],
  // The door
  "Choose what to trade.":["Wähle, was du handeln möchtest.","Elige qué quieres comerciar.","Kies wat je wilt verhandelen.","Scegli cosa vuoi scambiare.","Choisissez ce que vous voulez échanger.","Выберите, чем хотите торговать.","Ne ticareti yapmak istediğini seç.","Pilih apa yang ingin kamu perdagangkan.","Escolha o que você quer negociar."],
  "Opening the Market…":["Markt wird geöffnet …","Abriendo el mercado…","Markt wordt geopend…","Apertura del mercato…","Ouverture du marché…","Рынок открывается…","Pazar açılıyor…","Membuka Pasar…","Abrindo o Mercado…"],
@@ -238,7 +259,9 @@ export const MARKET_TEXT_ROWS={
  "You are offline. The Market needs a connection.":["Du bist offline. Der Markt braucht eine Verbindung.","Estás sin conexión. El mercado la necesita.","Je bent offline. De markt heeft een verbinding nodig.","Sei offline. Il mercato richiede una connessione.","Vous êtes hors ligne. Le marché nécessite une connexion.","Нет соединения. Рынку нужна сеть.","Çevrimdışısın. Pazar için bağlantı gerekli.","Kamu sedang offline. Pasar membutuhkan koneksi.","Você está offline. O Mercado precisa de conexão."],
 } as const satisfies Record<string,Row>;
 
+const MARKET_QOL_ZH:Readonly<Record<string,string>>={"Active":"进行中","Completed history":"已完成记录","No matching trades":"没有匹配的交易","{units} units remaining":"剩余 {units} 件","Expires {date}":"到期时间 {date}","Load more":"加载更多","Sort":"排序","Best asking price":"最低要价","Asking prices are not appraisals.":"挂牌价并非估值。","Market changed. Showing fresh listings.":"市场已变化，正在显示最新挂单。","All tiers":"所有阶级","All classes":"所有职业","Close filters":"关闭筛选","Showing {shown} of {total}":"显示 {total} 项中的 {shown} 项","Comparable asking listings":"可比较挂牌价","No comparable listings found":"没有找到可比较挂单","In stock":"有货","Owned":"已拥有","Availability":"可用性","Equipment slot":"装备栏位","Equipment tier":"装备阶级"};
 export function marketText(language:Language,source:string,params:TranslationParams={}):string{
+ if(language==='zh'&&Object.prototype.hasOwnProperty.call(MARKET_QOL_ZH,source))return interpolateTranslation(MARKET_QOL_ZH[source],params);
  if(language==='zh'||!Object.prototype.hasOwnProperty.call(MARKET_TEXT_ROWS,source))return recentScreenText(language,source,params);
  const index=ORDER.indexOf(language);
  return interpolateTranslation(index<0?source:MARKET_TEXT_ROWS[source as keyof typeof MARKET_TEXT_ROWS][index],params);

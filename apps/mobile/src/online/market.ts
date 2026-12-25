@@ -298,8 +298,10 @@ export async function loadMarketGear(input:{
  limit?:number;
  offset?:number;
 }={}):Promise<MarketGearPage>{
+ if(input.itemIds!==undefined&&input.itemIds!==null&&!input.itemIds.length)return {entries:[],total:0,limit:input.limit??30,offset:input.offset??0};
+ if(input.itemIds&&input.itemIds.length>800)throw new Error('invalid_market_request');
  return rpc<MarketGearPage>('market_equipment_browse_v23',{
-  p_item_ids:input.itemIds?.length?[...input.itemIds].slice(0,800):null,
+  p_item_ids:input.itemIds?[...input.itemIds]:null,
   p_sort:input.sort??'price_asc',
   p_limit:input.limit??30,
   p_offset:input.offset??0});

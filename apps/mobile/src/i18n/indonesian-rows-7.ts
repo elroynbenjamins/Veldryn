@@ -312,7 +312,7 @@ export const ID_ROWS_7:Readonly<Record<string,string>>={
   "You can still prepare a tonic manually during the run.": "Kamu tetap bisa menyiapkan tonik secara manual saat run.",
   "One tonic per run. Availability is verified when used.": "Satu tonik per run. Ketersediaan diverifikasi saat dipakai.",
   "In Trial · Available": "Di Ujian · Tersedia",
-  "Trial companions can assist. Expedition companions remain unavailable.": "Rekan yang sedang Ujian bisa membantu. Rekan yang sedang Ekspedisi tetap tidak tersedia.",
+  "Companions in a Trial or on a scouting trip can assist too.": "Rekan yang sedang Ujian atau Mengintai juga bisa membantu.",
   "Open party chat": "Buka Chat Party",
   "Message could not be sent. Try again.": "Pesan gagal dikirim. Coba lagi.",
   "Visual preview · calculating battle": "Pratinjau visual · menghitung pertempuran",

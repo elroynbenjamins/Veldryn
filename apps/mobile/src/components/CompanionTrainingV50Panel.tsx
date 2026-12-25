@@ -9,7 +9,7 @@ import type {GameCommand} from '../core/game-commands';
 import type {GameState} from '../core/types';
 import {visibleCombatCompanions,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_RARITY_CONFIG} from '../content/combat-companions';
 import {MONSTERS} from '../content/monsters';
-import {assertCompanionIdle,companionAvailability,companionEconomy,companionView} from '../core/companion-runtime';
+import {assertCompanionIdle,companionAvailability,companionCanBeEquipped,companionEconomy,companionView} from '../core/companion-runtime';
 import {combatCompanionUiModel,companionCurrentLevelCap,companionXpToNextLevel,sanitizeCombatCompanionState} from '../core/combat-companions';
 import {companionHousingBonuses,companionHousingTier,companionHousingUpgradeAffordability,COMPANION_HOUSING_VISUALS} from '../core/companion-housing';
 import {companionAscensionReadiness} from '../core/companion-ascension-readiness';
@@ -84,7 +84,7 @@ export function CompanionTrainingV50Panel({state,now,onCommand,onNavigateSource,
  const ascension=companionAscensionReadiness(state,selection);
  const ascensionResourceId=model?.nextAscensionCost?.materialId??selectedDef?.ascensionMaterialId;
  const sources=ascensionResourceId?companionMaterialSourceTargets(ascensionResourceId):[],roadmap=selectedDef?companionProgressionRoadmap(state,selectedDef.id):undefined;
- const ascensionBlocker=ascension.blocker==='expedition'||ascension.blocker==='trial'
+ const ascensionBlocker=ascension.blocker==='expedition'||ascension.blocker==='scouting'||ascension.blocker==='trial'
   ?t('Companion is busy. Finish or abandon its activity first.')
   :ascension.blocker==='mastery-chamber'?t('Mastery Chamber is required for Ascension III.')
   :ascension.blocker&&ascension.blocker!=='unavailable'?t('Materials Required')+' · '+(ascension.blocker==='material'?material(ascension.resource):ascension.blocker==='gold'?t('Gold'):ascension.blocker==='essence'?t('Essence'):t('Bondstones'))+' '+amount(ascension.owned??0)+' / '+amount(ascension.required??0):undefined;
@@ -144,7 +144,7 @@ export function CompanionTrainingV50Panel({state,now,onCommand,onNavigateSource,
       {costBreakdown(model.nextLevelCost)}
     </View>
     <GameButton title={busy?t('Training…'):t('Train to Level {value0}',{value0:progress.level+1})} disabled={busy||!idle(selection)||!affordable(model.nextLevelCost)} onPress={()=>act('companion_level',{id:selection})}/></>:<View style={s.cost}><Text style={s.done}>{progress.level>=model.maxLevel?t('Maximum companion level reached.'):ascentBlocked?t('Ascend your companion to resume training.'):t('Training unavailable.')}</Text><Text style={s.copy}>{roadmap?companionContent(language,roadmap.nextStep):''}</Text></View>}
-    {model.equipped?<GameButton title={t("Unequip Companion")} disabled={busy} tone="secondary" onPress={()=>act('companion_unequip')}/>:<GameButton title={model.compatible ? t("Equip Companion") : t("Same role as your character")} disabled={busy||!model.compatible||!idle(selection)} onPress={()=>act('companion_equip',{id:selection})}/>}</View>
+    {model.equipped?<GameButton title={t("Unequip Companion")} disabled={busy} tone="secondary" onPress={()=>act('companion_unequip')}/>:<GameButton title={model.compatible ? t("Equip Companion") : t("Same role as your character")} disabled={busy||!model.compatible||!companionCanBeEquipped(state,selection)} onPress={()=>act('companion_equip',{id:selection})}/>}</View>
 
 
 

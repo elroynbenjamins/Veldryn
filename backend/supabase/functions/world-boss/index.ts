@@ -58511,13 +58511,12 @@ function companionOwned(state) {
   }));
 }
 var companionEquipmentRecipeIds = new Set(RECIPES.filter((recipe2) => itemDef(recipe2.output.itemId).type === "gear").map((recipe2) => recipe2.id));
-function companionOnScoutingTrip(state, id2) {
-  return state.scoutingCustody?.reservedCompanionIds.includes(id2) === true;
+var COMPANION_BUSY = "Companion is busy. Finish or abandon its activity first.";
+function companionOnExpedition(state, id2) {
+  return busyCompanionIds(state.account.companionAssignments ?? []).has(id2);
 }
-function assertCompanionIdle(state, id2, options = {}) {
-  const onExpedition = busyCompanionIds(state.account.companionAssignments ?? []).has(id2);
-  const inTrial = state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id2) === true;
-  if (onExpedition || companionOnScoutingTrip(state, id2) || inTrial && !options.allowActiveTrial) throw new Error("Companion is busy. Finish or abandon its activity first.");
+function assertCompanionCanAssist(state, id2) {
+  if (companionOnExpedition(state, id2)) throw new Error(COMPANION_BUSY);
 }
 
 // ../apps/mobile/src/content/event-currency-promotion.ts
@@ -60384,8 +60383,9 @@ function normalizeCharacterLoadouts(value, classId, slotCount = MAX_CHARACTER_LO
 }
 function applyLoadoutCompanion(state, companionId) {
   if (!companionId) return { state: unequipCombatCompanion(state) };
-  const custody = state.scoutingCustody, away = custody?.reservedCompanionIds.includes(companionId) || (state.account.companionAssignments ?? []).some((row) => row.status !== "claimed" && row.status !== "cancelled" && row.companionIds?.includes(companionId));
-  if (away && companionId !== state.character?.equippedCombatCompanionId)
+  const custody = state.scoutingCustody;
+  const onExpedition = (state.account.companionAssignments ?? []).some((row) => row.status !== "claimed" && row.status !== "cancelled" && row.companionIds?.includes(companionId));
+  if (onExpedition && companionId !== state.character?.equippedCombatCompanionId)
     return { state: custody ? { ...state, scoutingCustody: { ...custody, skippedCompanionId: companionId } } : state, skippedCompanionId: companionId };
   return { state: equipCombatCompanion(state, companionId) };
 }
@@ -64493,7 +64493,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
   const companionId = character.equippedCombatCompanionId;
   const companionPolicy = validateCompanionLoadout({ classId: character.classId, companionId, ownedCompanionIds: state.account.unlockedCombatCompanionIds ?? [], combatMode: "dungeon" });
   if (!companionPolicy.ok) throw new Error(companionPolicy.reason);
-  if (companionId) assertCompanionIdle(state, companionId, { allowActiveTrial: true });
+  if (companionId) assertCompanionCanAssist(state, companionId);
   const combatCompanion = companionId ? companionOwned(state)[companionId] : void 0;
   if (companionId && !combatCompanion) throw new Error("missing_companion_progress");
   const rating = combatPowerRating(state, treeEffects);
@@ -64597,21 +64597,16 @@ function worldBossPartyIdsV112(state, wanted) {
   if (!Array.isArray(wanted) || wanted.length < 2 || wanted.length > WORLD_BOSS_PARTY_LIMIT_V108 || new Set(wanted).size !== wanted.length || wanted.some((id2) => typeof id2 !== "string" || !owned.includes(id2))) return standard;
   return [...wanted];
 }
-function availableCompanion(state, taken, away) {
+function availableCompanion(state, taken) {
   const character = state.character, companionId = character.equippedCombatCompanionId;
-  if (!companionId || taken.has(companionId) || away.has(companionId)) return null;
+  if (!companionId || taken.has(companionId) || companionOnExpedition(state, companionId)) return null;
   const policy2 = validateCompanionLoadout({ classId: character.classId, companionId, ownedCompanionIds: state.account.unlockedCombatCompanionIds ?? [], combatMode: "world_boss" });
   if (!policy2.ok || !companionOwned(state)[companionId]) return null;
-  try {
-    assertCompanionIdle(state, companionId, { allowActiveTrial: true });
-  } catch {
-    return null;
-  }
   return companionId;
 }
-function worldBossFighterFromStateV112(accountId, state, version, takenCompanions = /* @__PURE__ */ new Set(), away = /* @__PURE__ */ new Set()) {
+function worldBossFighterFromStateV112(accountId, state, version, takenCompanions = /* @__PURE__ */ new Set()) {
   if (!state?.character) return fail17("character_required");
-  const companionId = availableCompanion(state, takenCompanions, away);
+  const companionId = availableCompanion(state, takenCompanions);
   const fighting = companionId === (state.character.equippedCombatCompanionId ?? null) ? state : { ...state, character: { ...state.character, equippedCombatCompanionId: companionId ?? void 0 } };
   const record = deriveOnlineCoopLoadout(accountId, fighting, version);
   const role = deriveRole(record.classId);
@@ -64632,7 +64627,7 @@ function worldBossFighterFromStateV112(accountId, state, version, takenCompanion
 function worldBossBuildStateV112(state) {
   return activityBuildStateV1(state, "world_boss");
 }
-function worldBossPartyFromStateV112(accountId, state, version, characterIds, away = /* @__PURE__ */ new Set(), notes) {
+function worldBossPartyFromStateV112(accountId, state, version, characterIds, notes) {
   const owned = worldBossCharacterIdsV112(state);
   if (!Array.isArray(characterIds) || characterIds.length < 1 || characterIds.length > WORLD_BOSS_MAX_ROSTER_V108 || new Set(characterIds).size !== characterIds.length || characterIds.some((id2) => !owned.includes(id2))) return fail17("character_not_owned");
   const taken = /* @__PURE__ */ new Set(), fighters = [];
@@ -64640,9 +64635,9 @@ function worldBossPartyFromStateV112(accountId, state, version, characterIds, aw
   for (const id2 of characterIds) {
     const dressed = worldBossBuildStateV112(projectCharacter(working, id2));
     working = dressed.state;
-    const fighter = worldBossFighterFromStateV112(accountId, working, version, taken, away);
+    const fighter = worldBossFighterFromStateV112(accountId, working, version, taken);
     const wanted = working.character?.equippedCombatCompanionId;
-    notes?.set(id2, { build: dressed.name, buildProblem: dressed.problem ?? null, companionAway: wanted && away.has(wanted) ? wanted : null });
+    notes?.set(id2, { build: dressed.name, buildProblem: dressed.problem ?? null, companionAway: wanted && companionOnExpedition(working, wanted) ? wanted : null });
     if (fighter.characterId !== id2) return fail17("character_not_owned");
     if (fighter.companionId) taken.add(fighter.companionId);
     fighters.push(fighter);
@@ -64703,9 +64698,9 @@ var spendWorldBossTonicPortV112 = async ({ sql, eventId, accountId, itemId }) =>
   const loaded = await loadWorldBossSaveV112(sql, accountId, true);
   await writeWorldBossSaveV112(sql, accountId, loaded, spendWorldBossTonicV112(loaded.state, itemId), { eventId, what: "tonic" });
 };
-function worldBossPreparationV112(accountId, loaded, wanted, away = /* @__PURE__ */ new Set()) {
+function worldBossPreparationV112(accountId, loaded, wanted) {
   const notes = /* @__PURE__ */ new Map();
-  const party = worldBossPartyFromStateV112(accountId, loaded.state, loaded.revision, worldBossPartyIdsV112(loaded.state, wanted), away, notes);
+  const party = worldBossPartyFromStateV112(accountId, loaded.state, loaded.revision, worldBossPartyIdsV112(loaded.state, wanted), notes);
   const everyone = [loaded.state.character, ...(loaded.state.otherCharacters ?? []).map((entry2) => entry2.character)].filter((c) => !!c?.id).slice(0, WORLD_BOSS_MAX_ROSTER_V108);
   const roster = everyone.length > WORLD_BOSS_PARTY_LIMIT_V108 ? everyone.map((c) => ({ characterId: c.id, name: (c.name || c.classId).trim().slice(0, 24) || c.classId, classId: c.classId, level: c.level })) : void 0;
   return {
@@ -64720,10 +64715,6 @@ async function worldBossBusyCharacterIdsV112(sql, accountId) {
     [accountId]
   );
   return new Set(r.rows.map((row) => String(row.id).toLowerCase()));
-}
-async function worldBossScoutingCompanionIdsV112(sql, accountId) {
-  const r = await sql.query("select distinct unnest(companion_ids) as id from public.scouting_assignments_v1 where account_id=$1::uuid and status in ('active','completed')", [accountId]);
-  return new Set(r.rows.map((row) => String(row.id)));
 }
 function createWorldBossLiveRosterSourceV112(deps) {
   const checked = (accountId, value) => {
@@ -64742,8 +64733,7 @@ function createWorldBossLiveRosterSourceV112(deps) {
       const busy = await worldBossBusyCharacterIdsV112(deps.sql, accountId);
       if (characterIds.some((id2) => busy.has(id2.toLowerCase()))) return fail17("character_busy");
       if (tonicItemId !== null && !worldBossTonicStockV112(loaded.state).some((row) => row.itemId === tonicItemId)) return fail17("tonic_not_carried");
-      const away = await worldBossScoutingCompanionIdsV112(deps.sql, accountId);
-      const party = { fighters: worldBossPartyFromStateV112(accountId, loaded.state, loaded.revision, characterIds, away), tonicItemId };
+      const party = { fighters: worldBossPartyFromStateV112(accountId, loaded.state, loaded.revision, characterIds), tonicItemId };
       const digest = worldBossPartyDigestV112(accountId, party);
       await deps.parties.put({ accountId, eventId, digest, party });
       return { digest, party };
@@ -64968,7 +64958,7 @@ function createWorldBossLiveRuntimeV112(deps) {
     preparation: async (accountId, eventId, wanted) => {
       const loaded = await loadWorldBossSaveV112(pg2, accountId);
       const ev = await pg2.query("select boss_id,camp_bundles,camp_goals from world_boss_v110.events where event_id=$1", [eventId]);
-      const prepared = worldBossPreparationV112(accountId, loaded, wanted, await worldBossScoutingCompanionIdsV112(pg2, accountId)), busy = await worldBossBusyCharacterIdsV112(pg2, accountId);
+      const prepared = worldBossPreparationV112(accountId, loaded, wanted), busy = await worldBossBusyCharacterIdsV112(pg2, accountId);
       return {
         ...prepared,
         party: prepared.party.map((member) => ({ ...member, busy: busy.has(member.characterId.toLowerCase()) })),

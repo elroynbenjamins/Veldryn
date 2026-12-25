@@ -5,6 +5,7 @@ import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scout
 import {companionOwned} from '../core/companion-runtime';
 import {individualCompanionPower,companionTeamPower} from '../../../../backend/src/server/companions/team';
 import {adventureDurationMs,adventureDurationLabel,recommendAdventureTeam,recommendSingleCompanion} from '../core/scouting-adventure-setup';
+import {scoutingCompanionAvailability} from '../core/scouting-reservations';
 import {scoutingAdventureText} from '../i18n/scouting-adventure-copy';
 import {companionArtSource} from '../theme/companion-art';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -95,18 +96,13 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
   if(refreshBoard)boardRefreshChecked.current=board!.rotation;
   due.forEach(a=>deadlineChecked.current.add(a.assignmentId));onReportsRefresh();
  },[owns,snapshotFresh,ready,busy,pending,running,nowMs,onReportsRefresh,snapshot.expeditionBoard]);
- const busyIds=new Set(running.flatMap(a=>a.companionIds));
- for(const c of [state.character,...(state.otherCharacters??[]).map(r=>r.character)])if(c?.equippedCombatCompanionId)busyIds.add(c.equippedCombatCompanionId);
- for(const id of state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds??[])busyIds.add(id);
- if(state.account.companionTrialProjection?.activeRunId)for(const id of state.account.companionTrialProjection.teamCompanionIds??[])busyIds.add(id);
- for(const a of state.account.companionAssignments??[])if(a.status!=='claimed'&&a.status!=='cancelled')for(const id of a.companionIds)busyIds.add(id);
+ const {busy:busyIds,releasable:equippedHere}=scoutingCompanionAvailability(state,running);
  const available=(state.account.unlockedCombatCompanionIds??[]).filter(id=>!busyIds.has(id)&&!!state.account.combatCompanionProgress?.[id]&&!!companionServerDefinition(id));
  const owned=useMemo(()=>companionOwned(state),[state.account.unlockedCombatCompanionIds,state.account.combatCompanionProgress,state.account.companionMasteryXp,state.account.companionHousingTiers]);
  const recommendedTeam=recommendSingleCompanion(SCOUT_ROUTES.find(r=>r.id===selected)?.zoneId,available,owned);
  const selectedTeam=teamOverride??recommendedTeam;
  const validTeam=selectedTeam.every(id=>available.includes(id));
  const selectedPower=selectedTeam.length&&selectedTeam.every(id=>!!owned[id]&&!!companionServerDefinition(id))?companionTeamPower(selectedTeam,owned):0;
- const equippedHere=state.character?.equippedCombatCompanionId;
  const releaseCompanion=async()=>{
   if(!owns||!snapshotFresh||!onCommand||!equippedHere||flight.current)return;
   flight.current=true;setBusy(true);setError(false);

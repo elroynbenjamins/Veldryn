@@ -851,9 +851,7 @@ function VeldrynApp(){
     setOnlineActionError('');
     queuePreparationNotices(before,result.state);stateRef.current=result.state;setState(result.state);queueCustomizationUnlocks(before,result.state);
     if(result.skippedCompanionId){
-      const away=result.skippedCompanionId;
-      if(!result.state.account.companionAssignments?.some(row=>row.status!=='claimed'&&row.status!=='cancelled'&&row.companionIds.includes(away)))rememberReservedCompanion(result.accountId,away);
-      setForgeClaimFeedback({message:skippedCompanionText(languageRef.current,combatCompanionDef(away)?.name??appText(languageRef.current,'Companion')),tone:'warning'});
+      setForgeClaimFeedback({message:skippedCompanionText(languageRef.current,combatCompanionDef(result.skippedCompanionId)?.name??appText(languageRef.current,'Companion')),tone:'warning'});
     }
     if(result.executedCommand.type==='quest')queueFeatureUnlockMoments(before,result.state);
     const feedback=commandProgressFeedback(result.executedCommand,before,result);

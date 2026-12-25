@@ -51,7 +51,7 @@ function world(worldMaxHp=WORLD_HP){
  const state={now:START+HOUR,seeds:0,fights:0,failFights:0,frozen:0,
   /** A tonic the save still shows although it is gone (another session spent it after the save was read). */
   staleTonic:null as null|{accountId:string;itemId:string},
-  /** Companions on a hosted scouting trip, and fights that never come back (a killed worker reports nothing). */
+  /** Companions on a hosted scouting trip (the answer if anything asks), and fights that never come back (a killed worker reports nothing). */
   scouting:[] as string[],killFights:0};
  const saves=new Map<string,GameState>(Object.entries(MEMBERS).map(([accountId,members])=>[accountId,wbAccountState('hollowroot',members)]));
  const ids=(accountId:string)=>worldBossCharacterIdsV112(saves.get(accountId)!);
@@ -508,13 +508,13 @@ async function tonicScenarios(){
  state.now+=WORLD_BOSS_DEAD_WORKER_MS_V109;
  assert.equal((await attack(C,'req-c-dead-02',w.ids(C))).receipt.ordinal,2);
 
- // i. A companion on a scouting trip never fights: its character goes alone, and the companion is not lent to anyone else.
+ // i. A companion on a scouting trip fights beside its character like any other.
  const together=w.fighters(A,trio);
  assert.ok(together.some(f=>f.companionId==='UNIT_001'));
  const scoutFight=world();scoutFight.state.scouting=['UNIT_001'];
  await attackWorldBossV109(scoutFight.ports,{accountId:A,eventId:E,requestId:'req-a-scout-01',characterIds:scoutFight.ids(A).slice(0,3)});
  const sent=await replayOf(scoutFight.ports,A,1);
- assert.ok(sent.party.every(p=>p.companionId!=='UNIT_001'));assert.ok(sent.party.some(p=>p.companionId==='UNIT_002'),'a companion at home still comes along');
+ assert.deepEqual(sent.party.map(p=>p.companionId),together.map(f=>f.companionId));assert.ok(sent.ledger[0].companionAssists>0,'it really assists');
  // A closed event takes no tonic either.
  state.now=END+1;
  await rejects(()=>attack(C,'req-c-tonic-02',w.ids(C),VIGOR),'world_boss_v109_event_closed');

@@ -13,7 +13,6 @@ import {buildRemembranceFestivalView} from './remembrance-view';
 import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-chronicle';
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {withoutDeletedProfileCosmetics} from '../../apps/mobile/src/core/deleted-profile-cosmetics';
-import {loadoutCompanionCandidates} from '../../apps/mobile/src/core/character-loadouts';
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
@@ -381,13 +380,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,blockedReason:'Review Stats & Skills before starting queued combat.'};
    }
   }
-  // A saved build may name a companion that is away scouting. Ask only when this command
-  // could put one on; without an answer the save trigger still refuses the overlap.
-  let simulated=scoutingReserved?.length?{...state,scoutingCustody:{reservedCompanionIds:scoutingReserved}}:state;
-  if(!adminQa&&loadoutCompanionCandidates(state,command).length){
-   const reserved=await services.rpc<unknown>('scouting_reserved_ids_server_v1',{p_account_id:accountId}).catch(()=>[]);
-   simulated={...state,scoutingCustody:{reservedCompanionIds:Array.isArray(reserved)?reserved.filter((id):id is string=>typeof id==='string'):[]}};
-  }
+  // Transient, removed again below: who is away scouting, for daily Companion XP. A saved build
+  // may put such a companion on, so builds need no extra read. They report a companion they skipped here.
+  const simulated:GameState={...state,scoutingCustody:{reservedCompanionIds:scoutingReserved??[]}};
   failureStage='command_simulation';
   // A worker stopped by the CPU limit cannot log afterwards. No account, character or request id.
   const running=state.activity;

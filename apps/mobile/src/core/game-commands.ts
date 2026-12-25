@@ -24,7 +24,7 @@ import {SUPPORTED_LANGUAGES} from '../i18n/languages';
 import {normalizeQuickNavDestinations,QUICK_NAV_DESTINATIONS} from './quick-navigation';
 import * as companions from './combat-companions';
 import {reserveFaithPractice,affordableFaithPracticeCount,updateFaithPreference} from './faith';
-import {executeCompanionActivity,refreshCompanions,assertCompanionIdle,claimCompanionTraining,recordCompanionActivity,companionBoardMissionAvailableV2} from './companion-runtime';
+import {executeCompanionActivity,refreshCompanions,assertCompanionCanAssist,assertCompanionIdle,claimCompanionTraining,recordCompanionActivity,companionBoardMissionAvailableV2} from './companion-runtime';
 import {createAccountCharacter,deleteAccountCharacter,switchAccountCharacter} from './account-actions';
 import {recordAccountProgress} from './account-roster';
 import {CLASSES} from '../content/classes';
@@ -287,7 +287,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // The separate advanced Contract Board remains gated through idle_rules_set.
  if(command.type.startsWith('event_')&&!earlyFeatureUnlocked(state,'events'))throw new Error('events_locked');
  const companionMetricBefore=command.type.startsWith('companion_')?companionCommandEconomySnapshot(state):undefined;
- if(command.type==='companion_equip')assertCompanionIdle(state,text(a,'id'),{allowActiveTrial:true});
+ if(command.type==='companion_equip')assertCompanionCanAssist(state,text(a,'id'));
  if(['companion_level','companion_ascend','companion_master'].includes(command.type))assertCompanionIdle(state,text(a,'id'));
  if(command.type==='event_candy'){const kind=oneOf(a.kind,['skill','combat','companion','pet']);if(a.companionId!==undefined){if(kind!=='companion')throw new Error('invalid_companion_target');text(a,'companionId',80);}}
  switch(command.type){

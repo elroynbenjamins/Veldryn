@@ -254,18 +254,25 @@ try{
    :option.kind==='bondstones'?(out.account.bondstones??0)-(fresh.account.bondstones??0):(out.account.companionEssence??0)-(fresh.account.companionEssence??0);
   assert.equal(got,option.quantity,item.itemId+'/'+option.optionId+' delivers its full quantity');
  }
- // 10. Companions on a hosted scouting trip and saved builds that cannot be used are named, and the fight goes on without them.
+ // 10. A companion on a hosted scouting trip fights. One on an old Sanctuary Expedition in the save is named and stays out.
  {
   const at=(await ok(A,{action:'overview'})).preparation.party;
   assert.deepEqual(at.map(m=>[m.companionAway,m.buildProblem]),[[null,null],[null,null],[null,null]]);
   await db.query("insert into public.scouting_assignments_v1 values($1,'trip-1',array['UNIT_002'],'active'),($1,'trip-0',array['UNIT_003'],'claimed')",[A]);
   const away=(await ok(A,{action:'overview'})).preparation.party;
-  assert.deepEqual(away.map(m=>[m.companionId,m.companionAway]),[['UNIT_001',null],[null,'UNIT_002'],['UNIT_003',null]]);
-  // A finished trip still holds the companion until it is collected, as it does in the rest of the game.
+  assert.deepEqual(away.map(m=>[m.companionId,m.companionAway]),[['UNIT_001',null],['UNIT_002',null],['UNIT_003',null]]);
+  // Waiting to be collected changes nothing either.
   await db.query("update public.scouting_assignments_v1 set status='completed' where assignment_id='trip-1'");
-  assert.equal((await ok(A,{action:'overview'})).preparation.party[1].companionAway,'UNIT_002');
-  await db.query("update public.scouting_assignments_v1 set status='claimed' where assignment_id='trip-1'");
   assert.equal((await ok(A,{action:'overview'})).preparation.party[1].companionId,'UNIT_002');
+  await db.query("update public.scouting_assignments_v1 set status='claimed' where assignment_id='trip-1'");
+  const before=await saveOf(A),assignments=status=>JSON.stringify([{assignmentId:'old',companionIds:['UNIT_002'],status}]);
+  const setAssignments=value=>db.query("update public.online_game_states set state=jsonb_set(state,'{account,companionAssignments}',$2::jsonb) where account_id=$1",[A,value]);
+  await setAssignments(assignments('active'));
+  const old=(await ok(A,{action:'overview'})).preparation.party;
+  assert.deepEqual(old.map(m=>[m.companionId,m.companionAway]),[['UNIT_001',null],[null,'UNIT_002'],['UNIT_003',null]]);
+  await setAssignments(assignments('claimed'));
+  assert.equal((await ok(A,{action:'overview'})).preparation.party[1].companionId,'UNIT_002');
+  await setAssignments(JSON.stringify(before.state.account.companionAssignments??[]));
  }
 
  // 11. The event is over and nothing is running: what is left stays within reach, for as long as it takes.

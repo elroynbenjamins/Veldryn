@@ -2,7 +2,7 @@ import {assert} from './test-assert';
 import {createCharacter,newGame} from '../src/core/game';
 import {executeGameCommand} from '../src/core/game-commands';
 import {unlockCombatCompanion} from '../src/core/combat-companions';
-import {executeCompanionActivity,refreshCompanions,assertCompanionIdle,companionAvailability} from '../src/core/companion-runtime';
+import {executeCompanionActivity,refreshCompanions,assertCompanionCanAssist,companionAvailability} from '../src/core/companion-runtime';
 import {companionExpeditionStaminaCost} from '../src/core/companion-provisions';
 import {companionAutoStaminaSelection,companionStaminaSelectionHealingHp} from '../src/core/companion-stamina-selection';
 
@@ -75,9 +75,9 @@ console.log('PASS Companion Expedition exact Stamina, mixed inventory/bank dispa
  try{executeCompanionActivity(withFood,'companion_assignment_start',{id:missionId,ids:['UNIT_001'],food:[{itemId:'TRAVEL_RATION',quantity:34}]},endedAt);}catch(error){busyFailure=error instanceof Error?error.message:String(error);}
  assert.equal(busyFailure,'companion_busy');
  let equipFailure=false;
- try{assertCompanionIdle(withFood,'UNIT_001',{allowActiveTrial:true});}catch{equipFailure=true;}
+ try{assertCompanionCanAssist(withFood,'UNIT_001');}catch{equipFailure=true;}
  assert.equal(equipFailure,true);
  const collected=executeCompanionActivity(withFood,'companion_assignment_claim',{id:original.assignmentId},endedAt);
  assert.equal(companionAvailability(collected,'UNIT_001').status,'available');
- assertCompanionIdle(collected,'UNIT_001',{allowActiveTrial:true});
+ assertCompanionCanAssist(collected,'UNIT_001');
  console.log('PASS Completed expedition retains companion custody until original report is collected');

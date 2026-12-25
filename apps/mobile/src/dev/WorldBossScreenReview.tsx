@@ -3,7 +3,7 @@
  * (EXPO_PUBLIC_VISUAL_QA=1, EXPO_PUBLIC_VISUAL_QA_SCREEN=world-boss). Nothing here reaches a server
  * or a save; the numbers are samples, not balance.
  * Add ?state=solo|spent|ended|defeated|busy|away|earlier|rest|left|error to the address to see that edge state:
- * away = a companion on a trip and loadouts that cannot be used, earlier = an old event still holds chests while one
+ * away = a companion on an old Sanctuary Expedition and loadouts that cannot be used, earlier = an old event still holds chests while one
  * runs, rest = nothing runs, left = nothing runs but chests and an attack are left, waiting = rewards on their way,
  * tester = no attempt limit.
  */

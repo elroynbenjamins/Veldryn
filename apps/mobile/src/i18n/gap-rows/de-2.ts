@@ -3600,7 +3600,7 @@ export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Companion damage":"Gefährtenschaden",
  "Tap to view companion":"Gefährten ansehen",
  "Companion assists are part of your dungeon loadout.":"Gefährtenhilfen gehören zu deiner Dungeon-Ausrüstung.",
- "Trial companions can assist. Expedition companions remain unavailable.":"Gefährten in Prüfungen können helfen. Gefährten auf Expeditionen sind nicht verfügbar.",
+ "Companions in a Trial or on a scouting trip can assist too.":"Auch Gefährten in Prüfungen oder auf Erkundung können helfen.",
  "Frozen Echo companion":"Eingefrorener Echo-Gefährte",
  "Party companion":"Gruppengefährte",
  "Clear Floor 15 with no Prestige companion.":"Bestehe Ebene 15 ohne Prestige-Gefährten.",

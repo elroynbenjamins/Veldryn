@@ -40,7 +40,7 @@ export interface WorldBossLivePartyMember{characterId:string;name:string;classId
  build?:string|null;
  /** True while this character is in a live dungeon run: the party cannot attack until it is out. */
  busy?:boolean;
- /** Its companion is away on a scouting trip or training, so it fights without one. */
+ /** Its companion is on a Sanctuary Expedition, so it fights without one. A companion on a scouting trip fights. */
  companionAway?:string|null;
  /** Why the assigned build is not used, or only in part. */
  buildProblem?:'missing'|'unusable'|'incomplete'|null}

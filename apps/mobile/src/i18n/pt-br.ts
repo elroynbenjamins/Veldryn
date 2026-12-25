@@ -10569,7 +10569,7 @@ export const PT_BR_ROWS:Readonly<Record<string,string>>={
   "You can still prepare a tonic manually during the run.": "Você ainda pode preparar um tônico manualmente durante a partida.",
   "One tonic per run. Availability is verified when used.": "Um tônico por partida. A disponibilidade é verificada no uso.",
   "In Trial · Available": "Em Provação · Disponível",
-  "Trial companions can assist. Expedition companions remain unavailable.": "Companheiros em Provação podem ajudar. Companheiros em Expedição seguem indisponíveis.",
+  "Companions in a Trial or on a scouting trip can assist too.": "Companheiros em Provação ou em reconhecimento também podem ajudar.",
   "Open party chat": "Abrir chat do grupo",
   "Message could not be sent. Try again.": "Não foi possível enviar a mensagem. Tente novamente.",
   "Visual preview · calculating battle": "Prévia visual · calculando a batalha",

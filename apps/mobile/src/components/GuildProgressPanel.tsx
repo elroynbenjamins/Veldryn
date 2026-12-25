@@ -22,7 +22,7 @@ export function GuildProgressPanel({tab,onChange,projects,onViewBank,headerHelp,
  playerState?:GameState;
  onRefreshInventory?:()=>void|Promise<unknown>;
  initialSkillId?:string;
- onSkillSelected?:(id:string|undefined)=>void;
+ onSkillSelected?:(id:string|null)=>void;
 }){
  const C=useGameTheme(),st=useSocialText(),language=useGameLanguage();
  const tabs=<BoardTabs variant="underline" accent={gameplayAccentV2(C,'social')} label={textB(language,'Guild progression')} items={[{id:'Skills',label:st('Skills')},{id:'Projects',label:st('Projects')}] as const} value={tab} onChange={onChange}/>;

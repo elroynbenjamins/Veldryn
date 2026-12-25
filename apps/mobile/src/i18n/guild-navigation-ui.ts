@@ -8,6 +8,7 @@ const labels={
  'Progression':['Progression','Fortschritt','Progresión','Voortgang','Progressione','Progression','Прогресс','İlerleme','Progres','Progressão','成长'],
  'Activities':['Activities','Aktivitäten','Actividades','Activiteiten','Attività','Activités','Активности','Etkinlikler','Aktivitas','Atividades','活动'],
  'Members':['Members','Mitglieder','Miembros','Leden','Membri','Membres','Участники','Üyeler','Anggota','Membros','成员'],
+ 'Construction':['Construction','Bau','Construcción','Bouw','Costruzione','Construction','Строительство','İnşaat','Konstruksi','Construção','建设'],
  'All upgrades':['All upgrades','Alle Verbesserungen','Todas las mejoras','Alle upgrades','Tutti i potenziamenti','Toutes les améliorations','Все улучшения','Tüm geliştirmeler','Semua peningkatan','Todas as melhorias','全部升级'],
  'Guild Activities':['Guild Activities','Gildenaktivitäten','Actividades del gremio','Gildeactiviteiten','Attività della gilda','Activités de guilde','Активности гильдии','Lonca etkinlikleri','Aktivitas guild','Atividades da guilda','公会活动'],
  'Guild Members':['Guild Members','Gildenmitglieder','Miembros del gremio','Gildeleden','Membri della gilda','Membres de la guilde','Участники гильдии','Lonca üyeleri','Anggota guild','Membros da guilda','公会成员'],

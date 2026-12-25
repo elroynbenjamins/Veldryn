@@ -80,7 +80,7 @@ export function GuildContributionSheet({targetName,resourceId,required,allocated
  return <GameModalSurface visible={!!resourceId} presentation="sheet" reduceMotion={playerState?.settings.reduceMotion}
   surfaceStyle={{maxHeight:height*.86}} dismissOnBackdrop={!busy} onClose={close}>
   <GameModalHeader domain="social" eyebrow={ui(confirming?'CONFIRM DONATION':'GUILD BANK · DONATE')} title={confirming?ui('Donate to Guild Bank?'):targetName} onClose={close} closeDisabled={busy}/>
-  {resourceId?<ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.body}>
+  {resourceId?<ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.body}>
    <View style={s.summary}>
     {resourceId==='gold'?<GoldIcon size={44}/>:<ResourceArtwork itemId={resourceId} size={44} framed={false}/>}
     <View style={s.flex}><Text style={s.title}>{resourceName(resourceId)}</Text><Text style={s.copy}>{ui('{count} stored in the shared Bank',{count:bankAmount.toLocaleString(language)})}</Text></View>

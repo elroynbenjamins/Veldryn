@@ -323,7 +323,7 @@ function VeldrynApp(){
   useEffect(()=>{if(serverGameplayEnabled&&online.snapshot&&(Object.keys(LIVE_MODE_TABS) as LiveMode[]).some(mode=>LIVE_MODE_TABS[mode]===tab&&!openLiveModes.includes(mode)))setTab('More');},[tab,openLiveModes,online.snapshot]);
   // The loadout screens read this to offer the World Bosses assignment only where the mode is open.
   setWorldBossReleasedToAccount(liveModes.includes('world_boss'));
-  const chronicleArchive=useRemembrance('remembrance-archive',serverGameplayEnabled&&tab==='Settings'&&(settingsSection===undefined||settingsSection==='account'));
+  const chronicleArchive=useRemembrance('remembrance-archive',serverGameplayEnabled&&tab==='Settings'&&(settingsSection==='account'||settingsSection==='store'));
    const [focusChatEmotes,setFocusChatEmotes]=useState(false);
   const [tabHistory,setTabHistory]=useState<ScreenHistoryEntry<Tab,NavigationContext>[]>([]);
   const [skillsOpenedAsLink,setSkillsOpenedAsLink]=useState(false);

@@ -115,7 +115,7 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
   onRequestClose={()=>{if(results)onClose();}}>
   <View style={s.root}>
    <View style={[s.shade,climax&&s.shadeClimax]} pointerEvents="none"/>
-   <ScrollView contentContainerStyle={s.stageScroll} showsVerticalScrollIndicator={false}>
+   <ScrollView contentContainerStyle={s.stageScroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={s.worldHeader} accessible accessibilityLabel={w('WORLD HP')+' '+n(shownWorldHp)+' / '+n(input.world.maxHp)}>
     <View style={s.worldTextRow}><Text style={s.worldLabel}>{w('WORLD HP')}</Text><Text style={s.worldLabel}>{n(shownWorldHp)} / {n(input.world.maxHp)}</Text></View>
     <View style={s.worldTrack}><Animated.View style={[s.worldFill,{width:worldWidth}]}/></View>
@@ -161,7 +161,7 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
    <Animated.View pointerEvents="none" style={[s.flash,{opacity:flash}]}/>
    {results?<View style={s.results}>
     <Text style={s.resultsTitle} accessibilityRole="header">{w('BATTLE RESULTS')}</Text>
-    <ScrollView contentContainerStyle={s.resultScroll} style={{flexShrink:1}}>
+    <ScrollView contentContainerStyle={s.resultScroll} style={{flexShrink:1}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <View style={s.resultRow}><Text style={s.resultLabel}>{w('World HP credit')}</Text><Text style={s.resultValue}>{n(input.world.creditedHp)}</Text></View>
     <View style={s.resultRow}><Text style={s.resultLabel}>{w('Party damage')}</Text><Text style={s.resultValue}>{n(partyDamage)}</Text></View>
     {input.party.map(member=>{const values=stats.get(member.characterId),accent=CLASS_ICON_ACCENT[member.classId as ClassId]??C.accent;

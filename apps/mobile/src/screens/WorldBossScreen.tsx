@@ -508,7 +508,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
    </Pressable>;
   return <GameModalSurface visible onClose={()=>setPicker(null)} presentation="fullscreen" reduceMotion={reduceMotion}>
    <GameModalHeader title={heading} eyebrow={member.name} titleColor={CLASS_ICON_ACCENT[member.classId as ClassId]} onClose={()=>setPicker(null)}/>
-   <ScrollView contentContainerStyle={s.pad}>
+   <ScrollView contentContainerStyle={s.pad} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     {field==='loadoutId'?<>{choice(null,live('Worn gear'))}{prep?.personalLoadouts?.find(p=>p.characterId===member.characterId)?.loadouts.map(row=>choice(row.id,row.name))}</>:field==='companionId'?(prep?.personalCompanions??[]).map(row=>{
      const assigned=setup.fighters.some(f=>f.characterId!==member.characterId&&f.companionId===row.id);
      return choice(row.id,contentText(language,worldBossCompanionName(row.id)??row.id)??row.id,assigned?live('Already assigned'):row.expedition||row.scouting?live('Mission continues'):undefined,assigned,companionArtSource(row.id));
@@ -803,7 +803,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
   {section==='rankings'?rankFooter():null}
   {personal&&review&&!pending?<View accessibilityViewIsModal style={[StyleSheet.absoluteFill,s.reviewRoot]}>
    <View style={s.pad}><GameModalHeader title={live('Review attack')} eyebrow={contentText(language,boss.name)} onClose={()=>setReview(false)} closeDisabled={!!busy}/></View>
-   <ScrollView contentContainerStyle={s.pad}>{noticeLine}{setup.fighters.map(f=>personalCard(f,true))}{personalStockPanel()}<Text style={s.small}>{live('Activities and companion missions continue.')}</Text></ScrollView>
+   <ScrollView contentContainerStyle={s.pad} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{noticeLine}{setup.fighters.map(f=>personalCard(f,true))}{personalStockPanel()}<Text style={s.small}>{live('Activities and companion missions continue.')}</Text></ScrollView>
    <View style={s.footer}><Text style={s.value}>{live('One attempt · {count} tonics',{count:selectedTonicCount})}</Text>{button(attackLabel,setupReady&&canAttack?()=>void attack(overview):undefined,'cta',busy==='attack')}{button(t('Back'),()=>setReview(false),'secondary')}</View>
   </View>:null}
   {personal?pickModal():null}

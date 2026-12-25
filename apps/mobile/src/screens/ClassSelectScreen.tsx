@@ -3,6 +3,8 @@ import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Keyboard,KeyboardAvoidingView,Platform,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {ConfirmModal} from '../components/ConfirmModal';
+import {useAudioPreferences,toggleAudioMute} from '../storage/audio';
+import {useHapticsPreference} from '../storage/haptics';
 import {CreationLanguagePicker} from '../components/creation/CreationLanguagePicker';
 import {SkillIconV2} from '../components/SkillIconV2';
 import {classEmblemArtwork,classEmblemIconArtwork} from '../theme/class-emblem-assets';
@@ -38,6 +40,9 @@ type Props={
  onLanguage?:(language:GameState['settings']['language'])=>void;
  themeId?:UiThemeId;
  onTheme?:(themeId:UiThemeId)=>Promise<void>|void;
+ reduceMotion?:boolean;
+ onReduceMotionChange?:(value:boolean)=>Promise<boolean>;
+ settingsBusy?:boolean;
  onSelect:(id:ClassId,name:string,body:BodyPresentation)=>Promise<void>|void;
  onCancel?:()=>void;
  cancelLabel?:string;
@@ -46,7 +51,7 @@ type Props={
  onSignInExisting?:()=>void;
 };
 
-export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTheme,onSelect,onCancel,cancelLabel,lockedRoles=[],onSignInExisting}:Props){
+export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTheme,reduceMotion=false,onReduceMotionChange,settingsBusy=false,onSelect,onCancel,cancelLabel,lockedRoles=[],onSignInExisting}:Props){
  const gameLanguage=useGameLanguage(),language=languageProp??gameLanguage;
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
@@ -64,6 +69,26 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
  const [confirming,setConfirming]=useState(false);
  const [saving,setSaving]=useState(false);
  const [saveError,setSaveError]=useState('');
+ const [audio]=useAudioPreferences();
+ const [hapticsOn,setHapticsOn]=useHapticsPreference();
+ const [motionPending,setMotionPending]=useState<boolean|null>(null);
+ const motionSaving=useRef(false);
+ const [motionError,setMotionError]=useState(false);
+ const motionValue=motionPending??reduceMotion;
+ const saveMotion=async()=>{
+  if(!onReduceMotionChange||motionSaving.current||settingsBusy||saving)return;
+  motionSaving.current=true;setMotionError(false);setMotionPending(!reduceMotion);
+  try{if(!await onReduceMotionChange(!reduceMotion))setMotionError(true);}
+  catch{setMotionError(true);}
+  finally{motionSaving.current=false;setMotionPending(null);}
+ };
+ const preferenceToggle=(key:string,label:string,checked:boolean,onPress:()=>void,disabled=false)=><Pressable
+  testID={'creation-preference-'+key} accessibilityRole="switch" accessibilityLabel={recentScreenText(language,label)}
+  accessibilityState={{checked,disabled}} disabled={disabled} onPress={onPress}
+  style={({pressed})=>[s.preferenceToggle,compact&&s.preferenceToggleCompact,checked&&s.preferenceToggleOn,disabled&&s.disabled,pressed&&s.pressed]}>
+   <Text style={s.preferenceLabel}>{recentScreenText(language,label)}</Text>
+   <View accessible={false} style={[s.preferenceTrack,checked&&s.preferenceTrackOn]}><View style={[s.preferenceThumb,checked&&s.preferenceThumbOn]}/></View>
+ </Pressable>;
  const selected=CLASSES[index]??CLASSES[0];
  const selectedLocked=lockedRoles.includes(selected.role);
  const candidate=useMemo(()=>skillsV2PreviewFor(selected.id),[selected.id]);
@@ -80,7 +105,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
  const classWidth=Math.floor((Math.min(width,520)-32-26-(classColumns-1)*8)/classColumns);
  useEffect(()=>{scroll.current?.scrollTo({y:0,animated:false})},[step]);
  const goNext=()=>{
-  if(submitting.current)return;
+  if(submitting.current||motionSaving.current)return;
   if(step==='class'&&selectedLocked)return;
   if(step==='identity'&&nameError){setNameTouched(true);return;}
   Keyboard.dismiss();setNameFocused(false);setSaveError('');
@@ -91,7 +116,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
   else void finish();
  };
  const goBack=()=>{
-  if(submitting.current)return;
+  if(submitting.current||motionSaving.current)return;
   Keyboard.dismiss();setSaveError('');setNameFocused(false);
   if(step==='review')setStep('identity');
   else if(step==='identity')setStep('class');
@@ -99,7 +124,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
   else onCancel?.();
  };
  async function finish(){
-  if(submitting.current)return;
+  if(submitting.current||motionSaving.current)return;
   const error=characterNameError(name);
   if(selectedLocked){setConfirming(false);setStep('class');return;}
   if(error){setConfirming(false);setNameTouched(true);setSaveError(contentText(language,error));setStep('identity');return;}
@@ -125,7 +150,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
   <View style={s.header}>
    <View style={s.brandRow}>
     <Image accessible accessibilityLabel="Veldryn" source={startupWordmark} resizeMode="contain" style={s.wordmark}/>
-    {!!onLanguage&&<CreationLanguagePicker language={language} onChange={onLanguage} disabled={saving}/>}
+    {!!onLanguage&&<CreationLanguagePicker language={language} onChange={onLanguage} disabled={saving||motionPending!==null}/>}
    </View>
    {step!=='welcome'&&<View accessible accessibilityRole="progressbar" accessibilityLabel={ct(language,'Character creation')} accessibilityValue={{min:1,max:3,now:stepIndex+1,text:stepName}} style={s.progress}>
     <View style={s.progressSegments}>{CREATION_STEPS.map((item,i)=><View key={item} style={[s.progressSegment,i<stepIndex&&s.progressSegmentDone,i===stepIndex&&s.progressSegmentActive]}/>)}</View>
@@ -268,7 +293,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
       <Text style={s.label}>{labelCaseV2(ct(language,'INTERFACE THEME'),language)}</Text>
       <View style={s.themeGrid}>{THEME_IDS.map(id=>{
        const theme=UI_THEMES[id],isSelected=id===activeThemeId;
-       return <Pressable key={id} accessibilityRole="button" accessibilityLabel={creationText(language,'{name} interface theme',{name:contentText(language,theme.name)})} accessibilityState={{selected:isSelected,disabled:saving}} disabled={saving} onPress={()=>void onTheme?.(id)} style={({pressed})=>[s.themeCard,isSelected&&s.themeSelected,pressed&&s.pressed]}>
+       return <Pressable key={id} accessibilityRole="button" accessibilityLabel={creationText(language,'{name} interface theme',{name:contentText(language,theme.name)})} accessibilityState={{selected:isSelected,disabled:saving||motionPending!==null}} disabled={saving||motionPending!==null} onPress={()=>void onTheme?.(id)} style={({pressed})=>[s.themeCard,isSelected&&s.themeSelected,pressed&&s.pressed]}>
         <View style={[s.themePreview,{backgroundColor:theme.bg,borderColor:theme.line}]}>
          <View style={[s.themePreviewPanel,{backgroundColor:theme.panelRaised}]}/>
          <View style={[s.themePreviewAccent,{backgroundColor:theme.accent}]}/>
@@ -276,8 +301,19 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
         <Text style={s.themeName} adjustsFontSizeToFit minimumFontScale={0.75} numberOfLines={1}>{contentText(language,theme.name)}{isSelected?' ✓':''}</Text>
        </Pressable>;
       })}</View>
-      <Text style={s.note}>{ct(language,'You can change this anytime in Settings.')}</Text>
      </View>}
+     {!!onReduceMotionChange&&<View style={s.preferenceBlock}>
+      <View style={s.preferenceRow}>
+       {preferenceToggle('music','Music',audio.music>0,()=>toggleAudioMute('music'),saving)}
+       {preferenceToggle('effects','Sound effects',audio.effects>0,()=>toggleAudioMute('effects'),saving)}
+      </View>
+      <View style={s.preferenceRow}>
+       {preferenceToggle('reduce-motion','Reduced motion',motionValue,()=>void saveMotion(),saving||settingsBusy||motionPending!==null)}
+       {preferenceToggle('haptics','Haptic feedback',hapticsOn,()=>setHapticsOn(!hapticsOn),saving)}
+      </View>
+      {motionError&&<Text accessibilityRole="alert" style={s.invalidName}>{recentScreenText(language,'Settings save was not confirmed. Please try again.')}</Text>}
+     </View>}
+     <Text style={s.note}>{ct(language,'You can change this anytime in Settings.')}</Text>
     </>}
     {step==='review'&&<>
      <Text style={s.eyebrow}>{labelCaseV2(ct(language,'CREATE A CHARACTER'),language)}</Text>
@@ -304,10 +340,10 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
   <View style={s.footer}>
    {!!saveError&&<View accessibilityRole="alert" style={s.saveErrorCard}><Text style={s.errorLabel}>{labelCaseV2(ct(language,'CHARACTER SAVE FAILED'),language)}</Text><Text style={s.errorText}>{saveError}</Text></View>}
    <View style={s.actions}>
-    {(step!=='welcome'||!!onCancel)&&<Pressable accessibilityRole="button" disabled={saving} onPress={goBack} style={({pressed})=>[s.secondaryAction,pressed&&s.pressed]}>
+    {(step!=='welcome'||!!onCancel)&&<Pressable accessibilityRole="button" disabled={saving||motionPending!==null} onPress={goBack} style={({pressed})=>[s.secondaryAction,pressed&&s.pressed]}>
      <Text style={s.secondaryText}>{step==='class'&&onCancel?cancelLabel??t(language,'common.back'):t(language,'common.back')}</Text>
     </Pressable>}
-    <Pressable accessibilityRole="button" testID={'creation-next-'+step} disabled={saving||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError)} onPress={goNext} style={({pressed})=>[s.primaryAction,(saving||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError))&&s.disabled,pressed&&s.pressed]}>
+    <Pressable accessibilityRole="button" testID={'creation-next-'+step} disabled={saving||motionPending!==null||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError)} onPress={goNext} style={({pressed})=>[s.primaryAction,(saving||motionPending!==null||(step==='class'&&selectedLocked)||(step==='identity'&&!!nameError))&&s.disabled,pressed&&s.pressed]}>
      <Text style={s.primaryText}>{saving?ct(language,'Saving character…'):step==='welcome'?labelCaseV2(ct(language,'CREATE A CHARACTER'),language):step==='class'?t(language,'onboarding.chooseIdentity'):step==='identity'?t(language,'onboarding.reviewCharacter'):ct(language,'Enter Asterfall')}</Text>
     </Pressable>
    </View>
@@ -415,6 +451,16 @@ function makeStyles(C:ThemeColors){
  invalidName:{color:C.bad},
  counter:{fontSize:11,lineHeight:17,color:C.muted},
  themeBlock:{gap:9,marginTop:9},
+ preferenceBlock:{gap:8,marginTop:5},
+ preferenceRow:{flexDirection:'row',gap:8,alignItems:'stretch'},
+ preferenceToggle:{flex:1,minWidth:0,minHeight:48,paddingHorizontal:9,paddingVertical:8,gap:6,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
+ preferenceToggleCompact:{flexDirection:'column',alignItems:'center',justifyContent:'center'},
+ preferenceToggleOn:{borderColor:C.selectionLine,backgroundColor:C.selection},
+ preferenceLabel:{fontSize:12,lineHeight:17,color:C.text,fontWeight:'700',flexShrink:1,textAlign:'center'},
+ preferenceTrack:{width:32,height:18,borderRadius:9,padding:2,backgroundColor:C.panel2,borderWidth:1,borderColor:C.lineStrong,justifyContent:'center',alignItems:'flex-start'},
+ preferenceTrackOn:{backgroundColor:C.selectionLine,borderColor:C.selectionLine,alignItems:'flex-end'},
+ preferenceThumb:{width:12,height:12,borderRadius:6,backgroundColor:C.muted},
+ preferenceThumbOn:{backgroundColor:C.dark?C.bg:C.primaryButtonText},
  themeGrid:{flexDirection:'row',gap:8},
  themeCard:{flex:1,minWidth:0,padding:7,gap:6,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
  themeSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},

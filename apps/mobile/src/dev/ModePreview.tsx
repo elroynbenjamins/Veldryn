@@ -23,7 +23,7 @@ const lowest=(itemId:string)=>4+ids.indexOf(itemId)*3;
 /** A small order book: three sellers, two waiting buy orders. */
 export function sampleMaterial(itemId:string):MarketMaterial{
  const low=lowest(itemId);
- return {itemId,approved:true,minUnitPrice:Math.max(1,Math.floor(low/2)),maxUnitPrice:low*5,tick:1,minimumLot:1,feeBasisPoints:500,
+ return {itemId,approved:true,minUnitPrice:Math.max(1,Math.floor(low/2)),maxUnitPrice:low*5,tick:1,minimumLot:1,feeBasisPoints:800,
   units:1180,listings:3,bestUnitGold:low,highUnitGold:low+5,averageUnitGold:low+1,mineUnits:0,mineListings:0,
   offers:[{units:180,unitGold:low,mine:false,seller:'Mirelle'},{units:400,unitGold:low+2,mine:false,seller:'Tobren'},{units:600,unitGold:low+5,mine:false,seller:'Aldric'}],
   orders:[{units:250,unitGold:Math.max(1,low-1),mine:false},{units:900,unitGold:Math.max(1,low-2),mine:false}]};

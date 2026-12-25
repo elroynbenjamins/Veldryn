@@ -37,7 +37,7 @@ const reviewLanguage=():Language=>{
  const raw=typeof window==='undefined'?null:new URLSearchParams(window.location?.search??'').get('lang');
  return (SUPPORTED_LANGUAGES as readonly string[]).includes(raw??'')?raw as Language:'en';
 };
-const reviewParam=(name:string)=>typeof location==='undefined'?null:new URLSearchParams(location.search).get(name);
+const reviewParam=(name:string)=>typeof location==='undefined'?null:new URLSearchParams(location?.search??'').get(name);
 /** ?gear=rare|epic|… makes the sample chest drop one piece of that rarity. */
 function reviewGear(){
  const rarity=reviewParam('gear'),piece=WORLD_BOSS_GATHERING_PIECES_V64[0];if(!rarity)return null;
@@ -47,7 +47,7 @@ function reviewGear(){
 /** ?theme=ivory shows the light theme. */
 const reviewTheme=()=>reviewParam('theme')==='ivory'?'ivory' as const:undefined;
 function reviewState():ReviewState{
- const raw=typeof location==='undefined'?null:new URLSearchParams(location.search).get('state');
+ const raw=typeof location==='undefined'?null:new URLSearchParams(location?.search??'').get('state');
  return (['solo','spent','ended','defeated','rest','left','earlier','away','waiting','error','busy','pending','tester'] as const).find(id=>id===raw)??'live';
 }
 export function sampleApi():WorldBossScreenApi{

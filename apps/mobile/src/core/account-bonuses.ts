@@ -7,6 +7,7 @@ import {selectedFaithBlessings} from './faith';
 import {faithBlessingEffectLabel} from '../content/faith';
 import {dailySupplyBoostLabel,dailySupplyActiveLabels} from './daily-supplies';
 import {eventCandyStatus} from './live-events';
+import {CANDY_NAMES} from './candy-pouch';
 import {activeMealBonus} from './meal-buffs';
 import {activeDungeonCandyBonus} from './dungeon-candy';
 import {frostfallRedeemFactor,winterHearthBonusesAt} from './winter-hearth-bonus-windows';
@@ -106,7 +107,7 @@ export function accountBonusOverview(state:GameState,nowMs=Date.now()):AccountBo
   const status=eventCandyStatus(state,nowMs,kind);
   if(!status.active||!status.candy)continue;
   const effects=kind==='skill'?[{label:'Gathering Speed',percent:10},{label:'Skill XP',percent:10}]:kind==='combat'?[{label:'Combat XP',percent:10},{label:'Regional PvE damage',percent:10}]:[{label:'Eligible pet drop chance',percent:100}];
-  temporaries.push({id:'candy:'+kind,label:status.candy.name,source:'Event candy',clock:'real',remainingSeconds:status.remainingSeconds,effects});
+  temporaries.push({id:'candy:'+kind,label:CANDY_NAMES[kind],source:'Candy',clock:'real',remainingSeconds:status.remainingSeconds,effects});
  }
  const dCandy=activeDungeonCandyBonus(state.character,nowMs);
  if(dCandy){

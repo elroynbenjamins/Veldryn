@@ -38,11 +38,13 @@ create function public.test_action(p uuid,receipt text) returns void language pl
 end $$;
 create procedure public.test_play(p uuid,times int,tag text) language plpgsql as $$ begin for i in 1..times loop begin perform public.test_action(p,tag||i);exception when raise_exception then null;end;commit;end loop;end $$;
 SQL
+# A slow machine plays less in a second, so refunds wait for actions and not for the clock. At most a minute.
+played(){ for _ in $(seq 600);do [ "$(q -c "select count(distinct (account_id,receipt)) from private.live_mode_test_ledger_v1")" -lt "$1" ]||return 0;sleep .1;done;echo "only few test actions after a minute" >&2;return 1; }
 pids=()
 for n in 1 2 3 4;do q -c "call public.play(uid($n),150)" & pids+=($!);q -c "call public.test_play(uid($n),120,'a$n-')" & pids+=($!);q -c "call public.test_play(uid($n),120,'b$n-')" & pids+=($!);done
 # Two owners' windows, each refunding again and again while the testers play.
-for call in "live_mode_test_refund_v1()" "live_mode_test_refund_v1('Tester2')";do (for _ in 1 2 3 4;do q -c "select count(*) from private.$call" >/dev/null;done) & pids+=($!);done
-sleep 1;q -c "select distinct note from private.live_mode_test_finish_v1() where what='NOT DONE'" & pids+=($!)
+for call in "live_mode_test_refund_v1()" "live_mode_test_refund_v1('Tester2')";do (for after in 10 30 50 70;do played $after;q -c "select count(*) from private.$call" >/dev/null;done) & pids+=($!);done
+played 100;q -c "select distinct note from private.live_mode_test_finish_v1() where what='NOT DONE'" & pids+=($!)
 for p in "${pids[@]}";do wait "$p";done
 # Whoever was busy at the end is done by running it again, as the guide says.
 q -c "select 'NOT DONE: '||note from private.live_mode_test_finish_v1() where what='NOT DONE'"

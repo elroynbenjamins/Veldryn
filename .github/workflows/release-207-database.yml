@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: inspect and compare only read. compare, prepare and rehearse are for staging only
+        description: inspect and compare only read. compare, prepare, clear-testers and rehearse are for staging only
         type: choice
         required: true
-        options: [inspect, compare, prepare, apply, rehearse]
+        options: [inspect, compare, prepare, apply, clear-testers, rehearse]
         default: inspect
       environment:
         description: Target project
@@ -58,7 +58,7 @@ jobs:
         with:
           node-version: 22
       - name: Refuse the staging modes on production
-        if: ${{ contains(fromJSON('["compare","prepare","rehearse"]'), inputs.mode) && inputs.environment != 'staging' }}
+        if: ${{ contains(fromJSON('["compare","prepare","clear-testers","rehearse"]'), inputs.mode) && inputs.environment != 'staging' }}
         run: |
           echo '::error::compare, prepare and rehearse exist for staging only.'
           exit 1

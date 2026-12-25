@@ -93,6 +93,8 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
      "Frostmarch opens at character level 45 after you defeat the Sand Tyrant, the chapter boss of Sunscar. Tier I is tuned so every combination of classes can clear it.",
      "The Sand Tyrant fight has its own sandstorm replay.",
      "Leaderboards: 8 account boards, 12 profession boards, 3 dungeon boards and 3 guild boards. Dungeon boards let you choose the dungeon and tier.",
+     "Event candy is permanent. Unused candy no longer turns into Companion Essence, and you can use it with or without a festival running.",
+     "Candy has its own tab in the inventory, shared by all your characters. Candy of the running festival is spent first.",
      "The leader of a guild can be replaced after 10 days without activity instead of 21.",
      "Coming next: World Bosses, Party Events and a Player Market. We test them with a small group of players first and open them for everyone once they are ready."
     ]

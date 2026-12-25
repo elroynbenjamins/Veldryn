@@ -359,6 +359,11 @@ try{
  await simple(world.database,`insert into auth.users(id,email) values('${id}','someone@example.invalid')`);await simple(world.database,`select * from private.live_mode_testers_add_v1('${id}')`);
  await no(/must be closed and without testers/,'rehearse','staging');await no(/somebody else is a tester/,'cleanup','staging');
  assert.equal(await one(world.database,`select private.live_mode_allows_v1('world_boss','${id}')::text`),'true');
+ // Staging is ours: this mode takes them all off, without saying who they were, and the rehearsal can start.
+ await no(/exists for staging only/,'clear-testers','production');
+ const cleared=await ok('clear-testers','staging');assert.match(cleared,/tester 1: world_boss, test account, added /);assert.match(cleared,/PASS: 1 tester\(s\) removed/);assert.ok(!cleared.includes(id)&&!cleared.includes('someone@'));
+ assert.equal(await one(world.database,`select private.live_mode_allows_v1('world_boss','${id}')::text`),'false');
+ assert.match(await ok('rehearse','staging'),/Rehearsal on staging passed/);
  pass('rehearsal: hidden, added, refunded, removed and cleaned up; also after a failure or an interruption');
  console.log('release-207-database: ok');
 }catch(error){failed=error;console.error(error);}

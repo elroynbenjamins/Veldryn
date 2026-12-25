@@ -1539,21 +1539,15 @@ async function main(){
  assert.equal(state!.account.eventCandyChargesById?.[candyId],3);
  assert.equal(state!.account.eventShopPurchaseCounts?.[candyEventId+':candy:companion_material:'+otherId],1);
  assert.equal(state!.account.eventShopPurchaseCounts?.[candyEventId+':candy:companion_material'],5,'legacy aggregate counter is unchanged by per-companion claims');
- // The server may stop returning an event after its scheduled window. A previously
- // server-issued end timestamp must still protect players' unused candy.
+ // Candy is permanent: once the event is over and no longer served, unused charges stay.
  const remainingCandy=state!.account.eventCandyChargesById?.[candyId]??0;
  const beforeExpiryEssence=state!.account.companionEssence??0;
  clock=state!.account.liveEvent!.endsAtMs+7*86400_000+1;
  suppressLiveEvent=true;
  const expired=await request({type:'gear_autosell',args:{enabled:false}},'event-expiry-authority-01',version);
- assert.equal(expired.status,200,'ended event metadata survives archive long enough to settle valid rewards');
- assert.equal(state!.account.eventCandyChargesById?.[candyId],0,'all retired candy charges are consumed exactly once');
- assert.equal(state!.account.companionEssence,beforeExpiryEssence+remainingCandy*10,'archived candy is exchanged for fixed, exact Companion Essence');
- assert.equal(state!.account.eventShopPurchaseCounts?.[candyEventId+':candy:expired_to_essence_v1'],1);
- const expiredCommits=commits,expiredEssence=state!.account.companionEssence;
- assert.equal((await request({type:'gear_autosell',args:{enabled:false}},'event-expiry-again-01',version)).status,200);
- assert.equal(commits,expiredCommits+1);
- assert.equal(state!.account.companionEssence,expiredEssence,'subsequent legitimate actions never mint another expiry reward');
+ assert.equal(expired.status,200);
+ assert.equal(state!.account.eventCandyChargesById?.[candyId],remainingCandy,'unused candy survives the end of its event');
+ assert.equal(state!.account.companionEssence??0,beforeExpiryEssence,'unused candy is never exchanged for Essence');
 
  // Every Gold movement uses the same exactly-once receipt and optimistic
  // version fence as equipment sales and event rewards.

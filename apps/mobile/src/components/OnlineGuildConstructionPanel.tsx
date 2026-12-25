@@ -213,9 +213,9 @@ export function OnlineGuildConstructionPanel({
       </View>
       <ProgressLineV2 label={resourceName(res.key)} current={amount} max={res.required||1} domain="quests" complete={pct>=100}/>
       {canDonate&&remaining>0?<View style={s.actions}>
-       {shortage>0&&own!==null?<GameButton compact tone="secondary" title={bankUi('Donate')+' '+donateAmount.toLocaleString()} accessibilityLabel={ui('Deposit {resource} into Guild Bank',{resource:resourceName(res.key)})} disabled={busy||donateAmount<=0}
+       {shortage>0&&own!==null&&onRefreshInventory?<GameButton compact tone="secondary" title={bankUi('Donate')+' '+donateAmount.toLocaleString()} accessibilityLabel={ui('Deposit {resource} into Guild Bank',{resource:resourceName(res.key)})} disabled={busy||donateAmount<=0}
         onPress={()=>{setSelected(null);setPersonalDonation({templateId:template.id,resourceId:res.key});}} style={s.actionButton}/>:null}
-       {shortage>0&&own===null&&onOpenBank&&selectedBuilding?<GameButton compact tone="secondary" title={ui('Deposit {resource} into Guild Bank',{resource:resourceName(res.key)})} disabled={busy}
+       {shortage>0&&(own===null||!onRefreshInventory)&&onOpenBank&&selectedBuilding?<GameButton compact tone="secondary" title={ui('Deposit {resource} into Guild Bank',{resource:resourceName(res.key)})} disabled={busy}
         onPress={()=>onOpenBank(res.key,selectedBuilding,{templateId:template.id,resourceId:res.key})} style={s.actionButton}/>:null}
        {allocateAmount>0?<GameButton compact title={ui('Allocate')+' '+allocateAmount.toLocaleString()} disabled={busy}
         onPress={()=>{setSelected({templateId:template.id,resourceId:res.key});setQuantity(String(allocateAmount));}} style={s.actionButton}/>:null}

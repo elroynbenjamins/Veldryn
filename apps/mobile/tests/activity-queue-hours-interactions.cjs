@@ -14,7 +14,7 @@ const {createCharacter,newGame,startGathering}=deps['../core/game'];const {chara
 const time=Date.UTC(2026,11,25,12);
 const base=()=>{const s=createCharacter(newGame(time),'WAYFINDER','Native queue');return {...s,character:{...s.character,level:8,xp:characterTotalXpAtLevel(8)}};};
 const premium=(state,on=false)=>({...state,account:{...state.account,entitlements:{vip_plus:true}},settings:{...state.settings,autoTravelQueuedActivities:on}});
-const theme={text:'#fff',muted:'#aaa',accent:'#acf',line:'#333',lineStrong:'#444',good:'#8fa',warning:'#fb8',warningSurface:'#430',panel:'#123',panel2:'#234',selection:'#254',selectionLine:'#8fa',bg:'#000'};
+const theme={text:'#fff',muted:'#aaa',accent:'#acf',line:'#333',lineStrong:'#444',good:'#8fa',goodSurface:'#143',warning:'#fb8',warningSurface:'#430',panel:'#123',panel2:'#234',selection:'#254',selectionLine:'#8fa',bg:'#000'};
 const ScrollView=React.forwardRef((props,ref)=>{React.useImperativeHandle(ref,()=>({scrollToEnd(){}}));return React.createElement('ScrollView',props,props.children)});
 let viewport={width:320,height:640,fontScale:1.35};
 const native={Pressable:'Pressable',Text:'Text',View:'View',TextInput:'TextInput',ScrollView,StyleSheet:{create:x=>x},Keyboard:{dismiss(){}},useWindowDimensions:()=>viewport};
@@ -59,6 +59,34 @@ async function main(){
  await act(async()=>{renderer=create(React.createElement(panel.ActionQueuePanel,{state:managed,onRemove:()=>{removals++},onMove:()=>{},onClear:()=>{clears++},onStartNext:()=>{},onAdd:()=>{}}));});
  assert.match(text(renderer.root),/Smelt Copper Ingot.*25 batches.*Saved job · unchanged/);assert.doesNotMatch(text(renderer.root),/Remove|Confirm clear/);
  await act(async()=>press(renderer.root,'Manage')());assert.match(text(renderer.root),/Remove.*Clear queue/);await act(async()=>press(renderer.root,'Clear queue')());assert.equal(clears,0);await act(async()=>press(renderer.root,'Confirm clear')());assert.equal(clears,1);assert.equal(removals,0);
+ await act(async()=>renderer.unmount());
+ // Reorder boundaries and pending commands remain visibly and accessibly disabled;
+ // large in-game text scale uses full-width removal even at a normal system font.
+ viewport={width:500,height:844,fontScale:1};
+ let reorderState=executeGameCommand(base(),{type:'queue_add',args:{kind:'gathering',id:'GREENWOOD_TREE',goal:{kind:'duration_seconds',value:7200}}},time).state;
+ reorderState=executeGameCommand(reorderState,{type:'queue_add',args:{kind:'gathering',id:'GREENFIELDS_COPPER_OUTCROP',goal:{kind:'duration_seconds',value:14400}}},time).state;
+ reorderState={...reorderState,settings:{...reorderState.settings,textScale:1.35}};
+ const movePending=deferred();let moves=0;
+ await act(async()=>{renderer=create(React.createElement(panel.ActionQueuePanel,{state:reorderState,onRemove:()=>{},onMove:()=>{moves++;return movePending.promise;},onClear:()=>{},onStartNext:()=>{}}));});
+ await act(async()=>press(renderer.root,'Manage')());
+ const arrows=()=>renderer.root.findAllByType('Pressable').filter(p=>p.props.accessibilityLabel?.startsWith('Move '));
+ assert.deepEqual(arrows().map(a=>[a.props.disabled,a.props.accessibilityState.disabled]),[[true,true],[false,false],[false,false],[true,true]]);
+ const remove=renderer.root.findAllByType('Pressable').find(p=>text(p)==='Remove');
+ assert.ok(remove.props.style.some(s=>s&&s.flexBasis==='100%'),'Large in-game text scale gives removal its own line');
+ await act(async()=>{arrows()[1].props.onPress();await flush();});
+ assert.equal(moves,1);assert.ok(arrows().every(a=>a.props.disabled&&a.props.accessibilityState.disabled&&a.props.style.some(s=>s&&s.opacity===.4)));
+ await act(async()=>{movePending.resolve(true);await flush();});assert.equal(arrows()[1].props.disabled,false);
+ await act(async()=>renderer.unmount());
+ const completed=startGathering(base(),'GREENWOOD_TREE',time);
+ completed.activity={...completed.activity,queueGoal:{kind:'duration_seconds',value:7200},queueGoalCompletedAtMs:time+7200000};
+ await act(async()=>{renderer=create(React.createElement(panel.ActionQueuePanel,{state:completed,onRemove:()=>{},onMove:()=>{},onClear:()=>{},onStartNext:()=>{}}));});
+ assert.match(text(renderer.root),/Goal reached/);
+ assert.ok(renderer.root.findAllByType('View').some(v=>Array.isArray(v.props.style)&&v.props.style.some(s=>s&&s.backgroundColor===theme.goodSurface)),'Completed handoff uses the active theme semantic success surface');
+ await act(async()=>renderer.unmount());
+ // In-game text scale also disables the split scroller in the picker.
+ await act(async()=>{renderer=create(React.createElement(composer.HomeQueueComposer,{...props,state:reorderState}));});
+ await act(async()=>press(renderer.root,'Meadow Perch Pool')());
+ assert.equal(renderer.root.findAllByType('ScrollView').length,1,'Large in-game text uses one scroll surface');
  await act(async()=>renderer.unmount());
  // Mount the production Home route and follow its real summary → timeline → picker → confirmed add → timeline.
  viewport={width:390,height:844,fontScale:1};let appState=base(),appAdds=0;

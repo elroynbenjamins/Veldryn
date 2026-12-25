@@ -181,7 +181,7 @@ ok(gatheringList.includes('queueTarget===activity.id&&!active&&readyHere&&onQueu
 ok(encounterRows.includes('queueTarget===monster.id&&!active&&unlocked&&onQueueCommand?<QueueActivitySheet')&&!encounterRows.includes('key={queueTarget} state={state}'),'Combat queue editor expands inside the selected encounter');
 ok(combat.includes('onQueue={onQueue}')&&encounterRows.includes('return startHunt(monster.id)')&&encounterRows.includes('await onStart(id,tacticId,goalId)')&&encounterRows.includes('if(startingRef.current)return;')&&encounterRows.includes('onPress={()=>onQueueCommand?setQueueTarget(value=>value===monster.id?null:monster.id):onQueue(monster.id,tacticId,goalId)}'),'Hunt tap and explicit queue must use distinct callbacks');
 const actionQueue=read('src/components/ActionQueuePanel.tsx');
-ok(actionQueue.includes('accessibilityState={{disabled:index===0}}')&&actionQueue.includes('accessibilityState={{disabled:index===queue.length-1}}'),'Action Queue move buttons must expose disabled state instead of looking tappable when unavailable');
+ok(actionQueue.includes('accessibilityState={{disabled:index===0||busy}} disabled={index===0||busy}')&&actionQueue.includes('accessibilityState={{disabled:index===queue.length-1||busy}} disabled={index===queue.length-1||busy}'),'Action Queue move buttons must expose disabled state instead of looking tappable when unavailable');
 ok(actionQueue.includes('useWindowDimensions')&&actionQueue.includes('controlsStack'),'Action Queue interaction controls must remain reachable on narrow or large-font layouts');
 
 const button=read('src/components/GameButton.tsx');

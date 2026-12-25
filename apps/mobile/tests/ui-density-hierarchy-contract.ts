@@ -228,7 +228,7 @@ ok(queue.includes('backgroundColor:C.warningSurface'),'Queue warnings must remai
 ok(queue.includes('backgroundColor:C.goodSurface'),'Queue handoff success must remain theme-safe');
 ok(queue.includes('activityQueueCapacity(state)')&&queue.includes('queue.length}/{capacity}'),'Action Queue panel must display and normalize against entitlement-aware capacity');
 ok(!queue.includes('MAX_ACTIVITY_QUEUE'),'Action Queue UI must not regress to the old fixed three-slot display constant');
-ok(queue.includes('useWindowDimensions')&&/stackRows=width<(?:360|480)\|\|fontScale>=1\.25/.test(queue),"Action Queue must detect narrow or large-font layouts instead of forcing wide controls");
+ok(queue.includes('useWindowDimensions')&&/stackRows=width<(?:360|480)\|\|Math\.max\(fontScale,state\.settings\.textScale\?\?1\)>=1\.25/.test(queue),"Action Queue must detect narrow or large-font layouts instead of forcing wide controls");
 ok(queue.includes('rowStack')&&queue.includes('controlsStack')&&queue.includes('removeStack'),'Action Queue controls must stack without clipping on narrow layouts');
 const idleRulesEditor=read('src/components/IdleRulesEditorV40.tsx');
 ok(idleRulesEditor.includes('MAX_IDLE_RULE_SETS')&&idleRulesEditor.includes('upsertIdleRuleSet'),'Advanced Idle Rules UI must use the safe core rule-limit helper');

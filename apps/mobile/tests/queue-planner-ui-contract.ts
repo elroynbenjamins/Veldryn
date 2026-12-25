@@ -28,7 +28,7 @@ ok(inline.includes('hoursQueueHandoff(state,keep')&&inline.includes('handoffTarg
 ok(app.includes('handoffGoal:handoff.goal')&&app.includes('handoffTargetId:handoff.targetId')&&app.includes("entry.goal?.kind!=='duration_seconds'"),'Home submits trusted duration-only combined commands');
 ok(toggle.includes('state.settings.autoTravelQueuedActivities===true')&&toggle.includes('activityQueueCrossRegionAllowed(state)')&&app.includes('saveSettingsPatch({autoTravelQueuedActivities:value},current)'),'Auto-travel shows actual guarded setting and readback');
 ok(settings.includes('Auto-travel between queued activities')&&settings.includes('disabled={!premiumRegionQueue}')&&settings.includes('autoTravelQueuedActivities:value'),'Existing settings switch retained');
-ok(queue.includes('stackRows=width<480||fontScale>=1.25')&&queue.includes('Confirm clear')&&queue.includes('setConfirmClear(false)'),'Queue order and clear remain compact, with explicit confirmation');
+ok(queue.includes('stackRows=width<480||Math.max(fontScale,state.settings.textScale??1)>=1.25')&&queue.includes('Confirm clear')&&queue.includes('setConfirmClear(false)'),'Queue order and clear remain compact, with explicit confirmation');
 ok(queue.includes('canSetHoursHandoff(state)')&&queue.includes('!handoff.armed')&&queue.includes('onSetCurrentHandoff(active.targetId,goal)'),'Existing saved goals cannot be edited by new handoff controls');
 ok(queue.includes("queueUiText(language,'Saved job · unchanged')")&&queue.includes('activityQueueLabel(entry)'),'Legacy saved jobs still render and use existing order commands');
 ok(queue.includes('!handoff.nextReady')&&queue.includes('Resume queued combat'),'Runtime blockers and recovery remain authoritative');

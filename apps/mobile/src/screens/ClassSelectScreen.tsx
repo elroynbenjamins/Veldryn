@@ -85,9 +85,11 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
  const preferenceToggle=(key:string,label:string,checked:boolean,onPress:()=>void,disabled=false)=><Pressable
   testID={'creation-preference-'+key} accessibilityRole="switch" accessibilityLabel={recentScreenText(language,label)}
   accessibilityState={{checked,disabled}} disabled={disabled} onPress={onPress}
-  style={({pressed})=>[s.preferenceToggle,compact&&s.preferenceToggleCompact,checked&&s.preferenceToggleOn,disabled&&s.disabled,pressed&&s.pressed]}>
-   <Text style={s.preferenceLabel}>{recentScreenText(language,label)}</Text>
-   <View accessible={false} style={[s.preferenceTrack,checked&&s.preferenceTrackOn]}><View style={[s.preferenceThumb,checked&&s.preferenceThumbOn]}/></View>
+  style={({pressed})=>[s.preferenceToggle,disabled&&s.disabled,pressed&&s.pressed]}>
+   <View style={[s.preferenceCard,compact&&s.preferenceCardCompact,checked&&s.preferenceToggleOn]}>
+    <Text style={s.preferenceLabel}>{recentScreenText(language,label)}</Text>
+    <View accessible={false} style={[s.preferenceTrack,checked&&s.preferenceTrackOn]}><View style={[s.preferenceThumb,checked&&s.preferenceThumbOn]}/></View>
+   </View>
  </Pressable>;
  const selected=CLASSES[index]??CLASSES[0];
  const selectedLocked=lockedRoles.includes(selected.role);
@@ -451,15 +453,18 @@ function makeStyles(C:ThemeColors){
  invalidName:{color:C.bad},
  counter:{fontSize:11,lineHeight:17,color:C.muted},
  themeBlock:{gap:9,marginTop:9},
- preferenceBlock:{gap:8,marginTop:5},
- preferenceRow:{flexDirection:'row',gap:8,alignItems:'stretch'},
- preferenceToggle:{flex:1,minWidth:0,minHeight:48,paddingHorizontal:9,paddingVertical:8,gap:6,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},
- preferenceToggleCompact:{flexDirection:'column',alignItems:'center',justifyContent:'center'},
+ preferenceBlock:{gap:0,marginTop:1},
+ preferenceRow:{flexDirection:'row',gap:6,alignItems:'stretch'},
+ // The entire 48dp Pressable remains tappable, including the 4dp margins.
+ // Adjacent rows never overlap and the visible card can be just 40dp tall.
+ preferenceToggle:{flex:1,minWidth:0,minHeight:48,paddingVertical:4,justifyContent:'center'},
+ preferenceCard:{flexGrow:1,minHeight:40,paddingHorizontal:7,paddingVertical:4,gap:5,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderWidth:1,borderColor:C.line,borderRadius:8,backgroundColor:C.panel},
+ preferenceCardCompact:{flexDirection:'column',alignItems:'center',justifyContent:'center'},
  preferenceToggleOn:{borderColor:C.selectionLine,backgroundColor:C.selection},
  preferenceLabel:{fontSize:12,lineHeight:17,color:C.text,fontWeight:'700',flexShrink:1,textAlign:'center'},
- preferenceTrack:{width:32,height:18,borderRadius:9,padding:2,backgroundColor:C.panel2,borderWidth:1,borderColor:C.lineStrong,justifyContent:'center',alignItems:'flex-start'},
+ preferenceTrack:{width:28,height:16,borderRadius:8,padding:2,flexShrink:0,backgroundColor:C.panel2,borderWidth:1,borderColor:C.lineStrong,justifyContent:'center',alignItems:'flex-start'},
  preferenceTrackOn:{backgroundColor:C.selectionLine,borderColor:C.selectionLine,alignItems:'flex-end'},
- preferenceThumb:{width:12,height:12,borderRadius:6,backgroundColor:C.muted},
+ preferenceThumb:{width:10,height:10,borderRadius:5,backgroundColor:C.muted},
  preferenceThumbOn:{backgroundColor:C.dark?C.bg:C.primaryButtonText},
  themeGrid:{flexDirection:'row',gap:8},
  themeCard:{flex:1,minWidth:0,padding:7,gap:6,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel},

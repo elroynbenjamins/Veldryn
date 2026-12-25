@@ -166,7 +166,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
     {planningMax(recipe)>0?<CraftQuantitySelector key={recipe.id} value={chosen(recipe)} max={planningMax(recipe)} affordableMax={plannedCraftPreview(recipe)?count(recipe):undefined} presets={plannedCraftPreview(recipe)?[1,25,50,100]:undefined} onChange={value=>setSelectedBatches(prev=>({...prev,[recipe.id]:value}))} disabled={busy||activeId===recipe.id} unit={gt('batches')} limitLabel={gt(plannedCraftPreview(recipe)?'Maximum craftable quantity':'Maximum production')+': '+count(recipe)}/>:null}
      {planningMax(recipe)>0?<Text style={[s.caption,{color:C.text}]}>{gt('Selected')}: {chosen(recipe)*recipe.output.quantity} {gt('items')} · {chosen(recipe)*recipe.gold} {gt('Gold')} · +{Math.floor(chosen(recipe)*professionActionPace(state,recipe,'batch').xpPerAction)} {unitLabel(language,'XP')} · {timeLabel(chosen(recipe)*professionActionPace(state,recipe,'batch').cycleSeconds)}</Text>:<Text style={[s.caption,{color:C.warning}]}>{activity?gt('Stop the current activity to release reserved materials before starting another recipe.'):missingReason(recipe)}</Text>}
     <IngredientList inputs={recipe.inputs.map(input=>({...input,quantity:input.quantity*Math.max(1,chosen(recipe)),inventory:state.inventory.stacks.filter(stack=>stack.itemId===input.itemId).reduce((total,stack)=>total+stack.quantity,0),bank:state.bank.stacks.filter(stack=>stack.itemId===input.itemId).reduce((total,stack)=>total+stack.quantity,0)}))} numberMode={state.settings.numberMode} showStorage/>
-    {!plannedCraftPreview(recipe)&&!canStart(recipe)&&activeId!==recipe.id&&planningMax(recipe)>0?<Text style={[s.caption,{color:C.warning}]}>{missingReason(recipe,chosen(recipe))}</Text>:null}
+    {!canStart(recipe)&&activeId!==recipe.id&&planningMax(recipe)>0?<Text style={[s.caption,{color:C.warning}]}>{missingReason(recipe,chosen(recipe))}</Text>:null}
     {startAction(recipe)}
      {potionDef(recipe.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions. Choose a potion from the HP menu.')}</Text>:null}
   </View>
@@ -244,7 +244,7 @@ export function ConsumableWorkshop({state,skillId,preferredRecipeId,onStart,onQu
         <IngredientList inputs={detail.inputs.map(r=>({...r,quantity:r.quantity*Math.max(1,chosen(detail)),inventory:state.inventory.stacks.filter(s=>s.itemId===r.itemId).reduce((n,s)=>n+s.quantity,0),bank:state.bank.stacks.filter(s=>s.itemId===r.itemId).reduce((n,s)=>n+s.quantity,0)}))} numberMode={state.settings.numberMode} showStorage/>
         {skillId==='alchemy'&&potionDef(detail.output.itemId)?.effect.kind==='healing'?<Text style={[s.caption,{color:C.info}]}>{gt('Healing potions work between dungeon rooms, where food is disabled. Boss fights allow no healing potions. Choose a potion from the HP menu.')}</Text>:null}
       </ScrollView>
-    {!plannedCraftPreview(detail)&&!canStart(detail)&&activeId!==detail.id&&planningMax(detail)>0?<Text style={[s.caption,{color:C.warning}]}>{missingReason(detail,chosen(detail))}</Text>:null}
+    {!canStart(detail)&&activeId!==detail.id&&planningMax(detail)>0?<Text style={[s.caption,{color:C.warning}]}>{missingReason(detail,chosen(detail))}</Text>:null}
     {startAction(detail)}
       {error?<Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[s.caption,{color:C.bad}]}>{error}</Text>:null}
     </>:null}

@@ -68,7 +68,7 @@ export function RecipeCard({state,recipe,status,onCraft,craftFeedback,onNavigate
  const showCraftControls=!detailsOnly&&detailTab==='materials';
  // The recipe browser has already calculated availability; avoid duplicate checks.
  const effectiveStatus=status;
- const queue=timed?equipmentCraftQueueModel(state,Date.now()):undefined,duration=timed?equipmentCraftDurationSeconds(state,recipe.id):0,forgeFull=timed&&queue!.freeSlots<=0&&queue!.freeWaiting<=0,willWait=timed&&queue!.freeSlots<=0&&!forgeFull,craftReady=effectiveStatus.ready&&!forgeFull;
+ const craftNow=Date.now(),queue=timed?equipmentCraftQueueModel(state,craftNow):undefined,duration=timed?equipmentCraftDurationSeconds(state,recipe.id):0,forgeFull=timed&&queue!.freeSlots<=0&&queue!.freeWaiting<=0,willWait=timed&&queue!.freeSlots<=0&&!forgeFull,craftReady=effectiveStatus.ready&&!forgeFull;
  const mealLabel=meal?cookingMealEffectText(language,meal):undefined;
  const f=(value:number)=>formatGameNumber(value,state.settings.numberMode,state.settings.language),skillLevel=state.skills.find(row=>row.skillId===recipe.skillId)?.level??1,characterLevel=state.character?.level??1,effectiveXpPerCraft=professionActionPace(state,recipe,alchemy||processing?'batch':timed?'forge':'instant').xpPerAction;
  const paceCycle=alchemy||processing?professionActionPace(state,recipe,'batch').cycleSeconds:timed?duration:0,pace=paceCycle>0?craftingPaceProjection(state,recipe,paceCycle,effectiveXpPerCraft,recipe.output.quantity*(masteryYieldRelevant?mastery.yield:1),timed?'forge':'batch'):undefined;
@@ -76,7 +76,7 @@ export function RecipeCard({state,recipe,status,onCraft,craftFeedback,onNavigate
  const cookingXpPreview=cookingRecipeXpPreview(state,recipe);
  const cookingXpLabel=!cookingXpPreview?'':cookingXpPreview.maxed?ct('Cooking mastered · no more XP'):ct('+{xp} Cooking XP per batch',{xp:f(cookingXpPreview.estimatedXp)});
  const processingCapacity=processing?processingRunCapacity(state,recipe.id,offlineCapSeconds(state),true):undefined,processingOutputInventory=processing?state.inventory.stacks.filter(stack=>stack.itemId===output.id).reduce((total,stack)=>total+stack.quantity,0):0,processingOutputBank=processing?state.bank.stacks.filter(stack=>stack.itemId===output.id).reduce((total,stack)=>total+stack.quantity,0):0,reservedBatches=state.activity?.kind==='processing'&&state.activity.processing?.recipeId===recipe.id?state.activity.processing.remainingBatches:0;
- const rawMaximum=alchemy?Math.min(alchemyAvailability(state,recipe.id).maxBatches,Math.floor(offlineCapSeconds(state)/Math.max(1,paceCycle))):processing?(processingCapacity?.availableBatches??0):timed?forgeCraftBatchLimit(state,recipe):instantCraftBatchLimit(state,recipe);
+ const rawMaximum=alchemy?Math.min(alchemyAvailability(state,recipe.id).maxBatches,Math.floor(offlineCapSeconds(state)/Math.max(1,paceCycle))):processing?(processingCapacity?.availableBatches??0):timed?forgeCraftBatchLimit(state,recipe,craftNow,queue):instantCraftBatchLimit(state,recipe);
  const quantityMax=craftReady?rawMaximum:0,sharedQueue=!!onQueueCommand&&(alchemy||processing)&&!skillLocked&&!characterLocked&&!detailsOnly;
  const planningMax=sharedQueue?Math.min(10000,Math.floor(offlineCapSeconds(state)/Math.max(1,paceCycle))):quantityMax;
  const quantity=planningMax>0?Math.min(planningMax,Math.max(1,wantedQuantity)):1;

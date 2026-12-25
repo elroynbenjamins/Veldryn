@@ -499,10 +499,10 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
  const now=useForgeNow(forge);
  const {w}=useWorkshopCopy();
  const recipeId='CRAFT_'+pieceId;
- const availability=equipmentCraftAvailability(forge.state,recipeId,now);
+ const queue=equipmentCraftQueueModel(forge.state,now),availability=equipmentCraftAvailability(forge.state,recipeId,now,queue);
  // The queue itself is the confirmation: this piece's jobs are read from saved state, so they are still here
  // after leaving and returning, and a second tap is visibly a second craft.
- const jobs=equipmentCraftQueueModel(forge.state,now).jobs.filter(job=>job.recipeId===recipeId)
+ const jobs=queue.jobs.filter(job=>job.recipeId===recipeId)
   .sort((a,b)=>Number(b.ready)-Number(a.ready)||a.completesAtMs-b.completesAtMs);
  const queued=jobs.length>0,disabled=busy||!availability.ready;
  const craft=async()=>{

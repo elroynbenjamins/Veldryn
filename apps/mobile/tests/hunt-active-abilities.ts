@@ -1,5 +1,5 @@
 import {assert} from './test-assert';
-import {huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents,huntCooldownPulseAt,HUNT_CLASS_TECHNIQUES} from '../src/core/hunt-active-abilities';
+import {huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents,huntCooldownPulseAt,HUNT_CLASS_TECHNIQUES,resolveHuntCompanionHeal} from '../src/core/hunt-active-abilities';
 import {huntEnemyHpAt,huntHitsBetween,type HuntHit} from '../src/core/combat-hit-timeline';
 import {huntClassSurvivalEvents,HUNT_CLASS_SURVIVAL_PROFILES} from '../src/core/hunt-class-identity';
 import type {ClassId} from '../src/core/types';
@@ -88,24 +88,36 @@ assert.equal(seconds(112_000,14),114_000,'Cooldown pulses follow the original se
 assert.equal(seconds(114_000,14),114_000,'Adjacent encounters share one absolute cooldown timeline');
 assert.equal(huntCooldownPulseAt({combatStartedAtMs:100_000,encounterStartedAtMs:100_000,cycleSeconds:0,cooldownSeconds:14}),undefined,'Invalid zero-length encounters cannot trigger abilities');
 const baseHeal:HuntHit[]=[
- {fraction:.2,actor:'enemy',damage:4,healing:5,critical:false,index:0},
- {fraction:.7,actor:'fatigue',damage:6,healing:5,critical:false,index:1},
+ {fraction:.2,actor:'enemy',damage:20,healing:2,critical:false,index:0},
+ {fraction:.7,actor:'enemy',damage:15,healing:0,critical:false,index:1},
+ {fraction:.999,actor:'fatigue',damage:6,healing:4,critical:false,index:2},
 ];
-const supportInput={combatStartedAtMs:100_000,encounterStartedAtMs:100_000,cycleSeconds:10,
- companion:{id:'UNIT_003',name:'Silverbrook Sprite',abilityId:'UABL_003',abilityName:'Silver Current',role:'support' as const,activeKind:'heal',cooldownSeconds:20,healingPctPerHour:.08}};
+const supportInput={combatStartedAtMs:100_000,encounterStartedAtMs:100_000,cycleSeconds:10,maxHp:1000,
+ companion:{id:'UNIT_003',name:'Silverbrook Sprite',abilityId:'UABL_003',abilityName:'Silver Current',role:'support' as const,activeKind:'heal',cooldownSeconds:20,activeValue:.04}};
 const firstHeal=huntSupportHealEvents(baseHeal,supportInput);
-assert.equal(firstHeal[0].supportAbility?.name,'Silverbrook Sprite: Silver Current','Real support heal is attributed to the first eligible healing tick');
-assert.equal(firstHeal[0].healing,baseHeal[0].healing,'Support attribution cannot add extra health');
-assert.equal(firstHeal[1].supportAbility,undefined,'Only one support cast per cooldown pulse');
+assert.equal(firstHeal[0].supportAbility?.name,'Silverbrook Sprite: Silver Current','Actual support heal has its authored identity');
+assert.equal(firstHeal[0].healing,baseHeal[0].healing,'Baseline recovery stays separate');
+assert.ok((firstHeal[0].supportAbility?.amount??0)>0&&(firstHeal[0].supportAbility?.amount??0)<=6,'Modest real heal budget');
+assert.equal(resolveHuntCompanionHeal(firstHeal[0],900,1000),4.8);
+assert.equal(resolveHuntCompanionHeal(firstHeal[0],999,1000),1,'No overheal');
+assert.equal(resolveHuntCompanionHeal(firstHeal[0],1000,1000),0,'No cue with no missing HP');
+assert.equal(resolveHuntCompanionHeal(firstHeal[0],1,1000),0,'No resurrection');
+assert.ok(!firstHeal[1].supportAbility&&!firstHeal[2].supportAbility,'One pulse and never fatigue');
 assert.ok(huntSupportHealEvents(baseHeal,{...supportInput,encounterStartedAtMs:110_000}).every(hit=>!hit.supportAbility),'Support cannot cast until its next pulse');
 const delayedHeal=huntSupportHealEvents(baseHeal,{...supportInput,encounterStartedAtMs:115_000});
-assert.equal(delayedHeal[0].supportAbility,undefined,'Support skill cannot be credited to a heal before its cooldown');
-assert.equal(delayedHeal[1].supportAbility?.id,'UABL_003','Support skill activates on the first genuine heal after the pulse');
+assert.equal(delayedHeal[0].supportAbility,undefined,'Support cannot fire before its cooldown');
+assert.equal(delayedHeal[1].supportAbility?.id,'UABL_003','First real hit after the pulse');
 const secondHeal=huntSupportHealEvents(baseHeal,{...supportInput,encounterStartedAtMs:120_000});
-assert.equal(secondHeal[0].supportAbility?.id,'UABL_003','Support can cast again after cooldown');
-assert.ok(huntSupportHealEvents(baseHeal,{...supportInput,companion:{...supportInput.companion,role:'tank'}}).every(hit=>!hit.supportAbility),'A tank must not be labeled as a healing support skill');
-assert.ok(huntSupportHealEvents(baseHeal,{...supportInput,companion:{...supportInput.companion,healingPctPerHour:0}}).every(hit=>!hit.supportAbility),'No visible heal without an actual restorative companion effect');
-assert.ok(baseHeal.every(hit=>!hit.supportAbility),'Pure cooldown attribution must not mutate source heals');
+assert.equal(secondHeal[0].supportAbility?.id,'UABL_003');
+assert.equal(JSON.stringify([...huntHitsBetween(firstHeal,0,.4),...huntHitsBetween(huntSupportHealEvents(baseHeal,supportInput),.4,1)]),JSON.stringify(firstHeal),'Mixed claims cannot duplicate the pulse');
+for(const role of ['tank','damage'] as const)assert.ok(huntSupportHealEvents(baseHeal,{...supportInput,companion:{...supportInput.companion,role}}).every(hit=>!hit.supportAbility));
+assert.ok(huntSupportHealEvents(baseHeal,{...supportInput,companion:{...supportInput.companion,activeValue:0}}).every(hit=>!hit.supportAbility));
+assert.ok(huntSupportHealEvents(baseHeal,{...supportInput,companion:{...supportInput.companion,activeKind:'utility'}}).every(hit=>!hit.supportAbility),'Generic utility never heals');
+for(const id of ['EVT_UNIT_002','EVT_UNIT_010','EVT_UNIT_011'])assert.ok(huntSupportHealEvents(baseHeal,{...supportInput,companion:{...supportInput.companion,id,activeKind:'utility'}}).some(hit=>hit.supportAbility),'Explicit authored restorative utility');
+assert.ok(huntSupportHealEvents([baseHeal[2]],supportInput).every(hit=>!hit.supportAbility),'No active healing on fatigue-only encounters');
+assert.ok(huntSupportHealEvents([{...baseHeal[0],damage:0,missed:true}],supportInput).every(hit=>!hit.supportAbility),'No heal on a miss');
+assert.ok(huntSupportHealEvents([{...baseHeal[0],damage:2,healing:2},baseHeal[2]],supportInput).every(hit=>!hit.supportAbility),'Existing recovery saturates pressure; do not erase fatigue floor');
+assert.ok(baseHeal.every(hit=>!hit.supportAbility),'Pure scheduling does not mutate base healing');
 
 const one=huntActiveDamageEvents([hits[0]],input);
 assert.equal(one[0].activeAbility,undefined,'One-shot hunts cannot invent a class burst');
@@ -135,7 +147,11 @@ const lateGuard=huntTankGuardEvents(enemyHits,{...guardInput,encounterStartedAtM
 assert.equal(lateGuard[0].guardAbility,undefined,'A shield cannot trigger before its scheduled pulse');
 assert.ok(!!lateGuard[1].guardAbility,'The first enemy hit after a cooldown pulse must consume the tank shield');
 assert.ok(huntTankGuardEvents(enemyHits,{...guardInput,companion:{...guardInput.companion,incomingDamageMultiplier:1}}).every(hit=>!hit.guardAbility),'No defensive effect may appear without a real defensive companion bonus');
-assert.ok(huntTankGuardEvents(enemyHits,{...guardInput,companion:{...guardInput.companion,role:'support'}}).every(hit=>!hit.guardAbility),'Support companions must not gain tank skills');
+const shieldSupport=huntTankGuardEvents(enemyHits,{...guardInput,companion:{...guardInput.companion,role:'support',activeKind:'shield'}});
+assert.ok((shieldSupport[0].guardAbility?.amount??0)>0&&shieldSupport[0].damage<enemyHits[0].damage,'Authored support shield prevents actual damage');
+assert.equal(shieldSupport[2].damage,enemyHits[2].damage,'Support shield never removes fatigue');
+assert.ok(huntTankGuardEvents(enemyHits,{...guardInput,companion:{...guardInput.companion,role:'damage'}}).every(hit=>!hit.guardAbility),'Damage units must not gain guard skills');
+assert.ok(huntTankGuardEvents(enemyHits,{...guardInput,companion:{...guardInput.companion,role:'support',activeKind:'utility'}}).every(hit=>!hit.guardAbility),'Generic support utility must not impersonate a shield');
 assert.ok(huntTankGuardEvents(enemyHits,{...guardInput,companion:{...guardInput.companion,activeKind:'heal'}}).every(hit=>!hit.guardAbility),'Only real shield or damage reduction abilities can guard');
 for(const language of SUPPORTED_LANGUAGES){
  for(const name of ['Rune Brace',"Page's Vow",'Hamstring Pounce','Silver Current']){

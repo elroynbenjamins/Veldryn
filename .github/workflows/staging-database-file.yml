@@ -1,0 +1,38 @@
+name: One database file on staging (manual)
+run-name: "Staging database file: ${{ inputs.migration }}"
+
+# For a live fix: tries one committed migration and its check on staging, then installs it there.
+# It knows no other project. Production is a separate step with the owner's approval.
+on:
+  workflow_dispatch:
+    inputs:
+      migration:
+        description: File name in backend/supabase/migrations, without .sql
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: supabase-staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Try, install and check
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          MIGRATION: ${{ inputs.migration }}
+        run: node tools/staging-database-file.mjs "$MIGRATION"

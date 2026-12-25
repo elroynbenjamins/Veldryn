@@ -8,6 +8,7 @@
 -- Assistance over the allowance (5 a day, 25 a week) is worth 0 Marks and is no longer
 -- listed. The entitlements themselves stay as they are.
 
+set local lock_timeout='5s';
 create index if not exists coop_reward_entitlements_recipient_v1
  on public.coop_reward_entitlements(recipient_account_id,period_week_key);
 
@@ -66,10 +67,10 @@ create or replace function public.reward_inbox_claim_all_v1() returns jsonb lang
 declare uid uuid:=auth.uid();r record;result jsonb;n integer:=0;blocked integer:=0;helped integer;marks bigint;at_time timestamptz;
 begin
  if uid is null then raise exception 'AUTH_REQUIRED';end if;
- perform private.reward_inbox_sync_v1(uid);
- -- Same lock order as reward_inbox_claim_v1.
+ -- Same lock order as reward_inbox_claim_v1; before the sync, which locks inbox rows.
  perform pg_advisory_xact_lock(hashtextextended('party-reward:'||uid,0));
  perform pg_advisory_xact_lock(hashtextextended('party-account:'||uid,0));
+ perform private.reward_inbox_sync_v1(uid);
  perform 1 from public.online_game_states where account_id=uid and character_id is not null for update;
  if not found then raise exception 'Sync a character before claiming rewards.';end if;
  at_time:=clock_timestamp();

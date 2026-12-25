@@ -8,6 +8,8 @@ const labels={
  'Progression':['Progression','Fortschritt','Progresión','Voortgang','Progressione','Progression','Прогресс','İlerleme','Progres','Progressão','成长'],
  'Activities':['Activities','Aktivitäten','Actividades','Activiteiten','Attività','Activités','Активности','Etkinlikler','Aktivitas','Atividades','活动'],
  'Members':['Members','Mitglieder','Miembros','Leden','Membri','Membres','Участники','Üyeler','Anggota','Membros','成员'],
+ 'Guild Skills':['Guild Skills','Gildenfertigkeiten','Habilidades de gremio','Gildevaardigheden','Abilità di gilda','Compétences de guilde','Навыки гильдии','Lonca becerileri','Keterampilan guild','Habilidades da guilda','公会技能'],
+ 'Guild Events':['Guild Events','Gildenereignisse','Eventos del gremio','Gilde-evenementen','Eventi di gilda','Événements de guilde','События гильдии','Lonca etkinlikleri','Acara guild','Eventos da guilda','公会活动'],
  'Construction':['Construction','Bau','Construcción','Bouw','Costruzione','Construction','Строительство','İnşaat','Konstruksi','Construção','建设'],
  'All upgrades':['All upgrades','Alle Verbesserungen','Todas las mejoras','Alle upgrades','Tutti i potenziamenti','Toutes les améliorations','Все улучшения','Tüm geliştirmeler','Semua peningkatan','Todas as melhorias','全部升级'],
  'Guild Activities':['Guild Activities','Gildenaktivitäten','Actividades del gremio','Gildeactiviteiten','Attività della gilda','Activités de guilde','Активности гильдии','Lonca etkinlikleri','Aktivitas guild','Atividades da guilda','公会活动'],

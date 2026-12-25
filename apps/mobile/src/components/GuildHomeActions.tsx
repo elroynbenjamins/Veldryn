@@ -59,7 +59,7 @@ export function GuildActivityDirectory({characterId,onProjects,onQuests,onMuster
   <View style={s.section}>
    <Text accessibilityRole="header" style={s.heading}>{guildNavigationText(language,'Weekly and seasonal')}</Text>
    <ActivityCard title={st('Guild Quests')} detail={quests&&done!==undefined?st('{done} of {total} complete',{done,total:quests.length}):undefined} image={guildSkillArtwork('fellowship_quests')} onPress={onQuests}/>
-   <ActivityCard title={st('Guild Events')} detail={seasonalLabel} image={guildFacilityArtwork('banner_gallery')} onPress={onEvents}/>
+   <ActivityCard title={guildNavigationText(language,'Guild Events')} detail={seasonalLabel} image={guildFacilityArtwork('banner_gallery')} onPress={onEvents}/>
    {/* Raid Gate owns contribution scores, last-attempt summaries and expired
        reward claims. Do not promise a full archive the server does not expose. */}
    <ActivityCard title={guildNavigationText(language,'Raid results')} detail={guildNavigationText(language,'Contribution scores')} image={guildFacilityArtwork('raid_memorial')} onPress={onPve}/>

@@ -44740,6 +44740,19 @@ function seasonalQuestRewardOptions(state, period, rarity) {
   }
   return options;
 }
+function retiredSeasonalQuestRewardOptions(state, period, rarity) {
+  const level = state.character?.level ?? 1, item = (rewardItemId, rewardItemQty) => ({ id: "item:" + rewardItemId, rewardItemId, rewardItemQty });
+  if (period === "daily") return rarity === "rare" ? [item("TEMPERING_DUST", 8)] : [];
+  if (period === "weekly") {
+    if (rarity === "uncommon") return [item("ASTERFALL_BOTANICAL_ESSENCE", 1)];
+    if (rarity === "rare") return level < 16 ? [item("ASTERFALL_BOTANICAL_ESSENCE", 1)] : [];
+    if (rarity === "epic" || rarity === "legendary") return [item("ASTERFALL_MINERAL_ESSENCE", 1), item("ASTERFALL_BOTANICAL_ESSENCE", 2), ...level >= 20 ? [item("OATHGLASS_FRAGMENT", 2)] : []];
+    return [];
+  }
+  if (rarity === "rare") return level < 16 ? [item("ASTERFALL_BOTANICAL_ESSENCE", 2)] : [];
+  if (rarity === "epic") return level >= 40 && enchantingLevel(state) >= 40 ? [] : [item("ASTERFALL_BOTANICAL_ESSENCE", 2)];
+  return [];
+}
 function contractProgress(state, tag, period, key2) {
   if (tag === "equipment") return Object.values(state.character.equipment).filter(Boolean).length;
   const progress = (state.character?.personalSeasonal?.progress ?? state.account.seasonalContractProgress)?.[period];
@@ -65623,7 +65636,7 @@ function claimSeasonalContract(state, period, contractId2, nowMs = Date.now(), c
   if (previousClaimants.length >= maximumClaims) throw new Error("The account has reached its character claim limit for this objective.");
   const legacyEligible = hasFrozenLegacySeasonalGrant(state, contract.id, nowMs);
   if (contract.progress < contract.required && !legacyEligible) throw new Error("Complete the contract before claiming its cache.");
-  const chosen = choiceId === void 0 ? contract.rewardOptions[0] : contract.rewardOptions.find((reward3) => reward3.id === choiceId) ?? (legacyEligible ? contract.rewardOptions[0] : void 0);
+  const chosen = choiceId === void 0 ? contract.rewardOptions[0] : contract.rewardOptions.find((reward3) => reward3.id === choiceId) ?? retiredSeasonalQuestRewardOptions(state, period, contract.rarity).find((reward3) => reward3.id === choiceId) ?? (legacyEligible ? contract.rewardOptions[0] : void 0);
   if (!chosen) throw new Error("Invalid or unavailable Quest reward choice.");
   const xp = state.character.xp + contract.rewardXp, level = characterLevelFromXp(xp);
   const routed = chosen.rewardItemId && chosen.rewardItemQty ? routeRewards(state, [{ itemId: chosen.rewardItemId, quantity: chosen.rewardItemQty }], nowMs) : state;

@@ -54,7 +54,7 @@ import {earlyLevelBaseStatScale} from './early-level-scaling';
 import {activeEarlyActionTimeScale,earlyActionTimeScale} from './early-action-pacing';
 import {classCombatStyle} from './class-combat';
 import {captureActivityEnvironment,environmentEffectForActivity,zoneIdForTarget} from './world-weather';
-import {SeasonalPeriod,seasonalQuestBoard,recordSeasonalActivity} from './seasonal-quests';
+import {SeasonalPeriod,retiredSeasonalQuestRewardOptions,seasonalQuestBoard,recordSeasonalActivity} from './seasonal-quests';
 import {characterPermanentMultipliers} from './permanent-boosts';
 import {gatheringEventRewards,timedEventRewards,applyEventDiscoveries,applyEventDrops,grantEventActivity,eventCandyUtilityMultiplier} from './live-events';
 import {DEFAULT_QUICK_NAV_DESTINATIONS} from './quick-navigation';
@@ -1981,7 +1981,7 @@ export function claimSeasonalContract(state:GameState,period:SeasonalPeriod,cont
   const legacyEligible=hasFrozenLegacySeasonalGrant(state,contract.id,nowMs);
   if(contract.progress<contract.required&&!legacyEligible)throw new Error('Complete the contract before claiming its cache.');
   // Recompute the allowed rewards from authoritative character progression; never trust client amounts.
-  const chosen=choiceId===undefined?contract.rewardOptions[0]:(contract.rewardOptions.find(reward=>reward.id===choiceId)??(legacyEligible?contract.rewardOptions[0]:undefined));
+  const chosen=choiceId===undefined?contract.rewardOptions[0]:(contract.rewardOptions.find(reward=>reward.id===choiceId)??retiredSeasonalQuestRewardOptions(state,period,contract.rarity).find(reward=>reward.id===choiceId)??(legacyEligible?contract.rewardOptions[0]:undefined));
   if(!chosen)throw new Error('Invalid or unavailable Quest reward choice.');
   const xp=state.character.xp+contract.rewardXp,level=characterLevelFromXp(xp);
   const routed=chosen.rewardItemId&&chosen.rewardItemQty

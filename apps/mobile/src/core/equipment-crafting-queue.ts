@@ -7,6 +7,7 @@ import {eventCandyWindow} from './live-events';
 import {candyXpAtCompletion,seasonalActionXpFactor} from './seasonal-action-xp';
 import {RECIPES,recipeDef,type Recipe} from '../content/skills';
 import {itemDef} from '../content/items';
+import {addBounded} from './bounded-storage';
 import {gatheringToolDef} from '../content/gathering-tools';
 import {mintGatheringTool} from './gathering-tool-rolls';
 import {unlockedCharacterSlots,accountSkillLevel} from './account-roster';
@@ -604,18 +605,6 @@ export function claimAllReadyEquipmentCrafts(state:GameState,nowMs:number,truste
 
 export const EQUIPMENT_CRAFT_CANCEL_GOLD_REFUND=0;
 
-function addStackable(stacks:ItemStack[],capacity:number,itemId:string,quantityToAdd:number){
-  // A cancellation refunds one reservation, not one refund per duplicate row.
-  // Never merge stackable refunds into an individually owned equipment copy.
-  const index=stacks.findIndex(row=>row.itemId===itemId&&row.instanceId===undefined);
-  if(index>=0){
-    const quantity=stacks[index].quantity+quantityToAdd;
-    if(!Number.isSafeInteger(quantity))throw new Error('Refund stack quantity is too large');
-    return {stacks:stacks.map((row,i)=>i===index?{...row,quantity}:row),remaining:0};
-  }
-  if(stacks.filter(row=>row.quantity>0).length>=capacity)return {stacks,remaining:quantityToAdd};
-  return {stacks:[...stacks,{itemId,quantity:quantityToAdd}],remaining:0};
-}
 function refundOwnerGold(state:GameState,ownerCharacterId:string,gold:number){
   if(gold<=0)return state;
   if(state.character?.id===ownerCharacterId)return {...state,character:{...state.character,gold:state.character.gold+gold}};
@@ -629,22 +618,23 @@ function refundMaterialToOwner(state:GameState,ownerCharacterId:string,input:Ite
     const pouch=tryStoreGemInPouch(state,input.itemId,input.quantity);
     if(pouch)return pouch;
   }
+  let remaining=[input];
+  let next=state;
   if(state.character?.id===ownerCharacterId){
-    const inv=addStackable(state.inventory.stacks,state.inventory.capacity,input.itemId,input.quantity);
-    if(inv.remaining===0)return {...state,inventory:{...state.inventory,stacks:inv.stacks}};
+    const inv=addBounded(state.inventory.stacks,entitlementStorageCapacity(state,'inventory'),remaining);
+    next={...state,inventory:{...state.inventory,stacks:inv.stacks}};remaining=inv.overflow;
   }else{
     const index=(state.otherCharacters??[]).findIndex(entry=>entry.character.id===ownerCharacterId);
     if(index>=0){
-      const target=state.otherCharacters![index],inv=addStackable(target.inventory.stacks,target.inventory.capacity,input.itemId,input.quantity);
-      if(inv.remaining===0){
-        const others=state.otherCharacters!.slice();others[index]={...target,inventory:{...target.inventory,stacks:inv.stacks}};
-        return {...state,otherCharacters:others};
-      }
+      const target=state.otherCharacters![index],inv=addBounded(target.inventory.stacks,target.inventory.capacity+accountEntitlementBenefits(state).inventorySlots,remaining);
+      const others=state.otherCharacters!.slice();others[index]={...target,inventory:{...target.inventory,stacks:inv.stacks}};
+      next={...state,otherCharacters:others};remaining=inv.overflow;
     }
   }
-  const bank=addStackable(state.bank.stacks,state.bank.capacity,input.itemId,input.quantity);
-  if(bank.remaining>0)throw new Error('Free Inventory or Bank space before cancelling this craft');
-  return {...state,bank:{...state.bank,stacks:bank.stacks}};
+  if(!remaining.length)return next;
+  const bank=addBounded(next.bank.stacks,entitlementStorageCapacity(next,'bank'),remaining);
+  if(bank.overflow.length)throw new Error('Free Inventory or Bank space before cancelling this craft');
+  return {...next,bank:{...next.bank,stacks:bank.stacks}};
 }
 
 export function cancelEquipmentCraft(state:GameState,jobId:string,nowMs:number){

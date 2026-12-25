@@ -91,7 +91,9 @@ export class OnlineGameRepository implements GameRepository{
 
  private async sendPending(request:PendingGameCommand):Promise<ExecutedOnlineCommand>{
    try{const result=await this.transport.send(request);if(result.accountId!==this.accountId)throw new Error('account_mismatch');await this.pending.write(null);
-    const confirmed=this.snapshot&&result.version<this.snapshot.version?await this.refresh():this.accept(result);
+    // A newer authoritative snapshot already confirms the current state. Do not
+    // turn a confirmed command into an apparent failure by requiring another read.
+    const confirmed=this.accept(result);
     // A recovered receipt can be older than a foreground snapshot. Keep its
     // original reward and command result for presentation, but not its stale state.
     return {...confirmed,reward:result.reward,activity:result.activity,message:result.message,

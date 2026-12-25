@@ -31,6 +31,7 @@ import {MONSTERS,REGIONAL_CHAPTER_NEW_MONSTER_IDS} from '../content/monsters';
 import {regionalClassCounter} from './regional-class-counter';
 import {MAX_RELEASED_EQUIPMENT_TIER} from '../content/equipment-release';
 import {itemDef} from '../content/items';
+import {addBounded} from './bounded-storage';
 import {equipmentSalvageReward,inventoryWithSalvageRewards} from './equipment-salvage';
 import {GATHERING,recipeDef} from '../content/skills';
 import {HERB_NODES,HERBALISM_ESSENCE_BY_ZONE,herbalismInsightMultiplier,herbalismMethod} from '../content/herbalism';
@@ -626,32 +627,6 @@ export function stackItems(existing:ItemStack[],incoming:ItemStack[]):ItemStack[
 }
 
 export function usedSlots(stacks:ItemStack[]){return stacks.filter(s=>s.quantity>0).length;}
-function itemStackCap(itemId:string){const d=itemDef(itemId);return d.type==='gear'||d.type==='tool'?1:d.type==='material'?99999:9999;}
-function addBounded(stacks:ItemStack[],capacity:number,incoming:ItemStack[]){
-  let next=stacks.map(s=>({...s}));const overflow:ItemStack[]=[];
-  for(const inc of incoming){
-    if(inc.instanceId!==undefined){
-      if(inc.quantity!==1||!inc.instanceId||next.some(s=>s.instanceId===inc.instanceId))
-        throw new Error('Duplicate or invalid unique equipment copy');
-      if(usedSlots(next)<capacity)next.push({...inc});
-      else overflow.push({...inc});
-      continue;
-    }
-    let remaining=inc.quantity;
-    const cap=itemStackCap(inc.itemId);
-    let existing=next.find(s=>s.itemId===inc.itemId&&s.instanceId===undefined);
-    if(existing){
-      const room=Math.max(0,cap-existing.quantity);const add=Math.min(room,remaining);existing.quantity+=add;remaining-=add;
-    }
-    while(remaining>0 && usedSlots(next)<capacity){
-      const add=Math.min(cap,remaining);next.push({itemId:inc.itemId,quantity:add});remaining-=add;
-      // Current prototype identifies stacks by itemId, so equipment duplicates are routed to overflow rather than pretending they are one stack.
-      if(cap===1)break;
-    }
-    if(remaining>0)overflow.push({itemId:inc.itemId,quantity:remaining});
-  }
-  return {stacks:next,overflow};
-}
 export function routeRewards(state:GameState,incoming:ItemStack[],nowMs:number){
   // Pouches are first-class destinations at reward settlement, not just manual deposit targets.
   // Keep every displaced reward in the old Inventory -> Bank -> Overflow path if a pouch is full.

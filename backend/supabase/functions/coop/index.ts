@@ -48236,7 +48236,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation, varia
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../../final-ui-qa/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -48317,7 +48317,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../../final-ui-qa/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash, _key) {
     super();
@@ -48385,7 +48385,7 @@ var HMAC = class extends Hash {
 var hmac = (hash, key, message) => new HMAC(hash, key).update(message).digest();
 hmac.create = (hash, key) => new HMAC(hash, key);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../../final-ui-qa/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -48505,7 +48505,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../../final-ui-qa/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -48645,7 +48645,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../../final-ui-qa/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -52327,6 +52327,57 @@ function isReleasedEquipmentItemId(itemId) {
   return !match || Number(match[1]) <= MAX_RELEASED_EQUIPMENT_TIER;
 }
 
+// ../apps/mobile/src/core/bounded-storage.ts
+function itemStackCap(itemId) {
+  const d = itemDef(itemId);
+  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
+}
+function addBounded(stacks, capacity, incoming) {
+  const next = stacks.map((s2) => ({ ...s2 })), overflow = [];
+  let used = next.filter((s2) => s2.quantity > 0).length;
+  const ids2 = new Set(next.filter((s2) => s2.instanceId !== void 0).map((s2) => s2.instanceId));
+  const byItem = /* @__PURE__ */ new Map();
+  for (const stack of next) if (stack.instanceId === void 0) {
+    const rows3 = byItem.get(stack.itemId);
+    if (rows3) rows3.push(stack);
+    else byItem.set(stack.itemId, [stack]);
+  }
+  for (const inc of incoming) {
+    if (inc.instanceId !== void 0) {
+      if (inc.quantity !== 1 || !inc.instanceId || ids2.has(inc.instanceId)) throw new Error("Duplicate or invalid unique equipment copy");
+      if (used < capacity) {
+        next.push({ ...inc });
+        ids2.add(inc.instanceId);
+        used++;
+      } else overflow.push({ ...inc });
+      continue;
+    }
+    let remaining = inc.quantity;
+    const cap = itemStackCap(inc.itemId);
+    const existing = byItem.get(inc.itemId) ?? [];
+    for (const stack of existing) {
+      if (remaining <= 0) break;
+      if (stack.quantity <= 0 && used >= capacity) continue;
+      const add2 = Math.min(Math.max(0, cap - stack.quantity), remaining);
+      if (add2 <= 0) continue;
+      if (stack.quantity <= 0 && stack.quantity + add2 > 0) used++;
+      stack.quantity += add2;
+      remaining -= add2;
+    }
+    while (remaining > 0 && used < capacity) {
+      const add2 = Math.min(cap, remaining), stack = { itemId: inc.itemId, quantity: add2 };
+      next.push(stack);
+      existing.push(stack);
+      used++;
+      remaining -= add2;
+      if (cap === 1) break;
+    }
+    byItem.set(inc.itemId, existing);
+    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
+  }
+  return { stacks: next, overflow };
+}
+
 // ../apps/mobile/src/content/quests.ts
 init_progression();
 var QUESTS = [
@@ -53807,43 +53858,6 @@ function stackItems(existing, incoming) {
     } else quantities.set(row.itemId, (quantities.get(row.itemId) ?? 0) + row.quantity);
   }
   return [...quantities.entries()].filter(([, q2]) => q2 > 0).map(([itemId, quantity]) => ({ itemId, quantity })).concat(individual);
-}
-function usedSlots(stacks) {
-  return stacks.filter((s2) => s2.quantity > 0).length;
-}
-function itemStackCap(itemId) {
-  const d = itemDef(itemId);
-  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
-}
-function addBounded(stacks, capacity, incoming) {
-  let next = stacks.map((s2) => ({ ...s2 }));
-  const overflow = [];
-  for (const inc of incoming) {
-    if (inc.instanceId !== void 0) {
-      if (inc.quantity !== 1 || !inc.instanceId || next.some((s2) => s2.instanceId === inc.instanceId))
-        throw new Error("Duplicate or invalid unique equipment copy");
-      if (usedSlots(next) < capacity) next.push({ ...inc });
-      else overflow.push({ ...inc });
-      continue;
-    }
-    let remaining = inc.quantity;
-    const cap = itemStackCap(inc.itemId);
-    let existing = next.find((s2) => s2.itemId === inc.itemId && s2.instanceId === void 0);
-    if (existing) {
-      const room = Math.max(0, cap - existing.quantity);
-      const add2 = Math.min(room, remaining);
-      existing.quantity += add2;
-      remaining -= add2;
-    }
-    while (remaining > 0 && usedSlots(next) < capacity) {
-      const add2 = Math.min(cap, remaining);
-      next.push({ itemId: inc.itemId, quantity: add2 });
-      remaining -= add2;
-      if (cap === 1) break;
-    }
-    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
-  }
-  return { stacks: next, overflow };
 }
 function consume(stacks, itemId, quantity) {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("Invalid item quantity");

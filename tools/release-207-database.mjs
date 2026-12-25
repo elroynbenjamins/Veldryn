@@ -79,13 +79,17 @@ function closedReport(){
   'openModes',(select coalesce(jsonb_agg(config_key order by config_key),'[]') from public.ops_remote_config where config_key in (${keys}) and enabled),
   'partySwitches',${on('private.party_weekly_event_gate_v2')} or ${on('private.party_event_leaderboard_gate_v2')} or ${on('public.party_sigil_shop_settings_v1')} or ${on('private.party_event_testing_v1')},
   'testers',(select count(distinct id) from (select (regexp_matches(current_value::text,'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}','gi'))[1] id
-     from public.ops_remote_config where config_key in (${keys},'feature.player_market.goods')) x)
+     from public.ops_remote_config where config_key in (${keys})) x)
    +coalesce(${maybe('private.live_mode_testers_v1','select count(*) from private.live_mode_testers_v1')},'0')::bigint,
+  'goodsHolders',(select count(distinct lower(m[1])) from public.ops_remote_config,regexp_matches(current_value::text,'([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})','gi') m where config_key='feature.player_market.goods')
+   +(select case when current_value::text ~ 'mode[^,]*all' then 1 else 0 end from (select max(current_value::text) current_value from public.ops_remote_config where config_key='feature.player_market.goods') g),
   'marketWithoutList',${on('private.market_runtime_guard_v1','trading_enabled')} and not (${asksList('public.market_status_v18()','private.market_access_v24')} and ${asksList('private.market_require_access_v24(boolean,boolean)','private.market_access_v24')} and ${asksList('private.market_access_v24(uuid)','private.live_mode_allows_v1')}))`;
 }
 export const isClosed=report=>report.openModes.length===0&&report.partySwitches===false&&Number(report.testers)===0&&report.marketWithoutList===false;
-const describeClosed=report=>isClosed(report)?'all three modes closed, no testers':
- `NOT CLOSED: open ${report.openModes.join(', ')||'none'}; Party Event switches ${report.partySwitches?'ON':'off'}; testers ${report.testers}${report.marketWithoutList?'; the Market trades WITHOUT asking the tester list':''}`;
+/** Accounts with goods left in the Market, written by its worker: they see the entry, but may use nothing. No testers. */
+const holders=report=>Number(report.goodsHolders)?`; ${report.goodsHolders} account(s) still have goods in the Market from earlier (no access)`:'';
+const describeClosed=report=>isClosed(report)?`all three modes closed, no testers${holders(report)}`:
+ `NOT CLOSED: open ${report.openModes.join(', ')||'none'}; Party Event switches ${report.partySwitches?'ON':'off'}; testers ${report.testers}${report.marketWithoutList?'; the Market trades WITHOUT asking the tester list':''}${holders(report)}`;
 /** Asked inside the transaction of every file, as somebody who is no tester: the functions themselves must say closed. */
 const STRANGER=`
 do $release_207_stranger$ declare v jsonb;v_open boolean;v_id text:=gen_random_uuid()::text;begin
@@ -263,6 +267,7 @@ export async function apply(target,files,env=process.env){
  const report=await inspect(target,files);
  printReport(target,files,report);
  if(!isClosed(report.closed))refuse(`Nothing was started. ${describeClosed(report.closed)}`);
+ if(target.environment==='production'&&Number(report.closed.goodsHolders))refuse(`Nothing was started. Nobody can have goods in the Market yet${holders(report.closed)}`);
  if(blocked(files,report).length)refuse(`Nothing was started. ${blocked(files,report).length} file(s) are blocked, see the list`);
  for(const file of waiting(files,report)){
   const started=Date.now(),recordOnly=report.status[file.version].state==='record';

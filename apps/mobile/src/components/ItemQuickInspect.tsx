@@ -79,7 +79,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   const model=useMemo(()=>itemId?itemInspectModel(state,itemId,instanceId,source):undefined,[state,itemId,instanceId,source]);
   const craftPath=useMemo(()=>itemId&&model?.item.type==='gear'?equipmentCraftingPath(state,itemId):undefined,[state,itemId,model?.item.type]);
   if(!itemId||!model)return null;
-  const item=model.item,rarity=model.rarity,upgrade=model.upgrade,sockets=model.sockets,gearDecision=model.gearDecision,nameColor=rarityNameColor(model.rarityId,C.dark,C.text);
+  const item=model.item,fullHeightGear=item.type==='gear',rarity=model.rarity,upgrade=model.upgrade,sockets=model.sockets,gearDecision=model.gearDecision,nameColor=rarityNameColor(model.rarityId,C.dark,C.text);
   // Never show a speculative loadout delta for a nonspecific forged copy.
   // itemInspectModel verifies an exact receipt and runs the same equip projection
   // used by Compare & Swap; bank copies cannot be equipped directly.
@@ -144,10 +144,10 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
     </View>
     {disposalActions&&(item.type!=='gear'||disposalOpen)?<View style={s.footerDisposal}>{disposalActions}</View>:null}
   </View>:null;
-  return <GameModalSurface visible={true} reduceMotion={state.settings.reduceMotion} onClose={onClose}
-    backdropLabel={gt("Close item quick inspect")} surfaceStyle={s.sheet}>
+  return <GameModalSurface visible={true} fillSafeArea={fullHeightGear} reduceMotion={state.settings.reduceMotion} onClose={onClose}
+    backdropLabel={gt("Close item quick inspect")} surfaceStyle={[s.sheet,fullHeightGear&&s.fullHeightGearSheet]}>
         {!scrollWholeSheet?header:null}
-        <ScrollView style={[s.scroll,scrollWholeSheet&&s.wholeScroll]} keyboardShouldPersistTaps="handled" contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+        <ScrollView style={[s.scroll,scrollWholeSheet&&s.wholeScroll,fullHeightGear&&s.fullHeightGearScroll]} keyboardShouldPersistTaps="handled" contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
           {scrollWholeSheet?header:null}
           <View style={s.content}>
           {item.type==='gear'&&model.stats&&(model.stats.attack!==0||model.stats.defense!==0||model.stats.hp!==0)?<View style={s.statGroup}>
@@ -291,6 +291,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   qualityNumber:{...typography.caption,fontWeight:'900',fontVariant:['tabular-nums']},
   compactGermanTitle:{fontSize:18,lineHeight:24},
   close:{width:44,height:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel2},closeText:{fontSize:24,lineHeight:27,color:C.text,fontWeight:'700'},
+  fullHeightGearSheet:{maxHeight:'100%'},fullHeightGearScroll:{flex:1,maxHeight:'100%',minHeight:0},
   scroll:{maxHeight:520,flexShrink:1,minHeight:0},wholeScroll:{maxHeight:'100%'},scrollContent:{flexGrow:0},content:{padding:spacing.sm,gap:spacing.sm,paddingBottom:spacing.md},
    foodActions:{gap:spacing.xs},
    footerActionRow:{flexDirection:'row',alignItems:'flex-end',gap:6},

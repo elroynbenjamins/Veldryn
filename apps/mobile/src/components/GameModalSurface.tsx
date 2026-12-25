@@ -10,7 +10,7 @@ import {resolveModalBottomInset,resolveModalKeyboardOverlap} from './modal-safe-
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
 
 type Presentation='sheet'|'dialog'|'fullscreen';
-type GameModalSurfaceProps=PropsWithChildren<{visible:boolean;onClose:()=>void;onDismiss?:()=>void;reduceMotion?:boolean;presentation?:Presentation;surfaceStyle?:StyleProp<ViewStyle>;backdropLabel?:string;dismissOnBackdrop?:boolean}>;
+type GameModalSurfaceProps=PropsWithChildren<{visible:boolean;onClose:()=>void;onDismiss?:()=>void;reduceMotion?:boolean;presentation?:Presentation;fillSafeArea?:boolean;surfaceStyle?:StyleProp<ViewStyle>;backdropLabel?:string;dismissOnBackdrop?:boolean}>;
 
 export function GameModalSurface(props:GameModalSurfaceProps){
   const {visible,onClose,reduceMotion=false,presentation='sheet'}=props;
@@ -24,9 +24,9 @@ export function GameModalSurface(props:GameModalSurfaceProps){
   </Modal>;
 }
 
-function GameModalWindow({visible,onClose,presentation='sheet',children,surfaceStyle,backdropLabel:providedBackdropLabel,dismissOnBackdrop=true,rootBottom,rootTop}:GameModalSurfaceProps&{rootBottom:number;rootTop:number}){
+function GameModalWindow({visible,onClose,presentation='sheet',fillSafeArea=false,children,surfaceStyle,backdropLabel:providedBackdropLabel,dismissOnBackdrop=true,rootBottom,rootTop}:GameModalSurfaceProps&{rootBottom:number;rootTop:number}){
   const language=useGameLanguage(),backdropLabel=providedBackdropLabel??sharedText(language,'Close dialog');
-  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),insets=useSafeAreaInsets(),frame=useSafeAreaFrame(),{height:windowHeight,width:windowWidth,fontScale}=useWindowDimensions(),sheet=presentation==='sheet',fullscreen=presentation==='fullscreen';
+  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),insets=useSafeAreaInsets(),frame=useSafeAreaFrame(),{height:windowHeight,width:windowWidth,fontScale}=useWindowDimensions(),sheet=presentation==='sheet',fullscreen=presentation==='fullscreen',fullHeightSheet=sheet&&fillSafeArea;
   const [androidKeyboardTop,setAndroidKeyboardTop]=useState<number|null>(null);
   useEffect(()=>{
     if(Platform.OS!=='android'||!visible){setAndroidKeyboardTop(null);return;}
@@ -48,8 +48,8 @@ function GameModalWindow({visible,onClose,presentation='sheet',children,surfaceS
   return <View style={[s.backdrop,fullscreen&&s.fullscreenBackdrop,!sheet&&!fullscreen&&s.center,{paddingTop:fullscreen?0:Math.max(spacing.sm,insets.top),paddingBottom:bottomClearance}]}>
       {dismissOnBackdrop?<Pressable accessible={false} accessibilityLabel={backdropLabel} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onPress={onClose} style={StyleSheet.absoluteFill}/>:<View pointerEvents="none" style={StyleSheet.absoluteFill}/>}
       <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} keyboardVerticalOffset={insets.top} style={[s.keyboardAvoider,fullscreen?s.keyboardFullscreen:sheet?s.keyboardSheet:s.keyboardDialog]}>
-        <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[s.surface,fullscreen?s.fullscreen:sheet?s.sheet:s.dialog,sheet&&{paddingBottom:spacing.lg},fullscreen&&{paddingTop:Math.max(spacing.sm,insets.top),paddingBottom:Math.max(spacing.sm,safeBottom-keyboardOverlap)},surfaceStyle,compact&&!fullscreen&&s.compactSurface]}>
-          {sheet?<View style={s.grabber}/>:null}
+        <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[s.surface,fullscreen?s.fullscreen:sheet?s.sheet:s.dialog,sheet&&{paddingBottom:spacing.lg},fullscreen&&{paddingTop:Math.max(spacing.sm,insets.top),paddingBottom:Math.max(spacing.sm,safeBottom-keyboardOverlap)},surfaceStyle,compact&&!fullscreen&&s.compactSurface,fullHeightSheet&&s.fullHeightSheet]}>
+          {sheet&&!fullHeightSheet?<View style={s.grabber}/>:null}
           {children}
         </View>
       </KeyboardAvoidingView>
@@ -80,6 +80,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   keyboardFullscreen:{justifyContent:'flex-start'},
   surface:{width:'100%',minHeight:0,flexShrink:1,alignSelf:'center',backgroundColor:C.panelRaised,borderWidth:1,borderColor:C.lineStrong},
   sheet:{maxWidth:720,maxHeight:'92%',paddingHorizontal:14,paddingTop:8,borderTopLeftRadius:radii.lg,borderTopRightRadius:radii.lg},
+  // Opt-in sheets stretch only within the modal's existing safe-area and keyboard container.
+  // The caller's maxWidth remains in force on tablets; no other presentation changes.
+  fullHeightSheet:{flex:1,maxHeight:'100%',minHeight:0,borderTopLeftRadius:0,borderTopRightRadius:0},
   dialog:{maxWidth:520,maxHeight:'96%',padding:spacing.lg,borderRadius:radii.lg},
   fullscreen:{flex:1,borderWidth:0,paddingHorizontal:spacing.md,backgroundColor:C.bg},
   grabber:{width:42,height:4,alignSelf:'center',marginBottom:8,borderRadius:99,backgroundColor:C.lineStrong},

@@ -1,7 +1,7 @@
 import {setFocusText} from '../i18n/set-focus-text';
 import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState,GearSlot} from '../core/types';
 import {availableEquipmentChoicesForSlot} from '../core/equipment-slot-picker';
 import {previewEquipmentForComparison} from '../core/equipment-preview';
@@ -39,7 +39,6 @@ const changeColor=(C:ThemeColors,value:number)=>displayStat(value)>0?C.good:disp
 /** Character slots select a physical item; the shared EquipmentPreview owns all comparison rendering. */
 export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipPouch,onClose,onInventory}:Props){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),language=useGameLanguage(),{gt,gl}=useGameplayText();
- const {height,fontScale}=useWindowDimensions(),short=height<700||fontScale>=1.3;
  const [selectedKey,setSelectedKey]=useState<string|null>(null);
  const [choosing,setChoosing]=useState(false),[sort,setSort]=useState<'power'|'quality'|'rarity'>('power');
  const pending=useRef(false);
@@ -83,7 +82,7 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
  if(!choosing&&selected)return <EquipmentPreview key={selected.key} state={state} itemId={selected.itemId} instanceId={selected.instanceId} source={selected.source}
   onClose={close} onChooseEquipment={()=>{if(!pending.current)setChoosing(true)}} choiceCount={choices.length} onEquip={equip}
   equipActionLabel={selected.instanceId&&!onEquipInstance?gl('View in Inventory'):undefined}/>;
- return <GameModalSurface visible onClose={close} reduceMotion={state.settings.reduceMotion} surfaceStyle={[s.surface,{height:Math.min(height*.82,short?570:690)}]}>
+ return <GameModalSurface visible fillSafeArea onClose={close} reduceMotion={state.settings.reduceMotion} surfaceStyle={s.surface}>
   <GameModalHeader domain="inventory" eyebrow={profileText(language,'Compare & Swap')} title={profileText(language,EQUIPMENT_SLOT_LABELS[slot])} onClose={close}/>
   <ScrollView style={s.scroll} contentContainerStyle={s.body} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <View style={s.pickerToggle}>

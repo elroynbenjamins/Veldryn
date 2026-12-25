@@ -95,15 +95,15 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  }
  let projected:GameState;
  try{projected=previewEquipment(state,itemId,instanceId,source)}catch(cause){
-  return <GameModalSurface visible reduceMotion={state.settings.reduceMotion} onClose={onClose}>
+  return <GameModalSurface visible fillSafeArea reduceMotion={state.settings.reduceMotion} onClose={onClose} surfaceStyle={s.surface}>
    <GameModalHeader domain="inventory" title={gl('Compare equipment')} onClose={onClose}/>
-   <View style={s.errorBox}>
+   <ScrollView style={s.scroll} keyboardShouldPersistTaps="handled"><View style={s.errorBox}>
     <Text style={s.note}>{gl(gameErrorText(language,cause,'Equipment unavailable'))}</Text>
     {!!error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
     {onMoveToInventory?<GameButton title={gearText('To Inventory')} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onPress={()=>void moveToInventory()}/>:null}
     {onMoveToBank?<GameButton title={gearText('To Bank')} tone="secondary" loading={busy&&busyAction==='bank'} disabled={busy} onPress={()=>void moveToBank()}/>:null}
     {onChooseEquipment?<GameButton title={gearText('Choose equipment')} disabled={busy} onPress={onChooseEquipment}/>:<GameButton title={gl('Back to Inventory')} disabled={busy} onPress={onClose}/>}
-   </View>
+   </View></ScrollView>
   </GameModalSurface>;
  }
  const item=itemDef(itemId),slot=item.slot!;
@@ -151,7 +151,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  }
  const shortScreen=height<690||fontScale>=1.3;
  const compactBonusRows=width<380||fontScale>=1.2||(language==='de'&&(width<=420||state.settings.textScale>=1.2));
- const scrollWithActions=width<355||shortScreen||fontScale>=1.25;
+ const scrollWithActions=width<355||shortScreen||fontScale>=1.25||Math.max(fontScale,state.settings.textScale??1)>=1.25;
  // All available secondary actions remain directly accessible; only exceptionally narrow layouts may wrap.
  const hasStorageActions=Boolean(onStoreInGear||onMoveToInventory||onMoveToBank);
  const hasDisposalActions=Boolean(onSell||onSalvage);
@@ -274,9 +274,9 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    {actionHint?<Text accessibilityLiveRegion="polite" style={s.footerActionHint}>{actionHint.label}</Text>:null}
    {disposalBlocked?<EquipmentDisposalStatus compact sellAllowed={canSell} salvageAllowed={canSalvage} sellReason={sellBlockReason} salvageReason={salvageBlockReason}/>:null}
   </View>;
- return <GameModalSurface visible onClose={busy?()=>{}:onClose} dismissOnBackdrop={!busy} reduceMotion={state.settings.reduceMotion}
+ return <GameModalSurface visible fillSafeArea onClose={busy?()=>{}:onClose} dismissOnBackdrop={!busy} reduceMotion={state.settings.reduceMotion}
   backdropLabel={gl('Close equipment comparison')}
-  surfaceStyle={[s.surface,{height:Math.min(height*.89,shortScreen?620:710)}]}>
+  surfaceStyle={s.surface}>
   <View style={s.compactHeader}>
     <View style={s.headerCopy}>
      <Text style={s.headerEyebrow}>{gl('COMPARISON')}</Text>

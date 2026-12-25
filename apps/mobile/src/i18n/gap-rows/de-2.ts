@@ -1,6 +1,9 @@
 /** English source text to translation, read after gap-rows/de.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Zentrale",
+ "Choose a Guild activity to learn more.":"Wähle eine Gildenaktivität, um mehr zu erfahren.",
+ "Use Members to return here.":"Über Mitglieder gelangst du hierher zurück.",
  "A tonic is already prepared for this dungeon.":"Für diesen Dungeon ist bereits ein Tonikum vorbereitet.",
  "Accept this contract first.":"Nimm diesen Auftrag zuerst an.",
  "Active Supporter is required.":"Ein aktiver Unterstützer-Status ist erforderlich.",

@@ -1,6 +1,10 @@
 /** English source text to translation, read after gap-rows/nl.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Hub",
+ "No Guild Skill points remaining.":"Geen gildevaardigheidspunten meer.",
+ "Choose a Guild activity to learn more.":"Kies een gildeactiviteit voor meer informatie.",
+ "Use Members to return here.":"Ga via Leden terug naar dit scherm.",
  "A tonic is already prepared for this dungeon.":"Er is al een tonicum klaargemaakt voor deze kerker.",
  "Accept this contract first.":"Neem dit contract eerst aan.",
  "Active Supporter is required.":"Een actieve Supporter-status is vereist.",

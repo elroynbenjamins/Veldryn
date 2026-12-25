@@ -8,6 +8,7 @@ import {huntHitEvents,huntHitsBetween,huntEnemyHpAt} from '../src/core/combat-hi
 import {activeCombatHitProjection,activeCombatRuntimeProjection,claimActivity,createCharacter,effectiveStats,newGame,previewActivityReward,startCombat} from '../src/core/game';
 import type {ActiveCombatHitCursor} from '../src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
+import {equipCombatCompanion,unlockCombatCompanion} from '../src/core/combat-companions';
 
 const events=huntHitEvents({monsterHp:1100,basePlayerHit:240,incomingDamage:52,healingPerEncounter:10,cycleSeconds:12,critChance:.25,seed:'replay-stable'});
 const again=huntHitEvents({monsterHp:1100,basePlayerHit:240,incomingDamage:52,healingPerEncounter:10,cycleSeconds:12,critChance:.25,seed:'replay-stable'});
@@ -89,6 +90,47 @@ assert.ok(wayfinderSkillEffects.every(effect=>effect.kind!=='recovery'&&effect.n
 assert.equal(activeCombatHitProjection(state,T)?.lastSkillEffect,undefined,'no combat activation may appear before the first settled hit');
 assert.equal(liveState.character!.preparation!.remainingEncounters,3,'read-only live replay must not spend actual potion charges');
 assert.equal(liveState.character!.currentHp,state.character!.currentHp,'read-only live replay must not mutate player HP');
+// Real support companion effects: project the actual hunt, claim just before
+// the cast, save/reload, and settle through it. Neither cooldowns nor food
+// nor kill payouts may differ across those client/authoritative boundaries.
+const supportFixture=(id:string,fixture:typeof REGIONAL_COMBAT_FIXTURES[number],food:boolean)=>{
+ let value=equipCombatCompanion(unlockCombatCompanion(regionalCombatFixture(fixture,'underprepared','WAYFINDER'),id,T),id);
+ value.character!.currentHp=effectiveStats(value).hp*.8;
+ if(food)value={...value,inventory:{...value.inventory,stacks:[...value.inventory.stacks,{itemId:fixture.foodId,quantity:100}]}};
+ value.activity={kind:'combat',targetId:fixture.monsterId,combatTacticId:'balanced',startedAtMs:T,lastClaimAtMs:T,sessionKills:0};
+ return value;
+};
+for(const [id,kind] of [['UNIT_003','heal'],['UNIT_008','shield']] as const){
+ let exercised=false;
+ for(const fixture of REGIONAL_COMBAT_FIXTURES.slice(1,6)){
+  const candidate=supportFixture(id,fixture,false);
+  let sampleAt=0,castAt=0;
+  for(let at=T+250;at<T+45_000;at+=250){
+   const projection=activeCombatHitProjection(candidate,at)!;
+   if(projection.stoppedReason)break;
+   const effect=projection.lastSkillEffects.find(e=>e.source==='companion'&&e.kind===kind&&(e.amount??0)>0);
+   if(effect){sampleAt=at;castAt=effect.atMs;break;}
+  }
+  if(!sampleAt)continue;
+  const beforeAt=Math.max(T,Math.floor(castAt)-1),afterAt=sampleAt+250;
+  for(const withFood of [false,true]){
+   const hunt=supportFixture(id,fixture,withFood);
+   const full=claimActivity(hunt,afterAt);
+   const prior=claimActivity(hunt,beforeAt);
+   const after=claimActivity(JSON.parse(JSON.stringify(prior.state)),afterAt);
+   const projected=activeCombatHitProjection(hunt,afterAt)!;
+   assert.ok(Math.abs((full.reward.endHp??0)-projected.playerHp)<1e-5,'Projection and real companion settlement HP agree');
+   assert.ok(Math.abs((after.reward.endHp??0)-(full.reward.endHp??0))<1e-5,'Save/reload at the active companion pulse must not duplicate or drop HP');
+   assert.equal(prior.reward.kills+after.reward.kills,full.reward.kills,'Companion pulse cannot duplicate kills');
+   assert.equal((prior.reward.foodConsumed??0)+(after.reward.foodConsumed??0),full.reward.foodConsumed??0,'Companion pulse cannot duplicate food');
+  }
+  const ordinary=supportFixture('UNIT_005',fixture,false);
+  const projection=activeCombatHitProjection(ordinary,sampleAt)!;
+  assert.ok(!projection.lastSkillEffects.some(e=>e.source==='companion'&&(e.kind==='heal'||e.kind==='shield')),'Interrupt-focused support cannot impersonate heal or guard');
+  exercised=true;break;
+ }
+ assert.ok(exercised,'Real ordinary hunt must show an actual companion '+kind+' cast');
+}
 // Narration is presentation only: it must match real hit events and never
 // invent a crit, a percentage, or a permanent explanatory message.
 const revenant=MONSTERS.find(row=>row.id==='OATHGLASS_REVENANT')!;

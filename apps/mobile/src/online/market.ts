@@ -259,15 +259,15 @@ export interface MarketTradeQuote{
 function validMarketTradeQuote(value:unknown):value is MarketTradeQuote{
  if(!value||typeof value!=='object')return false;
  const q=value as MarketTradeQuote;
- return q.taxVersion===27&&typeof q.quoteHash==='string'&&q.quoteHash.length>0&&[q.grossGold,q.buyerFeeGold,q.sellerFeeGold,q.buyerTotalGold,q.sellerNetGold].every(x=>Number.isSafeInteger(x)&&x>=0)&&q.grossGold>0&&q.buyerTotalGold===q.grossGold+q.buyerFeeGold&&q.sellerNetGold===q.grossGold-q.sellerFeeGold;
+ return q.taxVersion===27&&typeof q.quoteHash==='string'&&/^[a-f0-9]{64}$/.test(q.quoteHash)&&[q.grossGold,q.buyerFeeGold,q.sellerFeeGold,q.buyerTotalGold,q.sellerNetGold].every(x=>Number.isSafeInteger(x)&&x>=0)&&q.grossGold>0&&q.buyerTotalGold===q.grossGold+q.buyerFeeGold&&q.sellerNetGold===q.grossGold-q.sellerFeeGold;
 }
 export async function quoteMarketUnitsV27(input:{itemId:string;units:number;maxUnitGold?:number}):Promise<MarketTradeQuote>{
  const q=await rpc<unknown>('market_quote_units_v27',{p_item_id:input.itemId,p_quantity:input.units,p_max_unit_price:input.maxUnitGold||null});
- if(!validMarketTradeQuote(q)||q.units!==input.units||q.requested!==input.units||q.short)throw new Error('market_fill_price_changed');
+ if(!validMarketTradeQuote(q)||q.units!==input.units||q.requested!==input.units||q.short!==false)throw new Error('market_fill_price_changed');
  return q;
 }
 export async function buyMarketUnitsV27(input:{itemId:string;units:number;maxUnitGold?:number;quote:MarketTradeQuote}):Promise<MarketFillResult>{
- if(!validMarketTradeQuote(input.quote)||input.quote.units!==input.units||input.quote.requested!==input.units||input.quote.short)throw new Error('market_fill_price_changed');
+ if(!validMarketTradeQuote(input.quote)||input.quote.units!==input.units||input.quote.requested!==input.units||input.quote.short!==false)throw new Error('market_fill_price_changed');
  return act<MarketFillResult>('taxfill','market_buy_units_v27',{p_item_id:input.itemId,p_quantity:input.units,p_max_unit_price:input.maxUnitGold||null,p_quote_hash:input.quote.quoteHash});
 }
 export async function quoteMarketGearV27(offerId:string):Promise<MarketTradeQuote>{

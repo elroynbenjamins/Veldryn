@@ -72,7 +72,7 @@ test('restricted equipment paging sends actual IDs and empty restriction never b
  assert.equal(calls[0].fn,'market_equipment_browse_v23');
  assert.deepEqual(calls[0].args.p_item_ids,['A','B']);assert.equal(calls[0].args.p_offset,30);
 });
-const taxQuote={taxVersion:27,quoteHash:'server-only-hash',grossGold:100,buyerFeeGold:5,sellerFeeGold:5,buyerTotalGold:105,sellerNetGold:95,units:2,requested:2,short:false};
+const taxQuote={taxVersion:27,quoteHash:'a'.repeat(64),grossGold:100,buyerFeeGold:5,sellerFeeGold:5,buyerTotalGold:105,sellerNetGold:95,units:2,requested:2,short:false};
 test('V27 quote is authoritative and exact, never sends client fee totals',async()=>{
  answer=()=>({data:taxQuote,error:null});
  const quote=await market.quoteMarketUnitsV27({itemId:'COPPER_ORE',units:2,maxUnitGold:50});
@@ -87,7 +87,7 @@ test('V27 quote is authoritative and exact, never sends client fee totals',async
  assert.notEqual(calls[3].args.p_request_key,calls[4].args.p_request_key);
 });
 test('V27 rejects inconsistent totals and short plans before confirmation, and wrong gear identity before buy',async()=>{
- for(const data of [{...taxQuote,buyerTotalGold:100},{...taxQuote,short:true},{...taxQuote,units:1}]){
+ for(const data of [{...taxQuote,buyerTotalGold:100},{...taxQuote,short:true},{...taxQuote,units:1},{...taxQuote,short:undefined},{...taxQuote,quoteHash:'not-server-hash'}]){
   answer=()=>({data,error:null});
   await assert.rejects(market.quoteMarketUnitsV27({itemId:'COPPER_ORE',units:2}));
  }
@@ -98,4 +98,19 @@ test('V27 rejects inconsistent totals and short plans before confirmation, and w
  await market.buyMarketGearV27('copy1',gear);
  assert.equal(calls.at(-1).fn,'market_buy_equipment_v27');
  assert.equal(calls.at(-1).args.p_quote_hash,gear.quoteHash);
+});
+
+test('V27 accepts exact zero incremental fee on a later partial fill; no client rounding',async()=>{
+ const data={...taxQuote,quoteHash:'b'.repeat(64),grossGold:1,buyerFeeGold:0,sellerFeeGold:0,buyerTotalGold:1,sellerNetGold:1,units:1,requested:1};
+ answer=()=>({data,error:null});
+ const quote=await market.quoteMarketUnitsV27({itemId:'COPPER_ORE',units:1});
+ assert.deepEqual(quote,data);
+ await market.buyMarketUnitsV27({itemId:'COPPER_ORE',units:1,quote});
+ assert.equal(calls.at(-1).args.p_quote_hash,data.quoteHash);
+});
+test('inactive V27 refusal is definite and never silently falls back to legacy buy',async()=>{
+ answer=fails('market_tax_upgrade_required');
+ assert.equal(market.marketRefused(new Error('market_tax_upgrade_required')),true);
+ await assert.rejects(market.quoteMarketUnitsV27({itemId:'COPPER_ORE',units:2}));
+ assert.deepEqual(calls.map(c=>c.fn),['market_quote_units_v27']);
 });

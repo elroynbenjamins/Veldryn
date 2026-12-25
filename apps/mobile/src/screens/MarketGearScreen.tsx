@@ -1,9 +1,10 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Image,Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {Image,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {marketText} from '../i18n/market-text';
 import {germanPercentSpacing,weaponBonusStatText} from '../i18n/weapon-bonus-ux';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {SLOT_ICONS} from '../theme/slot-icons';
 import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
 import {CLASSES} from '../content/classes';
@@ -14,7 +15,8 @@ import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
 import {MarketPopup} from '../components/MarketPopup';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
-import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
+import {ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
+import {equipmentMarketFilterColumns} from './market-filter-layout';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {useGameTheme} from '../theme/ThemeContext';
 import {weaponBonusConfig,weaponBonusRange,
@@ -155,6 +157,8 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=state.settings.language;
+ const {width,fontScale}=useWindowDimensions();
+ const [filterWidth,setFilterWidth]=useState(0);
  const accountId=useAuthSession().session?.user.id??'';
  const a=(text:string,params?:Record<string,string|number>)=>
   marketText(language,text,params);
@@ -166,6 +170,13 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  const [classId,setClassId]=useState<ClassId|null>(null),[tier,setTier]=useState<number|null>(null);
  const [filterOpen,setFilterOpen]=useState<'slot'|'tier'|'class'|'sort'|null>(null);
  const [sort,setSort]=useState<MarketGearSort>('price_asc');
+ const filterControls=[
+  {id:'slot',title:a('Slot'),value:a(slot?SLOT_LABEL[slot]:'All slots'),active:!!slot},
+  {id:'tier',title:a('Tier'),value:tier?'T'+tier:a('All tiers'),active:!!tier},
+  {id:'class',title:a('Class'),value:classId?contentText(language,CLASSES.find(row=>row.id===classId)?.name??classId):a('All classes'),active:!!classId},
+  {id:'sort',title:a('Sort'),value:a(SORTS.find(row=>row.id===sort)?.label??'Lowest price'),active:sort!=='price_asc'},
+ ] as const;
+ const filterColumns=equipmentMarketFilterColumns(filterWidth||Math.max(0,width-2*spacing.lg),Math.max(fontScale,state.settings.textScale??1),filterControls.map(control=>control.title));
  const [page,setPage]=useState<MarketGearPage>(preview??EMPTY_PAGE);
  const [pageKey,setPageKey]=useState(''),pageRef=useRef<MarketGearPage>(preview??EMPTY_PAGE),browseGeneration=useRef(0),browseBusy=useRef(false);
  const [loading,setLoading]=useState(false);
@@ -368,11 +379,13 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   {!online?<Text style={s.muted}>{a('You are offline. The Market needs a connection.')}</Text>:null}
 
   {tab==='buy'?<View style={s.block}>
-    <View style={s.filterRow}>
-     <FilterChipV2 icon={slot?SLOT_ICONS[slot]:undefined} domain="social" label={a(slot?SLOT_LABEL[slot]:'All slots')+' ▾'} selected={!!slot||filterOpen==='slot'} onPress={()=>setFilterOpen(filterOpen==='slot'?null:'slot')}/>
-     <FilterChipV2 domain="social" label={(tier?'T'+tier:a('All tiers'))+' ▾'} selected={!!tier||filterOpen==='tier'} onPress={()=>setFilterOpen(filterOpen==='tier'?null:'tier')}/>
-     <FilterChipV2 icon={classId?classEmblemIconArtwork[classId]:undefined} domain="social" label={(classId?contentText(language,CLASSES.find(row=>row.id===classId)?.name??classId):a('All classes'))+' ▾'} selected={!!classId||filterOpen==='class'} onPress={()=>setFilterOpen(filterOpen==='class'?null:'class')}/>
-     <FilterChipV2 domain="social" label={a(SORTS.find(row=>row.id===sort)?.label??'Lowest price')+' ▾'} selected={filterOpen==='sort'||sort!=='price_asc'} onPress={()=>setFilterOpen(filterOpen==='sort'?null:'sort')}/>
+    <View onLayout={event=>setFilterWidth(event.nativeEvent.layout.width)} style={[s.filterRow,filterColumns!==4&&s.filterRowWrap]}>
+     {filterControls.map(control=><Pressable key={control.id} accessibilityRole="button" accessibilityLabel={control.title+': '+control.value}
+       accessibilityState={{selected:control.active,expanded:filterOpen===control.id}} onPress={()=>setFilterOpen(filterOpen===control.id?null:control.id)}
+       style={[s.filterControl,filterColumns===4?s.filterControlFour:filterColumns===2?s.filterControlTwo:s.filterControlOne,(control.active||filterOpen===control.id)&&s.filterSelected]}>
+       <Text style={[s.filterTitle,(control.active||filterOpen===control.id)&&s.filterTitleActive]}>{control.title} ▾</Text>
+       <Text numberOfLines={filterColumns===4?1:undefined} ellipsizeMode="tail" style={s.filterValue}>{control.value}</Text>
+     </Pressable>)}
     </View>
     <GameModalSurface visible={filterOpen!==null} presentation="dialog" onClose={()=>setFilterOpen(null)} reduceMotion={state.settings.reduceMotion} backdropLabel={a('Close filters')}>
     <GameModalHeader domain="social" title={a(filterOpen==='slot'?'Equipment slot':filterOpen==='tier'?'Equipment tier':filterOpen==='class'?'Class':'Sort')} onClose={()=>setFilterOpen(null)}/>
@@ -592,7 +605,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  yours:{...typography.caption,color:C.muted},
  chevron:{...typography.title,color:C.muted},
  rail:{gap:spacing.xs},
- filterRow:{flexDirection:'row',flexWrap:'wrap',gap:6},filterGrid:{flexDirection:'row',flexWrap:'wrap',gap:6,padding:8,borderRadius:8,borderWidth:1,borderColor:C.line},filterOption:{minHeight:48,flexBasis:'30%',flexGrow:1,flexDirection:'row',alignItems:'center',gap:5,padding:6,borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},filterSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},filterIcon:{width:24,height:24},filterScroll:{flexGrow:0,flexShrink:1,minHeight:0},filterScrollContent:{paddingVertical:6},classGrid:{gap:6},allClasses:{flexBasis:'auto',flexGrow:0,minHeight:48,justifyContent:'center'},classRow:{flexDirection:'row',gap:6},classOption:{flex:1,minWidth:0,flexBasis:0,minHeight:72,flexDirection:'column',justifyContent:'center'},classIcon:{width:32,height:32},className:{textAlign:'center',flexShrink:1},sortList:{gap:6},sortOption:{flexBasis:'auto',flexGrow:0,justifyContent:'space-between'},
+ filterRow:{flexDirection:'row',flexWrap:'nowrap',alignItems:'stretch',gap:6},filterRowWrap:{flexWrap:'wrap'},filterControl:{minHeight:48,minWidth:48,justifyContent:'center',paddingHorizontal:4,paddingVertical:4,gap:1,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},filterControlFour:{flex:1,flexBasis:0},filterControlTwo:{flexGrow:1,flexBasis:'46%'},filterControlOne:{flexBasis:'100%'},filterTitle:{...typography.bodyStrong,color:C.text,textAlign:'center'},filterTitleActive:{color:gameplayAccentV2(C,'social')},filterValue:{...typography.caption,color:C.muted,textAlign:'center'},filterGrid:{flexDirection:'row',flexWrap:'wrap',gap:6,padding:8,borderRadius:8,borderWidth:1,borderColor:C.line},filterOption:{minHeight:48,flexBasis:'30%',flexGrow:1,flexDirection:'row',alignItems:'center',gap:5,padding:6,borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},filterSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},filterIcon:{width:24,height:24},filterScroll:{flexGrow:0,flexShrink:1,minHeight:0},filterScrollContent:{paddingVertical:6},classGrid:{gap:6},allClasses:{flexBasis:'auto',flexGrow:0,minHeight:48,justifyContent:'center'},classRow:{flexDirection:'row',gap:6},classOption:{flex:1,minWidth:0,flexBasis:0,minHeight:72,flexDirection:'column',justifyContent:'center'},classIcon:{width:32,height:32},className:{textAlign:'center',flexShrink:1},sortList:{gap:6},sortOption:{flexBasis:'auto',flexGrow:0,justifyContent:'space-between'},
  label:{...typography.bodyStrong,color:C.text},
  facts:{gap:2,paddingVertical:spacing.xs},
  fact:{flexDirection:'row',justifyContent:'space-between',gap:spacing.sm,

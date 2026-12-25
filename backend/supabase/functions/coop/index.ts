@@ -51966,8 +51966,8 @@ function projectWornNativeStatGemsV2(state) {
   if (!character) return totals;
   for (const [slot, itemId] of Object.entries(character.equipment)) {
     if (!itemId) continue;
-    const marker2 = character.equipmentInstanceIds?.[slot];
-    const exact2 = marker2 ? (state.account.craftedGearInstances ?? []).find((r) => r.id === marker2 && r.itemId === itemId) : void 0;
+    const marker = character.equipmentInstanceIds?.[slot];
+    const exact2 = marker ? (state.account.craftedGearInstances ?? []).find((r) => r.id === marker && r.itemId === itemId) : void 0;
     const raw2 = exact2?.enhancement ?? character.gearEnhancements?.[itemId];
     const candidates = [raw2?.statGemId, raw2?.effectGemId, ...raw2?.gemIds ?? []].filter(nativeStatGemItemV2);
     if (!candidates.length) continue;
@@ -52282,8 +52282,8 @@ function projectWornEffectGemCopiesV2(state) {
   const copies = [];
   for (const [slot, itemId] of Object.entries(character.equipment)) {
     if (!itemId) continue;
-    const marker2 = character.equipmentInstanceIds?.[slot];
-    const exact2 = marker2 ? (state.account.craftedGearInstances ?? []).find((r) => r.id === marker2 && r.itemId === itemId) : void 0;
+    const marker = character.equipmentInstanceIds?.[slot];
+    const exact2 = marker ? (state.account.craftedGearInstances ?? []).find((r) => r.id === marker && r.itemId === itemId) : void 0;
     const raw2 = exact2?.enhancement ?? character.gearEnhancements?.[itemId];
     const mirrors = Array.isArray(raw2?.gemIds) ? raw2.gemIds : [];
     const nativeIds = [raw2?.statGemId, raw2?.effectGemId, ...mirrors].filter(nativeEffectGemItemV2);
@@ -52297,7 +52297,7 @@ function projectWornEffectGemCopiesV2(state) {
     const id2 = validEffectId(raw2?.effectGemId) ? raw2.effectGemId : mirrors.find(validEffectId);
     if (!id2 || !familyInfo(id2)) continue;
     const roll = raw2?.effectGemId === id2 ? normalizeGemRollPercentV2(raw2?.effectGemRollPercent) ?? 100 : 100;
-    copies.push({ instanceId: marker2 ?? "legacy-slot:" + slot, gemId: id2, rollPercent: roll });
+    copies.push({ instanceId: marker ?? "legacy-slot:" + slot, gemId: id2, rollPercent: roll });
   }
   if (copies.some((c) => nativeEffectGemItemV2(c.gemId))) validateNativeEffectWornCopiesV2(copies);
   return appendKeystoneEffectCopiesV2(copies, keystoneEffectGemCopiesV2(state));
@@ -61163,9 +61163,9 @@ function buildPartyEventSupplyPlan(family, members, difficulty, trustedCatalog) 
   return orders;
 }
 
-// src/server/party/weekly-party-boss-traits-v90.ts
+// src/server/party/weekly-party-boss-kits-v5.ts
 var bossNames = PARTY_EVENT_BOSS_NAMES;
-var marker = "party-event:boss-traits:v90";
+var PARTY_EVENT_BOSS_KIT_MARKER = "party-event:boss-traits:v90";
 var familyKey = (family) => "party-event:boss-family:" + family;
 var damage = (coeff, damageType) => ({ kind: "damage", coeff, damageType });
 var dot = (coeff, damageType) => ({
@@ -61309,7 +61309,7 @@ function authoredKit(family, tier, hp) {
   throw Error("party_event_v90_unknown_family");
 }
 function compilePartyEventFamilyBossKitV90(boss4, family, tier) {
-  if (!boss4 || boss4.id !== "PARTY_EVENT_BOSS" || boss4.team !== "enemies" || boss4.role !== "enemy" || boss4.boss !== true || !Object.prototype.hasOwnProperty.call(bossNames, family) || boss4.name !== bossNames[family] || !Number.isSafeInteger(tier) || tier < 1 || tier > 12 || !Number.isFinite(boss4.stats?.maxHp) || boss4.stats.maxHp < 1 || boss4.tags?.some((t) => t === marker || t.startsWith("enemy-v2:")))
+  if (!boss4 || boss4.id !== "PARTY_EVENT_BOSS" || boss4.team !== "enemies" || boss4.role !== "enemy" || boss4.boss !== true || !Object.prototype.hasOwnProperty.call(bossNames, family) || boss4.name !== bossNames[family] || !Number.isSafeInteger(tier) || tier < 1 || tier > 12 || !Number.isFinite(boss4.stats?.maxHp) || boss4.stats.maxHp < 1 || boss4.tags?.some((t) => t === PARTY_EVENT_BOSS_KIT_MARKER || t.startsWith("enemy-v2:")))
     throw Error("party_event_v90_untrusted_or_already_compiled_boss");
   const kit = authoredKit(family, tier, boss4.stats.maxHp);
   assertBoundedKit(kit, boss4.stats.maxHp);
@@ -61317,7 +61317,7 @@ function compilePartyEventFamilyBossKitV90(boss4, family, tier) {
     ...boss4,
     abilities: kit.abilities,
     phases: kit.phases,
-    tags: [...boss4.tags ?? [], marker, familyKey(family)]
+    tags: [...boss4.tags ?? [], PARTY_EVENT_BOSS_KIT_MARKER, familyKey(family)]
   };
 }
 function assertBoundedKit(kit, maxHp) {

@@ -158,7 +158,7 @@ export const partyEventPreparationParts=(family:PartyEventFamily,preparation:str
  return effect?{name:PREPARATION_NAMES[family]?.[preparation]??readable(preparation),effect}:null;
 };
 /** What the finale boss of each story does, and what helps. Mirrors the boss kits in
- * weekly-party-boss-traits-v90. Each tier is a race against a 90 second clock, so the advice is
+ * weekly-party-boss-kits-v5. Each tier is a race against a 90 second clock, so the advice is
  * about winning that race; no numbers are promised here. */
 export const PARTY_EVENT_BOSS_BRIEFING:Readonly<Record<PartyEventFamily,{does:string;bring:string}>>={
  broken_caravan:{does:'Cleaves the whole party and leaves it taking more damage, then hits one target very hard.',bring:'Raw damage, and a tank if your party is fragile.'},
@@ -167,7 +167,7 @@ export const PARTY_EVENT_BOSS_BRIEFING:Readonly<Record<PartyEventFamily,{does:st
  lost_reliquary:{does:'Shadow that lingers on the whole party, from behind the largest shields of any boss.',bring:'Interrupts above all: every shield it raises costs you time.'},
 };
 /** The boss's named casts and stances, as the finale replay calls them out. Ids come from
- * weekly-party-boss-traits-v90; an unknown id falls back to a readable form of itself. */
+ * weekly-party-boss-kits-v5; an unknown id falls back to a readable form of itself. */
 const BOSS_MOVES:Readonly<Record<string,string>>={
  PE_V90_RALLY_CLEAVE:'Rallying Cleave',PE_V90_REINFORCED_SWING:'Reinforced Swing',PE_V90_CARAVAN_FORMATION:'Shield Formation',PE_V90_CARAVAN_LAST_STAND:'Last Stand',
  PE_V90_RENDING_HOWL:'Rending Howl',PE_V90_HUNTER_LUNGE:'Hunter Lunge',PE_V90_NIGHTFALL_SHROUD:'Nightfall Shroud',PE_V90_NIGHTFALL_LAST_HUNT:'The Last Hunt',

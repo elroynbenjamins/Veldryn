@@ -47992,78 +47992,16 @@ function soloPotionReviewPlanV2(input, config, choiceAuthorized) {
   } };
 }
 
-// src/server/combat/v2/stat-tree-constellation.generated.ts
-var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "hasteBps": 4e3, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
-var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
-var TREES = {
-  IRONWARDEN: { name: "Iron Bastion", paths: [
-    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps", "effect2_bulwark"),
-    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps", "effect2_retaliation"),
-    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat", "effect2_execution")
-  ] },
-  BASTION: { name: "Citadel", paths: [
-    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps", "effect2_aegis"),
-    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat", "effect2_sustenance"),
-    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps", "effect2_guardians_gift")
-  ] },
-  DREADGUARD: { name: "Bloodbound Web", paths: [
-    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps", "effect2_last_stand"),
-    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat", "effect2_predator"),
-    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat", "effect2_ruin")
-  ] },
-  WAYFINDER: { name: "Hunter's Web", paths: [
-    // Trades Defense, not Speed, which this path grants.
-    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat", "effect2_opportunist"),
-    P("Skirmisher", ["lightSpeed", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
-    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "lightSpeed"], "defenseFlat", "effect2_momentum")
-  ] },
-  RAVAGER: { name: "Warpath", paths: [
-    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps", "effect2_execution"),
-    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "lightSpeed", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
-    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "lightSpeed", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
-  ] },
-  HEXWEAVER: { name: "Runic Constellation", paths: [
-    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_ruin"),
-    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat", "effect2_predator"),
-    P("Spellguard", ["wardBps", "maxHpFlat", "lightSpeed", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
-  ] },
-  KNIFE_DANCER: { name: "Blade Spiral", paths: [
-    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_opportunist"),
-    P("Tempo", ["hasteBps", "attackFlat", "lightSpeed", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
-    P("Shadowstep", ["lightSpeed", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
-  ] },
-  DAWNKEEPER: { name: "Solar Halo", paths: [
-    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat", "effect2_momentum"),
-    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat", "effect2_mercy"),
-    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps", "effect2_guardians_gift")
-  ] },
-  STONECALLER: { name: "Rooted Constellation", paths: [
-    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps", "effect2_bulwark"),
-    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat", "effect2_benediction"),
-    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_ruin")
-  ] }
+// world-boss-shim:legacy-blocked-choice-review
+var blocked = () => {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
 };
-
-// src/server/combat/v2/choice-progression-engine-authority.ts
-var channels = ["physical", "fire", "ice", "shadow", "arcane", "nature"];
-var fail4 = (reason) => {
-  throw Error("combat_v2_choice_" + reason);
-};
-var NO_FAMILIES = Object.freeze([]);
-var issued3 = /* @__PURE__ */ new WeakMap();
-function authorizeChoiceEngineV2(input, token) {
-  if (token === void 0) return /* @__PURE__ */ new Map();
-  const scope = token && issued3.get(token);
-  if (!scope || scope.digest !== enemyV2SnapshotDigest(input)) return fail4("invalid_authority");
-  return new Map(scope.profiles);
+function authorizeChoiceEngineV2(_input, authority) {
+  if (authority !== void 0) blocked();
+  return /* @__PURE__ */ new Map();
 }
-function choiceDamageMultiplierV2(profiles, sourceId, targetId, type, abilityId) {
-  const profile = profiles.get(sourceId);
-  if (!profile?.ordinaryIds.includes(abilityId) || abilityId.startsWith("V2_CAPSTONE") || abilityId.startsWith("V2_PASSIVE") || abilityId.startsWith("V2_COUNTER") || abilityId.startsWith("V2_EQUIPMENT") || abilityId.startsWith("GEM_") || abilityId.startsWith("COMPANION_")) return 1;
-  const resolved = type ?? "physical";
-  if (!channels.includes(resolved)) return 1;
-  const ch = resolved;
-  return (1 + (profiles.get(sourceId)?.outgoing[ch] ?? 0) / 1e4) * (1 - (profiles.get(targetId)?.resistance[ch] ?? 0) / 1e4) * (1 - (profiles.get(targetId)?.damageReductionBps ?? 0) / 1e4);
+function choiceDamageMultiplierV2() {
+  return blocked();
 }
 
 // src/server/combat/v2/equipment-private-hit-qa-v22.ts
@@ -48131,14 +48069,14 @@ var isDefensive = (id2) => typeof id2 === "string" && Object.hasOwn(defensiveSpe
 var isTimed = (id2) => typeof id2 === "string" && Object.hasOwn(timedSpecs, id2);
 var isShield = (id2) => typeof id2 === "string" && Object.hasOwn(shieldSpecs, id2);
 var isSupport = (id2) => typeof id2 === "string" && Object.hasOwn(supportSpecs, id2);
-var issued4 = /* @__PURE__ */ new WeakMap();
-var fail5 = (x) => {
+var issued3 = /* @__PURE__ */ new WeakMap();
+var fail4 = (x) => {
   throw Error("eq2_private_hit_v22_" + x);
 };
 function authorizeEq2PrivateHitQaV22(input, authority) {
   if (authority === void 0) return void 0;
-  const scope = typeof authority === "object" && authority !== null ? issued4.get(authority) : void 0;
-  if (!scope || scope.digest !== enemyV2SnapshotDigest(input)) return fail5("invalid_authority");
+  const scope = typeof authority === "object" && authority !== null ? issued3.get(authority) : void 0;
+  if (!scope || scope.digest !== enemyV2SnapshotDigest(input)) return fail4("invalid_authority");
   const cooldown2 = /* @__PURE__ */ new Map();
   let shieldState;
   const supportShields = /* @__PURE__ */ new Map();
@@ -48822,7 +48760,7 @@ function validateMixedEffectWornSetV2(sockets) {
 }
 
 // src/server/equipment/gems/native-effect-channel-math-v2.ts
-var channels2 = Object.freeze({
+var channels = Object.freeze({
   effect2_momentum: ["effect_momentum", "effect_critical_surge"],
   effect2_execution: ["effect_execution"],
   effect2_predator: ["effect_predator", "effect_opening_strike"],
@@ -48846,7 +48784,7 @@ function calculateNativeEffectChannelsV2(copies, wornIds) {
     if (!copy || !worn.has(copy.instanceId) || seen.has(copy.instanceId) || !Number.isInteger(copy.rollPercent) || copy.rollPercent < 80 || copy.rollPercent > 120 || copy.rollPercent % 5 !== 0)
       throw Error("native_effect_invalid_copy");
     const m = /^gem:(effect2_[a-z_]+):g([1-5])$/.exec(copy.gemId);
-    if (!m || !findEffectGemV2(m[1]) || !channels2[m[1]]) throw Error("native_effect_unknown_family");
+    if (!m || !findEffectGemV2(m[1]) || !channels[m[1]]) throw Error("native_effect_unknown_family");
     const rows3 = groups.get(m[1]) ?? [];
     rows3.push({ ...copy, grade: Number(m[2]) });
     if (rows3.length > 3) throw Error("native_effect_family_cap");
@@ -48855,7 +48793,7 @@ function calculateNativeEffectChannelsV2(copies, wornIds) {
   }
   const result = [];
   for (const [familyId, rows3] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    const def = findEffectGemV2(familyId), keys2 = channels2[familyId], primary = findEffectGem(keys2[0]);
+    const def = findEffectGemV2(familyId), keys2 = channels[familyId], primary = findEffectGem(keys2[0]);
     const resonance = rows3.length;
     const ordered = [...rows3].sort((a, b) => a.instanceId.localeCompare(b.instanceId));
     for (const [index, key3] of keys2.entries()) {
@@ -48905,18 +48843,70 @@ function calculateMixedEffectChannelsV2(copies, wornIds) {
   };
 }
 
+// src/server/combat/v2/stat-tree-constellation.generated.ts
+var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "hasteBps": 4e3, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
+var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
+var TREES = {
+  IRONWARDEN: { name: "Iron Bastion", paths: [
+    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps", "effect2_bulwark"),
+    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps", "effect2_retaliation"),
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat", "effect2_execution")
+  ] },
+  BASTION: { name: "Citadel", paths: [
+    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps", "effect2_aegis"),
+    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat", "effect2_sustenance"),
+    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps", "effect2_guardians_gift")
+  ] },
+  DREADGUARD: { name: "Bloodbound Web", paths: [
+    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps", "effect2_last_stand"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat", "effect2_predator"),
+    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat", "effect2_ruin")
+  ] },
+  WAYFINDER: { name: "Hunter's Web", paths: [
+    // Trades Defense, not Speed, which this path grants.
+    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat", "effect2_opportunist"),
+    P("Skirmisher", ["lightSpeed", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "lightSpeed"], "defenseFlat", "effect2_momentum")
+  ] },
+  RAVAGER: { name: "Warpath", paths: [
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps", "effect2_execution"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "lightSpeed", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "lightSpeed", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
+  ] },
+  HEXWEAVER: { name: "Runic Constellation", paths: [
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_ruin"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat", "effect2_predator"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "lightSpeed", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
+  ] },
+  KNIFE_DANCER: { name: "Blade Spiral", paths: [
+    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_opportunist"),
+    P("Tempo", ["hasteBps", "attackFlat", "lightSpeed", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
+    P("Shadowstep", ["lightSpeed", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
+  ] },
+  DAWNKEEPER: { name: "Solar Halo", paths: [
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat", "effect2_momentum"),
+    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat", "effect2_mercy"),
+    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps", "effect2_guardians_gift")
+  ] },
+  STONECALLER: { name: "Rooted Constellation", paths: [
+    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps", "effect2_bulwark"),
+    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat", "effect2_benediction"),
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_ruin")
+  ] }
+};
+
 // src/server/combat/v2/effect-gem-trigger-review.ts
-var fail6 = (why) => {
+var fail5 = (why) => {
   throw Error("effect_trigger_review_" + why);
 };
 var finite = (x) => Number.isFinite(x) && x >= 0;
 function group(g, family) {
-  if (g.familyId !== family || g.runtimeEnabled !== false || ![1, 2, 3].includes(g.resonance) || g.copies !== g.resonance || !finite(g.totalValue) || g.totalValue <= 0) fail6("scope");
+  if (g.familyId !== family || g.runtimeEnabled !== false || ![1, 2, 3].includes(g.resonance) || g.copies !== g.resonance || !finite(g.totalValue) || g.totalValue <= 0) fail5("scope");
   return g;
 }
 function reviewPredatorHitV2(g, target2, now, windows, successful) {
   group(g, "effect_predator");
-  if (!target2.id || !finite(now)) fail6("predator_input");
+  if (!target2.id || !finite(now)) fail5("predator_input");
   const eligible2 = target2.boss || target2.tags.includes("elite") || g.resonance >= 2 && target2.tags.some((t) => t === "miniboss" || t === "champion");
   const existing = windows.find((w) => w.targetId === target2.id);
   const boosted = eligible2 && g.resonance === 3 && !!existing && existing.expiresAt > now;
@@ -48925,7 +48915,7 @@ function reviewPredatorHitV2(g, target2, now, windows, successful) {
 }
 function reviewGuardianBarrierV2(g, casterId, recipientId, now, granted, entries) {
   group(g, "effect_guardians_gift");
-  if (!casterId || !recipientId || !finite(now) || !finite(granted)) fail6("guardian_input");
+  if (!casterId || !recipientId || !finite(now) || !finite(granted)) fail5("guardian_input");
   const active2 = entries.filter((e) => e.expiresAt > now);
   if (casterId === recipientId || granted === 0) return active2;
   const put2 = (recipient, value) => {
@@ -48940,7 +48930,7 @@ function reviewGuardianBarrierV2(g, casterId, recipientId, now, granted, entries
 }
 function reviewUnyieldingDamageV2(g, now, damage2, state, armor, ward3) {
   group(g, "effect_unyielding");
-  if (![now, damage2, armor, ward3, state.readyAt].every(finite)) fail6("unyielding_input");
+  if (![now, damage2, armor, ward3, state.readyAt].every(finite)) fail5("unyielding_input");
   const expiries = state.expiries.filter((t) => t > now);
   let readyAt = state.readyAt;
   if (damage2 > 0 && now >= readyAt) {
@@ -48952,7 +48942,7 @@ function reviewUnyieldingDamageV2(g, now, damage2, state, armor, ward3) {
 }
 function reviewSustenanceKillV2(g, now, readyAt, maxHp, hp2, shield, eligibleElite) {
   group(g, "effect_sustenance");
-  if (![now, readyAt, maxHp, hp2, shield].every(finite) || maxHp <= 0 || hp2 > maxHp) fail6("sustenance_input");
+  if (![now, readyAt, maxHp, hp2, shield].every(finite) || maxHp <= 0 || hp2 > maxHp) fail5("sustenance_input");
   if (now < readyAt) return { hp: hp2, shield, readyAt, heal: 0, barrier: 0 };
   const amount = maxHp * g.totalValue * (g.resonance >= 2 && eligibleElite ? 3 : 1);
   const heal2 = Math.min(maxHp - hp2, amount);
@@ -48960,11 +48950,11 @@ function reviewSustenanceKillV2(g, now, readyAt, maxHp, hp2, shield, eligibleEli
   return { hp: hp2 + heal2, shield: shield + barrier, readyAt: now + 3e3, heal: heal2, barrier };
 }
 function validateBarrierRows(rows3) {
-  if (new Set(rows3.map((r) => r.id)).size !== rows3.length || rows3.some((r) => !r.id || !r.casterId || !r.recipientId || !finite(r.remaining) || r.remaining <= 0 || !finite(r.expiresAt) || ![0, 0.05].includes(r.expiryHealFraction) || r.origin !== "aegis_authored" && r.origin !== "mercy" || r.origin === "mercy" && r.expiryHealFraction !== 0)) fail6("barrier_rows");
+  if (new Set(rows3.map((r) => r.id)).size !== rows3.length || rows3.some((r) => !r.id || !r.casterId || !r.recipientId || !finite(r.remaining) || r.remaining <= 0 || !finite(r.expiresAt) || ![0, 0.05].includes(r.expiryHealFraction) || r.origin !== "aegis_authored" && r.origin !== "mercy" || r.origin === "mercy" && r.expiryHealFraction !== 0)) fail5("barrier_rows");
 }
 function grantBarrier(g, origin2, id2, casterId, recipientId, now, requested, cap2, duration, externalShield, rows3, expiryHealFraction) {
   validateBarrierRows(rows3);
-  if (!id2 || !casterId || !recipientId || rows3.some((r) => r.id === id2) || ![now, requested, cap2, duration, externalShield].every(finite) || duration <= 0 || rows3.some((r) => r.expiresAt <= now)) fail6("barrier_grant_input");
+  if (!id2 || !casterId || !recipientId || rows3.some((r) => r.id === id2) || ![now, requested, cap2, duration, externalShield].every(finite) || duration <= 0 || rows3.some((r) => r.expiresAt <= now)) fail5("barrier_grant_input");
   const existing = externalShield + rows3.filter((r) => r.recipientId === recipientId).reduce((n, r) => n + r.remaining, 0);
   const granted = Math.min(requested, Math.max(0, cap2 - existing));
   const next = granted > 0 ? [...rows3, {
@@ -48980,7 +48970,7 @@ function grantBarrier(g, origin2, id2, casterId, recipientId, now, requested, ca
 }
 function reviewAegisBarrierV2(g, input) {
   group(g, "effect_aegis");
-  if (!finite(input.authoredAmount) || !finite(input.baseCapacity)) fail6("aegis_input");
+  if (!finite(input.authoredAmount) || !finite(input.baseCapacity)) fail5("aegis_input");
   return grantBarrier(
     g,
     "aegis_authored",
@@ -48999,7 +48989,7 @@ function reviewAegisBarrierV2(g, input) {
 function reviewMercyBarrierV2(g, input) {
   group(g, "effect_mercy");
   if (![input.attempted, input.actual, input.maxHp].every(finite) || input.actual > input.attempted || input.maxHp <= 0)
-    fail6("mercy_input");
+    fail5("mercy_input");
   return grantBarrier(
     g,
     "mercy",
@@ -49017,7 +49007,7 @@ function reviewMercyBarrierV2(g, input) {
 }
 function reviewGemBarrierAbsorptionV2(rows3, recipientId, now, damage2) {
   validateBarrierRows(rows3);
-  if (!recipientId || !finite(now) || !finite(damage2) || rows3.some((r) => r.expiresAt <= now)) fail6("barrier_absorb_input");
+  if (!recipientId || !finite(now) || !finite(damage2) || rows3.some((r) => r.expiresAt <= now)) fail5("barrier_absorb_input");
   let remaining = damage2;
   const sorted = [...rows3].sort((a, b) => a.expiresAt - b.expiresAt || a.id.localeCompare(b.id));
   const next = [];
@@ -49030,7 +49020,7 @@ function reviewGemBarrierAbsorptionV2(rows3, recipientId, now, damage2) {
 }
 function reviewGemBarrierExpiryV2(rows3, now) {
   validateBarrierRows(rows3);
-  if (!finite(now)) fail6("barrier_expiry_input");
+  if (!finite(now)) fail5("barrier_expiry_input");
   const expired = rows3.filter((r) => r.expiresAt <= now);
   return {
     rows: rows3.filter((r) => r.expiresAt > now),
@@ -49046,7 +49036,7 @@ function reviewGemBarrierExpiryV2(rows3, now) {
 }
 function reviewOpportunistApplicationV2(g, casterId, targetId, effectId, now, freshQualifying, windows) {
   group(g, "effect_opportunist");
-  if (!casterId || !targetId || !effectId || !finite(now)) fail6("opportunist_input");
+  if (!casterId || !targetId || !effectId || !finite(now)) fail5("opportunist_input");
   const previous = windows.find((w) => w.casterId === casterId && w.targetId === targetId);
   if (!freshQualifying || previous && now < previous.cooldownUntil) return [...windows];
   return [...windows.filter((w) => w !== previous), {
@@ -49060,7 +49050,7 @@ function reviewOpportunistApplicationV2(g, casterId, targetId, effectId, now, fr
 }
 function reviewOpportunistHitV2(g, casterId, targetId, now, eligibleDirect, successful, critical, currentEffectId, currentEffectExpiry, windows) {
   group(g, "effect_opportunist");
-  if (!casterId || !targetId || !finite(now) || !finite(currentEffectExpiry)) fail6("opportunist_hit_input");
+  if (!casterId || !targetId || !finite(now) || !finite(currentEffectExpiry)) fail5("opportunist_hit_input");
   const entry2 = windows.find((w) => w.casterId === casterId && w.targetId === targetId);
   const ready2 = !!entry2 && !entry2.consumed && entry2.readyUntil > now && eligibleDirect && successful;
   const extension = ready2 && critical && g.resonance === 3 && entry2.effectId === currentEffectId && currentEffectExpiry > now ? 1e3 : 0;
@@ -49073,7 +49063,7 @@ function reviewOpportunistHitV2(g, casterId, targetId, now, eligibleDirect, succ
 }
 function reviewBulwarkTriggerV2(g, now, expiresAt, trigger) {
   group(g, "effect_bulwark");
-  if (!finite(now) || !finite(expiresAt)) fail6("bulwark_input");
+  if (!finite(now) || !finite(expiresAt)) fail5("bulwark_input");
   const active2 = expiresAt > now;
   const refresh = trigger === "defensive_ability" || trigger === "successful_block" && (!active2 || g.resonance === 3);
   const next = refresh ? now + (g.resonance >= 2 ? 5e3 : 4e3) : expiresAt;
@@ -49089,12 +49079,12 @@ var emptyEffectStackReviewV2 = () => ({
 function reviewEffectStackTransitionV2(g, state, event) {
   const family = g.familyId;
   if (!["effect_momentum", "effect_critical_surge", "effect_flow", "effect_shared_resolve"].includes(family))
-    fail6("stack_family");
+    fail5("stack_family");
   group(g, family);
   const { now, actionSequence } = event;
-  if (![now, state.lastAt, state.readyAt].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.some((x) => !finite(x))) fail6("stack_input");
+  if (![now, state.lastAt, state.readyAt].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.some((x) => !finite(x))) fail5("stack_input");
   const cap2 = family === "effect_momentum" ? g.resonance >= 2 ? 6 : 5 : family === "effect_shared_resolve" ? g.resonance === 3 ? 3 : 2 : g.resonance >= 2 ? 4 : 3;
-  if (state.expiries.length > cap2) fail6("stack_cap");
+  if (state.expiries.length > cap2) fail5("stack_cap");
   let expiries = state.expiries.filter((x) => x > now).sort((a, b) => a - b);
   let readyAt = state.readyAt, lastActionSequence = state.lastActionSequence;
   let previousAbilityId = state.previousAbilityId, triggered = false;
@@ -49118,7 +49108,7 @@ function reviewEffectStackTransitionV2(g, state, event) {
       readyAt = now + 750;
       lastActionSequence = actionSequence;
     } else if (family === "effect_flow" && event.kind === "ability") {
-      if (!event.abilityId) fail6("flow_ability_id");
+      if (!event.abilityId) fail5("flow_ability_id");
       const different = previousAbilityId !== null && previousAbilityId !== event.abilityId;
       previousAbilityId = event.abilityId;
       lastActionSequence = actionSequence;
@@ -49147,7 +49137,7 @@ function reviewEffectStackTransitionV2(g, state, event) {
 }
 function reviewExecutionDamageV2(g, hp2, maxHp, eligible2) {
   group(g, "effect_execution");
-  if (![hp2, maxHp].every(finite) || maxHp <= 0 || hp2 > maxHp) fail6("execution_input");
+  if (![hp2, maxHp].every(finite) || maxHp <= 0 || hp2 > maxHp) fail5("execution_input");
   const threshold = g.resonance >= 2 ? 0.35 : 0.3;
   const ratio = hp2 / maxHp;
   return { threshold, bonus: eligible2 && hp2 > 0 && ratio < threshold ? g.totalValue * (g.resonance === 3 && ratio < 0.15 ? 1.25 : 1) : 0 };
@@ -49155,7 +49145,7 @@ function reviewExecutionDamageV2(g, hp2, maxHp, eligible2) {
 function reviewOpeningStrikeV2(g, now, state, flaggedBossPhase, eligibleDamage) {
   group(g, "effect_opening_strike");
   if (!finite(now) || state && (![state.startedAt, state.expiresAt, state.lastAt].every(finite) || now < state.lastAt))
-    fail6("opening_input");
+    fail5("opening_input");
   const duration = g.resonance >= 2 ? 1e4 : 8e3;
   const prior = state ?? { startedAt: now, expiresAt: now + duration, usedPhase: false, lastAt: now };
   const refresh = g.resonance === 3 && flaggedBossPhase && !prior.usedPhase;
@@ -49169,12 +49159,12 @@ function reviewOpeningStrikeV2(g, now, state, flaggedBossPhase, eligibleDamage) 
 }
 function reviewRuinDamageV2(g, sourceId, targetId, now, eligibleDamage, rows3) {
   group(g, "effect_ruin");
-  if (!sourceId || !targetId || !finite(now)) fail6("ruin_input");
+  if (!sourceId || !targetId || !finite(now)) fail5("ruin_input");
   const cap2 = g.resonance >= 2 ? 3 : 2;
   const unique = /* @__PURE__ */ new Map();
   for (const e of rows3) {
     if (e.sourceId !== sourceId || e.targetId !== targetId || !e.eligible || e.expiresAt <= now) continue;
-    if (!e.effectId || !e.category || !finite(e.appliedAt) || !finite(e.expiresAt) || e.appliedAt > now) fail6("ruin_effect");
+    if (!e.effectId || !e.category || !finite(e.appliedAt) || !finite(e.expiresAt) || e.appliedAt > now) fail5("ruin_effect");
     const freshMark = e.isMark && now - e.appliedAt < 4e3;
     unique.set(e.category, (unique.get(e.category) ?? false) || freshMark);
   }
@@ -49189,7 +49179,7 @@ var emptyRetaliationReviewV2 = () => ({
 });
 function reviewRetaliationTakenV2(g, now, state, maxHp, hpDamage, eligibleHostileHit, alive2) {
   group(g, "effect_retaliation");
-  if (![now, maxHp, hpDamage, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0) fail6("retaliation_input");
+  if (![now, maxHp, hpDamage, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0) fail5("retaliation_input");
   const threshold = g.resonance >= 2 ? 0.1 : 0.12;
   const armed = eligibleHostileHit && alive2 && hpDamage / maxHp >= threshold && now >= state.cooldownUntil;
   return { state: {
@@ -49201,7 +49191,7 @@ function reviewRetaliationTakenV2(g, now, state, maxHp, hpDamage, eligibleHostil
 }
 function reviewRetaliationHitV2(g, now, state, maxHp, hp2, eligibleAuthoredDirect, successful, alive2) {
   group(g, "effect_retaliation");
-  if (![now, maxHp, hp2, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0 || hp2 > maxHp) fail6("retaliation_input");
+  if (![now, maxHp, hp2, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0 || hp2 > maxHp) fail5("retaliation_input");
   const consumed = alive2 && eligibleAuthoredDirect && successful && state.readyUntil > now;
   const healReady = consumed && g.resonance === 3 && now >= state.healCooldownUntil;
   const heal2 = healReady ? Math.min(maxHp - hp2, maxHp * 0.01) : 0;
@@ -49221,7 +49211,7 @@ function reviewRetaliationHitV2(g, now, state, maxHp, hp2, eligibleAuthoredDirec
 function reviewLastStandV2(g, now, state, maxHp, beforeHp, afterHp, eligibleHostileDamage) {
   group(g, "effect_last_stand");
   if (![now, maxHp, beforeHp, afterHp, state.expiresAt].every(finite) || maxHp <= 0 || beforeHp > maxHp || afterHp > maxHp)
-    fail6("last_stand_input");
+    fail5("last_stand_input");
   const threshold = g.resonance >= 2 ? 0.35 : 0.3;
   const triggered = !state.used && eligibleHostileDamage && afterHp > 0 && afterHp < beforeHp && beforeHp / maxHp >= threshold && afterHp / maxHp < threshold;
   const next = { used: state.used || triggered, expiresAt: triggered ? now + (g.resonance === 3 ? 8e3 : 6e3) : state.expiresAt };
@@ -49236,7 +49226,7 @@ var emptyBenedictionReviewV2 = () => ({
 function reviewBenedictionActionV2(g, now, state, actionSequence, eligibleSupport, qualifyingHealOrBarrier) {
   group(g, "effect_benediction");
   const cap2 = g.resonance >= 2 ? 2 : 1;
-  if (![now, state.lastAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.length > cap2 || state.expiries.some((x) => !finite(x))) fail6("benediction_input");
+  if (![now, state.lastAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.length > cap2 || state.expiries.some((x) => !finite(x))) fail5("benediction_input");
   const expiries = state.expiries.filter((x) => x > now).sort((a, b) => a - b);
   const fresh = actionSequence > state.lastActionSequence;
   const consumed = fresh && eligibleSupport && qualifyingHealOrBarrier && expiries.length > 0;
@@ -49253,13 +49243,13 @@ function reviewBenedictionActionV2(g, now, state, actionSequence, eligibleSuppor
   };
 }
 function validateRenewalRows(rows3) {
-  if (new Set(rows3.map((r) => r.id)).size !== rows3.length || rows3.some((r) => !r.id || !r.casterId || !r.targetId || ![r.nextTickAt, r.expiresAt, r.perTick].every(finite) || r.nextTickAt > r.expiresAt || r.perTick <= 0)) fail6("renewal_rows");
+  if (new Set(rows3.map((r) => r.id)).size !== rows3.length || rows3.some((r) => !r.id || !r.casterId || !r.targetId || ![r.nextTickAt, r.expiresAt, r.perTick].every(finite) || r.nextTickAt > r.expiresAt || r.perTick <= 0)) fail5("renewal_rows");
 }
 function reviewRenewalApplyV2(g, input) {
   group(g, "effect_renewal");
   validateRenewalRows(input.rows);
   const { id: id2, casterId, targetId, now, actualHeal, rows: rows3 } = input;
-  if (!id2 || !casterId || !targetId || ![now, actualHeal].every(finite) || rows3.some((r) => r.nextTickAt <= now)) fail6("renewal_input");
+  if (!id2 || !casterId || !targetId || ![now, actualHeal].every(finite) || rows3.some((r) => r.nextTickAt <= now)) fail5("renewal_input");
   const duration = g.resonance >= 2 ? 6e3 : 4e3, cap2 = g.resonance === 3 ? 2 : 1;
   if (!input.authoredDirect || actualHeal === 0 || rows3.some((r) => r.id === id2))
     return { rows: [...rows3], total: 0, granted: false };
@@ -49277,7 +49267,7 @@ function reviewRenewalApplyV2(g, input) {
 }
 function reviewRenewalTicksV2(rows3, now) {
   validateRenewalRows(rows3);
-  if (!finite(now)) fail6("renewal_tick_input");
+  if (!finite(now)) fail5("renewal_tick_input");
   const next = [], heals = [];
   for (const r of rows3) {
     let at = r.nextTickAt;
@@ -49300,7 +49290,7 @@ var emptyBattleRhythmReviewV2 = () => ({
 });
 function reviewBattleRhythmActionV2(g, now, state, actionSequence, category, eligible2, successful) {
   group(g, "effect_battle_rhythm");
-  if (![now, state.lastAt, state.windowUntil, state.readyAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1) fail6("rhythm_input");
+  if (![now, state.lastAt, state.windowUntil, state.readyAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1) fail5("rhythm_input");
   const fresh = actionSequence > state.lastActionSequence;
   const qualifies = fresh && eligible2 && successful && category !== "neutral";
   const empowered = qualifies && state.previous !== null && state.previous !== category && now < state.windowUntil && now >= state.readyAt;
@@ -49322,26 +49312,26 @@ function reviewBattleRhythmActionV2(g, now, state, actionSequence, category, eli
 
 // src/server/combat/v2/effect-gem-mastery-provenance-review.ts
 var finite2 = (n) => Number.isFinite(n) && n >= 0;
-var fail7 = () => {
+var fail6 = () => {
   throw Error("private_gem_mastery_provenance");
 };
 function splitAegisGrantReview(authored, granted) {
-  if (!finite2(authored) || !finite2(granted)) return fail7();
+  if (!finite2(authored) || !finite2(granted)) return fail6();
   const native2 = Math.min(authored, granted);
   return { native: native2, bonus: granted - native2 };
 }
 function createGemMasteryProvenanceReview() {
   const baseRemaining = /* @__PURE__ */ new Map(), untimed = [];
   function recordTimedAegis(segmentId, authored, granted) {
-    if (!segmentId || baseRemaining.has(segmentId)) return fail7();
+    if (!segmentId || baseRemaining.has(segmentId)) return fail6();
     const split = splitAegisGrantReview(authored, granted);
     if (granted > 0) baseRemaining.set(segmentId, split.native);
     return split;
   }
   function consumeTimedAegis(segmentId, before, after) {
-    if (!finite2(before) || !finite2(after) || after > before) return fail7();
+    if (!finite2(before) || !finite2(after) || after > before) return fail6();
     const base = baseRemaining.get(segmentId);
-    if (base === void 0 || base > before + 1e-7) return fail7();
+    if (base === void 0 || base > before + 1e-7) return fail6();
     const amount = Math.min(base, before - after), remaining = Math.max(0, base - amount);
     if (after > 0) baseRemaining.set(segmentId, remaining);
     else baseRemaining.delete(segmentId);
@@ -49351,16 +49341,16 @@ function createGemMasteryProvenanceReview() {
     baseRemaining.delete(segmentId);
   }
   function grantUntimed(recipientId, kind, amount) {
-    if (!recipientId || !finite2(amount) || !["aegis_bonus", "sustenance"].includes(kind)) return fail7();
+    if (!recipientId || !finite2(amount) || !["aegis_bonus", "sustenance"].includes(kind)) return fail6();
     if (amount > 0) untimed.push({ recipientId, kind, remaining: amount });
   }
   function untimedHp(recipientId, kind) {
     return untimed.filter((r) => r.recipientId === recipientId && (!kind || r.kind === kind)).reduce((n, r) => n + r.remaining, 0);
   }
   function absorbUntimed(recipientId, externalPool, totalAbsorbed) {
-    if (!finite2(externalPool) || !finite2(totalAbsorbed)) return fail7();
+    if (!finite2(externalPool) || !finite2(totalAbsorbed)) return fail6();
     const owned = untimedHp(recipientId);
-    if (owned > externalPool + 1e-7) return fail7();
+    if (owned > externalPool + 1e-7) return fail6();
     let left = Math.min(owned, Math.max(0, totalAbsorbed - Math.max(0, externalPool - owned)));
     const consumed = left;
     for (const row of untimed) {
@@ -49379,12 +49369,12 @@ function createGemMasteryProvenanceReview() {
 // src/server/combat/v2/effect-gem-private-damage-authority.ts
 var tokens = /* @__PURE__ */ new WeakMap();
 var supported = /* @__PURE__ */ new Set(["effect_execution", "effect_opening_strike", "effect_predator", "effect_momentum", "effect_critical_surge", "effect_flow", "effect_ruin", "effect_opportunist", "effect_retaliation", "effect_guardians_gift", "effect_unyielding", "effect_last_stand", "effect_bulwark", "effect_aegis", "effect_mercy", "effect_renewal", "effect_benediction", "effect_shared_resolve", "effect_sustenance", "effect_battle_rhythm"]);
-var fail8 = (why) => {
+var fail7 = (why) => {
   throw Error("private_damage_gem_review_" + why);
 };
 function assertNativeTalentGemScopeV2(input, authority) {
   const scope = tokens.get(authority);
-  if (process.env.NODE_ENV === "production" && process.env.SOLO_TALENT_AUTHORITY !== "true" || !scope || scope.inputDigest !== enemyV2SnapshotDigest(input) || !scope.rows.length || scope.rows.some((r) => !r.nativePrincipal?.nativeOnly || r.groups.some((g) => !supported.has(g.familyId)))) return fail8("talent_coexistence_scope");
+  if (process.env.NODE_ENV === "production" && process.env.SOLO_TALENT_AUTHORITY !== "true" || !scope || scope.inputDigest !== enemyV2SnapshotDigest(input) || !scope.rows.length || scope.rows.some((r) => !r.nativePrincipal?.nativeOnly || r.groups.some((g) => !supported.has(g.familyId)))) return fail7("talent_coexistence_scope");
 }
 function isStatTreeEffectGemAuthorityV2(authority) {
   const scope = authority === void 0 ? void 0 : tokens.get(authority);
@@ -49400,13 +49390,13 @@ function authorizePrivateDamageGemReviewV2(input, authority, gear, masteryReview
   const scope = tokens.get(authority);
   if (!scope || scope.inputDigest !== enemyV2SnapshotDigest(input)) throw Error("private_damage_gem_review_token_mismatch");
   const statTreeOnly = scope.rows.length > 0 && scope.rows.every((row) => row.statTree);
-  if (!statTreeOnly && scope.rows.some((row) => row.statTree)) fail8("equipment_binding");
+  if (!statTreeOnly && scope.rows.some((row) => row.statTree)) fail7("equipment_binding");
   if (!statTreeOnly) {
     if (gear.size !== 4) throw Error("private_damage_gem_review_token_mismatch");
-    if ([...gear.values()].some((g) => g.traits.length || g.basicAttackDamagePct || g.abilityDamagePct || g.reflectDamagePct)) fail8("equipment_binding");
+    if ([...gear.values()].some((g) => g.traits.length || g.basicAttackDamagePct || g.abilityDamagePct || g.reflectDamagePct)) fail7("equipment_binding");
     for (const row of scope.rows) {
       const source = gear.get(row.actorId);
-      if (!source || source.equipmentReceiptDigest !== row.digest || row.nativePrincipal && (source.accountId !== row.nativePrincipal.accountId || source.revision !== row.nativePrincipal.revision) || JSON.stringify([...source.ownedEquippedInstanceIds].sort()) !== JSON.stringify([...row.worn].sort())) fail8("equipment_binding");
+      if (!source || source.equipmentReceiptDigest !== row.digest || row.nativePrincipal && (source.accountId !== row.nativePrincipal.accountId || source.revision !== row.nativePrincipal.revision) || JSON.stringify([...source.ownedEquippedInstanceIds].sort()) !== JSON.stringify([...row.worn].sort())) fail7("equipment_binding");
     }
   }
   const shared = {
@@ -49514,7 +49504,7 @@ function createWearerGemRuntimeQA(row, shared) {
   const ownBarrier = (id2) => shared.barriers.filter((x) => x.recipientId === id2).reduce((n, x) => n + x.remaining, 0);
   const externalBarrier = (target2) => {
     const external = target2.shield - ownBarrier(target2.definition.id);
-    if (external < -1e-7) fail8("barrier_pool_invariant");
+    if (external < -1e-7) fail7("barrier_pool_invariant");
     return Math.max(0, external);
   };
   const masteryProvenance = shared.masteryProvenance;
@@ -49985,17 +49975,17 @@ function majorTalentNodeId(row) {
 }
 
 // src/server/combat/v2/stat-tree-talent-authority-draft.ts
-var issued5 = /* @__PURE__ */ new WeakMap();
-var fail9 = (reason) => {
+var issued4 = /* @__PURE__ */ new WeakMap();
+var fail8 = (reason) => {
   throw Error("stat_talent_draft_" + reason);
 };
 var catalog = Object.freeze([
   ...MAJOR_TALENT_DRAFTS.map((row) => ({ ...row, nodeId: majorTalentNodeId(row) }))
 ].map((row) => Object.freeze({ ...row, sourceId: "V2_MASTERY:" + row.nodeId })));
-if (new Set(catalog.map((row) => row.nodeId)).size !== catalog.length) fail9("duplicate_catalog_identity");
+if (new Set(catalog.map((row) => row.nodeId)).size !== catalog.length) fail8("duplicate_catalog_identity");
 function readTalentAuthorityDraft(token) {
-  const snapshot = issued5.get(token);
-  if (!snapshot) return fail9("unissued_authority");
+  const snapshot = issued4.get(token);
+  if (!snapshot) return fail8("unissued_authority");
   return snapshot;
 }
 
@@ -50485,25 +50475,25 @@ function createTalentBarrierLedgerDraft(emit) {
 }
 
 // src/server/combat/v2/stat-tree-talent-mitigation-review.ts
-var issued6 = /* @__PURE__ */ new WeakMap();
-var fail10 = (s) => {
+var issued5 = /* @__PURE__ */ new WeakMap();
+var fail9 = (s) => {
   throw Error("talent_mitigation_review_" + s);
 };
 var talentAuthorityBlocked = () => process.env.NODE_ENV === "production" && process.env.SOLO_TALENT_AUTHORITY !== "true";
 function authorizeTalentNativeGemPair(input, authority, gem2, enemy, equipment) {
   if (authority === void 0) return false;
-  const s = issued6.get(authority);
-  if (!s || s.input !== input || s.fingerprint !== JSON.stringify(input)) return fail10("identity");
+  const s = issued5.get(authority);
+  if (!s || s.input !== input || s.fingerprint !== JSON.stringify(input)) return fail9("identity");
   if (!s.gemPair) return false;
-  if (talentAuthorityBlocked() || s.gemPair.gem !== gem2 || s.gemPair.enemy !== enemy || s.gemPair.equipment !== equipment) return fail10("mixed_gem_identity");
+  if (talentAuthorityBlocked() || s.gemPair.gem !== gem2 || s.gemPair.enemy !== enemy || s.gemPair.equipment !== equipment) return fail9("mixed_gem_identity");
   return true;
 }
 function verifyTalentNativeGemEquipment(authority, gear) {
-  const s = issued6.get(authority);
-  if (!s?.gemPair || gear.size !== 4) return fail10("mixed_gem_scope");
+  const s = issued5.get(authority);
+  if (!s?.gemPair || gear.size !== 4) return fail9("mixed_gem_scope");
   for (const token of s.tokens) {
     const a = readTalentAuthorityDraft(token), g = gear.get(a.actorId);
-    if (!g || g.accountId !== a.accountId || g.characterId !== a.characterId || g.revision !== a.revision) return fail10("mixed_gem_build_identity");
+    if (!g || g.accountId !== a.accountId || g.characterId !== a.characterId || g.revision !== a.revision) return fail9("mixed_gem_build_identity");
   }
 }
 var hp = (a) => ({ id: a.definition.id, hp: a.hp, maxHp: a.definition.stats.maxHp });
@@ -50512,8 +50502,8 @@ var direct = (a) => a.effects.some((e) => e.kind === "damage" && e.damageType !=
 var contributions = (rows3, channel) => rows3.filter((r) => r.channel === channel && r.unit === "fraction").map((r) => ({ sourceId: r.sourceId, amount: r.amount }));
 function authorizeTalentMitigationReview(input, authority) {
   if (authority === void 0) return void 0;
-  const scope = issued6.get(authority);
-  if (talentAuthorityBlocked() || !scope || scope.input !== input || scope.fingerprint !== JSON.stringify(input)) return fail10("identity");
+  const scope = issued5.get(authority);
+  if (talentAuthorityBlocked() || !scope || scope.input !== input || scope.fingerprint !== JSON.stringify(input)) return fail9("identity");
   const roster = new Map(scope.tokens.map((token) => {
     const snapshot = readTalentAuthorityDraft(token);
     const lane = { snapshot, runtime: createTalentRuntimeDraft(token), sequence: 0 };
@@ -50524,7 +50514,7 @@ function authorizeTalentMitigationReview(input, authority) {
   const bound2 = /* @__PURE__ */ new Map();
   const definitions3 = new Map([...input.players, ...input.enemies].map((a) => [a.id, a]));
   function bindActors(actors) {
-    if (bound2.size || actors.length !== definitions3.size || new Set(actors.map((a) => a.definition.id)).size !== actors.length || actors.some((a) => definitions3.get(a.definition.id) !== a.definition)) return fail10("state_roster");
+    if (bound2.size || actors.length !== definitions3.size || new Set(actors.map((a) => a.definition.id)).size !== actors.length || actors.some((a) => definitions3.get(a.definition.id) !== a.definition)) return fail9("state_roster");
     for (const a of actors) bound2.set(a.definition.id, a);
   }
   function known3(a) {
@@ -50540,12 +50530,12 @@ function authorizeTalentMitigationReview(input, authority) {
   const barriers = createTalentBarrierLedgerDraft((e) => barrierEvents.push(e));
   let gemSecondaryHp;
   function bindGemProtection(read) {
-    if (!scope.gemPair || gemSecondaryHp) return fail10("mixed_gem_protection_scope");
+    if (!scope.gemPair || gemSecondaryHp) return fail9("mixed_gem_protection_scope");
     gemSecondaryHp = read;
   }
   function secondaryCapacity(now, target2) {
     const occupied = gemSecondaryHp?.(now, target2) ?? 0;
-    if (!Number.isFinite(occupied) || occupied < 0) return fail10("mixed_gem_protection_amount");
+    if (!Number.isFinite(occupied) || occupied < 0) return fail9("mixed_gem_protection_amount");
     return Math.max(0, target2.definition.stats.maxHp * TALENT_CHANNEL_CAPS.secondary_shield - occupied);
   }
   function reconcileBarrierCapacity(now, target2, events) {
@@ -50763,7 +50753,7 @@ function authorizeTalentMitigationReview(input, authority) {
     nativeBarriers.push({ remaining: amount, native: eligible2 });
   }
   function nativeAbsorbed(now, source, target2, id2, amount, poolBefore, originalDirect, events, ownedNative) {
-    if (ownedNative !== void 0 && !gemSecondaryHp) return fail10("mixed_gem_protection_scope");
+    if (ownedNative !== void 0 && !gemSecondaryHp) return fail9("mixed_gem_protection_scope");
     const owned = ownedNative?.amount ?? 0;
     if (!hero(target2) || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(owned) || owned < 0 || amount + owned <= 0) return;
     const nativeBarriers = nativePools.get(target2.definition.id) ?? [];
@@ -51007,7 +50997,7 @@ var EXECUTABLE_DUNGEON_REWARDS_V2 = Object.freeze([
   "RELIC_GLACIAL_CROWN"
 ]);
 var recognized = new Set(EXECUTABLE_DUNGEON_REWARDS_V2);
-var fail11 = (what) => {
+var fail10 = (what) => {
   throw Error("dungeon_v2_engine_" + what);
 };
 var scopes = /* @__PURE__ */ new WeakMap();
@@ -51016,9 +51006,9 @@ var legal = (n) => Number.isFinite(n) && n >= 0;
 var round6 = (n) => Math.round(n * 1e6) / 1e6;
 function authorizeDungeonRewardEngineV2(input, token) {
   if (token === void 0) return void 0;
-  if (typeof token !== "object" || !scopes.has(token)) fail11("not_server_issued");
+  if (typeof token !== "object" || !scopes.has(token)) fail10("not_server_issued");
   const scope = scopes.get(token);
-  if (scope.inputDigest !== enemyV2SnapshotDigest(input) || scope.seed !== input.seed || input.players.length !== 1 || input.players[0].id !== scope.actorId || input.players[0].combatV2?.version !== 2 || input.initialPlayerState && Object.keys(input.initialPlayerState).length > 0 || input.enemyDamageProfile !== void 0) fail11("compiled_encounter_mismatch");
+  if (scope.inputDigest !== enemyV2SnapshotDigest(input) || scope.seed !== input.seed || input.players.length !== 1 || input.players[0].id !== scope.actorId || input.players[0].combatV2?.version !== 2 || input.initialPlayerState && Object.keys(input.initialPlayerState).length > 0 || input.enemyDamageProfile !== void 0) fail10("compiled_encounter_mismatch");
   return new DungeonRewardRuntimeV2(scope.actorId, scope.counts);
 }
 var DungeonRewardRuntimeV2 = class {
@@ -53917,24 +53907,24 @@ function reviewWorldBossProtectionV2(trace, playerIds, finalPools) {
 var WORLD_BOSS_FIGHTER_SCHEMA_V112 = "wb_fighter_v112";
 var WORLD_BOSS_TONIC_IDS_V112 = Object.freeze(Object.keys(DUNGEON_ROLE_TONIC_MODIFIERS));
 var isWorldBossTonicV112 = (id2) => typeof id2 === "string" && WORLD_BOSS_TONIC_IDS_V112.includes(id2);
-var fail12 = (code) => {
+var fail11 = (code) => {
   throw Error("world_boss_v112_" + code);
 };
 var ROLES = ["tank", "damage", "support"];
 var ID3 = /^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/;
 function assertWorldBossFightersV112(fighters) {
-  if (!Array.isArray(fighters) || fighters.length < 1 || fighters.length > WORLD_BOSS_MAX_ROSTER_V108 || new Set(fighters.map((f) => f?.characterId)).size !== fighters.length) fail12("invalid_fight_roster");
+  if (!Array.isArray(fighters) || fighters.length < 1 || fighters.length > WORLD_BOSS_MAX_ROSTER_V108 || new Set(fighters.map((f) => f?.characterId)).size !== fighters.length) fail11("invalid_fight_roster");
   for (const f of fighters) {
-    if (!f || f.schema !== WORLD_BOSS_FIGHTER_SCHEMA_V112 || typeof f.characterId !== "string" || !ID3.test(f.characterId) || typeof f.name !== "string" || !f.name.trim() || f.name.length > 64 || typeof f.classId !== "string" || !ROLES.includes(f.role) || !Number.isSafeInteger(f.level) || f.level < 1 || f.level > 100 || f.companionId !== null && (typeof f.companionId !== "string" || !ID3.test(f.companionId)) || !f.actor || f.actor.id !== f.characterId || f.actor.team !== "players" || f.actor.role !== f.role || f.actor.alchemyModifiers !== void 0 || !f.actor.stats || !(f.actor.stats.maxHp > 0) || !Array.isArray(f.actor.abilities)) fail12("invalid_fighter");
+    if (!f || f.schema !== WORLD_BOSS_FIGHTER_SCHEMA_V112 || typeof f.characterId !== "string" || !ID3.test(f.characterId) || typeof f.name !== "string" || !f.name.trim() || f.name.length > 64 || typeof f.classId !== "string" || !ROLES.includes(f.role) || !Number.isSafeInteger(f.level) || f.level < 1 || f.level > 100 || f.companionId !== null && (typeof f.companionId !== "string" || !ID3.test(f.companionId)) || !f.actor || f.actor.id !== f.characterId || f.actor.team !== "players" || f.actor.role !== f.role || f.actor.alchemyModifiers !== void 0 || !f.actor.stats || !(f.actor.stats.maxHp > 0) || !Array.isArray(f.actor.abilities)) fail11("invalid_fighter");
   }
   const companions = fighters.map((f) => f.companionId).filter((c) => c !== null);
-  if (new Set(companions).size !== companions.length) fail12("shared_companion");
+  if (new Set(companions).size !== companions.length) fail11("shared_companion");
 }
 function fightWorldBossV112(input) {
   const { bossId, phase, fighters, eventId } = input, tonicItemId = input.tonicItemId ?? null;
   assertWorldBossFightersV112(fighters);
-  if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) fail12("invalid_tonic");
-  if (typeof input.seed !== "string" || input.seed.length < 1 || input.seed.length > 256) fail12("invalid_seed");
+  if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) fail11("invalid_tonic");
+  if (typeof input.seed !== "string" || input.seed.length < 1 || input.seed.length > 256) fail11("invalid_seed");
   const size = fighters.length;
   const boss = buildWorldBossAuthoredReviewV2(worldBossLocalProfileV108(bossId, phase, size, input.pressure ?? 1)).definition;
   const players = fighters.map((f) => frozenAlchemyPotionCombatant(structuredClone(f.actor), tonicItemId ?? void 0));
@@ -54128,7 +54118,7 @@ function worldBossCombatPortsV112(source) {
   return {
     async freezeRoster(input) {
       const frozen = await source.freeze(input);
-      if (!frozen || !/^[a-f0-9]{64}$/.test(frozen.digest) || !frozen.party || ids2(frozen.party.fighters).join(",") !== input.characterIds.join(",") || frozen.party.tonicItemId !== input.tonicItemId) fail12("invalid_frozen_roster");
+      if (!frozen || !/^[a-f0-9]{64}$/.test(frozen.digest) || !frozen.party || ids2(frozen.party.fighters).join(",") !== input.characterIds.join(",") || frozen.party.tonicItemId !== input.tonicItemId) fail11("invalid_frozen_roster");
       assertWorldBossFightersV112(frozen.party.fighters);
       return {
         characterIds: [...input.characterIds],
@@ -54140,7 +54130,7 @@ function worldBossCombatPortsV112(source) {
     },
     async fight(request2) {
       const party = await source.thaw({ accountId: request2.accountId, digest: request2.roster.digest });
-      if (!party || ids2(party.fighters).join(",") !== request2.roster.characterIds.join(",") || party.fighters.map((f) => f.role).join(",") !== request2.roster.roles.join(",") || party.tonicItemId !== request2.roster.tonicItemId) fail12("frozen_roster_changed");
+      if (!party || ids2(party.fighters).join(",") !== request2.roster.characterIds.join(",") || party.fighters.map((f) => f.role).join(",") !== request2.roster.roles.join(",") || party.tonicItemId !== request2.roster.tonicItemId) fail11("frozen_roster_changed");
       const played = playWorldBossAttemptV112({
         bossId: request2.bossId,
         phase: request2.phase,
@@ -54159,20 +54149,20 @@ function worldBossCombatPortsV112(source) {
 var WORLD_BOSS_RANKINGS_PAGE_V108 = 50;
 var WORLD_BOSS_SEASON_EVENTS_V108 = 3;
 var ID4 = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-var fail13 = (code) => {
+var fail12 = (code) => {
   throw Error("world_boss_rankings_v108_" + code);
 };
 var score = (row) => row.creditedDamage;
 function validate(rows3, events) {
-  if (!Array.isArray(rows3) || rows3.length > 1e6) fail13("invalid_rows");
+  if (!Array.isArray(rows3) || rows3.length > 1e6) fail12("invalid_rows");
   const seen = /* @__PURE__ */ new Set();
   for (const r of rows3) {
-    if (!r || !ID4.test(r.accountId) || seen.has(r.accountId) || typeof r.displayName !== "string" || r.displayName.length < 1 || r.displayName.length > 24 || !Number.isSafeInteger(r.attempts) || r.attempts < 0 || r.attempts > WORLD_BOSS_TEST_ATTEMPTS_MAX_V108 * events || !Number.isSafeInteger(r.creditedDamage) || r.creditedDamage < 0 || !Number.isFinite(r.impact) || r.impact < 0 || r.impact > WORLD_BOSS_IMPACT_CAP_V108 * r.attempts + 1e-9 || !Number.isSafeInteger(r.bestAttemptDamage) || r.bestAttemptDamage < 0 || r.bestAttemptDamage > r.creditedDamage || !Number.isSafeInteger(r.reachedAtMs) || r.reachedAtMs < 0 || r.party !== void 0 && (!Array.isArray(r.party) || r.party.length > 5 || r.party.some((f) => !f || !/^[A-Z][A-Z0-9_]{1,31}$/.test(f.classId) || !Number.isSafeInteger(f.level) || f.level < 1 || f.level > 999))) fail13("invalid_row");
+    if (!r || !ID4.test(r.accountId) || seen.has(r.accountId) || typeof r.displayName !== "string" || r.displayName.length < 1 || r.displayName.length > 24 || !Number.isSafeInteger(r.attempts) || r.attempts < 0 || r.attempts > WORLD_BOSS_TEST_ATTEMPTS_MAX_V108 * events || !Number.isSafeInteger(r.creditedDamage) || r.creditedDamage < 0 || !Number.isFinite(r.impact) || r.impact < 0 || r.impact > WORLD_BOSS_IMPACT_CAP_V108 * r.attempts + 1e-9 || !Number.isSafeInteger(r.bestAttemptDamage) || r.bestAttemptDamage < 0 || r.bestAttemptDamage > r.creditedDamage || !Number.isSafeInteger(r.reachedAtMs) || r.reachedAtMs < 0 || r.party !== void 0 && (!Array.isArray(r.party) || r.party.length > 5 || r.party.some((f) => !f || !/^[A-Z][A-Z0-9_]{1,31}$/.test(f.classId) || !Number.isSafeInteger(f.level) || f.level < 1 || f.level > 999))) fail12("invalid_row");
     seen.add(r.accountId);
   }
 }
 function rankWorldBossBoardV108(rows3, board, viewerAccountId = null) {
-  if (board !== "damage" && board !== "season") fail13("invalid_board");
+  if (board !== "damage" && board !== "season") fail12("invalid_board");
   validate(rows3, board === "season" ? WORLD_BOSS_SEASON_EVENTS_V108 : 1);
   const ordered = rows3.filter((r) => r.attempts >= 1).sort((a, b) => score(b) - score(a) || a.reachedAtMs - b.reachedAtMs || (a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0));
   let rank = 0, last = -1;
@@ -54186,7 +54176,7 @@ function rankWorldBossBoardV108(rows3, board, viewerAccountId = null) {
   });
 }
 function worldBossBoardViewV108(rows3, board, viewerAccountId, pageSize = WORLD_BOSS_RANKINGS_PAGE_V108) {
-  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) fail13("invalid_page");
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) fail12("invalid_page");
   const ranked = rankWorldBossBoardV108(rows3, board, viewerAccountId);
   const index = ranked.findIndex((r) => r.isViewer), viewer = index < 0 ? null : ranked[index];
   return {
@@ -54203,15 +54193,15 @@ function worldBossBoardViewV108(rows3, board, viewerAccountId, pageSize = WORLD_
 var TRACKS = ["fortifications", "fieldProvisions", "siegecraft"];
 var ID5 = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 var REQUEST = /^[A-Za-z0-9][A-Za-z0-9:._-]{7,127}$/;
-var fail14 = (code) => {
+var fail13 = (code) => {
   throw Error("world_boss_v109_" + code);
 };
 var scopeOf = (cmd) => {
-  if (!cmd || !ID5.test(cmd.accountId) || !ID5.test(cmd.eventId)) fail14("invalid_scope");
+  if (!cmd || !ID5.test(cmd.accountId) || !ID5.test(cmd.eventId)) fail13("invalid_scope");
   return { eventId: cmd.eventId, accountId: cmd.accountId };
 };
 var request = (id2) => {
-  if (typeof id2 !== "string" || !REQUEST.test(id2)) fail14("invalid_request");
+  if (typeof id2 !== "string" || !REQUEST.test(id2)) fail13("invalid_request");
   return id2;
 };
 var campOf = (levels) => ({ tracksAtLeastTier1: TRACKS.filter((t) => levels[t] >= 1).length });
@@ -54244,19 +54234,19 @@ async function releaseAttempt(tx, scope, row, held2) {
 async function attackWorldBossV109(ports, cmd) {
   const scope = scopeOf(cmd), requestId = request(cmd.requestId);
   const ids2 = cmd.characterIds;
-  if (!Array.isArray(ids2) || ids2.length > WORLD_BOSS_PARTY_LIMIT_V108 || ids2.some((id2) => typeof id2 !== "string" || !ID5.test(id2)) || new Set(ids2).size !== ids2.length) fail14("invalid_roster");
+  if (!Array.isArray(ids2) || ids2.length > WORLD_BOSS_PARTY_LIMIT_V108 || ids2.some((id2) => typeof id2 !== "string" || !ID5.test(id2)) || new Set(ids2).size !== ids2.length) fail13("invalid_roster");
   const tonicItemId = cmd.tonicItemId ?? null;
-  if (tonicItemId !== null && (typeof tonicItemId !== "string" || !/^[A-Z][A-Z0-9_]{2,63}$/.test(tonicItemId))) fail14("invalid_tonic");
+  if (tonicItemId !== null && (typeof tonicItemId !== "string" || !/^[A-Z][A-Z0-9_]{2,63}$/.test(tonicItemId))) fail13("invalid_tonic");
   const keyOf = (characterIds, tonic) => [...characterIds].sort().join(",") + (tonic ? "|" + tonic : "");
   let frozen = null;
   const reserve = () => ports.store.transaction(scope, async (tx) => {
     const row = await tx.account(), ev = await tx.event();
-    if (!ev) return fail14("unknown_event");
+    if (!ev) return fail13("unknown_event");
     const current = row ?? emptyRow(ev.event, scope.accountId);
     const done = current.attacks.find((a) => a.requestId === requestId);
     if (done) return { done: done.receipt };
     if (current.reservation) {
-      if (current.reservation.requestId !== requestId) fail14("attempt_in_progress");
+      if (current.reservation.requestId !== requestId) fail13("attempt_in_progress");
       const held2 = current.reservation, startedAtMs = ports.nowMs(), starts = held2.starts ?? 0;
       if (starts - (held2.failures ?? 0) >= WORLD_BOSS_DEAD_WORKER_STARTS_V109 && startedAtMs - (held2.startedAtMs ?? held2.reservedAtMs) >= WORLD_BOSS_DEAD_WORKER_MS_V109) {
         await releaseAttempt(tx, scope, current, held2);
@@ -54266,15 +54256,15 @@ async function attackWorldBossV109(ports, cmd) {
       await tx.putAccount({ ...current, reservation: reservation3 });
       return { done: null, reservation: reservation3, bossId: ev.event.bossId };
     }
-    if (ids2.length < WORLD_BOSS_MIN_ROSTER_V109) fail14("two_characters_required");
+    if (ids2.length < WORLD_BOSS_MIN_ROSTER_V109) fail13("two_characters_required");
     const nowMs = ports.nowMs();
-    if (nowMs < ev.event.startsAtMs || nowMs >= ev.event.endsAtMs) fail14("event_closed");
-    if (worldBossAttemptsLeftV108(current.account, cmd.unlimitedAttempts === true) <= 0) fail14("no_attempts_left");
+    if (nowMs < ev.event.startsAtMs || nowMs >= ev.event.endsAtMs) fail13("event_closed");
+    if (worldBossAttemptsLeftV108(current.account, cmd.unlimitedAttempts === true) <= 0) fail13("no_attempts_left");
     if (!frozen) return { done: null, freeze: true };
     const roster = frozen;
-    if (roster.characterIds.join(",") !== ids2.join(",") || roster.roles.length !== ids2.length || roster.tonicItemId !== tonicItemId || roster.roles.some((r) => r !== "tank" && r !== "damage" && r !== "support") || !/^[a-f0-9]{64}$/.test(roster.digest)) fail14("invalid_frozen_roster");
+    if (roster.characterIds.join(",") !== ids2.join(",") || roster.roles.length !== ids2.length || roster.tonicItemId !== tonicItemId || roster.roles.some((r) => r !== "tank" && r !== "damage" && r !== "support") || !/^[a-f0-9]{64}$/.test(roster.digest)) fail13("invalid_frozen_roster");
     const seed = ports.seed();
-    if (typeof seed !== "string" || seed.length < 16 || seed.length > 128) fail14("invalid_seed");
+    if (typeof seed !== "string" || seed.length < 16 || seed.length > 128) fail13("invalid_seed");
     const reservation2 = {
       requestId,
       ordinal: worldBossAttemptsUsedV108(current.account) + 1,
@@ -54298,12 +54288,12 @@ async function attackWorldBossV109(ports, cmd) {
   });
   let reserved = await reserve();
   if (!reserved.done && "freeze" in reserved) {
-    frozen = await ports.freezeRoster({ accountId: scope.accountId, eventId: scope.eventId, characterIds: [...ids2], tonicItemId }) ?? fail14("invalid_frozen_roster");
+    frozen = await ports.freezeRoster({ accountId: scope.accountId, eventId: scope.eventId, characterIds: [...ids2], tonicItemId }) ?? fail13("invalid_frozen_roster");
     reserved = await reserve();
   }
   if (reserved.done) return { receipt: reserved.done, repeated: true };
-  if ("released" in reserved) return fail14("attempt_released");
-  if ("freeze" in reserved) return fail14("reservation_lost");
+  if ("released" in reserved) return fail13("attempt_released");
+  if ("freeze" in reserved) return fail13("reservation_lost");
   const { reservation, bossId } = reserved;
   const rosterKey = keyOf(reservation.roster.characterIds, reservation.roster.tonicItemId);
   let fought;
@@ -54318,7 +54308,7 @@ async function attackWorldBossV109(ports, cmd) {
       roster: reservation.roster,
       campLevels: reservation.campLevels
     });
-    if (!fought || !fought.result || fought.result.phase !== reservation.phase || fought.result.roles.join(",") !== reservation.roster.roles.join(",")) fail14("fight_mismatch");
+    if (!fought || !fought.result || fought.result.phase !== reservation.phase || fought.result.roles.join(",") !== reservation.roster.roles.join(",")) fail13("fight_mismatch");
   } catch (error) {
     const lost = error instanceof Error && error.message === "world_boss_v112_unknown_roster_snapshot";
     const released = await ports.store.transaction(scope, async (tx) => {
@@ -54332,16 +54322,16 @@ async function attackWorldBossV109(ports, cmd) {
       await releaseAttempt(tx, scope, row, row.reservation);
       return true;
     });
-    if (released) return fail14("attempt_released");
+    if (released) return fail13("attempt_released");
     throw error;
   }
   const displayName = await ports.displayName(scope.accountId);
   return ports.store.transaction(scope, async (tx) => {
     const row = await tx.account(), ev = await tx.event(true);
-    if (!ev || !row) return fail14("reservation_lost");
+    if (!ev || !row) return fail13("reservation_lost");
     const done = row.attacks.find((a) => a.requestId === requestId);
     if (done) return { receipt: done.receipt, repeated: true };
-    if (!row.reservation || row.reservation.requestId !== requestId || row.reservation.seed !== reservation.seed) fail14("reservation_lost");
+    if (!row.reservation || row.reservation.requestId !== requestId || row.reservation.seed !== reservation.seed) fail13("reservation_lost");
     const nowMs = Math.min(ports.nowMs(), ev.event.endsAtMs - 1);
     const settled = settleWorldBossAttemptV108({
       event: ev.event,
@@ -54369,17 +54359,17 @@ async function attackWorldBossV109(ports, cmd) {
 }
 async function donateWorldBossSuppliesV109(ports, cmd) {
   const scope = scopeOf(cmd), requestId = request(cmd.requestId);
-  if (!TRACKS.includes(cmd.track)) fail14("invalid_track");
+  if (!TRACKS.includes(cmd.track)) fail13("invalid_track");
   return ports.store.transaction(scope, async (tx) => {
     const row = await tx.account(), ev = await tx.event();
-    if (!ev) return fail14("unknown_event");
+    if (!ev) return fail13("unknown_event");
     const current = row ?? emptyRow(ev.event, scope.accountId);
     const view = (account2, campLevels2, repeated) => ({ donations: account2.donations, sigilsThisEvent: worldBossSigilsEarnedV108(account2), campLevels: campLevels2, repeated });
     if (current.donationRequests.includes(requestId)) return view(current.account, ev.campLevels, true);
     const nowMs = ports.nowMs();
     donateWorldBossSuppliesV108({ event: ev.event, world: ev.world, account: current.account, camp: campOf(ev.campLevels), nowMs });
     const campLevels = await tx.contributeSupplies(cmd.track);
-    if (!campLevels || TRACKS.some((t) => ![0, 1, 2].includes(campLevels[t]))) fail14("invalid_camp");
+    if (!campLevels || TRACKS.some((t) => ![0, 1, 2].includes(campLevels[t]))) fail13("invalid_camp");
     const account = donateWorldBossSuppliesV108({ event: ev.event, world: ev.world, account: current.account, camp: campOf(campLevels), nowMs });
     await tx.putAccount({ ...current, account, donationRequests: [...current.donationRequests, requestId] });
     await tx.putWallet(creditLedger(await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId), account));
@@ -54388,16 +54378,16 @@ async function donateWorldBossSuppliesV109(ports, cmd) {
 }
 async function openWorldBossChestV109(ports, cmd) {
   const scope = scopeOf(cmd);
-  if (typeof cmd.sourceKey !== "string" || cmd.sourceKey.length > 200) fail14("unknown_chest");
+  if (typeof cmd.sourceKey !== "string" || cmd.sourceKey.length > 200) fail13("unknown_chest");
   return ports.store.transaction(scope, async (tx) => {
     const row = await tx.account(), ev = await tx.event();
-    if (!ev || !row) return fail14("unknown_chest");
+    if (!ev || !row) return fail13("unknown_chest");
     const previous = row.chestReceipts.find((r) => r.sourceKey === cmd.sourceKey);
     if (previous) return { receipt: previous, repeated: true };
     const nowMs = ports.nowMs();
     const standing = syncWorldBossAccountV108({ event: ev.event, world: ev.world, account: row.account, camp: campOf(ev.campLevels), nowMs });
     const chest = standing.chests.find((c) => c.sourceKey === cmd.sourceKey);
-    if (!chest) return fail14("unknown_chest");
+    if (!chest) return fail13("unknown_chest");
     const account = markWorldBossChestOpenedV108(standing, cmd.sourceKey);
     const loot = ports.openChest({
       sourceKey: cmd.sourceKey,
@@ -54405,7 +54395,7 @@ async function openWorldBossChestV109(ports, cmd) {
       kind: chest.kind,
       ownedSlots: await tx.ownedGatheringSlots(ev.event.bossId)
     });
-    if (!loot || !Array.isArray(loot.resources)) fail14("invalid_loot");
+    if (!loot || !Array.isArray(loot.resources)) fail13("invalid_loot");
     const receipt = {
       sourceKey: cmd.sourceKey,
       kind: chest.kind,
@@ -54431,7 +54421,7 @@ async function buyWorldSigilItemV109(ports, cmd) {
   return ports.store.transaction(scope, async (tx) => {
     await tx.account();
     const ev = await tx.event();
-    if (!ev) return fail14("unknown_event");
+    if (!ev) return fail13("unknown_event");
     const wallet = await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId);
     const bought = purchaseWorldSigilItemV108({ wallet, window: shopWindow(ev), nowMs: ports.nowMs(), requestId, itemId: cmd.itemId, optionId: cmd.optionId ?? null });
     if (!bought.replayed) {
@@ -54445,7 +54435,7 @@ async function worldBossOverviewV109(ports, cmd) {
   const scope = scopeOf(cmd);
   return ports.store.transaction(scope, async (tx) => {
     const row = await tx.account(), ev = await tx.event();
-    if (!ev) return fail14("unknown_event");
+    if (!ev) return fail13("unknown_event");
     const nowMs = ports.nowMs();
     const current = row ?? emptyRow(ev.event, scope.accountId);
     const account = syncWorldBossAccountV108({ event: ev.event, world: ev.world, account: current.account, camp: campOf(ev.campLevels), nowMs });
@@ -54501,15 +54491,15 @@ async function worldBossEarlierEventV109(ports, cmd) {
 }
 async function worldBossRankingsV109(ports, cmd) {
   const scope = scopeOf(cmd);
-  if (cmd.board !== "damage" && cmd.board !== "season") fail14("invalid_board");
+  if (cmd.board !== "damage" && cmd.board !== "season") fail13("invalid_board");
   const pageSize = cmd.limit ?? 50;
-  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) fail14("invalid_page");
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) fail13("invalid_page");
   if (ports.store.boardPage) return ports.store.boardPage({ eventId: scope.eventId, board: cmd.board, viewerAccountId: scope.accountId, pageSize });
   return worldBossBoardViewV108(cmd.board === "season" ? await ports.store.seasonRankings(scope.eventId) : await ports.store.rankings(scope.eventId), cmd.board, scope.accountId, pageSize);
 }
 async function worldBossReplayV109(ports, cmd) {
   const scope = scopeOf(cmd);
-  if (!Number.isSafeInteger(cmd.ordinal) || cmd.ordinal < 1 || cmd.ordinal > WORLD_BOSS_TEST_ATTEMPTS_MAX_V108) fail14("invalid_ordinal");
+  if (!Number.isSafeInteger(cmd.ordinal) || cmd.ordinal < 1 || cmd.ordinal > WORLD_BOSS_TEST_ATTEMPTS_MAX_V108) fail13("invalid_ordinal");
   return ports.store.replay({ ...scope, ordinal: cmd.ordinal });
 }
 
@@ -54531,19 +54521,19 @@ var rankingOf = (x) => {
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 var EVENT = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 var MOVED = "world_boss_v110_world_moved";
-var fail15 = (code) => {
+var fail14 = (code) => {
   throw Error("world_boss_v110_" + code);
 };
 var json = (v) => typeof v === "string" ? JSON.parse(v) : v;
 var whole3 = (v, code) => {
   const n = Number(v);
-  return Number.isSafeInteger(n) ? n : fail15(code);
+  return Number.isSafeInteger(n) ? n : fail14(code);
 };
 var check2 = (eventId, accountId) => {
-  if (!EVENT.test(eventId) || !UUID.test(accountId)) fail15("invalid_scope");
+  if (!EVENT.test(eventId) || !UUID.test(accountId)) fail14("invalid_scope");
 };
 function createWorldBossStorePgV110(pg2, options = {}) {
-  if (!pg2 || typeof pg2.query !== "function" || typeof pg2.transaction !== "function") fail15("private_pg_required");
+  if (!pg2 || typeof pg2.query !== "function" || typeof pg2.transaction !== "function") fail14("private_pg_required");
   const retries = options.maxRetries ?? 8;
   const run = (scope, work) => pg2.transaction(async (sql) => {
     const { eventId, accountId } = scope;
@@ -54579,7 +54569,7 @@ function createWorldBossStorePgV110(pg2, options = {}) {
         return r.rows.length ? json(r.rows[0].doc) : null;
       },
       async putWorld(world) {
-        if (readRevision === null || world.eventId !== eventId || !Number.isSafeInteger(world.revision) || world.revision <= readRevision) return fail15("invalid_world_write");
+        if (readRevision === null || world.eventId !== eventId || !Number.isSafeInteger(world.revision) || world.revision <= readRevision) return fail14("invalid_world_write");
         const r = await sql.query(
           "update " + S + "events set remaining_hp=$2,revision=$3 where event_id=$1 and revision=$4 returning event_id",
           [eventId, world.remainingHp, world.revision, readRevision]
@@ -54588,15 +54578,15 @@ function createWorldBossStorePgV110(pg2, options = {}) {
         readRevision = world.revision;
       },
       async putAccount(row) {
-        if (row.account.accountId !== accountId || row.account.eventId !== eventId) return fail15("invalid_account_write");
+        if (row.account.accountId !== accountId || row.account.eventId !== eventId) return fail14("invalid_account_write");
         await sql.query("insert into " + S + "accounts(event_id,account_id,doc) values($1,$2::uuid,$3::text::jsonb) on conflict(event_id,account_id) do update set doc=excluded.doc,updated_at=now()", [eventId, accountId, JSON.stringify(row)]);
       },
       async putWallet(wallet) {
-        if (wallet.accountId !== accountId || !Number.isSafeInteger(wallet.balance) || wallet.balance < 0) return fail15("invalid_wallet_write");
+        if (wallet.accountId !== accountId || !Number.isSafeInteger(wallet.balance) || wallet.balance < 0) return fail14("invalid_wallet_write");
         await sql.query("insert into " + S + "wallets(account_id,balance,doc) values($1::uuid,$2,$3::text::jsonb) on conflict(account_id) do update set balance=excluded.balance,doc=excluded.doc,updated_at=now()", [accountId, wallet.balance, JSON.stringify(wallet)]);
       },
       async putRanking(row) {
-        if (row.accountId !== accountId) return fail15("invalid_ranking_write");
+        if (row.accountId !== accountId) return fail14("invalid_ranking_write");
         await sql.query(
           "insert into " + S + "rankings(event_id,account_id,display_name,attempts,credited_damage,impact,best_attempt_damage,reached_at_ms,party) values($1,$2::uuid,$3,$4,$5,$6,$7,$8,$9::text::jsonb) on conflict(event_id,account_id) do update set display_name=excluded.display_name,attempts=excluded.attempts,credited_damage=excluded.credited_damage,impact=excluded.impact,best_attempt_damage=excluded.best_attempt_damage,reached_at_ms=excluded.reached_at_ms,party=excluded.party",
           [
@@ -54626,11 +54616,11 @@ function createWorldBossStorePgV110(pg2, options = {}) {
         );
       },
       async contributeSupplies(track) {
-        if (!options.supplies) return fail15("supplies_unavailable");
+        if (!options.supplies) return fail14("supplies_unavailable");
         return options.supplies({ sql, eventId, accountId, track });
       },
       async spendTonic(itemId) {
-        if (!options.spendTonic) return fail15("tonic_unavailable");
+        if (!options.spendTonic) return fail14("tonic_unavailable");
         await options.spendTonic({ sql, eventId, accountId, itemId });
       },
       async ownedGatheringSlots(bossId) {
@@ -54655,18 +54645,18 @@ function createWorldBossStorePgV110(pg2, options = {}) {
       }
     },
     async rankings(eventId) {
-      if (!EVENT.test(eventId)) return fail15("invalid_scope");
+      if (!EVENT.test(eventId)) return fail14("invalid_scope");
       const r = await pg2.query("select account_id::text,display_name,attempts,credited_damage::text,impact::text,best_attempt_damage::text,reached_at_ms::text,party from " + S + "rankings where event_id=$1", [eventId]);
       return r.rows.map(rankingOf);
     },
     async seasonRankings(eventId) {
-      if (!EVENT.test(eventId)) return fail15("invalid_scope");
+      if (!EVENT.test(eventId)) return fail14("invalid_scope");
       const r = await pg2.query("select r.account_id::text,(array_agg(r.display_name order by r.reached_at_ms desc))[1] as display_name,sum(r.attempts)::int as attempts,sum(r.credited_damage)::text as credited_damage,sum(r.impact)::text as impact,max(r.best_attempt_damage)::text as best_attempt_damage,max(r.reached_at_ms)::text as reached_at_ms,(array_agg(r.party order by r.reached_at_ms desc))[1] as party from " + S + "rankings r join " + S + "events e on e.event_id=r.event_id where coalesce(e.season_id,e.event_id)=(select coalesce(season_id,event_id) from " + S + "events where event_id=$1) group by r.account_id", [eventId]);
       return r.rows.map(rankingOf);
     },
     async boardPage({ eventId, board, viewerAccountId, pageSize }) {
       check2(eventId, viewerAccountId);
-      if (board !== "damage" && board !== "season" || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) return fail15("invalid_page");
+      if (board !== "damage" && board !== "season" || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) return fail14("invalid_page");
       const source = board === "damage" ? "select account_id::text as account_id,display_name,attempts::int as attempts,credited_damage,impact,best_attempt_damage,reached_at_ms,party from " + S + "rankings where event_id=$1" : "select r.account_id::text as account_id,(array_agg(r.display_name order by r.reached_at_ms desc))[1] as display_name,sum(r.attempts)::int as attempts,sum(r.credited_damage) as credited_damage,sum(r.impact) as impact,max(r.best_attempt_damage) as best_attempt_damage,max(r.reached_at_ms) as reached_at_ms,(array_agg(r.party order by r.reached_at_ms desc))[1] as party from " + S + "rankings r join " + S + "events e on e.event_id=r.event_id where coalesce(e.season_id,e.event_id)=(select coalesce(season_id,event_id) from " + S + "events where event_id=$1) group by r.account_id";
       const r = await pg2.query(
         "with ranked as (select s.*,rank() over (order by s.credited_damage desc) as rank,row_number() over (order by s.credited_damage desc,s.reached_at_ms,s.account_id) as pos,count(*) over () as total from (" + source + ") s),me as (select pos from ranked where account_id=$2) select account_id,display_name,attempts,credited_damage::text,impact::text,best_attempt_damage::text,reached_at_ms::text,party,rank::text,pos::text,total::text from ranked where pos<=$3 or pos between (select pos from me)-2 and (select pos from me)+2 order by ranked.pos",
@@ -54695,7 +54685,7 @@ function createWorldBossStorePgV110(pg2, options = {}) {
     rosters: {
       async put({ accountId, eventId, digest, party }) {
         check2(eventId, accountId);
-        if (!/^[a-f0-9]{64}$/.test(digest)) return fail15("invalid_roster_digest");
+        if (!/^[a-f0-9]{64}$/.test(digest)) return fail14("invalid_roster_digest");
         await pg2.query("delete from " + S + "rosters where account_id=$1::uuid and created_at<now()-interval '30 days'", [accountId]);
         await pg2.query(
           "insert into " + S + "rosters(account_id,digest,event_id,snapshots) values($1::uuid,$2,$3,$4::text::jsonb) on conflict do nothing",
@@ -54703,24 +54693,24 @@ function createWorldBossStorePgV110(pg2, options = {}) {
         );
       },
       async get({ accountId, digest }) {
-        if (!UUID.test(accountId) || !/^[a-f0-9]{64}$/.test(digest)) return fail15("invalid_roster_digest");
+        if (!UUID.test(accountId) || !/^[a-f0-9]{64}$/.test(digest)) return fail14("invalid_roster_digest");
         const r = await pg2.query("select snapshots from " + S + "rosters where account_id=$1::uuid and digest=$2", [accountId, digest]);
         return r.rows.length ? json(r.rows[0].snapshots) : null;
       }
     },
     async addEvent(input) {
       const made = createWorldBossEventV108(input);
-      if (!Number.isSafeInteger(input.shopClosesAtMs) || input.shopClosesAtMs < made.event.endsAtMs) return fail15("invalid_event");
-      if (input.seasonId !== void 0 && !EVENT.test(input.seasonId)) return fail15("invalid_event");
+      if (!Number.isSafeInteger(input.shopClosesAtMs) || input.shopClosesAtMs < made.event.endsAtMs) return fail14("invalid_event");
+      if (input.seasonId !== void 0 && !EVENT.test(input.seasonId)) return fail14("invalid_event");
       const clash = await pg2.query(
         "select event_id from " + S + "events where starts_at_ms<$2 and shop_closes_at_ms>$1 limit 1",
         [made.event.startsAtMs, input.shopClosesAtMs]
       );
-      if (clash.rows.length) return fail15("event_overlaps");
+      if (clash.rows.length) return fail14("event_overlaps");
       if (input.seasonId !== void 0) {
         const season = await pg2.query("select boss_id from " + S + "events where coalesce(season_id,event_id)=$1", [input.seasonId]);
-        if (season.rows.length >= WORLD_BOSS_SEASON_EVENTS_V108) return fail15("season_full");
-        if (season.rows.some((row) => row.boss_id === made.event.bossId)) return fail15("season_boss_repeated");
+        if (season.rows.length >= WORLD_BOSS_SEASON_EVENTS_V108) return fail14("season_full");
+        if (season.rows.some((row) => row.boss_id === made.event.bossId)) return fail14("season_boss_repeated");
       }
       await pg2.query("insert into " + S + "events(event_id,boss_id,starts_at_ms,ends_at_ms,shop_closes_at_ms,world_max_hp,remaining_hp,revision,season_id) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [
         made.event.eventId,
@@ -54736,7 +54726,7 @@ function createWorldBossStorePgV110(pg2, options = {}) {
       await this.pruneRosters(Date.now());
     },
     async pruneRosters(nowMs) {
-      if (!Number.isSafeInteger(nowMs) || nowMs < 0) return fail15("invalid_time");
+      if (!Number.isSafeInteger(nowMs) || nowMs < 0) return fail14("invalid_time");
       const r = await pg2.query("with gone as (delete from " + S + "rosters r where (not exists(select 1 from " + S + "events e where e.event_id=r.event_id) or exists(select 1 from " + S + "events e where e.event_id=r.event_id and e.ends_at_ms<$1::bigint-86400000)) and not exists(select 1 from " + S + "accounts a where a.account_id=r.account_id and a.event_id=r.event_id and a.doc#>>'{reservation,roster,digest}'=r.digest) returning 1) select count(*)::text as n from gone", [nowMs]);
       return Number(r.rows[0]?.n ?? 0);
     },
@@ -54745,17 +54735,17 @@ function createWorldBossStorePgV110(pg2, options = {}) {
       return r.rows.length ? r.rows[0].event_id : null;
     },
     async earlierEventIds(accountId, exceptEventId, nowMs) {
-      if (!UUID.test(accountId) || !Number.isSafeInteger(nowMs)) return fail15("invalid_scope");
+      if (!UUID.test(accountId) || !Number.isSafeInteger(nowMs)) return fail14("invalid_scope");
       const r = await pg2.query("select a.event_id from " + S + "accounts a join " + S + "events e on e.event_id=a.event_id where a.account_id=$1::uuid and a.doc is not null and a.event_id<>$2 and e.ends_at_ms<=$3 and (jsonb_typeof(a.doc->'reservation')='object' or (a.doc->>'closedRevision') is distinct from e.revision::text or jsonb_path_exists(a.doc,'$.account.chests[*] ? (@.opened == false)')) order by e.starts_at_ms desc limit 20", [accountId, exceptEventId ?? "", nowMs]);
       return r.rows.map((row) => row.event_id);
     },
     async walletBalance(accountId) {
-      if (!UUID.test(accountId)) return fail15("invalid_scope");
+      if (!UUID.test(accountId)) return fail14("invalid_scope");
       const r = await pg2.query("select balance::text from " + S + "wallets where account_id=$1::uuid", [accountId]);
       return r.rows.length ? whole3(r.rows[0].balance, "corrupt_wallet") : 0;
     },
     async waitingGrants(accountId) {
-      if (!UUID.test(accountId)) return fail15("invalid_scope");
+      if (!UUID.test(accountId)) return fail14("invalid_scope");
       const r = await pg2.query("select count(*)::text as n from " + S + "grants where account_id=$1::uuid and delivered_at is null", [accountId]);
       return Number(r.rows[0]?.n ?? 0);
     },
@@ -54768,7 +54758,7 @@ function createWorldBossStorePgV110(pg2, options = {}) {
       return r.rows.length === 1;
     },
     async deliverGrants(accountId, deliver, limit = 50) {
-      if (!UUID.test(accountId) || typeof deliver !== "function") return fail15("invalid_scope");
+      if (!UUID.test(accountId) || typeof deliver !== "function") return fail14("invalid_scope");
       let delivered = 0;
       const failed = [];
       for (let i = 0; i < Math.max(1, Math.min(200, Math.trunc(limit) || 1)); i++) {
@@ -54800,19 +54790,19 @@ function createWorldBossStorePgV110(pg2, options = {}) {
 // src/server/combat/v2/world-boss-runtime-v110.ts
 var MAX_CHESTS_PER_REQUEST = 6;
 var WORLD_BOSS_TEST_OVER_V112 = "world_boss_v112_test_over";
-var fail16 = (code) => {
+var fail15 = (code) => {
   throw Error("world_boss_v110_" + code);
 };
 var serverSeed = () => {
   const crypto2 = globalThis.crypto;
-  if (!crypto2 || typeof crypto2.getRandomValues !== "function") return fail16("no_secure_entropy");
+  if (!crypto2 || typeof crypto2.getRandomValues !== "function") return fail15("no_secure_entropy");
   return Array.from(crypto2.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
 };
 var text = (v) => typeof v === "string" ? v : "";
 function createWorldBossRuntimeV110(config) {
-  if (!config || config.enabled !== true) fail16("disabled");
-  if (!(config.chestSecret instanceof Uint8Array) || config.chestSecret.length !== 32) fail16("invalid_chest_secret");
-  if (typeof config.roster !== "function" || typeof config.characterIds !== "function") fail16("roster_required");
+  if (!config || config.enabled !== true) fail15("disabled");
+  if (!(config.chestSecret instanceof Uint8Array) || config.chestSecret.length !== 32) fail15("invalid_chest_secret");
+  if (typeof config.roster !== "function" || typeof config.characterIds !== "function") fail15("roster_required");
   const secret = config.chestSecret, nowMs = config.nowMs ?? (() => Date.now());
   const store = createWorldBossStorePgV110(config.pg, { supplies: config.supplies, spendTonic: config.spendTonic, enter: config.enter });
   const combat = worldBossCombatPortsV112(config.roster(store.rosters));
@@ -54866,13 +54856,13 @@ function createWorldBossRuntimeV110(config) {
     const eventId = asked || await store.currentEventId(nowMs());
     if (!eventId) {
       await deliver(accountId);
-      return fail16("no_event");
+      return fail15("no_event");
     }
     const scope = { accountId, eventId };
     switch (body.action) {
       case "attack": {
         const tonicItemId = body.tonicItemId === void 0 || body.tonicItemId === null || body.tonicItemId === "" ? null : body.tonicItemId;
-        if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) fail16("invalid_tonic");
+        if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) fail15("invalid_tonic");
         const characterIds = await config.characterIds(accountId, body.partyIds);
         const settled = await attackWorldBossV109(ports, {
           ...scope,
@@ -54891,7 +54881,7 @@ function createWorldBossRuntimeV110(config) {
       }
       case "open_chest": {
         const keys2 = body.sourceKeys === void 0 ? [text(body.sourceKey)] : Array.isArray(body.sourceKeys) ? body.sourceKeys.map(text) : [];
-        if (!keys2.length || keys2.length > MAX_CHESTS_PER_REQUEST || new Set(keys2).size !== keys2.length) fail16("invalid_request");
+        if (!keys2.length || keys2.length > MAX_CHESTS_PER_REQUEST || new Set(keys2).size !== keys2.length) fail15("invalid_request");
         const opened = [];
         for (const sourceKey of keys2) {
           try {
@@ -54924,7 +54914,7 @@ function createWorldBossRuntimeV110(config) {
       case "replay":
         return worldBossReplayV109(ports, { ...scope, ordinal: body.ordinal });
       default:
-        return fail16("unknown_action");
+        return fail15("unknown_action");
     }
   };
   return {
@@ -54932,7 +54922,7 @@ function createWorldBossRuntimeV110(config) {
     ports,
     async handle(principal, body) {
       try {
-        if (!principal || typeof principal.accountId !== "string" || !body || typeof body !== "object" || Array.isArray(body)) fail16("invalid_request");
+        if (!principal || typeof principal.accountId !== "string" || !body || typeof body !== "object" || Array.isArray(body)) fail15("invalid_request");
         return { ok: true, data: await dispatch({ accountId: principal.accountId, unlimitedAttempts: principal.unlimitedAttempts === true }, body) };
       } catch (error) {
         if (error instanceof Error && error.message === WORLD_BOSS_TEST_OVER_V112) return { ok: false, code: "feature_disabled" };
@@ -56122,7 +56112,7 @@ var TRIGGERS_V22 = {
 
 // ../apps/mobile/src/core/compact-skill-runtime-v2.ts
 var VERSION = "compact-direct-skills-v2-20261211";
-var channels3 = /* @__PURE__ */ new Set(["physical", "fire", "ice", "shadow", "arcane", "nature"]);
+var channels2 = /* @__PURE__ */ new Set(["physical", "fire", "ice", "shadow", "arcane", "nature"]);
 var validTiming = (duration, tick) => typeof duration === "number" && Number.isSafeInteger(duration) && duration >= 500 && duration <= 6e4 && typeof tick === "number" && Number.isSafeInteger(tick) && tick >= 500 && tick <= duration && Math.floor(duration / tick) <= 60;
 var validSpend = (s) => s === void 0 || !!s && (s.spend === "all" || Number.isSafeInteger(s.spend) && s.spend >= 1 && s.spend <= 5) && Number.isFinite(s.bonusPerStack) && s.bonusPerStack >= 0 && s.bonusPerStack <= 0.12;
 var safeId = (v) => typeof v === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(v) && !["constructor", "prototype", "__proto__"].includes(v);
@@ -56137,7 +56127,7 @@ function assertCompactSkillsV2(profile, classId) {
   }
   if (new Set(profile.direct.map((x) => x.id)).size !== profile.direct.length) throw Error("invalid_compact_skill_profile");
   for (const s of profile.direct) {
-    if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !Array.isArray(s.damage) || !s.damage.length && !s.dots?.length && !s.modifiers?.length && !s.interrupt || s.damage.length > 8 || s.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels3.has(e.channel) || e.executeBelowHpPct !== void 0 && (!Number.isFinite(e.executeBelowHpPct) || e.executeBelowHpPct <= 0 || e.executeBelowHpPct > 0.75) || e.executeBonus !== void 0 && (!Number.isFinite(e.executeBonus) || e.executeBonus < 0 || e.executeBonus > 0.5))) throw Error("invalid_compact_skill_profile");
+    if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !Array.isArray(s.damage) || !s.damage.length && !s.dots?.length && !s.modifiers?.length && !s.interrupt || s.damage.length > 8 || s.damage.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels2.has(e.channel) || e.executeBelowHpPct !== void 0 && (!Number.isFinite(e.executeBelowHpPct) || e.executeBelowHpPct <= 0 || e.executeBelowHpPct > 0.75) || e.executeBonus !== void 0 && (!Number.isFinite(e.executeBonus) || e.executeBonus < 0 || e.executeBonus > 0.5))) throw Error("invalid_compact_skill_profile");
     if (s.damage.some((e) => e.critMultiplierBonus !== void 0 && (!Number.isFinite(e.critMultiplierBonus) || e.critMultiplierBonus < 0 || e.critMultiplierBonus > 0.5))) throw Error("invalid_compact_crit_multiplier_bonus");
     if (s.damage.some((e) => e.additionalExecuteBelowHpPct === void 0 !== (e.additionalExecuteBonus === void 0) || e.additionalExecuteBonus !== void 0 && (profile.classId !== "RAVAGER" || e.additionalExecuteBelowHpPct !== 0.3 || !Number.isFinite(e.additionalExecuteBonus) || e.additionalExecuteBonus < 0 || e.additionalExecuteBonus > 0.15))) throw Error("invalid_compact_additional_execute");
     if (s.damage.some((e) => [e.criticalDamageBonusVsMarked, e.criticalHitBonusVsMarked].some((v) => v !== void 0) && (profile.classId !== "WAYFINDER" || s.damage.length !== 1 || e.criticalDamageBonusVsMarked !== void 0 && (!Number.isFinite(e.criticalDamageBonusVsMarked) || e.criticalDamageBonusVsMarked < 0 || e.criticalDamageBonusVsMarked > 0.2) || e.criticalHitBonusVsMarked !== void 0 && (!Number.isFinite(e.criticalHitBonusVsMarked) || e.criticalHitBonusVsMarked < 0 || e.criticalHitBonusVsMarked > 0.15)) || e.bonusVsDebuffed !== void 0 && (profile.classId !== "HEXWEAVER" || s.damage.length !== 1 || !Number.isFinite(e.bonusVsDebuffed) || e.bonusVsDebuffed < 0 || e.bonusVsDebuffed > 0.2))) throw Error("invalid_compact_conditional_damage");
@@ -56150,7 +56140,7 @@ function assertCompactSkillsV2(profile, classId) {
     if (!validSpend(s.resourceSpend) || s.resourceSpend && !profile.resource || s.taunt !== void 0 && s.taunt !== true) throw Error("invalid_compact_resource_spend");
     if (s.interrupt !== void 0 && s.interrupt !== true || s.interruptOnly !== void 0 && (s.interruptOnly !== true || s.interrupt !== true)) throw Error("invalid_compact_interrupt");
     if (s.modifiers !== void 0 && (!Array.isArray(s.modifiers) || s.modifiers.length > 8 || s.modifiers.some(invalidCompactModifierV2))) throw Error("invalid_compact_modifier");
-    if (s.dots !== void 0 && (!Array.isArray(s.dots) || s.dots.length > 8 || s.dots.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels3.has(e.channel) || !validTiming(e.durationMs, e.tickMs)))) throw Error("invalid_compact_dot");
+    if (s.dots !== void 0 && (!Array.isArray(s.dots) || s.dots.length > 8 || s.dots.some((e) => !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || !channels2.has(e.channel) || !validTiming(e.durationMs, e.tickMs)))) throw Error("invalid_compact_dot");
   }
   if (profile.rhythmEvadeTimeline !== void 0 && (profile.rhythmEvadeTimeline !== true || profile.classId !== "KNIFE_DANCER" || profile.resource !== "rhythm")) throw Error("invalid_compact_rhythm_timeline");
   if (profile.supportStoryTimeline !== void 0 && (profile.supportStoryTimeline !== true || !(profile.classId === "STONECALLER" && profile.resource === "resonance" || profile.classId === "DAWNKEEPER" && profile.resource === "radiance"))) throw Error("invalid_compact_support_story_timeline");
@@ -64419,8 +64409,8 @@ function summarizeGemLoadoutV1(entries) {
 function projectNativeCoopEffectGemsV2(state, legacy) {
   const copies = projectWornEffectGemCopiesV2(state);
   if (!copies.some((c) => nativeEffectGemItemV2(c.gemId))) return legacy;
-  const channels4 = calculateMixedEffectChannelsV2(copies, copies.map((c) => c.instanceId));
-  return channels4.groups.map((row) => {
+  const channels3 = calculateMixedEffectChannelsV2(copies, copies.map((c) => c.instanceId));
+  return channels3.groups.map((row) => {
     if (!row.nativeFamilyId) return legacy.find((g) => g.familyId === row.familyId) ?? { familyId: row.familyId, copies: row.copies, resonance: row.resonance, totalValue: row.totalValue };
     return { familyId: row.familyId, copies: row.copies, resonance: row.resonance, totalValue: row.totalValue };
   });
@@ -64583,7 +64573,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
 }
 
 // online/world-boss-live-v112.ts
-var fail17 = (code) => {
+var fail16 = (code) => {
   throw Error("world_boss_v112_" + code);
 };
 var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[89ab0-9a-f]{12}$/i;
@@ -64605,7 +64595,7 @@ function availableCompanion(state, taken) {
   return companionId;
 }
 function worldBossFighterFromStateV112(accountId, state, version, takenCompanions = /* @__PURE__ */ new Set()) {
-  if (!state?.character) return fail17("character_required");
+  if (!state?.character) return fail16("character_required");
   const companionId = availableCompanion(state, takenCompanions);
   const fighting = companionId === (state.character.equippedCombatCompanionId ?? null) ? state : { ...state, character: { ...state.character, equippedCombatCompanionId: companionId ?? void 0 } };
   const record = deriveOnlineCoopLoadout(accountId, fighting, version);
@@ -64629,7 +64619,7 @@ function worldBossBuildStateV112(state) {
 }
 function worldBossPartyFromStateV112(accountId, state, version, characterIds, notes) {
   const owned = worldBossCharacterIdsV112(state);
-  if (!Array.isArray(characterIds) || characterIds.length < 1 || characterIds.length > WORLD_BOSS_MAX_ROSTER_V108 || new Set(characterIds).size !== characterIds.length || characterIds.some((id2) => !owned.includes(id2))) return fail17("character_not_owned");
+  if (!Array.isArray(characterIds) || characterIds.length < 1 || characterIds.length > WORLD_BOSS_MAX_ROSTER_V108 || new Set(characterIds).size !== characterIds.length || characterIds.some((id2) => !owned.includes(id2))) return fail16("character_not_owned");
   const taken = /* @__PURE__ */ new Set(), fighters = [];
   let working = state;
   for (const id2 of characterIds) {
@@ -64638,7 +64628,7 @@ function worldBossPartyFromStateV112(accountId, state, version, characterIds, no
     const fighter = worldBossFighterFromStateV112(accountId, working, version, taken);
     const wanted = working.character?.equippedCombatCompanionId;
     notes?.set(id2, { build: dressed.name, buildProblem: dressed.problem ?? null, companionAway: wanted && companionOnExpedition(working, wanted) ? wanted : null });
-    if (fighter.characterId !== id2) return fail17("character_not_owned");
+    if (fighter.characterId !== id2) return fail16("character_not_owned");
     if (fighter.companionId) taken.add(fighter.companionId);
     fighters.push(fighter);
   }
@@ -64651,7 +64641,7 @@ function worldBossTonicStockV112(state) {
   return WORLD_BOSS_TONIC_IDS_V112.map((itemId) => ({ itemId, name: itemDef(itemId).name, quantity: stacksOf(state).reduce((n, stacks) => n + count(stacks, itemId), 0) })).filter((row) => row.quantity > 0);
 }
 function spendWorldBossTonicV112(state, itemId) {
-  if (!isWorldBossTonicV112(itemId)) return fail17("invalid_tonic");
+  if (!isWorldBossTonicV112(itemId)) return fail16("invalid_tonic");
   const next = structuredClone(state);
   for (const stacks of stacksOf(next)) {
     const index = stacks.findIndex((s) => s?.itemId === itemId && Number.isSafeInteger(s.quantity) && s.quantity > 0);
@@ -64660,15 +64650,15 @@ function spendWorldBossTonicV112(state, itemId) {
     else stacks[index] = { ...stacks[index], quantity: stacks[index].quantity - 1 };
     return next;
   }
-  return fail17("tonic_not_carried");
+  return fail16("tonic_not_carried");
 }
 async function loadWorldBossSaveV112(sql, accountId, lock = false) {
-  if (!UUID2.test(accountId)) return fail17("account_save_missing");
+  if (!UUID2.test(accountId)) return fail16("account_save_missing");
   const r = await sql.query("select revision::text as revision,state from public.online_game_states where account_id=$1::uuid" + (lock ? " for update" : ""), [accountId]);
-  if (r.rows.length !== 1) return fail17("account_save_missing");
+  if (r.rows.length !== 1) return fail16("account_save_missing");
   const revision = Number(r.rows[0].revision);
   const state = typeof r.rows[0].state === "string" ? JSON.parse(r.rows[0].state) : r.rows[0].state;
-  if (!Number.isSafeInteger(revision) || revision < 1 || !state || typeof state !== "object" || !state.character) return fail17("character_required");
+  if (!Number.isSafeInteger(revision) || revision < 1 || !state || typeof state !== "object" || !state.character) return fail16("character_required");
   return { state, revision };
 }
 var TEST_LEDGER = "private.live_mode_test_record_save_v1(text,text,uuid,text,jsonb,jsonb)";
@@ -64676,11 +64666,11 @@ async function writeWorldBossSaveV112(sql, accountId, loaded, state, change) {
   const r = await sql.query("update public.online_game_states set state=$2::text::jsonb,revision=revision+1,updated_at=clock_timestamp() where account_id=$1::uuid and revision=$3 returning revision::text as revision", [accountId, JSON.stringify(state), loaded.revision]).catch((error) => {
     if (error instanceof Error && /^[A-Z][A-Z0-9_]{5,80}$/.test(error.message)) {
       console.error("world_boss_save_refused", error.message);
-      return fail17("save_refused");
+      return fail16("save_refused");
     }
     throw error;
   });
-  if (r.rows.length !== 1) fail17("save_moved");
+  if (r.rows.length !== 1) fail16("save_moved");
   const ledger = await sql.query("select to_regprocedure($1) is not null as installed", [TEST_LEDGER]);
   if (!ledger.rows[0]?.installed) return;
   await sql.query(
@@ -64689,7 +64679,7 @@ async function writeWorldBossSaveV112(sql, accountId, loaded, state, change) {
   ).catch((error) => {
     if (error instanceof Error && /^LIVE_MODE_TEST_[A-Z_]{4,60}$/.test(error.message)) {
       console.error("world_boss_test_ledger_refused", error.message);
-      return fail17("save_refused");
+      return fail16("save_refused");
     }
     throw error;
   });
@@ -64719,20 +64709,20 @@ async function worldBossBusyCharacterIdsV112(sql, accountId) {
 function createWorldBossLiveRosterSourceV112(deps) {
   const checked = (accountId, value) => {
     const party = value;
-    if (!party || typeof party !== "object" || !Array.isArray(party.fighters) || party.tonicItemId !== null && !isWorldBossTonicV112(party.tonicItemId)) return fail17("unknown_roster_snapshot");
+    if (!party || typeof party !== "object" || !Array.isArray(party.fighters) || party.tonicItemId !== null && !isWorldBossTonicV112(party.tonicItemId)) return fail16("unknown_roster_snapshot");
     assertWorldBossFightersV112(party.fighters);
     return party;
   };
   return {
     async freeze({ accountId, eventId, characterIds, tonicItemId }) {
-      if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) return fail17("invalid_tonic");
+      if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) return fail16("invalid_tonic");
       const loaded = await loadWorldBossSaveV112(deps.sql, accountId);
       const owned = await deps.sql.query("select id::text as id from public.characters where account_id=$1::uuid", [accountId]);
       const ownedIds = new Set(owned.rows.map((row) => String(row.id).toLowerCase()));
-      if (characterIds.some((id2) => !ownedIds.has(id2.toLowerCase()))) return fail17("character_not_owned");
+      if (characterIds.some((id2) => !ownedIds.has(id2.toLowerCase()))) return fail16("character_not_owned");
       const busy = await worldBossBusyCharacterIdsV112(deps.sql, accountId);
-      if (characterIds.some((id2) => busy.has(id2.toLowerCase()))) return fail17("character_busy");
-      if (tonicItemId !== null && !worldBossTonicStockV112(loaded.state).some((row) => row.itemId === tonicItemId)) return fail17("tonic_not_carried");
+      if (characterIds.some((id2) => busy.has(id2.toLowerCase()))) return fail16("character_busy");
+      if (tonicItemId !== null && !worldBossTonicStockV112(loaded.state).some((row) => row.itemId === tonicItemId)) return fail16("tonic_not_carried");
       const party = { fighters: worldBossPartyFromStateV112(accountId, loaded.state, loaded.revision, characterIds), tonicItemId };
       const digest = worldBossPartyDigestV112(accountId, party);
       await deps.parties.put({ accountId, eventId, digest, party });
@@ -64740,7 +64730,7 @@ function createWorldBossLiveRosterSourceV112(deps) {
     },
     async thaw({ accountId, digest }) {
       const party = checked(accountId, await deps.parties.get({ accountId, digest }));
-      if (worldBossPartyDigestV112(accountId, party) !== digest) return fail17("roster_snapshot_changed");
+      if (worldBossPartyDigestV112(accountId, party) !== digest) return fail16("roster_snapshot_changed");
       return party;
     }
   };
@@ -64823,7 +64813,7 @@ var WORLD_BOSS_V27_RECIPES = [
 ];
 
 // online/world-boss-runtime-live-v112.ts
-var fail18 = (code) => {
+var fail17 = (code) => {
   throw Error("world_boss_v112_" + code);
 };
 var TRACKS2 = ["fortifications", "fieldProvisions", "siegecraft"];
@@ -64832,16 +64822,16 @@ var everyStack = (state) => [state.inventory?.stacks ?? [], ...(state.otherChara
 var plain = (s, itemId) => !!s && s.itemId === itemId && !s.instanceId && Number.isSafeInteger(s.quantity) && s.quantity > 0;
 var held = (state, itemId) => everyStack(state).reduce((n, stacks) => n + stacks.reduce((m, s) => m + (plain(s, itemId) ? s.quantity : 0), 0), 0);
 function worldBossSupplyBundlesV112(state, bossId) {
-  const tier = WORLD_BOSS_SUPPLY_TIER_V112[bossId] ?? fail18("unknown_boss");
+  const tier = WORLD_BOSS_SUPPLY_TIER_V112[bossId] ?? fail17("unknown_boss");
   return TRACKS2.map((track) => {
-    const recipe2 = WORLD_BOSS_V27_RECIPES.find((r) => r.tier === tier && r.track === track) ?? fail18("unknown_supply_recipe");
+    const recipe2 = WORLD_BOSS_V27_RECIPES.find((r) => r.tier === tier && r.track === track) ?? fail17("unknown_supply_recipe");
     const materials = recipe2.materials.map((m) => ({ itemId: m.itemId, name: itemDef(m.itemId).name, quantity: m.quantity, held: held(state, m.itemId) }));
     return { track, materials, affordable: materials.every((m) => m.held >= m.quantity) };
   });
 }
 function spendWorldBossSuppliesV112(state, bossId, track) {
-  const bundle = worldBossSupplyBundlesV112(state, bossId).find((b) => b.track === track) ?? fail18("unknown_supply_recipe");
-  if (!bundle.affordable) return fail18("supplies_missing");
+  const bundle = worldBossSupplyBundlesV112(state, bossId).find((b) => b.track === track) ?? fail17("unknown_supply_recipe");
+  if (!bundle.affordable) return fail17("supplies_missing");
   const next = structuredClone(state);
   for (const material2 of bundle.materials) {
     let owed = material2.quantity;
@@ -64855,21 +64845,21 @@ function spendWorldBossSuppliesV112(state, bossId, track) {
       }
       if (owed === 0) break;
     }
-    if (owed !== 0) return fail18("supplies_missing");
+    if (owed !== 0) return fail17("supplies_missing");
   }
   return next;
 }
 var campLevel = (bundles, goals) => bundles >= goals.tier2At ? 2 : bundles >= goals.tier1At ? 1 : 0;
 var worldBossSuppliesPortV112 = async ({ sql, eventId, accountId, track }) => {
-  if (!TRACKS2.includes(track)) return fail18("unknown_supply_recipe");
+  if (!TRACKS2.includes(track)) return fail17("unknown_supply_recipe");
   const ev = await sql.query("select boss_id from world_boss_v110.events where event_id=$1", [eventId]);
-  if (ev.rows.length !== 1) return fail18("no_event");
+  if (ev.rows.length !== 1) return fail17("no_event");
   const loaded = await loadWorldBossSaveV112(sql, accountId, true);
   await writeWorldBossSaveV112(sql, accountId, loaded, spendWorldBossSuppliesV112(loaded.state, ev.rows[0].boss_id, track), { eventId, what: "supplies" });
   const counted = await sql.query("update world_boss_v110.events set camp_bundles=jsonb_set(camp_bundles,array[$2::text],to_jsonb(coalesce((camp_bundles->>$2)::int,0)+1)) where event_id=$1 returning camp_bundles,camp_goals", [eventId, track]);
   const json2 = (v) => typeof v === "string" ? JSON.parse(v) : v;
   const bundles = json2(counted.rows[0].camp_bundles), goals = json2(counted.rows[0].camp_goals);
-  if (!Number.isSafeInteger(goals?.tier1At) || !Number.isSafeInteger(goals?.tier2At) || goals.tier1At < 1 || goals.tier2At <= goals.tier1At) return fail18("invalid_camp_goals");
+  if (!Number.isSafeInteger(goals?.tier1At) || !Number.isSafeInteger(goals?.tier2At) || goals.tier1At < 1 || goals.tier2At <= goals.tier1At) return fail17("invalid_camp_goals");
   const levels = Object.fromEntries(TRACKS2.map((t) => [t, campLevel(bundles[t] ?? 0, goals)]));
   await sql.query("update world_boss_v110.events set camp_levels=$2::text::jsonb where event_id=$1", [eventId, JSON.stringify(levels)]);
   return levels;
@@ -64894,18 +64884,18 @@ function applyWorldBossGrantV112(state, grant, nowMs = Date.now()) {
     next.account = { ...next.account, [key3]: (next.account[key3] ?? 0) + n };
   };
   const resource = (itemId, quantity) => {
-    if (!whole4(quantity)) return fail18("invalid_grant");
+    if (!whole4(quantity)) return fail17("invalid_grant");
     if (itemId === "gold") gold += quantity;
     else if (itemId === "companion_essence") add("companionEssence", quantity);
     else if (itemId === "bondstones") add("bondstones", quantity);
     else {
       const id2 = RESOURCE_ITEM[itemId] ?? itemId;
-      if (itemDef(id2).id !== id2) return fail18("unknown_grant_item");
+      if (itemDef(id2).id !== id2) return fail17("unknown_grant_item");
       bank(next, { itemId: id2, quantity });
     }
   };
   if (grant.kind === "refund") {
-    if (!whole4(grant.quantity) || grant.quantity < 1) return fail18("invalid_grant");
+    if (!whole4(grant.quantity) || grant.quantity < 1) return fail17("invalid_grant");
     resource(grant.itemId, grant.quantity);
   } else if (grant.kind === "chest") {
     for (const r of grant.loot.resources) resource(r.itemId, r.quantity);
@@ -64915,11 +64905,11 @@ function applyWorldBossGrantV112(state, grant, nowMs = Date.now()) {
     const g = grant.grant;
     if (g.kind === "collectible") {
       if (/^WBS_[A-Z]+_EMOTE$/.test(g.itemId)) {
-        const emoteId = WORLD_SIGIL_EMOTE_IDS_V108[g.itemId] ?? fail18("unknown_grant_item");
+        const emoteId = WORLD_SIGIL_EMOTE_IDS_V108[g.itemId] ?? fail17("unknown_grant_item");
         const owned = next.account.unlockedEmoteIds ?? [];
         if (!owned.includes(emoteId)) next.account = { ...next.account, unlockedEmoteIds: [...owned, emoteId] };
       } else next = unlockCollectible(next, g.itemId);
-    } else if (g.kind === "item") resource(g.itemId ?? fail18("unknown_grant_item"), g.quantity);
+    } else if (g.kind === "item") resource(g.itemId ?? fail17("unknown_grant_item"), g.quantity);
     else resource(g.kind, g.quantity);
   }
   return { state: next, gold };
@@ -64932,7 +64922,7 @@ var deliverWorldBossGrantPortV112 = async ({ sql, accountId, eventId, grant }) =
       "insert into public.character_wallets(character_id,gold) select character_id,$2::bigint from public.online_game_states where account_id=$1::uuid and character_id is not null on conflict(character_id) do update set gold=public.character_wallets.gold+excluded.gold,updated_at=clock_timestamp() returning gold::text as gold",
       [accountId, applied.gold]
     );
-    if (wallet.rows.length !== 1) return fail18("character_required");
+    if (wallet.rows.length !== 1) return fail17("character_required");
     const gold = Number(wallet.rows[0].gold);
     await sql.query("update public.characters c set gold=$2::bigint,updated_at=clock_timestamp() from public.online_game_states g where g.account_id=$1::uuid and c.id=g.character_id and c.account_id=g.account_id", [accountId, gold]);
     applied.state.character.gold = gold;

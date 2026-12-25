@@ -14,7 +14,7 @@ import {createHash} from 'node:crypto';
 import {simulateCombat,simulateCombatWithServerAuthoritiesV2} from '../combat/engine';
 import {expeditionKeystoneGrantV2} from '../combat/expedition-combat-service';
 import {keystoneGrantsFromSnapshots} from '../coop/loadout-snapshots';
-import {compilePartyEventFamilyBossKitV90} from './weekly-party-boss-traits-v90';
+import {compilePartyEventFamilyBossKitV90} from './weekly-party-boss-kits-v5';
 import {combatantFromVerifiedSnapshot, type VerifiedCombatSnapshot} from '../combat/snapshot-adapter';
 import type {CombatantDefinition} from '../combat/types';
 import {deriveRole} from '../coop/role-readiness';

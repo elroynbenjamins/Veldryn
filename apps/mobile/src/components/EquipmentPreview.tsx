@@ -100,7 +100,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  try{projected=previewEquipment(state,itemId,instanceId,source)}catch(cause){
   return <GameModalSurface visible fillSafeArea reduceMotion={state.settings.reduceMotion} onClose={onClose} surfaceStyle={s.surface}>
    <GameModalHeader domain="inventory" title={gl('Compare equipment')} onClose={onClose}/>
-   <ScrollView style={s.scroll} keyboardShouldPersistTaps="handled"><View style={s.errorBox}>
+   <ScrollView style={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><View style={s.errorBox}>
     <Text style={s.note}>{gl(gameErrorText(language,cause,'Equipment unavailable'))}</Text>
     {!!error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
     {onMoveToInventory?<GameButton title={gearText('To Inventory')} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onPress={()=>void moveToInventory()}/>:null}

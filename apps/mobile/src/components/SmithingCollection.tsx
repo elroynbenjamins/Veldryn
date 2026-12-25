@@ -65,9 +65,9 @@ export function SmithingCollection(props:Props){
  const tiers=[...new Set(sets.map(row=>row.tier))].sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
  const pieces=set?[...set.itemIds].sort((a,b)=>slots.indexOf(itemDef(a).slot??'')-slots.indexOf(itemDef(b).slot??'')):[];
  const selected=pieces.includes(itemId??'')?itemId!:pieces[0],recipe=recipes.find(row=>row.output.itemId===selected),item=selected?itemDef(selected):undefined;
- const status=recipe?equipmentCraftAvailability(state,recipe.id):undefined,queue=equipmentCraftQueueModel(state,now),full=queue.freeSlots<=0&&queue.freeWaiting<=0,ready=!!status?.ready&&!full;
+ const queue=equipmentCraftQueueModel(state,now),status=recipe?equipmentCraftAvailability(state,recipe.id,now,queue):undefined,full=queue.freeSlots<=0&&queue.freeWaiting<=0,ready=!!status?.ready&&!full;
   const currentCraftFeedback=craftFeedback?.recipeId===recipe?.id?craftFeedback:null,craftConfirmed=currentCraftFeedback?.phase==='success',craftPending=craftFeedback?.phase==='pending';
- const craftMax=recipe&&ready?forgeCraftBatchLimit(state,recipe,now):0,craftCount=craftMax?Math.min(craftMax,Math.max(1,requestedCraftCount)):1;
+ const craftMax=recipe&&ready?forgeCraftBatchLimit(state,recipe,now,queue):0,craftCount=craftMax?Math.min(craftMax,Math.max(1,requestedCraftCount)):1;
  const materialUnits=(status?.inputs??[]).reduce((total,input)=>total+input.quantity*craftCount,0);
   const missingMaterials=!!status?.inputs.some(input=>input.inventory+input.bank<input.quantity),missingGold=!!recipe&&(state.character?.gold??0)<recipe.gold;
  const unavailableCraftLabel=missingMaterials?gt('Missing materials'):missingGold?gt('Need {amount} more Gold',{amount:recipe!.gold-(state.character?.gold??0)}):full||queue.ready>=20?gt('Forge + backlog full'):gt('Requirements missing');

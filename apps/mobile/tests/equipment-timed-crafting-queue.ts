@@ -180,3 +180,10 @@ ok(normalized.account.entitlements?.supporter===true,'Save normalization must pr
 ok(normalized.account.equipmentCraftingQueue?.length===4,'Save normalization must preserve valid timed crafting jobs');
 
 console.log('PASS: timed equipment crafting uses 3–7 active slots plus a five-job waiting backlog, authoritative timers and completion claims');
+// A UI forecast is tied to one immutable state/time and can be reused by its
+// recipe availability checks; reservation reducers still validate their own state.
+const sharedState=prepared(),sharedNow=999,sharedQueue=equipmentCraftQueueModel(sharedState,sharedNow);let forecasts=0;
+const provider=()=>{forecasts++;return sharedQueue;};
+ok(JSON.stringify(equipmentCraftAvailability(sharedState,recipe.id,sharedNow,provider))===JSON.stringify(equipmentCraftAvailability(sharedState,recipe.id,sharedNow)),'Shared forge forecast does not change availability');
+ok(forecasts===1,'Affordability-ready check uses one forecast');
+ok(!equipmentCraftAvailability({...sharedState,character:{...sharedState.character!,gold:0}},recipe.id,sharedNow,provider).ready&&forecasts===1,'Unaffordable recipe does not build a queue forecast');

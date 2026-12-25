@@ -2,6 +2,7 @@ import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {GATHERING} from '../src/content/skills';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import {createCharacter,newGame,startGathering} from '../src/core/game';
+import {craftedGearDispositionCheck,disposeCraftedGearInstance,setCraftedGearInstanceLock,setCraftedGearInstanceLocks} from '../src/core/crafted-gear-ownership';
 import {draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
 import {bulkSelectionSummary,inventoryBulkSelectionId} from '../src/core/inventory-bulk';
@@ -61,3 +62,19 @@ for(const work of [combat,gather]){
  check(bulk.state.activity?.lastClaimAtMs===now&&!bulk.reward,'Bulk favorite does not settle active work');
 }
 console.log('PASS: bulk favorites preserve active combat and gathering settlement cursors');
+
+const sequential=setCraftedGearInstanceLock(setCraftedGearInstanceLock(original,first.id,true),second.id,true);
+const batch=setCraftedGearInstanceLocks(original,[first.id,second.id],true);
+check(JSON.stringify(sequential)===JSON.stringify(batch),'Batch exact locks equal sequential authoritative lock state');
+rejects(()=>setCraftedGearInstanceLocks(original,[first.id,'missing'],true),'Invalid batch leaves all copies unchanged');
+const duplicate={...original,bank:{...original.bank,stacks:[secondStack,firstStack]}};
+rejects(()=>setCraftedGearInstanceLocks(duplicate,[second.id],true),'A distinct copy cannot bypass a global duplicate custody audit');
+const noSpace={...original,inventory:{capacity:2,stacks:[firstStack,ore]}};
+const overflowGold={...original,character:{...original.character!,gold:Number.MAX_SAFE_INTEGER},bank:{...original.bank,gold:Number.MAX_SAFE_INTEGER}};
+for(const state of [original,locked,favorited,legacyLocked,noSpace,overflowGold,duplicate])for(const id of [first.id,second.id,'missing'])for(const method of ['sell','salvage'] as const){
+ let expected='',actual='';
+ try{disposeCraftedGearInstance(state,id,method)}catch(e){expected=(e as Error).message}
+ try{craftedGearDispositionCheck(state)(id,method)}catch(e){actual=(e as Error).message}
+ check(expected===actual,'Indexed eligibility must match actual disposition rejection: '+method+' '+id+' '+actual+' != '+expected);
+}
+console.log('PASS: indexed disposal eligibility and atomic multi-lock preserve existing validation and capacity decisions');

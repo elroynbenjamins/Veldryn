@@ -3,7 +3,7 @@ import {itemDef} from '../content/items';
 import {equipmentSalvageReward} from './equipment-salvage';
 import {HOLY_WATER_ID} from '../content/faith';
 import type {GameState,ItemStack} from './types';
-import {disposeCraftedGearInstance,moveCraftedGearInstance} from './crafted-gear-ownership';
+import {craftedGearDispositionCheck,disposeCraftedGearInstance,moveCraftedGearInstance} from './crafted-gear-ownership';
 import {canDisposeLegacyEquipment} from './equipment-enhancement';
 import {depositToBank,moveGatheringToolCopy,salvageBankItem,salvageItem,sellBankItem,sellItem,withdrawFromBank} from './game';
 import {workingTowardInventoryProtectionMap} from './working-toward-inventory';
@@ -37,6 +37,13 @@ export function bulkSelectionSummary(state:GameState,itemIds:readonly string[],l
     salvageableIds:[] as string[],salvageableStackCount:0,salvageableUnitCount:0,salvageProtectedCount:0,
   };
   const autoEatId=state.character?.equippedFoodId,goalProtection=workingTowardInventoryProtectionMap(state),goalProtectedIds=new Set(goalProtection.keys());
+  let checkExact:ReturnType<typeof craftedGearDispositionCheck>|undefined;
+  let exactAuditFailed=false;
+  const exactEligible=(instanceId:string,method:'sell'|'salvage')=>{
+    if(exactAuditFailed)return false;
+    if(!checkExact){try{checkExact=craftedGearDispositionCheck(state,goalProtection);}catch{exactAuditFailed=true;return false;}}
+    try{checkExact(instanceId,method);return true;}catch{return false;}
+  };
   const goalProtected=stacks.filter(stack=>goalProtectedIds.has(stack.itemId));
   // Exact Forge copies can cross characters through the shared Bank, but must retain their
   // instance IDs. Never route them through the legacy item-type deposit/withdraw reducers.
@@ -46,7 +53,7 @@ export function bulkSelectionSummary(state:GameState,itemIds:readonly string[],l
     if(stack.itemId===autoEatId||stack.itemId===HOLY_WATER_ID||item.value<=0||item.guildOnly||item.knowledgeUnlockId||goalProtectedIds.has(stack.itemId))return false;
     if(stack.instanceId){
       if(state.settings.lockedItemIds?.includes(stack.itemId)||state.settings.favoriteItemIds?.includes(stack.itemId))return false;
-      try{disposeCraftedGearInstance(state,stack.instanceId,'sell');return true;}catch{return false;}
+      return exactEligible(stack.instanceId,'sell');
     }
     return !protectedFromDisposal(state,stack.itemId,goalProtectedIds,stack.quantity,location);
   });
@@ -55,7 +62,7 @@ export function bulkSelectionSummary(state:GameState,itemIds:readonly string[],l
     if(item.type!=='gear'||!equipmentSalvageReward(stack.itemId)||goalProtectedIds.has(stack.itemId))return false;
     if(stack.instanceId){
       if(state.settings.lockedItemIds?.includes(stack.itemId)||state.settings.favoriteItemIds?.includes(stack.itemId))return false;
-      try{disposeCraftedGearInstance(state,stack.instanceId,'salvage');return true;}catch{return false;}
+      return exactEligible(stack.instanceId,'salvage');
     }
     return !protectedFromDisposal(state,stack.itemId,goalProtectedIds,stack.quantity,location);
   });

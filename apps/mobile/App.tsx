@@ -1250,20 +1250,24 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
   // The server decides which quest board is open. Follow its clock, and redraw at the reset itself.
   const questNow=online.serverTime(now),questsOpen=tab==='Quests'||tab==='AdventurersJournal';
   useEffect(()=>{if(!questsOpen)return;const timer=setTimeout(()=>setNow(Date.now()),msToNextBoardReset(questNow)+250);return()=>clearTimeout(timer);},[questsOpen,questNow]);
-  const shellAttention=useMemo(()=>{
+  const shellStaticAttention=useMemo(()=>{
     if(!shellAttentionReady||!state?.character)return null;
     const companionsUnlocked=earlyFeatureUnlocked(state,'companions'),dailySuppliesUnlocked=earlyFeatureUnlocked(state,'dailySupplies'),contractsUnlocked=earlyFeatureUnlocked(state,'contracts'),friendsUnlocked=earlyFeatureUnlocked(state,'friends'),socialUnlocked=earlyFeatureUnlocked(state,'social'),guildUnlocked=earlyFeatureUnlocked(state,'guild');
-    const companionAttention=companionsUnlocked?companionAttentionSummary(state,now):{total:0,hasAttention:false,expeditionClaims:0,bondRewards:0,ascensions:0,sanctuaryClaims:0,codexClaims:0,monthlyTrialClaims:0,recentUnlocks:0};
-    const dailySuppliesReady=dailySuppliesUnlocked&&dailySuppliesStatus(state,now).canClaim;
+    const overflowStackCount=state.overflow.stacks.filter(stack=>stack.quantity>0).length;
+    const lockedAccountDestinations=Object.fromEntries((['DailySupplies','AccountBonuses','Companions','Friends','Recruitment','MasteryHall','Guild','Rankings'] as MoreDestination[]).flatMap(destination=>{const reason=earlyFeatureLockReason(state,destination);return reason?[[destination,reason]]:[]})) as Partial<Record<MoreDestination,string>>;
+    const lockedRankingGroupReasons=lockedRankingGroups(state);
+    return {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,overflowStackCount,lockedAccountDestinations,lockedRankingGroupReasons};
+  },[state,shellAttentionReady]);
+  const shellAttention=useMemo(()=>{
+    if(!shellStaticAttention||!state?.character)return null;
+    const companionAttention=shellStaticAttention.companionsUnlocked?companionAttentionSummary(state,now):{total:0,hasAttention:false,expeditionClaims:0,bondRewards:0,ascensions:0,sanctuaryClaims:0,codexClaims:0,monthlyTrialClaims:0,recentUnlocks:0};
+    const dailySuppliesReady=shellStaticAttention.dailySuppliesUnlocked&&dailySuppliesStatus(state,now).canClaim;
     const forgeReadyCount=state.account.equipmentCraftingQueue?.length
       ? projectedEquipmentCraftingQueue(state,now).filter(job=>job.completesAtMs<=now).length
       : 0;
     const questClaims=questClaimAttention(state,questNow);
-    const overflowStackCount=state.overflow.stacks.filter(stack=>stack.quantity>0).length;
-    const lockedAccountDestinations=Object.fromEntries((['DailySupplies','AccountBonuses','Companions','Friends','Recruitment','MasteryHall','Guild','Rankings'] as MoreDestination[]).flatMap(destination=>{const reason=earlyFeatureLockReason(state,destination);return reason?[[destination,reason]]:[]})) as Partial<Record<MoreDestination,string>>;
-    const lockedRankingGroupReasons=lockedRankingGroups(state);
-    return {companionsUnlocked,dailySuppliesUnlocked,contractsUnlocked,friendsUnlocked,socialUnlocked,guildUnlocked,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims,overflowStackCount,lockedAccountDestinations,lockedRankingGroupReasons};
-  },[state,now,questNow,shellAttentionReady]);
+    return {...shellStaticAttention,companionAttention,dailySuppliesReady,forgeReadyCount,questClaims};
+  },[state,now,questNow,shellStaticAttention]);
   const renderApp=()=>{
   if(!versionGateChecked)return <View style={s.startupUnderlay}/>;
   if(versionGate?.maintenanceMode&&versionGate.policy)return <UpdateRequiredScreen maintenance title={appText(languageRef.current,"VELDRYN maintenance")} message={versionGate.policy.maintenanceMessage} currentVersion={versionGate.currentVersion} onUpdate={()=>{}}/>;

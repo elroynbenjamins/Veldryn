@@ -58725,14 +58725,21 @@ function auditCraftedGearOwnership(state) {
   audit.consistent = audit.problems.length === 0 && audit.unlocatedInstanceIds.length === 0 && audit.unmarkedPhysicalCopies === 0 && audit.unknownItemCopies.length === 0;
   return audit;
 }
-function resolveTracked(state, instanceId) {
+function trackedGearResolver(state) {
   const audit = auditCraftedGearOwnership(state);
   if (audit.problems.length) throw new Error("Equipment identity conflict; do not modify items until resolved");
-  const record = craftedGearInstances(state).find((row) => row.id === instanceId);
-  if (!record) throw new Error("Unknown equipment instance");
-  const locations = audit.linked.filter((row) => row.instanceId === instanceId);
-  if (locations.length !== 1) throw new Error("Equipment location is not verified; inspect legacy ownership first");
-  return { record, location: locations[0] };
+  const records = craftedGearInstances(state), byId2 = new Map(records.map((row) => [row.id, row]));
+  const locations = new Map(audit.linked.map((row) => [row.instanceId, row]));
+  return { records, resolve(instanceId) {
+    const record = byId2.get(instanceId);
+    if (!record) throw new Error("Unknown equipment instance");
+    const location = locations.get(instanceId);
+    if (!location) throw new Error("Equipment location is not verified; inspect legacy ownership first");
+    return { record, location };
+  } };
+}
+function resolveTracked(state, instanceId) {
+  return trackedGearResolver(state).resolve(instanceId);
 }
 function withoutInstance(stacks, instanceId) {
   const index = stacks.findIndex((row) => row.instanceId === instanceId);

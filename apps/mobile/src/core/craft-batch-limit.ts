@@ -26,9 +26,9 @@ export function instantCraftBatchLimit(state:GameState,recipe:Recipe):number{
  return resourceBatchLimit(state,recipe);
 }
 
-export function forgeCraftBatchLimit(state:GameState,recipe:Recipe,now=Date.now()):number{
- if(!equipmentCraftAvailability(state,recipe.id,now).ready)return 0;
- const queue=equipmentCraftQueueModel(state,now);
+export function forgeCraftBatchLimit(state:GameState,recipe:Recipe,now=Date.now(),projectedModel?:ReturnType<typeof equipmentCraftQueueModel>):number{
+ let queue=projectedModel;
+ if(!equipmentCraftAvailability(state,recipe.id,now,()=>queue??=equipmentCraftQueueModel(state,now)).ready||!queue)return 0;
  if(queue.ready>=20)return 0;
  return resourceBatchLimit(state,recipe,Math.max(0,queue.freeSlots+queue.freeWaiting));
 }

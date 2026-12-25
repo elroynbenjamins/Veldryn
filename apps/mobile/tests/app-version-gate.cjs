@@ -14,8 +14,9 @@ async function main(){
  // account projections during a blocked startup or on unrelated UI updates.
  const appSource=fs.readFileSync(path.join(root,'App.tsx'),'utf8');
  assert.match(appSource,/const shellAttentionReady=versionGateChecked&&!versionGateOwnsScreen&&ready&&\(!serverGameplayEnabled\|\|\(!auth\.loading&&!online\.loading&&!!auth\.session&&!auth\.recovering&&!!online\.snapshot\)\);/);
- assert.match(appSource,/const shellAttention=useMemo\(\(\)=>\{\s*if\(!shellAttentionReady\|\|!state\?\.character\)return null;/);
- assert.match(appSource,/\},\[state,now,questNow,shellAttentionReady\]\);\s*const renderApp=/,'Quest, supply and forge clocks must continue to invalidate shell attention');
+ assert.match(appSource,/const shellStaticAttention=useMemo\(\(\)=>\{\s*if\(!shellAttentionReady\|\|!state\?\.character\)return null;/);
+ assert.match(appSource,/\},\[state,shellAttentionReady\]\);\s*const shellAttention=/,'Static unlock and storage selectors depend on a state change, not the clock');
+ assert.match(appSource,/\},\[state,now,questNow,shellStaticAttention\]\);\s*const renderApp=/,'Quest, supply and forge clocks must continue to invalidate shell attention');
  assert.match(appSource,/retireGoalPlanner\(migrateRetiredStoryRewards\(snapshot\.state,Date\.now\(\)\)\)[\s\S]*?setState\(next\);setLoadError\(''\);\},\[online\.snapshot\]\);/,'Snapshot migration is driven by snapshot changes only');
  assert.match(appSource,/useEffect\(\(\)=>\{if\(serverGameplayEnabled\)\{setReady\(!online\.loading\);setLoadError\(''\);\}\},\[online\.loading\]\);/,'Loading state still controls readiness');
  const onlineCommit=appSource.slice(appSource.indexOf('async function commit('),appSource.indexOf('if(current?.character&&candidate.character&&current.character.selectedCosmeticPetId'));
@@ -68,7 +69,7 @@ async function main(){
  const session={user:{id:'account'},access_token:'valid'};
  const services={
   '../core/live-modes':{rememberLiveModes(){}},
-  '../core/ultra-luxe-full-set-command':{ULTRA_LUXE_FULL_SET_COMMAND:'ultra_luxe_full_set'},
+  '../core/ultra-luxe-full-set-command':{ULTRA_LUXE_FULL_SET_COMMAND:'ultra_luxe_full_set',isLuxeCommand:type=>type==='ultra_luxe_full_set'},
   './versioned-fetch':{versionedFetch:async()=>new Response(JSON.stringify({error:'app_update_required'}),{status:426})},
   './supabase':{supabase:{auth:{getSession:async()=>({data:{session}})}}},
   '@react-native-async-storage/async-storage':mocks['@react-native-async-storage/async-storage'],

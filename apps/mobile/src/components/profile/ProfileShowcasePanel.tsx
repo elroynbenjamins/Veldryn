@@ -9,6 +9,7 @@ import type {GameState} from '../../core/types';
 import type {ProfileCollectionRefV43,ProfileExtensionSelfV43} from '../../online/profile-extension-v43';
 import type {ProfileExtensionDraft} from '../../online/useProfileExtensionDraft';
 import {JOURNAL_ACHIEVEMENTS_V42} from '../../core/adventurers-journal-v42';
+import {profileAchievementOptions} from '../../core/profile-achievement-options';
 import {personalRecordDefinition,isProfileRecordEligible} from '../../core/personal-records-v43';
 import {professionMasteryMasteredRecords,skillIdentity} from '../../core/profession-mastery-presentation';
 import {profileCollectionLabel} from '../../core/profile-presentation';
@@ -59,8 +60,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const focusedInventory=ACCOUNT_SOCIAL_IDENTITY_RELEASED?(focusedOther?.inventory??(focusedId===state.character?.id?state.inventory:undefined)):state.inventory;
  const skills=focusedSkills.map(row=>({id:row.skillId,label:profileText(language,row.skillId)}));
  const companions=(state.account.unlockedCombatCompanionIds??[]).map(id=>({id,label:COMBAT_COMPANIONS.find(row=>row.id===id)?.name??id.replace(/_/g,' ')}));
- const achievements=Object.keys(state.account.journalState?.unlockedAchievements??{}).map(id=>{const def=JOURNAL_ACHIEVEMENTS_V42.find(row=>row.id===id);
-  return {id,label:contentText(language,def?.title)||id.replace(/_/g,' '),category:def?.category,tier:def?.tier}});
+ const achievements=profileAchievementOptions(state.account.journalState?.unlockedAchievements,value?.claimedAchievementEntries).map(row=>({...row,label:contentText(language,row.label),iconCategory:JOURNAL_ACHIEVEMENTS_V42.find(def=>def.category===row.category)?.category}));
  const records=Object.keys(state.account.journalState?.records??{}).filter(id=>isProfileRecordEligible(id)&&state.account.journalState?.records[id]?.characterId===focusedId).map(id=>{const def=personalRecordDefinition(id);
   return {id,label:profileText(language,def?.label??id.replace(/_/g,' ')),category:def?.category}});
  const masteries=professionMasteryMasteredRecords(state).map(row=>({id:row.actionId,label:contentText(language,row.name),skillId:row.skillId,
@@ -106,7 +106,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const scene=profileBackgroundPreviewById.get(backgroundId),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===backgroundId);
  const headlineFrame=character?.profileBorderId?profileBorderSourceById.get(character.profileBorderId):undefined;
  const skill=skills.find(row=>row.id===value.favoriteSkillId),companion=companions.find(row=>row.id===value.favoriteCompanionId);
- const achievementSlots:Slot[]=value.achievementShowcaseIds.map(id=>({key:'ach:'+id,label:achievements.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
+ const achievementSlots:Slot[]=value.achievementShowcaseIds.flatMap(id=>{const earned=achievements.find(row=>row.id===id);return earned?[{key:'ach:'+id,label:earned.label}]:[]});
  const recordSlots:Slot[]=value.recordShowcaseIds.filter(id=>records.some(row=>row.id===id)).map(id=>({key:'rec:'+id,label:records.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
  const masterySlots:Slot[]=value.masteryShowcaseActionIds.map(id=>{const row=masteries.find(item=>item.id===id);return {key:'mas:'+id,label:row?.label??id.replace(/_/g,' '),meta:row?.meta}});
  const collectionSlots:Slot[]=value.collectionShowcase.map(ref=>({key:refKey(ref),label:contentText(language,profileCollectionLabel(ref)),meta:profileText(language,ref.kind).toUpperCase(),art:refArt(ref),
@@ -205,7 +205,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
    </OptionGrid>:null}
    {picker==='achievements'?<OptionGrid>
     {pickRows(achievements,row=>contentText(language,row.label),row=>value.achievementShowcaseIds.includes(row.id)).map(row=>{const selected=value.achievementShowcaseIds.includes(row.id),tone=achievementTone(row.tier,C.dark);
-     return <OptionTile key={row.id} label={row.label} art={achievementIcon(row.category)} meta={tone?profileText(language,tone.label):undefined}
+     return <OptionTile key={row.id} label={row.label} art={achievementIcon(row.iconCategory)} meta={tone?profileText(language,tone.label):row.points===undefined?undefined:String(row.points)}
       tone={tone?.color} selected={selected} disabled={pickerMaxed&&!selected}
       onPress={()=>patch({achievementShowcaseIds:toggle(value.achievementShowcaseIds,row.id)})}/>})}
    </OptionGrid>:null}

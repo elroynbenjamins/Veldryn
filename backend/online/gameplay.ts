@@ -32,6 +32,8 @@ import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-
 import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/gem-progression-v1';
 
 export interface GameplayServices{
+ /** Default-off achievement receipt routes; enable only after schema/auth validation. */
+ achievementReceiptsEnabled?:boolean;
  /** Hidden modes this account may see in its menu. Presentation only: each mode's own function checks its gate again. */
  liveModes?:(accountId:string)=>Promise<readonly string[]|null>;
  authenticate(token:string):Promise<string|null>;

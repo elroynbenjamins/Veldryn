@@ -39,6 +39,7 @@ interface HallNavigation {
  headerHelp?:ReactNode;
  compactNavigation?:boolean;
  onOpenSkills?:(skillId?:string)=>void;
+ initialTemplateId?:string;
 }
 const DESTINATIONS=['Overview','Construction','Bank','Shop','Legacy'] as const satisfies readonly HeadquartersSection[];
 export function OnlineGuildHallPanel(navigation:HallNavigation){
@@ -63,7 +64,7 @@ export function OnlineGuildHallPanel(navigation:HallNavigation){
  return <GuildHallView {...navigation} projection={projection} loading={loading} error={error} onRefresh={()=>void load(true)}/>;
 }
 
-export function GuildHallView({projection,loading=false,error='',onRefresh,activeSection,onSectionChange,onTokenRewardsChanged,headerHelp,playerState,previewMode=false,compactNavigation=false,onOpenSkills}:{projection:NonNullable<Projection>;loading?:boolean;error?:string;onRefresh?:()=>void;previewMode?:boolean}&HallNavigation){
+export function GuildHallView({projection,loading=false,error='',onRefresh,activeSection,onSectionChange,onTokenRewardsChanged,headerHelp,playerState,previewMode=false,compactNavigation=false,onOpenSkills,initialTemplateId}:{projection:NonNullable<Projection>;loading?:boolean;error?:string;onRefresh?:()=>void;previewMode?:boolean}&HallNavigation){
  const language=useGameLanguage();
  const ui=useGuildHallUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
@@ -191,7 +192,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   {section==='Construction'?<View style={s.root}>
    {shopFallback()}
    {shop?<OnlineGuildConstructionPanel snapshot={shop} onReload={refreshShop} playerState={playerState} onRefreshInventory={onTokenRewardsChanged}
-    initialBuilding={returnBuilding} initialTemplateId={returnTemplateId} initialSelection={returnSelection}
+    initialBuilding={returnBuilding} initialTemplateId={returnTemplateId??initialTemplateId} initialSelection={returnSelection}
     onOpenBank={(resourceId,building,selected)=>{setReturnBuilding(building);setReturnTemplateId(selected.templateId);setReturnSelection(selected);setBankFocus(resourceId);navigate('Bank',true);}}/>:null}
    <GameButton compact tone="secondary" title={ui("Open Guild Bank")} onPress={()=>navigate('Bank')}/>
   </View>:null}

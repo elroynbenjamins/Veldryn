@@ -1,6 +1,13 @@
 /** English source text to translation, used when a screen's own catalog has none. See ../gap-fill.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const ID_GAP_ROWS:Readonly<Record<string,string>>={
+ "Longest credited settlement":"Perhitungan tercatat terlama",
+ "Largest historical settlement count":"Hitungan historis perhitungan tertinggi",
+ "Historical credited duration of a single settlement, not uninterrupted activity.":"Durasi historis yang tercatat untuk satu perhitungan, bukan aktivitas tanpa jeda.",
+ "Historical reward counter, which can count combat kills or non-combat actions.":"Penghitung hadiah historis yang dapat menghitung musuh yang dikalahkan atau aksi nonpertempuran.",
+ "Fallen Knight Defeated":"Ksatria Jatuh Dikalahkan",
+ "Defeat the Fallen Knight on any character.":"Kalahkan Ksatria Jatuh dengan karakter mana pun.",
+
  "Events":"Event",
  "{name} is ready in the Gem Pouch.":"{name} siap di Kantong Gem.",
  "Calculating offline rewards…":"Menghitung hadiah offline…",

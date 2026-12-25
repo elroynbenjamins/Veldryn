@@ -1,6 +1,13 @@
 /** English source text to translation, used when a screen's own catalog has none. See ../gap-fill.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const DE_GAP_ROWS:Readonly<Record<string,string>>={
+ "Longest credited settlement":"Längste angerechnete Abrechnung",
+ "Largest historical settlement count":"Höchster historischer Abrechnungswert",
+ "Historical credited duration of a single settlement, not uninterrupted activity.":"Historisch angerechnete Dauer einer einzelnen Abrechnung, keine ununterbrochene Aktivität.",
+ "Historical reward counter, which can count combat kills or non-combat actions.":"Historischer Belohnungszähler, der besiegte Gegner oder Aktivitäten außerhalb des Kampfes zählen kann.",
+ "Fallen Knight Defeated":"Gefallener Ritter besiegt",
+ "Defeat the Fallen Knight on any character.":"Besiege den Gefallenen Ritter mit einem beliebigen Charakter.",
+
  "Guaranteed in ≤1 eligible victory":"Garantiert nach spätestens einem gewerteten Sieg",
  "Guaranteed in ≤{count} eligible victories":"Garantiert nach spätestens {count} gewerteten Siegen",
  "1 resource":"1 Ressource",

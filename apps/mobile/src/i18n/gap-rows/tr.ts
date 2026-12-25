@@ -1,6 +1,13 @@
 /** English source text to translation, used when a screen's own catalog has none. See ../gap-fill.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const TR_GAP_ROWS:Readonly<Record<string,string>>={
+ "Longest credited settlement":"En uzun işlenen oturum",
+ "Largest historical settlement count":"En yüksek geçmiş oturum sayacı",
+ "Historical credited duration of a single settlement, not uninterrupted activity.":"Tek bir işleme için geçmişte kaydedilen süre; kesintisiz etkinlik süresi değil.",
+ "Historical reward counter, which can count combat kills or non-combat actions.":"Savaşta öldürülen düşmanları veya savaş dışı eylemleri sayabilen geçmiş ödül sayacı.",
+ "Fallen Knight Defeated":"Düşmüş Şövalye Yenildi",
+ "Defeat the Fallen Knight on any character.":"Düşmüş Şövalye’yi herhangi bir karakterle yen.",
+
  "Supply Journey":"Erzak Yolculuğu",
  "Events":"Etkinlikler",
  "Dungeons":"Zindanlar",

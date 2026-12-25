@@ -310,7 +310,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     {section==='developer'&&__DEV__&&!online&&<DeveloperTools state={state} onChange={onChange} onOpenCoopUiGallery={onOpenCoopUiGallery}/>}
   </ScrollView><GameModalSurface visible={showBuildDetails} presentation="dialog" reduceMotion={state.settings.reduceMotion} onClose={()=>setShowBuildDetails(false)} surfaceStyle={s.buildDialog}>
     <GameModalHeader title={ui('Build details')} onClose={()=>setShowBuildDetails(false)} domain="social"/>
-    <ScrollView style={s.buildScroll} contentContainerStyle={s.buildCopy} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.buildScroll} contentContainerStyle={s.buildCopy} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <Text selectable style={s.sub}>{appBuildText(language,'version',{version:APP_BUILD_INFO.version})}{APP_BUILD_INFO.buildNumber?` · ${appBuildText(language,'build',{build:APP_BUILD_INFO.buildNumber})}`:''}</Text>
      <Text selectable style={s.sub}>{appBuildText(language,'channel',{channel:APP_BUILD_INFO.releaseChannel})}</Text>
      {APP_BUILD_INFO.sourceCommit?<Text selectable style={s.sub}>{appBuildText(language,'source',{source:APP_BUILD_INFO.sourceCommit})}</Text>:null}

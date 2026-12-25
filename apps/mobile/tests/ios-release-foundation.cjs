@@ -22,7 +22,7 @@ assert.equal(nativeConfig.dependencies['react-native-nitro-google-signin'].platf
 assert.equal(nativeConfig.dependencies.expo.platforms.android.packageImportPath, 'import expo.modules.ExpoModulesPackage;');
 const account = read('src/components/OnlineAccountPanel.tsx');
 assert.match(account, /if\(Platform\?\.OS==='ios'\)return;[\s\S]*?inspectPlayGamesConnection\(\)/);
-assert.match(account, /Platform\?\.OS!=='ios'&&<View style=\{s\.servicesSection\}>/);
+assert.match(account, /Platform\?\.OS!=='ios'&&<View style=\{\[s\.servicesSection,compactSettings&&s\.servicesSectionCompact\]\}>/);
 const billing = read('src/components/GooglePlayCommercePanel.tsx');
 assert.match(billing, /if\(Platform\.OS!=='android'\|\|!expoIap\)return <NonAndroidCommercePanel/);
 // iOS now has its own commerce panel; never fall through to Google Play.

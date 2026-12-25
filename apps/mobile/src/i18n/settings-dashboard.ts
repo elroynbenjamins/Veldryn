@@ -5,7 +5,7 @@ import {SUPPORTED_LANGUAGES} from './languages';
 // Device names, player names, release metadata and audio track names are not translated here.
 const labels={
  'Quick settings':['Schnelleinstellungen','Ajustes rápidos','Snelle instellingen','Impostazioni rapide','Réglages rapides','Быстрые настройки','Hızlı ayarlar','Pengaturan cepat','Configurações rápidas','快捷设置'],
- 'Game':['Spiel','Juego','Spel','Gioco','Jeu','Игра','Oyun','Game','Jogo','游戏'],
+ 'Game':['Spiel','Juego','Spel','Gioco','Jeu','Игра','Oyun','Permainan','Jogo','游戏'],
  'Device':['Gerät','Dispositivo','Apparaat','Dispositivo','Appareil','Устройство','Cihaz','Perangkat','Dispositivo','设备'],
  'Account':['Konto','Cuenta','Account','Account','Compte','Аккаунт','Hesap','Akun','Conta','账户'],
  'Support':['Hilfe','Soporte','Ondersteuning','Supporto','Assistance','Поддержка','Destek','Dukungan','Suporte','支持'],

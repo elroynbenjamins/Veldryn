@@ -101,6 +101,53 @@ const COMPOSED=[
  'Reach Cinder Titan Mastery 20 or earn S grade on 2 Ashlands scouting assignments','Materials returned: 4× Copper Ore',
 ];
 for(const text of COMPOSED)ask('composed in core',text,knownText);
+
+/** Short names have no full stop, so the walk above passes them by. SAME holds the words that a language writes as English does. */
+const SAME={Tank:'de nl fr tr id',Sentinel:'id',Provocation:'fr',Control:'es',Damage:'id',Focus:'nl it',Escape:'es',Momentum:'de nl id',Berserker:'de es nl it fr id pt',Brutal:'de es fr id pt',Wild:'de nl',Adrenaline:'nl',Rupture:'fr',
+ Corruption:'fr',Affliction:'fr',Void:'id',Assassin:'fr',Tempo:'de nl tr id',Support:'id',Resonance:'id','Artisan — Novice':'fr'};
+let names=0;
+const askName=(where,text,show=knownText)=>{
+ names++;
+ const missing=LANGS.filter(language=>[undefined,'',text].includes(show(language,text))&&!SAME[text]?.split(' ').includes(language));
+ if(missing.length)problems.push(`${where}: "${text}" stays English in ${missing.join(', ')}`);
+};
+const {SKILLS_V2_CLASS_NAMES,skillsV2PreviewFor}=src('content/skills-v2-preview.ts'),asked2=new Set();
+for(const classId of Object.keys(SKILLS_V2_CLASS_NAMES))(function walk(value){
+ if(value&&typeof value==='object'){for(const row of Object.values(value))walk(row);return;}
+ // Class names stay English everywhere.
+ if(typeof value!=='string'||!value||asked2.has(value)||Object.values(SKILLS_V2_CLASS_NAMES).includes(value))return;
+ asked2.add(value);askName('skill catalogue '+classId,value);
+})(skillsV2PreviewFor(classId));
+for(const row of src('core/adventurers-journal-v42.ts').JOURNAL_ACHIEVEMENTS_V42)askName('achievement title',row.title);
+const {gemGradeText,gemTitleText}=src('i18n/gem-grade-text.ts'),{GEM_GRADE_LABEL_V2}=src('content/gems-v2.ts');
+for(const [grade,label] of Object.entries(GEM_GRADE_LABEL_V2)){
+ askName('gem grade',label,language=>gemGradeText(language,Number(grade)));
+ askName('gem title',label+' Might Gem',language=>gemTitleText(language,Number(grade),'Might'));
+}
+const {setFocusText}=src('i18n/set-focus-text.ts');
+for(const set of src('content/equipment-sets.ts').EQUIPMENT_SETS)askName('set focus',set.buildFocus,language=>{const shown=setFocusText(language,set.buildFocus);return shown===setFocusText('en',set.buildFocus)?undefined:shown;});
+const {companionCombatAbilityName,companionCombatBondName}=src('i18n/companion-combat-names-de.ts');
+for(const companion of src('content/combat-companions.ts').COMBAT_COMPANIONS){
+ askName('companion',companion.name);
+ askName('companion ability',companion.activeAbility.name,language=>companionCombatAbilityName(language,companion.id,companion.activeAbility.name));
+ askName('companion bond',companion.bondTrait.name,language=>companionCombatBondName(language,companion.id,companion.bondTrait.name));
+}
+const {COMPANION_WEEKLY_CHALLENGES}=require('../../../backend/src/server/companions/content.ts');
+for(const challenge of COMPANION_WEEKLY_CHALLENGES)askName('companion challenge',challenge.name);
+// The lines of a stat gem: every part has its own number and its own name, in the order of the language.
+const {nativeGemStatDisplayV2}=src('content/gems-v2.ts');
+for(const family of ['stat2_might','stat2_vitality','stat2_fortitude','stat2_ferocity','stat2_sharpness','stat2_swift','stat2_potent']){
+ for(const row of nativeGemStatDisplayV2(family,2))askName('gem stat',row.label);
+ const lines=nativeGemStatDisplayV2(family,2).map((row,index)=>`+${index+1}% ${row.label}`);
+ for(const language of LANGS)if(lines.length>1){
+  const shown=(knownText(language,lines.join(' · '))??'').split(' · ');
+  if(shown.length!==lines.length||shown.some((part,index)=>!part.includes(String(index+1))||part!==knownText(language,lines[index])))problems.push(`gem stat line "${lines.join(' · ')}" is mixed up in ${language}: ${shown.join(' · ')}`);
+ }
+}
+// A small word is a label, never the explanation of the skill with the same id.
+const {socialLabel}=src('i18n/social.ts');
+for(const word of ['combat','skilling','mixed','tank','damage','support'])for(const language of LANGS)if(socialLabel(language,word).length>25)problems.push(`social label "${word}" is a sentence in ${language}: ${socialLabel(language,word)}`);
 assert.deepEqual(problems,[],'texts of data tables without a whole translation');
 assert.ok(asked>1200&&tables.size>90,`the tables were read: ${asked} texts of ${tables.size} tables`);
-console.log(`PASS: ${asked} texts of ${tables.size} data tables are translated in ${LANGS.length} languages`);
+assert.ok(names>700,`the names were read: ${names}`);
+console.log(`PASS: ${asked} texts of ${tables.size} data tables and ${names} names are translated in ${LANGS.length} languages`);

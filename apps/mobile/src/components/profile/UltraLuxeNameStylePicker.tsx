@@ -1,3 +1,4 @@
+import {contentText} from '../../i18n/content-text';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {ownedLuxePickerPresets,verifiedLuxeNameReadbackStyle,type UltraLuxeGradientId} from '../../online/ultra-luxe-name-readback';
 import type {StandardSetNameStyleId} from '../../core/ultra-luxe-name-gradients';
@@ -16,8 +17,8 @@ export function UltraLuxeNameStylePicker({verifiedOwnedIds,selectedId,previewNam
  if(!presets.length)return null;
  return <View style={s.root}>
   <Text style={[s.heading,{color:C.text}]}>{profileT(language,'Cosmetic name styles')}</Text>
-  {presets.map(p=><Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.name} accessibilityState={{selected:selectedId===p.id,disabled:saving}} disabled={saving} onPress={()=>onSelect(p.id)} style={({pressed})=>[s.row,{borderColor:selectedId===p.id?C.accent:C.line,backgroundColor:C.panel},pressed&&s.pressed]}>
-   <View style={s.copy}><Text numberOfLines={1} style={[s.label,{color:C.text}]}>{p.name}</Text><PlayerStyledName name={previewName} nameStyle={verifiedLuxeNameReadbackStyle({accountId:'preview',ownedIds:verifiedOwnedIds,selectedId:p.id})} reduceMotion={reduceMotion||!active} style={s.preview}/></View>
+  {presets.map(p=><Pressable key={p.id} accessibilityRole="button" accessibilityLabel={contentText(language,p.name)} accessibilityState={{selected:selectedId===p.id,disabled:saving}} disabled={saving} onPress={()=>onSelect(p.id)} style={({pressed})=>[s.row,{borderColor:selectedId===p.id?C.accent:C.line,backgroundColor:C.panel},pressed&&s.pressed]}>
+   <View style={s.copy}><Text numberOfLines={1} style={[s.label,{color:C.text}]}>{contentText(language,p.name)}</Text><PlayerStyledName name={previewName} nameStyle={verifiedLuxeNameReadbackStyle({accountId:'preview',ownedIds:verifiedOwnedIds,selectedId:p.id})} reduceMotion={reduceMotion||!active} style={s.preview}/></View>
    {selectedId===p.id?<Text style={{color:C.accent,fontSize:11,fontWeight:'800'}}>✓</Text>:null}
   </Pressable>)}
   {selectedId&&presets.some(p=>p.id===selectedId)?<Pressable accessibilityRole="button" disabled={saving} onPress={()=>onSelect(null)} style={s.clear}><Text style={{color:C.muted,fontSize:12}}>{profileT(language,'Restore standard name style')}</Text></Pressable>:null}

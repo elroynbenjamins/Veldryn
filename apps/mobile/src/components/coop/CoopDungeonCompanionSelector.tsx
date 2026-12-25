@@ -1,3 +1,4 @@
+import {companionCombatAbilityName} from '../../i18n/companion-combat-names-de';
 import {contentText} from '../../i18n/content-text';
 import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {gameErrorText} from '../../i18n/game-error-text';
@@ -90,7 +91,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
       const ability=companionServerDefinition(item.id)?.active;
       const assist=st(ability?.effectKind==='interrupt'?'Cast interrupt':ability?.effectKind==='shield'?'Shield assist':ability?.effectKind==='heal'?'Healing assist':ability?.effectKind==='mitigation'?'Damage mitigation':ability?.effectKind==='utility'?'Tactical boost':'Damage assist');
       return <Pressable key={item.id} accessibilityRole="button"
-       accessibilityLabel={contentText(language,item.def.name)+', '+contentText(language,item.def.role)+', '+(ability?.name??item.def.activeAbility.name)+', '+status}
+       accessibilityLabel={contentText(language,item.def.name)+', '+contentText(language,item.def.role)+', '+(companionCombatAbilityName(language,item.id,ability?.name??item.def.activeAbility.name))+', '+status}
        accessibilityState={{selected:item.selected,disabled}}
        disabled={disabled} onPress={()=>void choose(item.id)}
        style={({pressed})=>[s.item,item.selected&&s.equipped,disabled&&!item.selected&&s.disabled,pressed&&s.pressed]}>
@@ -98,7 +99,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
        <View style={s.grow}>
         <Text numberOfLines={1} style={s.name}>{contentText(language,item.def.name)}{item.selected?' ✓':''}</Text>
         <Text style={s.meta}>{st('Level')} {item.progress.level} · {roleLabel} · {contentText(language,item.def.rarity)}</Text>
-        <Text style={s.assist} numberOfLines={2}>{ability?.name??item.def.activeAbility.name} · {assist}</Text>
+        <Text style={s.assist} numberOfLines={2}>{companionCombatAbilityName(language,item.id,ability?.name??item.def.activeAbility.name)} · {assist}</Text>
         {item.matchup&&!item.busy&&!item.forbidden?<Text style={s.matchup}>{dungeonCompanionCounterLabel(item.matchup,st)}</Text>:null}
         {item.busy||item.forbidden?<Text style={s.reason}>{status}</Text>:null}
        </View>

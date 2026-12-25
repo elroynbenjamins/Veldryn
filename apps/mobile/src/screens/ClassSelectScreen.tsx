@@ -294,7 +294,7 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
       <View style={s.summaryRow}><Text style={s.summaryLabel}>{t(language,'onboarding.characterName')}</Text><Text style={s.summaryValue}>{safeName}</Text></View>
       <View style={s.summaryRow}><Text style={s.summaryLabel}>{t(language,'onboarding.stepClass')}</Text><Text style={s.summaryValue}>{selected.name}</Text></View>
       <View style={[s.summaryRow,!onTheme&&s.summaryLast]}><Text style={s.summaryLabel}>{labelCaseV2(ct(language,'ROLE'),language)}</Text><Text style={[s.summaryValue,{color:roleColor}]}>{ct(language,selected.role)}</Text></View>
-      {!!onTheme&&<View style={[s.summaryRow,s.summaryLast]}><Text style={s.summaryLabel}>{labelCaseV2(ct(language,'INTERFACE THEME'),language)}</Text><Text style={s.summaryValue}>{activeTheme.name}</Text></View>}
+      {!!onTheme&&<View style={[s.summaryRow,s.summaryLast]}><Text style={s.summaryLabel}>{labelCaseV2(ct(language,'INTERFACE THEME'),language)}</Text><Text style={s.summaryValue}>{contentText(language,activeTheme.name)}</Text></View>}
      </View>
      <View style={s.reviewNote}><Text style={s.reviewNoteText}>{ct(language,'Your class cannot be changed after creating this character.')}</Text></View>
      <View style={s.firstStep}><Text style={s.firstStepTitle}>{recentScreenText(language,'What happens next')}</Text><Text style={s.firstStepDescription}>{ct(language,'A small first hunt. We will explain each new screen when you need it.')}</Text></View>

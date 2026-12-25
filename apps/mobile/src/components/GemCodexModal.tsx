@@ -1,3 +1,4 @@
+import {gemGradeText,gemTitleText} from '../i18n/gem-grade-text';
 /**
  * Gem Codex — Gems 2.0 presentation.
  *
@@ -15,8 +16,8 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
 import {availableGemCombinesV1,availableGemRefinementsV1,resonanceCacheStatusV1} from '../core/gem-progression-v1';
-import {GEM_GRADE_LABEL_V1,type MobileGemGradeV1} from '../content/gems-v1';
-import {GEM_GRADE_LABEL_V2,GEM_GRADE_RARITY_V2,gemFamilyV2,nativeGemStatDisplayV2,type GemFamilyV2,type GemGradeV2} from '../content/gems-v2';
+import {type MobileGemGradeV1} from '../content/gems-v1';
+import {GEM_GRADE_RARITY_V2,gemFamilyV2,nativeGemStatDisplayV2,type GemFamilyV2,type GemGradeV2} from '../content/gems-v2';
 import {GEM_FAMILY_COUNT_V2,GEM_GRADES_V2,gemCodexArtIdV2,gemCodexRowsV2,gemCollectionSummaryV2,gemFamilyIdV2For,type GemCodexRowV2} from '../core/gem-codex-v2';
 import {rarityMeta} from '../core/item-rarity';
 import {GameButton} from './GameButton';
@@ -54,7 +55,7 @@ function GradeLadder({row,s,C}:{row:GemCodexRowV2;s:ReturnType<typeof styles>;C:
  return <View style={s.ladder}>{GEM_GRADES_V2.map(grade=>{
   const owned=row.owned[grade-1].quantity,raw=row.raw[grade-1].quantity,lit=owned>0,rawOnly=!lit&&raw>0;
   const color=rarityMeta(GEM_GRADE_RARITY_V2[grade]).color;
-  return <View key={grade} accessibilityLabel={textC(language,raw?'{grade} · {owned} refined, {raw} unrefined':'{grade} · {owned} refined',{grade:GEM_GRADE_LABEL_V2[grade],owned,raw})}
+  return <View key={grade} accessibilityLabel={textC(language,raw?'{grade} · {owned} refined, {raw} unrefined':'{grade} · {owned} refined',{grade:gemGradeText(language,grade),owned,raw})}
     style={[s.ladderCell,lit&&{borderColor:color,backgroundColor:C.panelRaised},rawOnly&&s.ladderCellRaw]}>
    <Text style={[s.ladderGrade,lit?{color}:rawOnly?{color:C.special}:undefined]}>{GRADE_ROMAN[grade]}</Text>
    <Text style={[s.ladderCount,lit?{color:C.text}:rawOnly?{color:C.special}:undefined]}>{lit?'×'+owned:rawOnly?'◇'+raw:'–'}</Text>
@@ -116,7 +117,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
         const familyId=gemFamilyIdV2For(legacyFamilyId),family=familyId?gemFamilyV2(familyId):undefined;
         return <View key={legacyFamilyId} style={s.row}>
          <GemArtwork itemId={gemCodexArtIdV2(familyId??legacyFamilyId,3,true)} size={44} framed={false}/>
-         <View style={s.flex}><GameButton compact tone="secondary" title={contentText(language,family?.name??legacyFamilyId)+' · '+GEM_GRADE_LABEL_V2[3]} disabled={Boolean(busy)} loading={busy==='cache:'+legacyFamilyId} onPress={()=>claimCache(legacyFamilyId)}/></View>
+         <View style={s.flex}><GameButton compact tone="secondary" title={contentText(language,family?.name??legacyFamilyId)+' · '+gemGradeText(language,3)} disabled={Boolean(busy)} loading={busy==='cache:'+legacyFamilyId} onPress={()=>claimCache(legacyFamilyId)}/></View>
         </View>;
        })}
       </>:null}
@@ -125,8 +126,8 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
       <View style={s.row}><View style={s.flex}><Text style={[s.eyebrow,{color:accent}]}>{gt("DROP PROTECTION")}</Text><Text style={s.name}>{gt("Gem pity progress")}</Text></View><Text style={s.muted}>{pityRows.length} {gt("ACTIVE")}</Text></View>
       <Text style={s.caption}>{gt("Misses are stored account-wide per reward source. A successful gem drop resets only that source.")}</Text>
       {pityRows.slice(0,5).map(row=><View key={row.id} style={[s.pityRow,row.anticipation.band!=='none'&&s.pityNear]}>
-       <View style={s.row}><Text style={s.pityName}>{row.name}</Text>{row.anticipation.band!=='none'?<Text style={row.anticipation.band==='next'?s.pityNext:s.pityAlmost}>{row.anticipation.band==='next'?gt("NEXT ELIGIBLE CLEAR"):row.anticipation.band==='urgent'?gt("VERY CLOSE"):gt("PITY CLOSE")}</Text>:null}</View>
-       <ProgressLineV2 label={row.name} current={row.misses} max={row.pityAt-1} domain={row.anticipation.band!=='none'?'dungeons':'magic'}/>
+       <View style={s.row}><Text style={s.pityName}>{contentText(language,row.name)}</Text>{row.anticipation.band!=='none'?<Text style={row.anticipation.band==='next'?s.pityNext:s.pityAlmost}>{row.anticipation.band==='next'?gt("NEXT ELIGIBLE CLEAR"):row.anticipation.band==='urgent'?gt("VERY CLOSE"):gt("PITY CLOSE")}</Text>:null}</View>
+       <ProgressLineV2 label={contentText(language,row.name)} current={row.misses} max={row.pityAt-1} domain={row.anticipation.band!=='none'?'dungeons':'magic'}/>
        <Text style={row.anticipation.band!=='none'?s.pityValueNear:s.pityValue}>{textC(language,row.remaining===1?'{misses}/{pity} · ≤{count} clear to guaranteed drop':'{misses}/{pity} · ≤{count} clears to guaranteed drop',{misses:row.misses,pity:row.pityAt-1,count:row.remaining})}</Text>
       </View>)}
       {pityRows.length>5?<Text style={s.caption}>{textC(language,pityRows.length-5===1?'+{count} more active source tracked.':'+{count} more active sources tracked.',{count:pityRows.length-5})}</Text>:null}
@@ -157,8 +158,8 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
       <Text numberOfLines={expanded?undefined:2} style={[s.description,!row.collected&&{color:C.muted}]}>{contentText(language,family.description)}</Text>
       <GradeLadder row={row} s={s} C={C}/>
       {expanded?<View style={s.details}>
-       {row.highestOwned?<Text style={s.value}>{GEM_GRADE_LABEL_V2[row.highestOwned]} · {formatGemValueV2(language,family,row.highestOwned)}</Text>
-        :<Text style={s.caption}>{gt("Not collected yet.")} · {GEM_GRADE_LABEL_V2[1]} {formatGemValueV2(language,family,1)}</Text>}
+       {row.highestOwned?<Text style={s.value}>{gemGradeText(language,row.highestOwned)} · {formatGemValueV2(language,family,row.highestOwned)}</Text>
+        :<Text style={s.caption}>{gt("Not collected yet.")} · {gemGradeText(language,1)} {formatGemValueV2(language,family,1)}</Text>}
        {family.secondaryDescription?<Text style={s.caption}>{contentText(language,family.secondaryDescription)}</Text>:null}
        {family.kind==='effect'&&family.resonance2?<Text style={s.caption}>{gt("Resonance II")}: {contentText(language,family.resonance2)}</Text>:null}
        {family.kind==='effect'&&family.resonance3?<Text style={s.caption}>{gt("Resonance III")}: {contentText(language,family.resonance3)}</Text>:null}
@@ -168,7 +169,7 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
         const grade=variant.highestOwned!,gemId='gem:'+variant.familyId+':g'+grade,key='dismantle:'+gemId;
         return <View key={variant.familyId} style={s.variantRow}>
          <View style={s.flex}>
-          <Text style={s.variantName}>{contentText(language,variant.name)} · {GEM_GRADE_LABEL_V1[grade]}</Text>
+          <Text style={s.variantName}>{contentText(language,variant.name)} · {gemGradeText(language,grade)}</Text>
           <Text style={s.caption}>{gt("Dismantle value")} · {textC(language,'{count} Gem Dust',{count:({1:1,2:3,3:8,4:22,5:60} as const)[grade]})}</Text>
          </View>
          <GameButton compact tone="secondary" title={confirmDismantle===key?gt("Confirm dismantle"):gt("Dismantle ×1")} disabled={Boolean(busy)} loading={busy===key} onPress={()=>dismantle(gemId,grade)}/>
@@ -194,8 +195,8 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
       <View style={s.row}>
        <View style={[s.artWell,{borderColor:rarityMeta(GEM_GRADE_RARITY_V2[grade]).color}]}><GemArtwork itemId={familyId?gemCodexArtIdV2(familyId,grade):recipe.output.itemId} size={44} framed={false}/></View>
        <View style={s.flex}>
-        <Text style={[s.eyebrow,{color:accent}]}>{GEM_GRADE_LABEL_V2[grade].toLocaleUpperCase(language)} · {gt("ENCHANTING LV")} {recipe.level}</Text>
-        <Text style={s.name}>{GEM_GRADE_LABEL_V2[grade]} {contentText(language,family?.name??recipe.name)} {gt("Gem")}</Text>
+        <Text style={[s.eyebrow,{color:accent}]}>{gemGradeText(language,grade).toLocaleUpperCase(language)} · {gt("ENCHANTING LV")} {recipe.level}</Text>
+        <Text style={s.name}>{gemTitleText(language,grade,family?.name??recipe.name)}</Text>
        </View>
        <StatusDotV2 label={row.ready?gt("Ready"):gt("Blocked")} color={row.ready?C.good:C.muted}/>
       </View>
@@ -212,13 +213,13 @@ export function GemCodexModal({visible,state,onClose,onRefine,onCombine,onDisman
       const confirming=confirmCombine===key;
       const familyId=gemFamilyIdV2For(recipe.familyId),family=familyId?gemFamilyV2(familyId):undefined;
       const toGrade=recipe.toGrade as GemGradeV2,fromGrade=recipe.fromGrade as GemGradeV2;
-      const ingredientList=recipe.inputs.map(input=>input.quantity+'× '+(input.itemId==='GEM_DUST'?textC(language,'Gem Dust'):input.itemId==='REGIONAL_CATALYST'?textC(language,'Regional Catalyst'):input.itemId==='RADIANT_CATALYST'?textC(language,'Radiant Catalyst'):textC(language,'{grade} gem',{grade:GEM_GRADE_LABEL_V2[fromGrade]}))).join(' · ');
+      const ingredientList=recipe.inputs.map(input=>input.quantity+'× '+(input.itemId==='GEM_DUST'?textC(language,'Gem Dust'):input.itemId==='REGIONAL_CATALYST'?textC(language,'Regional Catalyst'):input.itemId==='RADIANT_CATALYST'?textC(language,'Radiant Catalyst'):textC(language,'{grade} gem',{grade:gemGradeText(language,fromGrade)}))).join(' · ');
       return <View key={recipe.id} style={[s.card,row.ready&&s.readyCard]}>
        <View style={s.row}>
         <View style={[s.artWell,{borderColor:rarityMeta(GEM_GRADE_RARITY_V2[toGrade]).color}]}><GemArtwork itemId={familyId?gemCodexArtIdV2(familyId,toGrade):recipe.output.itemId} size={44} framed={false}/></View>
         <View style={s.flex}>
-         <Text style={[s.eyebrow,{color:accent}]}>{GEM_GRADE_LABEL_V2[fromGrade].toLocaleUpperCase(language)} → {GEM_GRADE_LABEL_V2[toGrade].toLocaleUpperCase(language)} · {gt("ENCHANTING LV")} {recipe.level}</Text>
-         <Text style={s.name}>{GEM_GRADE_LABEL_V2[toGrade]} {contentText(language,family?.name??recipe.name)} {gt("Gem")}</Text>
+         <Text style={[s.eyebrow,{color:accent}]}>{gemGradeText(language,fromGrade).toLocaleUpperCase(language)} → {gemGradeText(language,toGrade).toLocaleUpperCase(language)} · {gt("ENCHANTING LV")} {recipe.level}</Text>
+         <Text style={s.name}>{gemTitleText(language,toGrade,family?.name??recipe.name)}</Text>
         </View>
         <StatusDotV2 label={row.ready?gt("Ready"):gt("Blocked")} color={row.ready?C.good:C.muted}/>
        </View>

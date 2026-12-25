@@ -1,3 +1,4 @@
+import {localizedNumeral} from './gap-patterns';
 import {properName} from './gap-fill';
 import {verbAroundSentence} from './content-templates';
 import {idText} from './indonesian';
@@ -1812,9 +1813,12 @@ function accountTextBase(language:Language,text:string,params?:Record<string,str
   for(const {key,names,pattern} of templates){
     if(verbAroundSentence(key,normalized))continue;
     const match=pattern.exec(normalized);if(!match)continue;
+    // "+0.2% Critical Chance · +1% Critical Damage" is a list: the languages that put the name in front would nest its parts.
+    if(key==='+{percent}% {boost}'&&match[2].includes(' · '))continue;
     const values=Object.fromEntries(names.map((name,index)=>[name,CHARACTER_TEMPLATES.has(key)?match[index+1]:properName(language,match[index+1])]));
     // These core templates contain known UI labels; captures that are no name of the game stay verbatim.
     for(const name of ['boost','source'])if(values[name])values[name]=accountText(language,values[name]);
+    if(key==='+{percent}% {boost}'&&/^\d+\.\d+$/.test(values.percent))values.percent=localizedNumeral(language,values.percent);
     if(key==='Collection · {target}')values.target=accountText(language,values.target);
     return accountT(language,key,values);
   }

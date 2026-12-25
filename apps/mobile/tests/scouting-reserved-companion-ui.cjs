@@ -20,7 +20,7 @@ const {CoopDungeonCompanionSelector}=load('components/coop/CoopDungeonCompanionS
  '../GameModalSurface':{GameModalSurface:'GameModalSurface'},'../../content/combat-companions':{combatCompanionDef:id=>defs[id]},
  '../../core/combat-companions':{canEquipCompanion:()=>true,classCompanionRole:()=>'tank'},
  '../../core/companion-runtime':{companionOnScoutingTrip:(state,id)=>state.scoutingCustody?.reservedCompanionIds.includes(id)===true},
- '../../i18n/content-text':{contentText:(_,text)=>text},'../../i18n/GameLanguageProvider':{useGameLanguage:()=>'en'},'../../i18n/game-error-text':{gameErrorText:(_,error,fallback)=>fallback},
+ '../../i18n/content-text':{contentText:(_,text)=>text},'../../i18n/companion-combat-names-de':{companionCombatAbilityName:(_,id,text)=>text},'../../i18n/GameLanguageProvider':{useGameLanguage:()=>'en'},'../../i18n/game-error-text':{gameErrorText:(_,error,fallback)=>fallback},
  '../../../../../backend/src/server/coop/dungeon-companion-counters':{dungeonCompanionOpportunity:()=>undefined},
  '../../../../../backend/src/server/companions/content':{companionServerDefinition:()=>undefined},
  '../../theme/companion-art':{companionArtSource:()=>undefined},'../../theme/useCoopStyles':{useCoopStyles:()=>({styles})},

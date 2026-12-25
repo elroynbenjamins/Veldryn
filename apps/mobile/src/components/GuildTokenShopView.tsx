@@ -1,3 +1,4 @@
+import {companionCombatAbilityName} from '../i18n/companion-combat-names-de';
 import {useState,type ReactNode} from 'react';
 import {contentText} from '../i18n/content-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -35,7 +36,7 @@ const DETAILS:Record<string,{name:string;description:string}>={
 function details(card:GuildTokenShopCard){
  const ids:Record<string,string>={guild_companion_01:'GUILD_UNIT_001',guild_companion_02:'GUILD_UNIT_002',guild_companion_03:'GUILD_UNIT_003'};
  const companion=GUILD_COMBAT_COMPANIONS.find(row=>row.id===ids[card.id]);
- return companion?{name:companion.name,description:companion.description,kind:`Elite companion · ${companion.role.charAt(0).toUpperCase()+companion.role.slice(1)}`,ability:companion.activeAbility.name}:{...(DETAILS[card.id]??{name:card.title,description:'Permanent account reward.'}),kind:{pet:'Pet',companion:'Companion',border:'Profile border',profile_icon:'Profile icon',emote_set:'5 emotes'}[card.category],ability:undefined};
+ return companion?{name:companion.name,description:companion.description,kind:`Elite companion · ${companion.role.charAt(0).toUpperCase()+companion.role.slice(1)}`,ability:companion.activeAbility.name,companionId:companion.id}:{...(DETAILS[card.id]??{name:card.title,description:'Permanent account reward.'}),kind:{pet:'Pet',companion:'Companion',border:'Profile border',profile_icon:'Profile icon',emote_set:'5 emotes'}[card.category],ability:undefined,companionId:undefined};
 }
 /** Only matching fixed reward descriptions are localized. Companion-authored copy stays unchanged. */
 const reviewedDescriptions=[
@@ -57,7 +58,7 @@ export interface GuildTokenShopViewProps{
 /** Presentation-only. The authenticated server settles every claim and purchase. */
 export function GuildTokenShopView({snapshot,loading,pending,error,notice,onRefresh,onBuy,onWeekly,onEvent,onOpenConstruction}:GuildTokenShopViewProps){
  const language=useGameLanguage(),ui=useGuildTokenShopUiText(),C=useGameTheme(),social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests'),[section,setSection]=useState<Section>('Browse'),[category,setCategory]=useState<Category>('all');
- const translatedDescription=(source:string)=>{const match=reviewedDescriptions.find(text=>text===source);return match?ui(match):source;};
+ const translatedDescription=(source:string)=>{const match=reviewedDescriptions.find(text=>text===source);return match?ui(match):contentText(language,source);};
  const translatedKind=(kind:string|undefined)=>{
   if(!kind)return '';
   if(kind.startsWith('Elite companion · ')){
@@ -117,7 +118,7 @@ export function GuildTokenShopView({snapshot,loading,pending,error,notice,onRefr
       </ItemIdentityV2>
       <Text accessible={false} style={[s.chevron,muted]}>{expanded?'−':'›'}</Text>
      </Pressable>
-     {expanded?<View style={[s.review,{borderTopColor:C.line}]}><Text style={[s.copy,text]}>{translatedDescription(reward.description)}</Text>{reward.ability?<Text style={[s.meta,{color:social}]}>{ui('Signature · {ability}',{ability:reward.ability})}</Text>:null}<Text style={[s.meta,muted]}>{ui('Permanent account unlock · One purchase')}</Text>
+     {expanded?<View style={[s.review,{borderTopColor:C.line}]}><Text style={[s.copy,text]}>{translatedDescription(reward.description)}</Text>{reward.ability?<Text style={[s.meta,{color:social}]}>{ui('Signature · {ability}',{ability:companionCombatAbilityName(language,reward.companionId??'',reward.ability)})}</Text>:null}<Text style={[s.meta,muted]}>{ui('Permanent account unlock · One purchase')}</Text>
       {!owned?<><StatStripV2 domain="quests" items={([{label:'Balance',amount:snapshot.balance},{label:'Cost',amount:card.price},{label:shortfall?'Missing':'After',amount:shortfall||snapshot.balance-card.price}] as const).map(item=>({label:ui(item.label),value:item.amount.toLocaleString()}))}/><GameButton title={pending===card.id?ui('Purchasing…'):lock??ui('Unlock for {amount} Guild Tokens',{amount:card.price.toLocaleString()})} disabled={spendBlocked||!eligible(card)} loading={pending===card.id} onPress={()=>onBuy(card.id)}/></>:<Text style={[s.copy,{color:C.good}]}>{ui('Unlocked for your account. No further purchase needed.')}</Text>}
      </View>:null}
     </View>;
@@ -127,7 +128,7 @@ export function GuildTokenShopView({snapshot,loading,pending,error,notice,onRefr
   {section==='Earn'&&snapshot?<>
    <Text style={[s.meta,muted]}>{ui('Daily claims: Guild Home')}</Text>
    <SectionV2 domain="quests" title={ui('Earn together')} summary={ui('Daily and weekly rewards count toward your {cap}-token weekly earning cap.',{cap:snapshot.weeklyCap})}>{snapshot.weeklyRewards.map(reward=>{const tone=reward.claimed?C.good:reward.eligible?quest:C.muted;return <View key={reward.kind} style={[s.earningRow,{borderBottomColor:C.line}]}><View style={s.flex}><Text style={[s.title,text]}>{ui(reward.kind==='attendance'?'Four-day participation':reward.kind==='project'?'Guild Project contribution':reward.kind==='quest'?'Guild Quest completion':reward.kind==='project_bonus'?'Project completion bonus':'Guild Boss reward')}</Text><View style={s.status}><View style={[s.dot,{backgroundColor:tone}]}/><Text style={[s.meta,{color:tone}]}>{ui('+{amount} Guild Tokens · {status}',{amount:boosted(reward.tokens),status:ui(reward.claimed?'Claimed':reward.eligible?'Ready to claim':'In progress')})}</Text></View></View><GameButton compact tone={reward.eligible&&!reward.claimed&&!capReached?'primary':'secondary'} title={ui(reward.claimed?'Claimed':capReached?'Cap reached':'Claim')} loading={pending===`weekly:${reward.kind}`} disabled={busy||reward.claimed||!reward.eligible||capReached} onPress={()=>onWeekly(reward.kind)}/></View>;})}</SectionV2>
-   {!!snapshot.eventBonuses.length&&<SectionV2 domain="social" title={ui('Event bonuses')} summary={ui('Earned community milestones award extra tokens outside the normal weekly cap.')}>{snapshot.eventBonuses.map(reward=><View key={`${reward.eventId}:${reward.milestonePercent}`} style={[s.earningRow,{borderBottomColor:C.line}]}><View style={s.flex}><Text style={[s.title,text]}>{reward.eventId.replace(/[_-]/g,' ')} · {reward.milestonePercent}%</Text><Text style={[s.meta,{color:quest}]}>{ui('{amount} Guild Tokens',{amount:'+'+reward.tokens})}</Text></View><GameButton compact tone="secondary" title={ui(reward.claimed?'Claimed':'Claim')} loading={pending===`event:${reward.eventId}:${reward.milestonePercent}`} disabled={busy||reward.claimed} onPress={()=>onEvent(reward.eventId,reward.milestonePercent)}/></View>)}</SectionV2>}
+   {!!snapshot.eventBonuses.length&&<SectionV2 domain="social" title={ui('Event bonuses')} summary={ui('Earned community milestones award extra tokens outside the normal weekly cap.')}>{snapshot.eventBonuses.map(reward=><View key={`${reward.eventId}:${reward.milestonePercent}`} style={[s.earningRow,{borderBottomColor:C.line}]}><View style={s.flex}><Text style={[s.title,text]}>{contentText(language,reward.eventId.replace(/[_-]/g,' '))} · {reward.milestonePercent}%</Text><Text style={[s.meta,{color:quest}]}>{ui('{amount} Guild Tokens',{amount:'+'+reward.tokens})}</Text></View><GameButton compact tone="secondary" title={ui(reward.claimed?'Claimed':'Claim')} loading={pending===`event:${reward.eventId}:${reward.milestonePercent}`} disabled={busy||reward.claimed} onPress={()=>onEvent(reward.eventId,reward.milestonePercent)}/></View>)}</SectionV2>}
   </>:null}
  </View>;
 }

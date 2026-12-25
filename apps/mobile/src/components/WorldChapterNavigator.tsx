@@ -117,18 +117,20 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
               <Text numberOfLines={stackZone?undefined:1} style={s.zoneHereName}>{p(zone.name)}</Text>
               <Text numberOfLines={2} style={s.zoneHereSubtitle}>{subtitle}</Text>
               <View style={[s.zoneHereActions,stackZone&&s.zoneHereActionsStack]}>
-                <View style={[s.flex,stackZone&&s.zoneHereActionStack]}><GameButton compact title={t('Combat')} onPress={()=>onOpenCombat()}/></View>
-                <View style={[s.flex,stackZone&&s.zoneHereActionStack]}><GameButton compact tone="secondary" title={p('Gathering')} onPress={()=>onOpenSkills()}/></View>
+                <View style={!stackZone&&s.flex}><GameButton compact title={t('Combat')} onPress={()=>onOpenCombat()}/></View>
+                <View style={!stackZone&&s.flex}><GameButton compact tone="secondary" title={p('Gathering')} onPress={()=>onOpenSkills()}/></View>
               </View>
             </View>
           </View>;
           return <View key={zone.id} style={[s.zone,stackZone&&s.zoneStack,!access&&s.zoneLocked,goalRegionId===zone.id&&s.destGoal]}>
+            <View style={[s.rowHead,!stackZone&&s.flex]}>
             <View style={s.zoneArtwork}><ZoneSceneArtwork regionId={region.id} muted={!access}/></View>
             <View style={s.flex}>
               <Text numberOfLines={stackZone?undefined:1} style={s.zoneName}>{p(zone.name)}</Text>
               {goalRegionId===zone.id?<Text style={s.goalBadge}>{t('GOAL')}</Text>:null}
               <Text style={s.zoneMeta}>{t('Levels {min}–{max}',{min:zone.minLevel,max:zone.maxLevel})}</Text>
               <Text numberOfLines={stackZone?undefined:2} style={[s.zoneSubtitle,!access&&s.zoneSubtitleLocked]}>{subtitle}</Text>
+            </View>
             </View>
             <View style={[s.zoneActions,stackZone&&s.zoneActionsStack]}>
               <GameButton compact title={t('Travel')} disabled={!access} onPress={()=>onTravel(zone.id)}/>
@@ -169,7 +171,8 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
           const range=chapterLevelRange(chapter);
           const zones=zonesForChapter(chapter);
           const goal=chapter.id===goalChapter?.id;
-          return <View key={chapter.id} style={[s.dest,goal&&s.destGoal,development&&s.destDev]}>
+          return <View key={chapter.id} style={[s.dest,stackZone&&s.zoneStack,goal&&s.destGoal,development&&s.destDev]}>
+            <View style={[s.rowHead,!stackZone&&s.flex]}>
             <View style={s.destThumb}><ZoneSceneArtwork regionId={chapter.artRegionId} muted={!access}/>{!access&&!development?<View style={s.lockedTag}><Text style={s.lockedText}>{level>=range.min?t('SCOUT'):t('Level {level}',{level:range.min})}</Text></View>:null}</View>
             <View style={s.flex}>
               <View style={s.destHeadRow}>
@@ -180,7 +183,8 @@ export function WorldChapterNavigator({state,currentRegionId,goalRegionId,onTrav
               <Text numberOfLines={1} style={[s.destCounts,!access&&s.destCountsLocked]}>{zones.length+' '+(zones.length===1?p('zone inside'):p('zones inside'))}</Text>
               <Text numberOfLines={2} style={s.destSub}>{p(chapter.description)}</Text>
             </View>
-            {access&&target?<View style={s.destBtn}><GameButton compact title={t('Travel')} tone="secondary" onPress={()=>onTravel(target.id)}/></View>:null}
+            </View>
+            {access&&target?<View style={[s.destBtn,stackZone&&s.destBtnStack]}><GameButton compact title={t('Travel')} tone="secondary" onPress={()=>onTravel(target.id)}/></View>:null}
           </View>;
         })}
       </View>
@@ -211,7 +215,7 @@ function styles(C:ThemeColors){
     zoneHereKicker:{fontSize:9,fontWeight:'900',letterSpacing:1,color:C.info},
     zoneHereName:{fontSize:20,fontWeight:'900',color:C.text,marginTop:2},
     zoneHereSubtitle:{fontSize:11,lineHeight:15,color:C.muted,marginTop:2},
-    zoneHereActions:{flexDirection:'row',gap:8,marginTop:9},zoneHereActionsStack:{flexDirection:'column',alignItems:'stretch'},zoneHereActionStack:{flex:0,width:'100%'},
+    zoneHereActions:{flexDirection:'row',gap:8,marginTop:9},zoneHereActionsStack:{flexDirection:'column',alignItems:'stretch'},
 
     /* Sibling zones stay compact one-row entries. */
     zone:{flexDirection:'row',alignItems:'center',gap:8,padding:7,borderWidth:1,borderColor:C.line,borderRadius:9,backgroundColor:C.panel2},
@@ -221,7 +225,9 @@ function styles(C:ThemeColors){
     zoneMeta:{fontSize:10,color:C.muted,marginTop:1},
     zoneSubtitle:{fontSize:10,lineHeight:14,color:C.info,fontWeight:'700',marginTop:2},
     zoneSubtitleLocked:{color:C.muted,fontWeight:'600'},
-    zoneActions:{flexDirection:'column',gap:5,alignItems:'stretch',minWidth:92},zoneStack:{flexWrap:'wrap'},zoneActionsStack:{flexBasis:'100%',flexDirection:'column'},
+    zoneActions:{flexDirection:'column',gap:5,alignItems:'stretch',minWidth:92},
+    /* Large text or narrow screens: the button sits under the artwork and copy, never beside them. */
+    rowHead:{flexDirection:'row',alignItems:'center',gap:8},zoneStack:{flexDirection:'column',alignItems:'stretch'},zoneActionsStack:{alignSelf:'stretch'},
 
     goalNotice:{borderLeftWidth:3,borderLeftColor:C.info,backgroundColor:C.infoSurface,padding:9,borderRadius:6},
     goalText:{fontSize:11,fontWeight:'800',color:C.info},
@@ -260,6 +266,6 @@ function styles(C:ThemeColors){
     description:{fontSize:11,lineHeight:16,color:C.muted},
     activityCount:{fontSize:10,color:C.info,fontWeight:'700'},
     destSub:{fontSize:11,lineHeight:15,color:C.muted,marginTop:1},
-    destBtn:{alignSelf:'center',minWidth:88},
+    destBtn:{alignSelf:'center',minWidth:88},destBtnStack:{alignSelf:'stretch'},
   });
 }

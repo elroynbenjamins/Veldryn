@@ -29,8 +29,8 @@ jobs:
             run: |
               pnpm --dir apps/mobile typecheck
               pnpm --dir backend typecheck:online
-              node tools/validate-recent-migration-versions.mjs
               node tools/validate-hidden-feature-release-fences.mjs
+              node tools/validate-recent-migration-versions.mjs
           - name: App checks
             run: node tools/run-mobile-core-tests.mjs
           - name: Server tests
@@ -43,6 +43,8 @@ jobs:
             run: pnpm --dir apps/mobile test:localization
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 10

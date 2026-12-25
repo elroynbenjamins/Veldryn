@@ -101,7 +101,7 @@ test('empty filters do not fetch everything, and paging preserves the selected q
  assert.match(screen,/current.entries.length:0/);
  assert.match(screen,/offset\}/);
  assert.match(screen,/next.total!==current.total\|\|next.entries.some/);
- assert.equal((screen.match(/<FilterChipV2 /g)??[]).length,3);
+ assert.equal((screen.match(/<FilterChipV2 /g)??[]).length,4);
  assert.match(screen,/classEmblemIconArtwork\[row.id\]/);
  assert.match(screen,/GameModalSurface visible=\{filterOpen!==null\}/);
 });

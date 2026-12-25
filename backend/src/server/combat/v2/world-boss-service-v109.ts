@@ -148,6 +148,8 @@ export interface WorldBossFightRequestV109{
 }
 export interface WorldBossPortsV109{
  readonly store:WorldBossStoreV109;
+ /** V115 live policy: only the current boss collection may receive new purchases. */
+ readonly collectionOnlyShop?:boolean;
  /** Server clock. */
  nowMs():number;
  /** Secure server entropy; never derived from anything the client sent. */
@@ -409,7 +411,7 @@ export async function buyWorldSigilItemV109(ports:WorldBossPortsV109,cmd:{accoun
   const ev=await tx.event();
   if(!ev)return fail('unknown_event');
   const wallet=await tx.wallet()??newWorldSigilWalletV108(scope.accountId);
-  const bought=purchaseWorldSigilItemV108({wallet,window:shopWindow(ev),nowMs:ports.nowMs(),requestId,itemId:cmd.itemId,optionId:cmd.optionId??null});
+  const bought=purchaseWorldSigilItemV108({wallet,window:shopWindow(ev),nowMs:ports.nowMs(),requestId,itemId:cmd.itemId,optionId:cmd.optionId??null,collectionOnly:ports.collectionOnlyShop});
   if(!bought.replayed){
    await tx.putWallet(bought.wallet);
    await tx.enqueueGrant('shop:'+scope.accountId+':'+requestId,{kind:'shop',grant:bought.receipt.grant});
@@ -465,7 +467,7 @@ export async function worldBossOverviewV109(ports:WorldBossPortsV109,cmd:{accoun
    pendingRequestId:current.reservation?.requestId??null,
    attempts:current.attacks.map(a=>a.receipt),
    chests:account.chests.map(c=>({sourceKey:c.sourceKey,kind:c.kind,opened:c.opened})),
-   walletBalance:wallet.balance,shop:worldSigilShopViewV108(wallet,shopWindow(ev),nowMs)};
+   walletBalance:wallet.balance,shop:worldSigilShopViewV108(wallet,shopWindow(ev),nowMs,ports.collectionOnlyShop===true)};
  });
 }
 

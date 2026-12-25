@@ -178,7 +178,7 @@ export function worldBossSuggestedWorldHpV112(bossId:BossId,expectedAccounts:num
 
 export function createWorldBossLiveRuntimeV112(deps:{pg:WorldBossPgV110;chestSecret:Uint8Array;nowMs?:()=>number;seed?:()=>string}):WorldBossRuntimeV110{
  const {pg}=deps;
- return createWorldBossRuntimeV110({enabled:true,pg,chestSecret:deps.chestSecret,nowMs:deps.nowMs,seed:deps.seed,
+ return createWorldBossRuntimeV110({enabled:true,collectionOnlyShop:true,pg,chestSecret:deps.chestSecret,nowMs:deps.nowMs,seed:deps.seed,
   roster:parties=>createWorldBossLiveRosterSourceV112({sql:pg,parties}),
   characterIds:async(accountId,wanted)=>worldBossPartyIdsV112((await loadWorldBossSaveV112(pg,accountId)).state,wanted),
   preparation:async(accountId,eventId,wanted)=>{

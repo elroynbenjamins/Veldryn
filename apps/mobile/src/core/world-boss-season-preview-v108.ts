@@ -148,11 +148,11 @@ export function previewWorldBossOpenChestV108(state:WorldBossSeasonPreviewV108,f
 }
 const shopWindow=(state:WorldBossSeasonPreviewV108):WorldSigilShopWindowV108=>({eventId:state.event.eventId,featuredBossId:state.event.bossId,
  opensAtMs:state.event.startsAtMs,closesAtMs:state.event.startsAtMs+14*DAY});
-export const previewWorldSigilShopV108=(state:WorldBossSeasonPreviewV108)=>worldSigilShopViewV108(state.wallet,shopWindow(state),state.nowMs);
-export function previewWorldSigilBuyV108(state:WorldBossSeasonPreviewV108,itemId:string,optionId:string|null=null):
+export const previewWorldSigilShopV108=(state:WorldBossSeasonPreviewV108,collectionOnly=false)=>worldSigilShopViewV108(state.wallet,shopWindow(state),state.nowMs,collectionOnly);
+export function previewWorldSigilBuyV108(state:WorldBossSeasonPreviewV108,itemId:string,optionId:string|null=null,collectionOnly=false):
  {state:WorldBossSeasonPreviewV108;receipt:WorldSigilReceiptV108}{
  const bought=purchaseWorldSigilItemV108({wallet:state.wallet,window:shopWindow(state),nowMs:state.nowMs,
-  requestId:'preview-purchase-'+(state.purchases.length+1),itemId,optionId});
+  requestId:'preview-purchase-'+(state.purchases.length+1),itemId,optionId,collectionOnly});
  return {state:{...state,wallet:bought.wallet,purchases:[...state.purchases,bought.receipt]},receipt:bought.receipt};
 }
 /** Both boards of the current event (sample rivals plus your own settled attempts) and the past events. */

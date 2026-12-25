@@ -12,7 +12,7 @@
  * read the account save; `online/world-boss-live-v112` supplies them.
  */
 import type {WorldBossBoardViewV108} from './world-boss-rankings-v108';
-import {projectWorldBossPublicBoardV114,type WorldBossPublicBoardV114} from './world-boss-public-rankings-v114';
+import {projectWorldBossPublicBoardV114,WORLD_BOSS_PUBLIC_RANK_LIMIT_V114,type WorldBossPublicBoardV114} from './world-boss-public-rankings-v114';
 import {openWorldBossChestV108,worldBossDamageChestRollV108} from './world-boss-chest-opening-v108';
 import {isWorldBossTonicV112,worldBossCombatPortsV112,type WorldBossRosterSourceV112} from './world-boss-fight-v112';
 import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossEarlierEventV109,worldBossOverviewV109,
@@ -44,6 +44,7 @@ export interface WorldBossRuntimeConfigV110{
  readonly deliver?:WorldBossDeliveryPortV112;
  /** Name shown on the rankings. */
  readonly displayName?:(accountId:string)=>Promise<string>;
+ readonly collectionOnlyShop?:boolean;
  readonly publicRankings?:(accountId:string,board:WorldBossBoardViewV108)=>Promise<WorldBossPublicBoardV114>;
 }
 /** Part of every screen reply: what is left from earlier events, rewards that have not reached the save yet, and how many did while answering. */
@@ -93,7 +94,7 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
  const secret=config.chestSecret,nowMs=config.nowMs??(()=>Date.now());
  const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,spendTonic:config.spendTonic,reservePersonal:config.reservePersonal,enter:config.enter});
  const combat=worldBossCombatPortsV112(config.roster(store.rosters));
- const ports:WorldBossPortsV109={store,nowMs,seed:config.seed??serverSeed,freezeRoster:combat.freezeRoster,fight:combat.fight,
+ const ports:WorldBossPortsV109={store,collectionOnlyShop:config.collectionOnlyShop===true,nowMs,seed:config.seed??serverSeed,freezeRoster:combat.freezeRoster,fight:combat.fight,
   chestRoll:worldBossDamageChestRollV108(secret),
   openChest:({sourceKey,bossId,kind,ownedSlots})=>{
    const opened=openWorldBossChestV108({secret,sourceKey,bossId,kind,ownedSlots:ownedSlots as never});
@@ -175,7 +176,9 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
     return {...bought,delivered:next!==null&&next.waitingRewards===0,view:next};
    }
    case 'rankings':{
-    const ranked=await worldBossRankingsV109(ports,{...scope,board:body.board as 'damage'|'season',limit:typeof body.limit==='number'?body.limit:undefined});
+    const requested=typeof body.limit==='number'?body.limit:undefined;
+    const limit=body.presentation==='wb_public_ranks_v114'?Math.min(requested??WORLD_BOSS_PUBLIC_RANK_LIMIT_V114,WORLD_BOSS_PUBLIC_RANK_LIMIT_V114):requested;
+    const ranked=await worldBossRankingsV109(ports,{...scope,board:body.board as 'damage'|'season',limit});
     if(body.presentation!=='wb_public_ranks_v114')return ranked;
     return config.publicRankings?config.publicRankings(who.accountId,ranked):projectWorldBossPublicBoardV114(ranked,[]);
    }

@@ -249,6 +249,7 @@ var init_faith2 = __esm({
 import postgres from "npm:postgres@3.4.3";
 
 // src/server/combat/v2/world-boss-public-rankings-v114.ts
+var WORLD_BOSS_PUBLIC_RANK_LIMIT_V114 = 25;
 var HEX = /^#[0-9a-f]{6}$/i;
 function safeStyle(raw2) {
   if (!raw2 || typeof raw2 !== "object") return void 0;
@@ -45922,7 +45923,7 @@ function offerState(wallet, window, item, nowMs) {
   const state = !open ? "closed" : bought >= item.perEventLimit ? "sold_out" : missingSigils > 0 ? "insufficient_sigils" : "available";
   return { item, state, bought, limit: item.perEventLimit, missingSigils };
 }
-function worldSigilShopViewV108(wallet, window, nowMs) {
+function worldSigilShopViewV108(wallet, window, nowMs, collectionOnly = false) {
   checkWallet(wallet);
   if (!window || !ID2.test(window.eventId) || !WORLD_BOSS_ROTATION_V108.includes(window.featuredBossId) || !whole2(window.opensAtMs) || !whole2(window.closesAtMs) || window.closesAtMs <= window.opensAtMs || !whole2(nowMs)) fail2("invalid_window");
   const offer = (item) => offerState(wallet, window, item, nowMs);
@@ -45931,8 +45932,8 @@ function worldSigilShopViewV108(wallet, window, nowMs) {
     featuredBossId: window.featuredBossId,
     rotatesInMs: Math.max(0, window.closesAtMs - nowMs),
     featured: WORLD_SIGIL_COLLECTIBLES_V108.filter((i) => i.bossId === window.featuredBossId).map(offer),
-    utility: WORLD_SIGIL_UTILITY_SHELF_V108.map(offer),
-    archive: WORLD_SIGIL_COLLECTIBLES_V108.filter((i) => i.bossId !== window.featuredBossId).map(offer)
+    utility: collectionOnly ? [] : WORLD_SIGIL_UTILITY_SHELF_V108.map(offer),
+    archive: collectionOnly ? [] : WORLD_SIGIL_COLLECTIBLES_V108.filter((i) => i.bossId !== window.featuredBossId).map(offer)
   };
 }
 function purchaseWorldSigilItemV108(input) {
@@ -45946,6 +45947,7 @@ function purchaseWorldSigilItemV108(input) {
   }
   const item = worldSigilShopItemV108(itemId);
   if (!item) fail2("unknown_item");
+  if (input.collectionOnly && item.shelf === "utility") fail2("closed");
   const offer = [...view.featured, ...view.utility, ...view.archive].find((o) => o.item.itemId === itemId);
   if (offer.state !== "available") fail2(offer.state);
   let grant;
@@ -54249,7 +54251,7 @@ async function buyWorldSigilItemV109(ports, cmd) {
     const ev = await tx.event();
     if (!ev) return fail12("unknown_event");
     const wallet = await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId);
-    const bought = purchaseWorldSigilItemV108({ wallet, window: shopWindow(ev), nowMs: ports.nowMs(), requestId, itemId: cmd.itemId, optionId: cmd.optionId ?? null });
+    const bought = purchaseWorldSigilItemV108({ wallet, window: shopWindow(ev), nowMs: ports.nowMs(), requestId, itemId: cmd.itemId, optionId: cmd.optionId ?? null, collectionOnly: ports.collectionOnlyShop });
     if (!bought.replayed) {
       await tx.putWallet(bought.wallet);
       await tx.enqueueGrant("shop:" + scope.accountId + ":" + requestId, { kind: "shop", grant: bought.receipt.grant });
@@ -54296,7 +54298,7 @@ async function worldBossOverviewV109(ports, cmd) {
       attempts: current.attacks.map((a) => a.receipt),
       chests: account.chests.map((c) => ({ sourceKey: c.sourceKey, kind: c.kind, opened: c.opened })),
       walletBalance: wallet.balance,
-      shop: worldSigilShopViewV108(wallet, shopWindow(ev), nowMs)
+      shop: worldSigilShopViewV108(wallet, shopWindow(ev), nowMs, ports.collectionOnlyShop === true)
     };
   });
 }
@@ -54909,6 +54911,7 @@ function createWorldBossRuntimeV110(config) {
   const combat = worldBossCombatPortsV112(config.roster(store.rosters));
   const ports = {
     store,
+    collectionOnlyShop: config.collectionOnlyShop === true,
     nowMs,
     seed: config.seed ?? serverSeed,
     freezeRoster: combat.freezeRoster,
@@ -55010,7 +55013,9 @@ function createWorldBossRuntimeV110(config) {
         return { ...bought, delivered: next !== null && next.waitingRewards === 0, view: next };
       }
       case "rankings": {
-        const ranked = await worldBossRankingsV109(ports, { ...scope, board: body.board, limit: typeof body.limit === "number" ? body.limit : void 0 });
+        const requested = typeof body.limit === "number" ? body.limit : void 0;
+        const limit = body.presentation === "wb_public_ranks_v114" ? Math.min(requested ?? WORLD_BOSS_PUBLIC_RANK_LIMIT_V114, WORLD_BOSS_PUBLIC_RANK_LIMIT_V114) : requested;
+        const ranked = await worldBossRankingsV109(ports, { ...scope, board: body.board, limit });
         if (body.presentation !== "wb_public_ranks_v114") return ranked;
         return config.publicRankings ? config.publicRankings(who.accountId, ranked) : projectWorldBossPublicBoardV114(ranked, []);
       }
@@ -65211,6 +65216,7 @@ function createWorldBossLiveRuntimeV112(deps) {
   const { pg: pg2 } = deps;
   return createWorldBossRuntimeV110({
     enabled: true,
+    collectionOnlyShop: true,
     pg: pg2,
     chestSecret: deps.chestSecret,
     nowMs: deps.nowMs,

@@ -1,0 +1,11 @@
+import type {Language} from './languages';
+// New package display copy (all ten non-English locales); authored perks use the existing shared catalog.
+const locales=['de','es','nl','it','fr','ru','tr','id','pt','zh'] as const;
+const rows:Readonly<Record<string,readonly string[]>>={
+ 'Cross-region queue & auto-travel':['Regionsübergreifende Warteschlange & automatische Reise','Cola entre regiones y viaje automático','Regio-overschrijdende wachtrij en automatisch reizen','Coda tra regioni e viaggio automatico','File interrégionale et voyage automatique','Очередь между регионами и автопереход','Bölgeler arası kuyruk ve otomatik seyahat','Antrean antarwilayah & perjalanan otomatis','Fila entre regiões e viagem automática','跨区域队列与自动旅行'],
+ 'Any VIP, VIP+ or active Supporter':['VIP, VIP+ oder aktiver Supporter','VIP, VIP+ o Supporter activo','VIP, VIP+ of actieve Supporter','VIP, VIP+ o Supporter attivo','VIP, VIP+ ou Supporter actif','VIP, VIP+ или активный Supporter','VIP, VIP+ veya etkin Supporter','VIP, VIP+, atau Supporter aktif','VIP, VIP+ ou Supporter ativo','VIP、VIP+ 或有效支持者'],
+ 'Unlocked regions · Settings toggle':['Freigeschaltete Regionen · Option in Einstellungen','Regiones desbloqueadas · opción en Ajustes','Ontgrendelde regio’s · optie in Instellingen','Regioni sbloccate · opzione nelle Impostazioni','Régions débloquées · option dans les paramètres','Открытые регионы · настройка в меню','Açık bölgeler · Ayarlar seçeneği','Wilayah terbuka · opsi di Pengaturan','Regiões desbloqueadas · opção nas Configurações','已解锁区域 · 设置开关'],
+ 'Waiting slot (3 total)':['Warteplatz (insgesamt 3)','Espacio en cola (3 en total)','Wachtplaats (3 totaal)','Slot in coda (3 totali)','Place en file (3 au total)','Место в очереди (всего 3)','Bekleme yuvası (toplam 3)','Slot antrean (total 3)','Espaço na fila (3 no total)','等待栏位（共3个）'],
+ 'Name style examples':['Beispiele für Namensstile','Ejemplos de estilos de nombre','Voorbeelden van naamstijlen','Esempi di stili nome','Exemples de styles de nom','Примеры стилей имени','İsim stili örnekleri','Contoh gaya nama','Exemplos de estilos de nome','名称样式示例'],
+};
+export function storePackageText(language:Language,source:string){const index=locales.indexOf(language as typeof locales[number]);return index>=0?rows[source]?.[index]??source:source;}

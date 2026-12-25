@@ -10,6 +10,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {CommerceProductRow} from './CommerceProductRow';
 import {CommerceBenefitsComparison} from './CommerceBenefitsComparison';
 import {CommerceProductBadge} from './CommerceProductBadge';
+import {CommerceNameGallery,CommercePackageBenefits} from './CommercePackageBenefits';
 import {GameButton} from './GameButton';
 import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {COMMERCE_PRODUCT_BONUSES,SUPPORTER_PLANS,commerceProduct,type CommerceProductId,type SupporterPlanId} from '../content/commerce-products';
@@ -31,8 +32,9 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
  const de=(source:string,params:Record<string,string|number>={})=>commerceDisplayText(language,source,params);
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
- const {width,height,fontScale}=useWindowDimensions();
+ const {width,fontScale}=useWindowDimensions();
  const effectiveScale=Math.max(fontScale,textScale),stackRows=width<360||effectiveScale>=1.25,stackComparison=width<(language==='en'?390:440)||effectiveScale>=1.15;
+ const stackModal=width<360||effectiveScale>=1.25,stackPlans=width<(language==='en'?390:440)||effectiveScale>=1.15;
  const [selected,setSelected]=useState<CommerceProductId|null>(null);
  const [selectedPlan,setSelectedPlan]=useState<SupporterPlanId>('monthly');
  const rows=premiumProductRows(owned,checking);
@@ -58,39 +60,35 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
   {rows.map(row=><CommerceProductRow key={row.id} language={language} productId={row.id} price={rowPrice(row)} owned={row.owned} confirmed={row.confirmed} stack={stackRows} onDetails={()=>{setSelectedPlan('monthly');setSelected(row.id)}}/>)}
   <CommerceBenefitsComparison language={language} stack={stackComparison}/>
 
-  <GameModalSurface visible={selected!==null} presentation="sheet" reduceMotion={reduceMotion} onClose={()=>setSelected(null)}>
+  <GameModalSurface visible={selected!==null} presentation="dialog" surfaceStyle={s.dialog} reduceMotion={reduceMotion} onClose={()=>setSelected(null)}>
    {current&&definition&&bonuses?<View style={s.modalShell}>
-    <GameModalHeader eyebrow={de(definition.billing==='subscription'?'SUBSCRIPTION':'ONE-TIME UPGRADE')} title={contentText(language,definition.name)} onClose={()=>setSelected(null)}/>
-    <ScrollView style={{maxHeight:Math.max(180,height*.46)}} contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-     <View style={s.modalHero}>
-      <View style={[s.modalIcon,{borderColor:current.id==='supporter_monthly'?C.warning:current.id==='vip_plus'?C.special:gameplayAccentV2(C,'events'),backgroundColor:C.panel2}]}>
-       <CommerceProductBadge productId={current.id} size={42}/>
-      </View>
-      <View style={s.flex}><Text style={s.copy}>{a(bonuses.note)}</Text></View>
-     </View>
+    <GameModalHeader closeHitSlop={2} leading={<CommerceProductBadge productId={current.id} size={42}/>} title={contentText(language,definition.name)} onClose={()=>setSelected(null)}/>
+    <Text style={s.modalNote}>{a(bonuses.note)}</Text>
+    <ScrollView style={s.modalScroll} contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+     <CommerceNameGallery productId={current.id} language={language} stack={stackModal}/>
      {current.id==='supporter_monthly'&&supporterPlanPrice&&!current.owned?<>
       <Text style={s.modalHeading}>{de('Choose your plan')}</Text>
-      <View style={s.planPicker}>{SUPPORTER_PLANS.map(plan=>{
+      <View accessibilityRole="radiogroup" style={[s.planPicker,stackPlans&&s.planStack]}>{SUPPORTER_PLANS.map(plan=>{
        const isSelected=selectedPlan===plan.id;
        const planIsAvailable=supporterPlanAvailable?supporterPlanAvailable(plan.id):true;
        return <Pressable key={plan.id} accessibilityRole="radio" accessibilityState={{checked:isSelected,disabled:!planIsAvailable}} disabled={!planIsAvailable}
         onPress={()=>setSelectedPlan(plan.id)}
-        style={[s.planOption,{borderColor:isSelected?C.warning:C.line,backgroundColor:isSelected?C.warningSurface:C.panel2},!planIsAvailable&&{opacity:.45}]}>
-        <View style={s.planHeader}>
-         <Text style={[s.planLabel,{color:isSelected?C.text:C.muted}]}>{isSelected?'●':'○'} {de(plan.label)}</Text><Text style={[s.planPrice,{color:C.text}]}>{supporterPlanPrice(plan.id)}</Text>
-         {plan.savingsLabel?<View style={[s.planBadge,{backgroundColor:C.warning}]}><Text style={s.planBadgeText}>{de(plan.savingsLabel)}</Text></View>:null}
+        style={[s.planOption,stackPlans&&s.planOptionStack,{borderColor:isSelected?C.warning:C.line,backgroundColor:isSelected?C.warningSurface:C.panel2},!planIsAvailable&&{opacity:.45}]}>
+        <View style={[s.planHeader,stackPlans&&s.planHeaderStack]}>
+         <Text style={[s.planLabel,{color:isSelected?C.text:C.muted}]}>{de(plan.label)}</Text><Text style={[s.planPrice,{color:C.text}]}>{planIsAvailable?supporterPlanPrice(plan.id):a('Unavailable')}</Text>
+         {planIsAvailable&&plan.savingsLabel?<View style={[s.planBadge,{backgroundColor:C.warning}]}><Text style={s.planBadgeText}>{de(plan.savingsLabel)}</Text></View>:null}
         </View>
-        {plan.id==='semi_annual'?<Text style={[s.planBest,{color:C.warning}]}>{de('Best value')}</Text>:null}
+        {planIsAvailable&&plan.id==='semi_annual'?<Text style={[s.planBest,{color:C.warning}]}>{de('Best value')}</Text>:null}
        </Pressable>;
       })}</View>
      </>:null}
-     <View style={s.between}><Text style={s.modalHeading}>{de('Included benefits')}</Text><Text style={s.copy}>{de('{count} benefits',{count:bonuses.items.length})}</Text></View>
-     {bonuses.items.map(item=><View key={item} style={s.benefit}><Text style={s.benefitTick}>✓</Text><Text style={s.benefitText}>{a(item)}</Text></View>)}
+     <Text accessibilityRole="header" style={s.modalHeading}>{de('Included benefits')}</Text>
+     <CommercePackageBenefits productId={current.id} language={language} stack={stackModal}/>
     </ScrollView>
     <View style={[s.modalFooter,{borderColor:C.line}]}>
-     <View style={s.between}><Text style={s.copy}>{billingStore==='apple'?'App Store':'Google Play'}</Text><Text style={s.modalPrice}>{current.id==='supporter_monthly'&&supporterPlanPrice&&!current.owned?supporterPlanPrice(selectedPlan):rowPrice(current)}</Text></View>
+     <View style={s.between}><Text style={s.copy}>{billingStore==='apple'?'App Store':'Google Play'}</Text><Text style={s.modalPrice}>{current.id==='supporter_monthly'&&supporterPlanPrice&&!current.owned?(planAvailable?supporterPlanPrice(selectedPlan):a('Unavailable')):rowPrice(current)}</Text></View>
      {current.owned?<Text style={[s.availability,{color:C.good}]}>{de(current.id==='supporter_monthly'?'Supporter benefits are currently active.':'This purchase is permanently owned by your account.')}</Text>:reason?<Text style={[s.availability,{color:C.warning}]}>{de(reason)}</Text>:null}
-     <GameButton title={current.owned?(current.id==='supporter_monthly'?a('Active'):a('Owned')):!current.confirmed?a('Checking…'):current.id==='supporter_monthly'?a('Subscribe'):a(current.action)}
+     <GameButton style={s.purchaseAction} title={current.owned?(current.id==='supporter_monthly'?a('Active'):a('Owned')):!current.confirmed?a('Checking…'):current.id==='supporter_monthly'?a('Subscribe'):a(current.action)}
       disabled={disabled} onPress={confirm}/>
 
      <Text style={s.disclaimer}>{de(billingStore==='apple'?'Payment and final price are confirmed in the App Store. Purchases are verified against your signed-in VELDRYN account.':'Payment and final price are confirmed in Google Play. Purchases are verified against your signed-in VELDRYN account.')}</Text>
@@ -104,29 +102,24 @@ function supporterExpiry(value:string|null|undefined,language:Language){
  return Number.isFinite(expiry)?accountText(language,'Access until {date}',{date:new Date(expiry).toLocaleDateString(language,{year:'numeric',month:'short',day:'numeric'})}):accountText(language,'Active');
 }
 function styles(C:ThemeColors){return StyleSheet.create({
- root:{gap:6},flex:{flex:1,minWidth:0},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+ root:{gap:6},flex:{flex:1,minWidth:0},between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8},
  ownership:{gap:3,padding:8,borderWidth:1,borderRadius:radii.md},
  eyebrow:{fontSize:14,lineHeight:19,fontWeight:'800',color:gameplayAccentV2(C,'events')},
  ownershipText:{fontSize:12,lineHeight:18,color:C.muted,marginTop:3},
  count:{fontSize:15,lineHeight:20,fontWeight:'900'},
  copy:{fontSize:11,lineHeight:17,color:C.muted},
- modalShell:{gap:6,minWidth:0},
- modalBody:{gap:6,paddingBottom:8},
- modalHero:{flexDirection:'row',alignItems:'center',gap:8,padding:4},
- modalIcon:{width:52,height:52,borderWidth:1,borderRadius:radii.md,alignItems:'center',justifyContent:'center'},
+ dialog:{maxWidth:520,padding:12},modalShell:{gap:6,minWidth:0,minHeight:0,flexShrink:1},modalNote:{fontSize:12,lineHeight:17,color:C.muted},
+ modalScroll:{flexGrow:0,flexShrink:1,minHeight:0},modalBody:{gap:7,paddingBottom:4},
  modalHeading:{fontSize:13,lineHeight:19,fontWeight:'900',color:C.text},
- benefit:{flexDirection:'row',alignItems:'flex-start',gap:8,minHeight:29,paddingVertical:6,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:C.line},
- benefitTick:{fontSize:13,color:C.good,fontWeight:'800'},
- benefitText:{flex:1,minWidth:0,fontSize:12,lineHeight:18,color:C.text},
- planPicker:{gap:8},
- planOption:{minHeight:48,justifyContent:'center',padding:7,borderWidth:1.5,borderRadius:radii.md,gap:3},
- planHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6},
- planLabel:{fontSize:13,lineHeight:18,fontWeight:'800'},
- planPrice:{fontSize:12,lineHeight:17,fontWeight:'700',color:C.text},
+ planPicker:{flexDirection:'row',gap:5},planStack:{flexDirection:'column'},
+ planOption:{flex:1,minWidth:0,minHeight:48,justifyContent:'center',padding:7,borderWidth:1.5,borderRadius:radii.md,gap:3},
+ planOptionStack:{flexGrow:0,flexShrink:0},planHeader:{alignItems:'center',justifyContent:'center',gap:2},planHeaderStack:{flexDirection:'row',justifyContent:'space-between',flexWrap:'wrap',gap:6},
+ planLabel:{fontSize:12,lineHeight:17,fontWeight:'800',textAlign:'center'},
+ planPrice:{fontSize:11,lineHeight:16,fontWeight:'700',color:C.text,textAlign:'center'},
  planBadge:{alignSelf:'flex-start',paddingHorizontal:6,paddingVertical:2,borderRadius:5},
  planBadgeText:{fontSize:10,lineHeight:14,fontWeight:'900',color:'#fff'},
  planBest:{fontSize:10,lineHeight:14,fontWeight:'800'},
- modalFooter:{paddingTop:10,paddingBottom:12,borderTopWidth:1,gap:9},
+ modalFooter:{paddingTop:8,borderTopWidth:1,gap:6},purchaseAction:{minHeight:48},
  modalPrice:{flexShrink:1,fontSize:14,lineHeight:20,fontWeight:'900',color:C.text,textAlign:'right'},
  availability:{fontSize:11,lineHeight:16,fontWeight:'700'},
  disclaimer:{fontSize:11,lineHeight:15,color:C.muted,textAlign:'center'},

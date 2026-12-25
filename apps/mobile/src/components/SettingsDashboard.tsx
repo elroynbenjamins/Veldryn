@@ -2,6 +2,7 @@ import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {Language} from '../i18n/languages';
 import {LANGUAGE_NAMES} from '../i18n/languages';
+import {t} from '../i18n';
 import {recentScreenText} from '../i18n/recent-screens';
 import {settingsDashboardText,type SettingsDashboardKey} from '../i18n/settings-dashboard';
 import {appBuildText} from '../i18n/app-build';
@@ -51,7 +52,7 @@ export function SettingsDashboard({language,themeName,online,textScale,musicOn,e
    </View>
   </View>
   {group(ui('Game'),[{id:'gameplay',title:a('Gameplay'),description:ui('Safety & travel'),icon:'skills'},{id:'chat',title:a('Chat'),description:ui('Dock & emotes'),icon:'chat'}])}
-  {group(ui('Device'),[{id:'display',title:a('Display'),description:themeName+' · '+ui('Theme & accessibility'),icon:'settings'},{id:'sound',title:a('Music & Audio'),description:ui('Levels & area themes'),icon:'music'},{id:'language',title:a('Language'),description:LANGUAGE_NAMES[language],icon:'world'}])}
+  {group(ui('Device'),[{id:'display',title:a('Display'),description:themeName+' · '+t(language,'settings.accessibility'),icon:'settings'},{id:'sound',title:a('Music & Audio'),description:ui('Levels & area themes'),icon:'music'},{id:'language',title:t(language,'settings.language'),description:LANGUAGE_NAMES[language],icon:'world'}])}
   {group(ui('Account'),[{id:'account',title:ui('Account & security'),description:a(online?'Online save':'Local save'),icon:'account'},{id:'data',title:a('Data & Privacy'),description:ui('Save & data'),icon:'inventory'}])}
   <View style={s.group}>{heading(ui('Support'))}<View style={s.support}>
    {support('guide',a('Help & Guide'),ui('Tutorials and guides'),'quests',()=>onCategory('guide'))}

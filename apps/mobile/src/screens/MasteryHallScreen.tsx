@@ -217,7 +217,7 @@ function HallTab({state,language,t,p,num,C,E,s,onOpenSkill,onProfile,showAllSkil
 
   <Panel accentColor={titleUnlocked?E.goldSoft:undefined}>
    <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{labelCaseV2(t("MASTERY HALL LADDER"),language)}</SectionHeadingV2></View><Text style={[s.sectionMeta,titleUnlocked&&{color:C.good}]}>{summary.mastered+' / '+target+' R50'}</Text></View>
-     <Text style={s.meta}>{next?t("Next recognition: {title}",{title:next.title}):t("Mastery Hall Grandmaster")}</Text>
+     <Text style={s.meta}>{next?t("Next recognition: {title}",{title:contentText(language,next.title)}):t("Mastery Hall Grandmaster")}</Text>
    <View style={s.progressTrack}><View style={[s.progressFill,{width:(Math.max(0,Math.min(100,summary.mastered/Math.max(1,target)*100))+'%') as `${number}%`,backgroundColor:titleUnlocked?C.good:E.goldSoft}]}/></View>
    <View style={s.milestones}>{ladder.map(row=>{const complete=summary.mastered>=row.target,unlocked=journal?.unlockedAchievements?.[row.id]!==undefined;
     return <View key={row.id} style={[s.mile,complete&&{borderColor:C.good,backgroundColor:C.goodSurface}]}>

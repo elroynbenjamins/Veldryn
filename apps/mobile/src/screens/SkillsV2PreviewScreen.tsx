@@ -328,7 +328,7 @@ export function SkillsV2PreviewScreen({
     <SkillIconV2 classId={classId} name={skill.name} variant={skill.variants[variantIndex]} size={48} locked={!unlocked}/>
     <View style={s.flex}>
      <Text style={s.skillName}>{say(skill.name)}</Text>
-     <Text style={s.mutedSmall}>{tx('Base {seconds}s cooldown',{seconds:skill.cooldownSeconds})}{unlocked?' · '+skill.variants[variantIndex]:''}</Text>
+     <Text style={s.mutedSmall}>{tx('Base {seconds}s cooldown',{seconds:skill.cooldownSeconds})}{unlocked?' · '+say(skill.variants[variantIndex]):''}</Text>
     </View>
     <View style={[s.tag,{backgroundColor:tag.bg,borderColor:tag.bg==='transparent'?C.line:tag.bg}]}><Text style={[s.tagText,{color:tag.fg}]}>{tag.label}</Text></View>
    </Pressable>

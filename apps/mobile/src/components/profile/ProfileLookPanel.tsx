@@ -323,16 +323,16 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
     <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
     {!fullSetTarget&&(fullSetBusy||fullSetStatus)?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     {undoToken&&fullSetPort?.undo?<Pressable accessibilityRole="button" disabled={fullSetBusy||badges.busy} onPress={undoSet} style={[s.quickChoice,s.tileOn]}><Text style={s.rowName}>{profileText(language,'Undo last Luxe equip')}</Text></Pressable>:null}
-    {pendingLuxe.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}><Text style={s.rowName}>{set.name}</Text><Text style={s.rowMeta}>{profileText(language,'Ownership verified. Equip unavailable until the server appearance is synchronized.')}</Text></View>)}
+    {pendingLuxe.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}><Text style={s.rowName}>{contentText(language,set.name)}</Text><Text style={s.rowMeta}>{profileText(language,'Ownership verified. Equip unavailable until the server appearance is synchronized.')}</Text></View>)}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
      <Text style={s.rowName}>{contentText(language,set.name)}</Text>
      <View style={s.quickChoices}>
       {set.choices.map(choice=>{
        const equipped=fullSetPort&&choice.namePresetId?(ultraLuxeFullSetEquipped(selection,choice.patch,set.id,fullSetPort.names,{accountId,characterId:character.id})&&badges.accountId===accountId&&badges.equippedBadgeId===luxeFullSetBadge(set.id)):quickSetEquipped(selection,choice);
-       return <Pressable key={choice.id} accessibilityRole="button" accessibilityLabel={contentText(language,set.name)+', '+choice.name+', '+profileT(language,equipped?"Equipped":"Equip set")}
+       return <Pressable key={choice.id} accessibilityRole="button" accessibilityLabel={contentText(language,set.name)+', '+contentText(language,choice.name)+', '+profileT(language,equipped?"Equipped":"Equip set")}
         accessibilityState={{selected:equipped,disabled:equipped||fullSetBusy}} disabled={equipped||fullSetBusy} onPress={()=>equipSet(set.id,choice.id,set.name)}
         style={({pressed})=>[s.quickChoice,equipped&&s.tileOn,pressed&&s.pressed]}>
-        {set.choices.length>1?<Text style={s.quickChoiceName}>{choice.name}</Text>:null}
+        {set.choices.length>1?<Text style={s.quickChoiceName}>{contentText(language,choice.name)}</Text>:null}
         <Text style={equipped?s.equippedMark:s.useMark}>{profileT(language,equipped?"Equipped":"Equip set")}</Text>
        </Pressable>;
       })}

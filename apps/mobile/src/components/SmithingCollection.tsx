@@ -1,4 +1,5 @@
 import {countText,ordinalText} from '../i18n/context-text';
+import {setFocusText} from '../i18n/set-focus-text';
 import {timeUnits} from '../i18n/duration-format';
 import {unitLabel} from '../i18n/unit-labels';
 import {contentText} from '../i18n/content-text';
@@ -11,7 +12,7 @@ import {RECIPES} from '../content/skills';
 import {itemDef} from '../content/items';
 import {equipmentCraftAvailability,equipmentCraftDurationSeconds,equipmentCraftQueueModel} from '../core/equipment-crafting-queue';
 import {formatQueueTimeV31} from '../core/equipment-crafting-v31';
-import {displaySetBonusText,displaySetFocus,displayStat} from '../core/stat-display';
+import {displaySetBonusText,displayStat} from '../core/stat-display';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameplayText} from '../i18n/gameplay';
 import {profileSourceText} from '../i18n/profile';
@@ -128,7 +129,7 @@ export function SmithingCollection(props:Props){
     <View style={s.center}>
      <Text style={[s.caption,muted]}>{gt('Set {number} / {total}',{number:setIndex+1,total:tierSets.length})}</Text>
      <Text style={[s.setName,text]}>{contentText(language,set.name)}</Text>
-     <Text style={[s.caption,text,{textAlign:'center'}]}>{language==='en'?displaySetFocus(set.buildFocus):profileSourceText(language,set.buildFocus)}</Text>
+     <Text style={[s.caption,text,{textAlign:'center'}]}>{setFocusText(language,set.buildFocus)}</Text>
      <Text style={[s.caption,muted]}>{pieces.filter(id=>owned.has(id)).length} / {pieces.length} {gl('pieces owned')}</Text>
     </View>
     {button('›',()=>chooseSet(tierSets[(setIndex+1)%tierSets.length].id),undefined,gt('Next set'))}

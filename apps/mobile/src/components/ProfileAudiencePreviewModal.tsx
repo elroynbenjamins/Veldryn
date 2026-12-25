@@ -78,9 +78,9 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
   revision:identityDraft?.revision??0,
  };
  const companion=profile.favoriteCompanionId?COMBAT_COMPANIONS.find(row=>row.id===profile.favoriteCompanionId)?.name:undefined;
- const achievements=profile.achievementShowcaseIds.map(profileAchievementLabel);
+ const achievements=profile.achievementShowcaseIds.map(id=>contentText(language,profileAchievementLabel(id)));
  const records=profile.recordShowcaseIds.map(id=>profileText(language,profileRecordLabel(id)));
- const collections=profile.collectionShowcase.map(profileCollectionLabel);
+ const collections=profile.collectionShowcase.map(ref=>contentText(language,profileCollectionLabel(ref)));
  const masteries=profile.masteryShowcaseActionIds.flatMap(id=>{const row=professionMasteryActionDefinition(id);return row?[contentText(language,row.name)+' · '+profileText(language,skillIdentity(row.skillId).label)]:[]});
  const hiddenReason=visibility==='private'
   ?'Private profiles are visible only to you.'

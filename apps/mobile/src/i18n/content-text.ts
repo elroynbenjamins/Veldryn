@@ -14,7 +14,7 @@ import type {Language} from './languages';
 import {profileText} from './profile';
 import {progressionText} from './progression';
 import {questJournalText} from './quest-journal-ui';
-import {recentScreenText} from './recent-screens';
+import {journalAchievementDisplayTitle} from './recent-screens';
 import {textA} from './screen-copy-a';
 import {textB} from './screen-copy-b';
 import {textC} from './screen-copy-c';
@@ -37,7 +37,7 @@ const gearContent:Lookup=(language,source)=>gearName(language,source)??source;
 /** Asked in this order. Companion copy is last because it also rewrites upper-case labels. */
 const LOOKUPS:readonly Lookup[]=[
  localizeGameplay,itemContent,(language,source)=>craftingDetailContent(language,source,value=>value??''),
- accountText,progressionText,profileText,recentScreenText,textA,textB,textC,textD,creationText,questJournalText,socialLabel,contentName,gearContent,companionContent,
+ accountText,progressionText,profileText,journalAchievementDisplayTitle,textA,textB,textC,textD,creationText,questJournalText,socialLabel,contentName,gearContent,companionContent,
 ];
 /** The translation of an authored English text from whichever catalog holds it, or undefined.
  * For content fields and error sentences that several screens share; a screen's own literals use its own catalog. */

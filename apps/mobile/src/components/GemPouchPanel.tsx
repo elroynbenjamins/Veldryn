@@ -1,3 +1,4 @@
+import {gemGradeText} from '../i18n/gem-grade-text';
 import {contentText} from '../i18n/content-text';
 import {gameErrorText} from '../i18n/game-error-text';
 import {GEM_TRANSITION_ENABLED_V2} from '../content/gem-transition-v2';
@@ -11,7 +12,7 @@ import {gemPouchBulkSummary} from '../core/gem-pouch-bulk';
 import {professionActionPace} from '../core/profession-action-pace';
 import {gemPouchBonusDisplayV1} from '../core/gem-pouch-bonus-display';
 import {availableGemCombinesV1,availableGemRefinementsV1,gemProgressionMeta,rawGemProgressionMeta,gemProgressionFamily,formatGemRollRangeV1,gemCombineRecipeIdV1,gemCombineRecipeV1,resonanceForFamilyV1} from '../core/gem-progression-v1';
-import {GEM_GRADE_LABEL_V1,GEM_GRADE_RARITY_V1} from '../content/gems-v1';
+import {GEM_GRADE_RARITY_V1} from '../content/gems-v1';
 import {itemRarity,rarityMeta} from '../core/item-rarity';
 import type {GameCommand} from '../core/game-commands';
 import {itemDef} from '../content/items';
@@ -146,7 +147,7 @@ export function GemPouchPanel({state,busy=false,standalone=false,onUpgrade,onAct
           <View style={[s.largeArt,{borderColor:selectedRarity?.color??C.lineStrong}]}><ItemArtwork itemId={selectedStack.itemId} size={76}/></View>
           <View style={s.flex}>
             <Text style={[s.gemGrade,{color:selectedRarity?.color??C.accent}]}>{p(selectedRaw?'UNREFINED':selectedMeta?.kind==='stat'?'STAT GEM':selectedMeta?.kind==='effect'?'EFFECT GEM':'GEM')}{grade?' · G'+grade:''}</Text>
-            <Text style={s.itemName}>{contentText(language,family?.name??localizedItemName(language,selectedItem.id))}{grade?' · '+(selectedRaw?p('Raw'):GEM_GRADE_LABEL_V1[grade]):''}</Text>
+            <Text style={s.itemName}>{contentText(language,family?.name??localizedItemName(language,selectedItem.id))}{grade?' · '+(selectedRaw?p('Raw'):gemGradeText(language,grade)):''}</Text>
             <Text style={s.meta}>{p('{count} in Gem Pouch · Account-wide',{count:selectedStack.quantity})}</Text>
           </View>
         </View>

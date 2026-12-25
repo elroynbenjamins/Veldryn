@@ -291,11 +291,11 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    const owned=new Set(state.account.unlockedCombatCompanionIds??[]);
    return [{id:null,name:tx('None')},...COMBAT_COMPANIONS.filter(c=>owned.has(c.id)).map(c=>{
     const role=c.role.charAt(0).toUpperCase()+c.role.slice(1);
-    return {id:c.id as string|null,name:c.name,info:tx('Lv {level}',{level:state.account.combatCompanionProgress?.[c.id]?.level??1})+' · '+tx(role),art:companionArtSource(c.id)};
+    return {id:c.id as string|null,name:contentText(language,c.name),info:tx('Lv {level}',{level:state.account.combatCompanionProgress?.[c.id]?.level??1})+' · '+tx(role),art:companionArtSource(c.id)};
    })];
   }
   if(picker.kind==='pet')
-   return [{id:null,name:tx('None')},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:p.name,info:'+'+(p.activeBps/100).toFixed(1)+'% '+companionLabel(language,COLLECTIBLE_TARGET_LABELS[p.target]),art:petArtSource(p.id)}))];
+   return [{id:null,name:tx('None')},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:contentText(language,p.name),info:'+'+(p.activeBps/100).toFixed(1)+'% '+companionLabel(language,COLLECTIBLE_TARGET_LABELS[p.target]),art:petArtSource(p.id)}))];
   return [{id:null,name:tx('None')},...FAITH_BLESSINGS.filter(b=>faithBlessingGroup(b)===picker.group).map(b=>
    ({id:b.id as string|null,name:contentText(language,b.name),
      info:gl(faithBlessingEffectLabel(b))+(b.level>level?' · '+tx('Faith Lv {level}',{level:b.level}):''),

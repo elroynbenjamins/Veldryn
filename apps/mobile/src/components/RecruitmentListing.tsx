@@ -3,7 +3,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {germanSocialManagementText,germanSocialManagementFormat} from '../i18n/social-management-de';
 import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
-import {recruitmentContextLabels,recruitmentMainInterest,recruitmentPostTypePresentation,recruitmentTimeLabel,recruitmentVisibleTags,type RecruitmentCardView} from '../core/party-social';
+import {recruitmentContextLabels,recruitmentMainInterest,recruitmentPostTypePresentation,recruitmentVisibleTags,type RecruitmentCardView} from '../core/party-social';
 import {CompactPlayerIdentity,type CompactIdentityStatusTone} from './CompactPlayerIdentity';
 import {RoleBadge} from './SocialIdentity';
 import {radii,typography,type ThemeColors} from '../theme/theme';
@@ -13,17 +13,17 @@ export function RecruitmentListing({card,nowMs,onPress}:{card:RecruitmentCardVie
  const st=useSocialText(),language=useGameLanguage();
  const display=(source:string)=>germanSocialManagementText(language,source);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
- const time=language==='de'?socialExpiry(language,card.expiresAtMs,nowMs):recruitmentTimeLabel(card.expiresAtMs,nowMs),presentation=recruitmentPostTypePresentation(card.postType),guild=presentation.subject==='GUILD';
+ const time=socialExpiry(language,card.expiresAtMs,nowMs),presentation=recruitmentPostTypePresentation(card.postType),guild=presentation.subject==='GUILD';
  const identityName=guild?(card.guildName??card.ownerName):card.ownerName;
  const statusTone:CompactIdentityStatusTone=presentation.tone==='good'?'good':presentation.tone==='info'?'info':'accent';
  const context=recruitmentContextLabels(card);
  const metaContext=context;
  const interest=recruitmentMainInterest(card);
  const translatedFocus=socialLabel(language,interest.charAt(0).toUpperCase()+interest.slice(1));
- const translatedType=language==='de'?socialLabel(language,presentation.label):presentation.label;
+ const translatedType=socialLabel(language,presentation.label);
  const tags=[...new Set([...recruitmentVisibleTags(card.activityTags),...recruitmentVisibleTags(card.playstyleTags),...recruitmentVisibleTags(card.availabilityTags),...card.guildInterestTags])].slice(0,2);
  return <Pressable accessibilityRole="button" accessibilityLabel={`${card.title}, ${translatedType}, ${display('posted by')} ${identityName}, ${time.text}`} onPress={onPress} style={({pressed})=>[s.card,pressed&&s.pressed]}>
-  <CompactPlayerIdentity accountId={card.ownerAccountId} badges={card.playerBadges} name={identityName} guildTag={card.guildTag} guildTagColorId={card.guildTagColorId} guild={guild} avatarSize={54} status={language==='de'?socialLabel(language,presentation.shortLabel):presentation.shortLabel} statusTone={statusTone} hint={st("OPEN DETAILS ›")}/>
+  <CompactPlayerIdentity accountId={card.ownerAccountId} badges={card.playerBadges} name={identityName} guildTag={card.guildTag} guildTagColorId={card.guildTagColorId} guild={guild} avatarSize={54} status={socialLabel(language,presentation.shortLabel)} statusTone={statusTone} hint={st("OPEN DETAILS ›")}/>
   <View style={s.headline}><Text numberOfLines={2} style={s.title}>{card.title}</Text><Text style={[s.time,time.urgency==='soon'&&s.soon]}>{time.text}</Text></View>
   <View style={s.meta}>
    <View style={s.focusPill}><Text style={s.focus}>{translatedFocus.toLocaleUpperCase(language)}</Text></View>

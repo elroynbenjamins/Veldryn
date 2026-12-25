@@ -1,3 +1,6 @@
+import {ordinalText} from '../i18n/context-text';
+import {contextText} from '../i18n/context-text';
+import {timeUnits} from '../i18n/duration-format';
 import {useGameplayText,type GameplayKey} from '../i18n/gameplay';
 import {textA} from '../i18n/screen-copy-a';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -111,7 +114,7 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
       <ScrollView style={s.scroll} contentContainerStyle={s.modalContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
         <View style={s.top}>
           <View><Text style={s.kicker}>{battle.mode==='story'?gt('ASTERFALL STORY BOSS'):gt('WEEKLY REMATCH')}</Text><Text accessibilityRole="header" style={s.title}>{textA(language,'The Fallen Knight')}</Text></View>
-          <View style={[s.phaseBadge,phase===3&&s.phaseDanger]}><Text style={s.phaseText}>{gt("PHASE")} {phase}</Text></View>
+          <View style={[s.phaseBadge,phase===3&&s.phaseDanger]}><Text style={s.phaseText}>{language==='zh'?ordinalText(language,'phase',gt("PHASE"),phase):<>{gt("PHASE")} {phase}</>}</Text></View>
         </View>
 
         <Animated.View style={[s.arena,{transform:[{translateX:shake},{scale:phaseScale}]}]}>
@@ -128,7 +131,7 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
               <Text numberOfLines={1} style={s.name}>{state.character?.name??gt("Adventurer")}</Text>
             </View>
 
-            <View style={s.vsWrap}><Text style={s.vs}>VS</Text><Text style={s.timer}>{timeLabel(Math.min(playhead,battle.durationMs))}</Text></View>
+            <View style={s.vsWrap}><Text style={s.vs}>VS</Text><Text style={s.timer}>{timeUnits(language,timeLabel(Math.min(playhead,battle.durationMs)))}</Text></View>
 
             <View style={s.side}>
               <View style={s.portrait}>
@@ -152,7 +155,7 @@ export function StoryBossBattleModal({state,battle,message,onClose}:{state:GameS
           {recent.length?recent.map((event,index)=>{
             const classCast=event.type==='class_skill'||event.skillKind==='damage';
             return <View key={event.atMs+':'+event.type+':'+index} style={[s.logRow,classCast&&{borderLeftWidth:3,borderLeftColor:classTint,paddingLeft:5}]}>
-              <Text style={s.logTime}>{timeLabel(event.atMs)}</Text>
+              <Text style={s.logTime}>{timeUnits(language,timeLabel(event.atMs))}</Text>
               <Text numberOfLines={2} style={[s.logText,event.type==='telegraph'&&s.warn,event.type==='phase'&&s.phaseLog,event.critical&&s.critLog,classCast&&C.dark&&{color:classTint}]}>{gl(eventText(event))}</Text>
             </View>;
           }):<Text style={s.sub}>{gt("The duel begins…")}</Text>}
@@ -192,7 +195,7 @@ function BossLootSection({title,items,accent,complete=false}:{title:GameplayKey;
 }
 
 function StoryBossResult({battle,message,onClose}:{battle:FallenKnightBattleResult;message:string;onClose:()=>void}){
-  const {gt,gl}=useGameplayText();
+  const {gt,gl,language}=useGameplayText();
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const rewards=useMemo(()=>storyBossRewardDisplay(message),[message]);
   const seconds=Math.max(1,Math.round(battle.durationMs/1000));
@@ -215,8 +218,8 @@ function StoryBossResult({battle,message,onClose}:{battle:FallenKnightBattleResu
       </View>
       <View style={s.outcomeDetails}>
         <Text style={s.outcomeDetail}>{battle.mode==='story'?gt("STORY CLEAR"):gt("WEEKLY REMATCH")}</Text>
-        {rewards.weeklyClear?<Text style={s.outcomeDetail}>{gt("CLEAR")} {rewards.weeklyClear}</Text>:null}
-        <Text style={s.outcomeDetail}>{seconds}s</Text>
+        {rewards.weeklyClear?<Text style={s.outcomeDetail}>{contextText(language,'bossCleared',gt("CLEAR"))} {rewards.weeklyClear}</Text>:null}
+        <Text style={s.outcomeDetail}>{timeUnits(language,seconds+'s')}</Text>
       </View>
     </View>
     <ScrollView style={s.resultScroller} contentContainerStyle={s.rewardBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>

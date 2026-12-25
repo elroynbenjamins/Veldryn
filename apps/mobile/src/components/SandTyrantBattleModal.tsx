@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {ordinalText} from '../i18n/context-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,AppState,Image,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {useGameplayText} from '../i18n/gameplay';
@@ -18,6 +20,7 @@ const ratio=(current:number,max:number)=>Math.max(0,Math.min(100,current/Math.ma
  * builds with his phases. The outcome stays hidden until the replay ends or is skipped. */
 export function SandTyrantBattleModal({result,reduceMotion,describe,outcome,onClose}:{result:RegionalCombatResultV1['result'];reduceMotion:boolean;describe:(cue:Cue)=>string;outcome:string;onClose:()=>void}){
   const {gt,gl}=useGameplayText();
+  const language=useGameLanguage();
   useMusicOverride('boss');
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
   const duration=Math.max(1,result.durationMs),simPerRealMs=duration/Math.min(38_000,Math.max(12_000,duration));
@@ -55,7 +58,7 @@ export function SandTyrantBattleModal({result,reduceMotion,describe,outcome,onCl
   // Back and Escape cannot close the fight early; Skip and Continue are explicit.
   return <GameModalSurface visible presentation="dialog" reduceMotion={reduceMotion} onClose={()=>{if(finished)onClose();}} dismissOnBackdrop={false} backdropLabel={gt("Story boss battle")} surfaceStyle={s.modal}>
     <View style={s.content}>
-      <View style={s.row}><Text accessibilityRole="header" style={s.title}>{gl('The Sand Tyrant')}</Text><Text style={s.phase}>{gt("PHASE")} {phase}</Text></View>
+      <View style={s.row}><Text accessibilityRole="header" style={s.title}>{gl('The Sand Tyrant')}</Text><Text style={s.phase}>{ordinalText(language,'phase',gt("PHASE"),phase)}</Text></View>
       <Animated.View style={[s.arena,{transform:[{translateX:shake}]}]}>
         <RegionArtwork regionId="TYRANTS_CROWN"/>
         <Image source={require('../../assets/trial-enemies/humans-v2/buried-tyrant.webp')} style={s.boss} resizeMode="contain" accessible={false}/>

@@ -1,5 +1,6 @@
 /** Developer-only illustrated chest reveal. No account data, RNG, network,
  * reward writer or production claim action. Fixed demo receipts only. */
+import {GEAR_RARITIES,type ItemRarity} from '../core/item-rarity';
 import {useEffect,useMemo,useState} from 'react';
 import {Animated,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -19,7 +20,7 @@ const DEMO:readonly ChestOpenEntryReviewV97[]=[450,450,450,450,450,450].map((gol
  return {sourceKey,state:'committed',receipt:{sourceKey,accountId:DEMO_ACCOUNT,status:'committed',
   resources,gear:i===1?{instanceId:'qa-rootbound-grips',name:'Rootbound Grips',rarity:'epic',quality:87,skill:'woodcutting'}:null}};
 });
-const rarityColor={common:'#B8BAC1',uncommon:'#79C88A',rare:'#79AEFF',epic:'#C084FC',legendary:'#E8B66B',mythic:'#FF8CA4'};
+const rarityColor=Object.fromEntries(GEAR_RARITIES.map(r=>[r.id,r.color])) as Record<ItemRarity,string>;
 export function WorldBossChestOpeningPreview({reduceMotion=false}:{reduceMotion?:boolean}){
  const C=useGameTheme();
  const [count,setCount]=useState(0),[revealed,setRevealed]=useState(false),[expanded,setExpanded]=useState(false);

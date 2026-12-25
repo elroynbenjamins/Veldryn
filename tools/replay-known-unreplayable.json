@@ -1,0 +1,101 @@
+{
+ "note": [
+  "replayAfter: old files whose version is earlier than what they depend on; replayed right after the named file, as production did.",
+  "replayWith: old files that compare their base with an exact text only production had. The replay changes that text, so that everything built on them is replayed too. The files stay as they are.",
+  "files: old files that cannot be replayed at all, with the reason. Do not add a new migration here to make a check green; fix the migration.",
+  "A listed file that applies again fails the check until it is removed from this list."
+ ],
+ "replayAfter": {
+  "20260921210633_pin_function_search_paths.sql": "20261005000000_rankings_v1.sql",
+  "20260914002700_social_liveops_runtime_v17.sql": "20261010000000_parties_contracts_guild_seekers_v1.sql",
+  "20260914003700_frostmarch_social_activity_catalog_v21.sql": "20261010000000_parties_contracts_guild_seekers_v1.sql",
+  "20260921210329_restrict_anon_security_definer_rpcs.sql": "20261010000000_parties_contracts_guild_seekers_v1.sql",
+  "20260921213701_harden_membership_policy_helpers.sql": "20261010000000_parties_contracts_guild_seekers_v1.sql",
+  "20261001090000_party_recruitment_matching_v1.sql": "20261010000000_parties_contracts_guild_seekers_v1.sql",
+  "20261003195151_party_weekly_reward_tiers.sql": "20261010000000_parties_contracts_guild_seekers_v1.sql",
+  "20261003202408_reward_inbox.sql": "20261011000000_authoritative_gameplay.sql",
+  "20260924180355_guild_level_10_unlock_authority.sql": "20261018000105_social_direct_invitations.sql",
+  "20261002072017_staff_account_social_isolation.sql": "20261018000105_social_direct_invitations.sql",
+  "20261001102430_restrict_anonymous_guild_rpcs.sql": "20261018000169_guild_quest_completion_feedback_v6.sql",
+  "20261001102511_close_public_guild_rpcs.sql": "20261018000169_guild_quest_completion_feedback_v6.sql",
+  "20261001102116_harden_function_search_paths.sql": "20261023000000_gem_reward_settlement.sql",
+  "20261004155408_supabase_usage_optimization_v1.sql": "20261033000000_online_live_presence_v1.sql",
+  "20261002204048_veilbreak_october_release.sql": "20261028000060_test_commerce_redeem_codes.sql",
+  "20261002214431_restore_commerce_redemption_codes.sql": "20261028000060_test_commerce_redeem_codes.sql"
+ },
+ "replayWith": {
+  "20261126135034_profile_wave2_public_projection_v1.sql": {
+   "reason": "checks the exact md5 of two production function bodies",
+   "edits": [
+    [
+     "is distinct from '390a61c7bc25d3b6c053f66043a2ab64'",
+     "is null"
+    ],
+    [
+     "is distinct from '6f189d262a2a7cef60097d309befabd8'",
+     "is null"
+    ]
+   ]
+  },
+  "20261129171006_ultra_luxe_six_collection_authority.sql": {
+   "reason": "production's badge constraints already listed ascendant_beyond_existence; no recorded migration added it",
+   "edits": [
+    [
+     "original text:='''ascendant_beyond_existence''::text'",
+     "original text:='''event_champion''::text'"
+    ],
+    [
+     "extended text:='''ascendant_beyond_existence''::text",
+     "extended text:='''event_champion''::text, ''ascendant_beyond_existence''::text"
+    ],
+    [
+     "old_token text:='''ascendant_beyond_existence'''",
+     "old_token text:='''event_champion'''"
+    ],
+    [
+     "new_tokens text:='''ascendant_beyond_existence''",
+     "new_tokens text:='''event_champion'',''ascendant_beyond_existence''"
+    ]
+   ]
+  },
+  "20261214211514_dungeon_shop_effect_gem_chest_v1.sql": {
+   "reason": "expects 1-2 Frostmarch Tempering Cores where the repository file has 1-1",
+   "edits": [
+    [
+     "''TEMPERING_CORE'',1,2)",
+     "''TEMPERING_CORE'',1,1)"
+    ]
+   ]
+  },
+  "20261221120000_guild_weekly_boss_adaptive_hp_20261228.sql": {
+   "reason": "production ran a variant that knows the column frostfall_hp_tripled of 20261204083000",
+   "edits": [
+    [
+     "old_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap)'",
+     "old_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap,frostfall_hp_tripled)'"
+    ],
+    [
+     "new_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap,hp_multiplier)'",
+     "new_columns constant text := 'max_hp,roster_size,personal_cap,daily_cap,frostfall_hp_tripled,hp_multiplier)'"
+    ],
+    [
+     "old_values constant text := ',v_bracket,ceil(30000*v_weeks),6000)'",
+     "old_values constant text := ',6000,(p_kind=''event'' and coalesce(p_event,'''')=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00''))'"
+    ],
+    [
+     "new_values constant text := ',v_bracket,ceil(30000*v_weeks),6000,'||factor",
+     "new_values constant text := ',6000,(p_kind=''event'' and coalesce(p_event,'''')=''EVT_ANNUAL_012_2026'' and p_start=timestamptz ''2026-12-03 00:00:00+00''),'||factor"
+    ]
+   ]
+  }
+ },
+ "files": {
+  "20260926102109_complimentary_commerce_codes.sql": "superseded by 20261028000040_complimentary_commerce_codes.sql",
+  "20260926103445_test_reusable_commerce_redeem_codes.sql": "superseded by 20261028000060_test_commerce_redeem_codes.sql",
+  "20260927145351_player_identity_badges.sql": "creates a table that an earlier version number already creates",
+  "20261030111817_guild_join_level_seven.sql": "anchor: 20261025000005 rewrote respond_guild_invite without the level guard; production ran them in another order",
+  "20261202105220_remembrance_2026_food_capture.sql": "needs a finished data backfill",
+  "20261209210919_scouting_production_dormant_foundation_v1.sql": "production-only; the repository foundation 20261209093403 already created its tables",
+  "20261209211429_scouting_production_restricted_role_v1.sql": "needs 20261209210919"
+ }
+}

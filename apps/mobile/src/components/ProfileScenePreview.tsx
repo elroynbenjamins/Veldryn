@@ -1,3 +1,6 @@
+import {profileTitleText} from '../i18n/profile-title-text';
+import {contentText} from '../i18n/content-text';
+import {LuxeSignatureSceneEffect} from './profile/VerifiedCandidateShowcase';
 import {StandardSetAmbience} from './profile/StandardSetAmbience';
 import {standardSetAmbienceKey} from '../core/standard-set-ambience';
 import {StandardSetBanner} from './profile/StandardSetBanner';
@@ -6,7 +9,7 @@ import {combatPowerRating} from '../core/combat-power';
 import {useAuthSession} from '../online/AuthSessionProvider';
 import {useUltraLuxeCollectionProjection} from '../online/useUltraLuxeCollectionProjection';
 import {sixLuxeNamesEnabled} from '../online/ultra-luxe-name-readback';
-import {candidateAppearanceIds,candidateAppearanceHint,candidateShowcase,ownedNewUltraLuxeCollections} from '../core/ultra-luxe-owned-wardrobe';
+import {candidateAppearanceIds,candidateAppearanceHint,candidateShowcase,ownedNewUltraLuxeCollections,standaloneLuxeEffect} from '../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../theme/ultra-luxe-candidate-art';
 import {VerifiedCandidateShowcase,VerifiedCandidateBorderEffects} from './profile/VerifiedCandidateShowcase';
 import {useUltraLuxeNameSelection} from '../online/useUltraLuxeNameSelection';
@@ -56,7 +59,7 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
  const character=state.character!;
  const accountId=useAuthSession().session?.user.id??'';
  const raw={background:backgroundId,border:character.profileBorderId,pet:character.selectedCosmeticPetId};
- const projection=useUltraLuxeCollectionProjection(candidateAppearanceHint(raw),sixLuxeNamesEnabled);
+ const projection=useUltraLuxeCollectionProjection(candidateAppearanceHint({...raw,effect:character.profileEffectId}),sixLuxeNamesEnabled);
  const owned=ownedNewUltraLuxeCollections(state,{accountId,characterId:character.id},projection);
  const allowed=owned.map(c=>c.id);
  const safe=candidateAppearanceIds({...raw,displayedBadges:[]},allowed);
@@ -82,28 +85,29 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
  const lightsId=borderSource?renderBorderId:undefined,frameLights=isStandardWholeFrame(lightsId)?STANDARD_SET_BANNER_THEMES[lightsId!]:undefined;
  const banner=compact?undefined:standardSetBannerTheme(borderSource?renderBorderId:undefined,outerHeight-frameInset*2);
  const ambience=standardSetAmbienceKey((effectArt??effectRuntime)?.motionProfile);
- const standard=<View onLayout={event=>setPreviewWidth(event.nativeEvent.layout.width)} accessibilityLabel={profileT(language,"{name}'s profile preview with {background}",{name:character.name,background:background?.name??base?.name??''})} style={s.frame}>
+ const luxeEffect=standaloneLuxeEffect(character.profileEffectId,allowed);
+ const standard=<View onLayout={event=>setPreviewWidth(event.nativeEvent.layout.width)} accessibilityLabel={profileT(language,"{name}'s profile preview with {background}",{name:character.name,background:contentText(language,background?.name??base?.name??'')})} style={s.frame}>
   <View style={[s.surface,!!borderSource&&s.framedSurface]}>
   <View style={[s.scene,{height:outerHeight-frameInset*2}]}>
    <ProfileBorderBackdrop borderId={borderArt||directBorder?renderBorderId:(borderRuntime?.fallbackBorderId??renderBorderId)} source={borderSource} existingInset={8}>
    {background?<CardBackground sources={newBackground?.variants??personalBackgroundVariants.get(renderBackgroundId)??{wide:background.source,square:background.source}}/>:<RegionArtwork regionId={base!.region}/>}
    {banner?null:<View pointerEvents="none" accessible={false} style={s.shade}/>}
-   {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={state.settings.reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={state.settings.reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
+   {ambience?<StandardSetAmbience set={ambience} active={active} reduceMotion={state.settings.reduceMotion}/>:effectArt?<ProfileSceneEffect art={effectArt} active={active} reduceMotion={state.settings.reduceMotion}/>:effectRuntime?<ProceduralProfileSceneEffect runtime={effectRuntime} active={active} reduceMotion={state.settings.reduceMotion}/>:luxeEffect?<LuxeSignatureSceneEffect setId={luxeEffect} active={active} reduceMotion={state.settings.reduceMotion}/>:null}
    </ProfileBorderBackdrop>{banner?<StandardSetBanner theme={banner} active={active} reduceMotion={state.settings.reduceMotion} combatPower={combatPowerRating(state).total}
     portrait={<CharacterPortrait state={state} style={{width:'100%',height:'100%'}}/>}
     identity={<>
      <View style={s.nameRow}><PlayerStyledName fit name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.bannerName}/></View>
-     <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[s.bannerTitle,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,true)??banner.accent}]}>{character.profileTitle??profileT(language,"New Adventurer")}</Text>
+     <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[s.bannerTitle,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,true)??banner.accent}]}>{character.profileTitle?profileTitleText(language,character.profileTitle):profileT(language,"New Adventurer")}</Text>
      <Text numberOfLines={1} maxFontSizeMultiplier={1} style={s.bannerMeta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
     </>}/>:<><View style={[s.identityPlate,compact?s.identityStackCompact:s.identityStack,compact&&s.compactIdentity,{top:identityTop}]}>
     <View style={s.nameRow}><PlayerStyledName fit name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={[s.name,compact&&s.compactName]}/></View>
-    <Text numberOfLines={1} style={[s.title,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{character.profileTitle??profileT(language,"New Adventurer")}</Text>
+    <Text numberOfLines={1} style={[s.title,{color:ownedUltraLuxeTitleColor(state,character.profileTitle,C.dark)??(C.dark?C.accentSoft:C.text)}]}>{character.profileTitle?profileTitleText(language,character.profileTitle):profileT(language,"New Adventurer")}</Text>
     <Text numberOfLines={1} style={s.meta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
     <View style={s.identityFill}/>
     <PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={compact?12:15}/>
    </View>
    <CharacterPortrait state={state} style={[s.character,compact&&s.compactCharacter,{top:identityTop}]}/>
-   {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={pet?.name??petCollectible?.name??profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}</>}
+   {petSource&&<View style={[s.petBadge,{right:anchors.side,bottom:anchors.bottom}]}><Image source={petSource} accessibilityLabel={contentText(language,pet?.name??petCollectible?.name)||profileT(language,"Pet preview")} resizeMode="contain" style={s.petImage}/></View>}</>}
   </View>
   </View>
   {borderSource?<ProfileFrameOverlay source={borderSource} sceneSafe borderId={borderArt||directBorder?renderBorderId:(borderRuntime?.fallbackBorderId??renderBorderId)}/>:null}
@@ -115,7 +119,7 @@ export function ProfileScenePreview({state,backgroundId,active=false,managedPriv
   portrait={<CharacterPortrait state={state} compact style={{width:'100%',height:'100%'}}/>}
   identity={<View style={s.luxeIdentity}>
    <View style={s.nameRow}><PlayerStyledName fit name={character.name} nameStyle={privateName??effectivePlayerNameStyle(state)} reduceMotion={!active||state.settings.reduceMotion} numberOfLines={1} style={s.luxeName}/></View>
-   <UltraLuxeTitleText title={character.profileTitle??profileT(language,'New Adventurer')} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.luxeTitle}/>
+   <UltraLuxeTitleText title={character.profileTitle?profileTitleText(language,character.profileTitle):profileT(language,'New Adventurer')} verified={!!candidateTitle} color={candidateTitle?.accent??'#EDEBFF'} style={s.luxeTitle}/>
    <Text numberOfLines={1} style={s.luxeMeta}>{profileT(language,'Lv. {level}',{level:character.level})} · {className}</Text>
   </View>} badges={<PlayerBadgeShowcase identity={badges.identity} includeNameBadges size={12} variant="bare"/>}/>;
  return standard;

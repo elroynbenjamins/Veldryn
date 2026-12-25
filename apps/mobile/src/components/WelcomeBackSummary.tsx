@@ -1,3 +1,5 @@
+import {contextText} from '../i18n/context-text';
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Animated,Image,Pressable,StyleSheet,Text,View,type LayoutChangeEvent} from 'react-native';
 import type {ActiveActivity,ActivityKind,RewardBundle} from '../core/types';
@@ -82,7 +84,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
  const [showAllLoot,setShowAllLoot]=useState(false),[pickedLoot,setPickedLoot]=useState<string|null>(null),[gridWidth,setGridWidth]=useState(0);
  useEffect(()=>{setShowAllLoot(false);setPickedLoot(null);},[reward]);
  const fmt=(value:number)=>formatGameNumber(value,numberMode,language);
- const itemName=(itemId:string)=>language==='de'?localizedItemName(language,itemId):itemDef(itemId).name;
+ const itemName=(itemId:string)=>localizedItemName(language,itemId);
 
  const queue=reward.activityResults,current=reward.continuingActivity;
  const status=welcomeBackStatus(reward,activity,report),xpPerHour=welcomeBackXpPerHour(reward);
@@ -116,23 +118,23 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
   const unlocks=moment.unlocks.map(gl),extra=unlocks.length>2?' · '+gt('+{count} more',{count:unlocks.length-2}):'';
   return {major,key:'moment:'+moment.kind+':'+moment.id,accent,surface,
    art:highlightIcon(progressionHighlightIcon(moment),accent),
-   title:gl(moment.label),detail:unlocks.length?gt('Unlocked · {items}',{items:unlocks.slice(0,2).join(', ')})+extra:undefined,
+   title:gl(moment.label),detail:unlocks.length?gt('Unlocked · {items}',{items:unlocks.slice(0,2).join(language==='zh'?'、':', ')})+extra:undefined,
    trailing:<Text style={[s.trailingText,{color:accent}]}>{mastery?'R':gt('Lv')+' '}{moment.beforeLevel} → {mastery?'R':''}{moment.afterLevel}</Text>};
  });
  highlights.push(...momentRows.filter(row=>row.major));
- for(const entry of reward.companionUnlocks??[]){const art=companionArtSource(entry.companionId);highlights.push({key:'companion:'+entry.companionId,accent:C.info,surface:C.infoSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:highlightIcon('rewardCompanion',C.info),title:entry.name,detail:`${gl(entry.rarity).toLocaleUpperCase(language)} · ${gl(entry.role).toLocaleUpperCase(language)} · ${gt('Combat Companion')}`,trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
- for(const drop of reward.petDrops??[]){const def=COLLECTIBLES.find(row=>row.id===drop.petId),art=petArtSource(drop.petId);highlights.push({key:'pet:'+drop.petId,accent:C.good,surface:C.goodSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:highlightIcon('companions',C.good),title:drop.name,detail:def?gt('{target} · +{passive}% passive · +{active}% active',{target:gl(COLLECTIBLE_TARGET_LABELS[def.target]),passive:(def.ownedBps/100).toFixed(2),active:(def.activeBps/100).toFixed(2)}):gt("Added to your pet collection"),trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
+ for(const entry of reward.companionUnlocks??[]){const art=companionArtSource(entry.companionId);highlights.push({key:'companion:'+entry.companionId,accent:C.info,surface:C.infoSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:highlightIcon('rewardCompanion',C.info),title:contentText(language,entry.name),detail:`${gl(entry.rarity).toLocaleUpperCase(language)} · ${gl(entry.role).toLocaleUpperCase(language)} · ${gt('Combat Companion')}`,trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
+ for(const drop of reward.petDrops??[]){const def=COLLECTIBLES.find(row=>row.id===drop.petId),art=petArtSource(drop.petId);highlights.push({key:'pet:'+drop.petId,accent:C.good,surface:C.goodSurface,art:art?<Image source={art} resizeMode="contain" style={s.artImage}/>:highlightIcon('companions',C.good),title:contentText(language,drop.name),detail:def?gt('{target} · +{passive}% passive · +{active}% active',{target:gl(COLLECTIBLE_TARGET_LABELS[def.target]),passive:(def.ownedBps/100).toFixed(2),active:(def.activeBps/100).toFixed(2)}):gt("Added to your pet collection"),trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});}
  for(const row of lootHighlights.filter(entry=>entry.spotlight)){
   const item=itemDef(row.itemId),meta=rarityMeta(row.rarity);
   highlights.push({key:'loot:'+row.itemId,accent:meta.color,surface:meta.surface,
    art:item.type==='gear'&&hasEquipmentArtwork(item)?<EquipmentArtwork item={item} compact framed={false}/>:hasResourceArtwork(row.itemId)?<ResourceArtwork itemId={row.itemId} size={compact?30:34} framed={false}/>:highlightIcon(item.type==='gear'?'skillCombat':item.type==='gem'?'rewardGem':'supplies',meta.color),
-   title:language==='de'?localizedItemName(language,row.itemId):row.name,titleColor:rarityNameColor(row.rarity,C.dark,C.text),
+   title:localizedItemName(language,row.itemId),titleColor:rarityNameColor(row.rarity,C.dark,C.text),
    detail:`${gl(meta.label).toLocaleUpperCase(language)} · ${gl(row.type).toLocaleUpperCase(language)}`,
    trailing:<Text style={[s.trailingText,{color:meta.color}]}>×{fmt(row.quantity)}</Text>});
  }
  highlights.push(...momentRows.filter(row=>!row.major));
- for(const find of report?.rareDiscoveries??[])highlights.push({key:'find:'+find.findId,accent:C.special,surface:C.specialSurface,art:highlightIcon('rewardGem',C.special),title:find.name,detail:`${gl(find.rarity).toLocaleUpperCase(language)} · ${gl(find.rewardLabel)}`,trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});
- for(const find of (reward.eventDiscoveries??[]).filter(row=>row.quantity>0))highlights.push({key:'event-find:'+find.eventId+':'+find.discoveryId,accent:C.special,surface:C.specialSurface,art:<EventDiscoveryArtwork eventId={find.eventId} discoveryId={find.discoveryId} size={compact?30:34}/>,title:gt('Rare discovery · {name}',{name:find.name}),trailing:<Text style={[s.trailingText,{color:C.special}]}>×{fmt(find.quantity)}</Text>});
+ for(const find of report?.rareDiscoveries??[])highlights.push({key:'find:'+find.findId,accent:C.special,surface:C.specialSurface,art:highlightIcon('rewardGem',C.special),title:contentText(language,find.name),detail:`${gl(find.rarity).toLocaleUpperCase(language)} · ${gl(find.rewardLabel)}`,trailing:<StatusPill label={gt("New").toLocaleUpperCase(language)} tone="special"/>});
+ for(const find of (reward.eventDiscoveries??[]).filter(row=>row.quantity>0))highlights.push({key:'event-find:'+find.eventId+':'+find.discoveryId,accent:C.special,surface:C.specialSurface,art:<EventDiscoveryArtwork eventId={find.eventId} discoveryId={find.discoveryId} size={compact?30:34}/>,title:gt('Rare discovery · {name}',{name:contentText(language,find.name)}),trailing:<Text style={[s.trailingText,{color:C.special}]}>×{fmt(find.quantity)}</Text>});
  for(const order of (report?.weeklyOrderChanges??[]).filter(row=>row.completed))highlights.push({key:'order:'+order.orderId,accent:C.good,surface:C.goodSurface,art:highlightIcon('quests',C.good),title:gl(order.title),detail:`${order.afterProgress} / ${order.target}`,trailing:<StatusPill label={gt("COMPLETE")} tone="good"/>});
  (report?.milestones??[]).forEach((milestone,index)=>highlights.push({key:'milestone:'+index,accent:C.accent,surface:C.accentSurface,art:highlightIcon('trophy',C.accent),title:gl(milestone)}));
 
@@ -142,7 +144,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
 
  const tiles:LootTile[]=[
   ...lootHighlights.filter(row=>row.quantity>0).map(row=>{const meta=row.rarity!=='common'?rarityMeta(row.rarity):undefined;return {key:row.itemId,name:itemName(row.itemId),quantity:row.quantity,art:<ItemArtwork itemId={row.itemId} size={compact?28:32}/>,color:meta?.color,surface:meta?.surface,testID:'reward-loot-'+row.itemId};}),
-  ...eventDropTotals(reward.eventDrops).map(row=>({key:'event:'+row.eventId+':'+row.currencyId,name:language==='de'?gl(row.name):row.name,quantity:row.quantity,art:<EventCurrencyArtwork eventId={row.eventId} size={compact?24:28}/>,color:C.accent,surface:C.accentSurface})),
+  ...eventDropTotals(reward.eventDrops).map(row=>({key:'event:'+row.eventId+':'+row.currencyId,name:contentText(language,row.name),quantity:row.quantity,art:<EventCurrencyArtwork eventId={row.eventId} size={compact?24:28}/>,color:C.accent,surface:C.accentSurface})),
  ];
  const columns=compact?5:6,gap=6,collapsedCount=columns*2-1,overflow=tiles.length>columns*2&&!showAllLoot;
  const visibleTiles=overflow?tiles.slice(0,collapsedCount):tiles,hiddenCount=tiles.length-visibleTiles.length;
@@ -183,7 +185,7 @@ export function WelcomeBackSummary({reward,activity,report,progressionMoments,nu
    <View style={s.stats}>
     <View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact,{color:C.good}]}>+{fmt(reward.xp)}</Text><Text style={s.statLabel}>{localizedXpUnit(language).toLocaleUpperCase(language)}</Text></View>
     {reward.gold>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact,{color:C.accent}]}>+{fmt(reward.gold)}</Text><Text style={s.statLabel}>{gt("Gold").toLocaleUpperCase(language)}</Text></View>:null}
-    {actionCount>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact]}>{fmt(actionCount)}</Text><Text style={s.statLabel}>{combatOnly&&reward.kills?gt("Kills").toLocaleUpperCase(language):gt("ACTIONS")}</Text></View>:null}
+    {actionCount>0?<View style={s.stat}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[s.statValue,compact&&s.statValueCompact]}>{fmt(actionCount)}</Text><Text style={s.statLabel}>{combatOnly&&reward.kills?gt("Kills").toLocaleUpperCase(language):contextText(language,'actionsDone',gt("ACTIONS"))}</Text></View>:null}
     {/* Food used is already stated in the stopped-safely line above, where it
         sits beside the ending HP that explains it. A fourth tile only wrapped
         onto its own row and repeated the number. */}

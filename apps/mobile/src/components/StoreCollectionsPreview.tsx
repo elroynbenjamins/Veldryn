@@ -16,13 +16,13 @@ const EXAMPLES=[{symbol:'◇',rarity:'BASIC',kind:'Profile border'},{symbol:'✦
 
 export function StoreCollectionsPreview(){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),[selected,setSelected]=useState<(typeof COLLECTIONS)[number]['id']>('Frostfall');
- const language=useGameLanguage(),copy=(source:string)=>language==='de'?profileText(language,source):source;
+ const language=useGameLanguage(),copy=(source:string)=>profileText(language,source);
  const collection=COLLECTIONS.find(row=>row.id===selected)??COLLECTIONS[0];
  return <View style={s.root}>
   <View style={s.between}><Text style={s.title} accessibilityRole="header">{copy("Seasonal Collections")}</Text><Text style={s.coming}>{copy("CONCEPT ONLY")}</Text></View>
   <Text style={s.copy}>{copy("A future home for rotating cosmetics. Nothing on this page can be purchased or claimed yet.")}</Text>
   <View accessibilityRole="tablist" accessibilityLabel={copy("Collection seasons")} style={s.seasons}>
-   {COLLECTIONS.map(row=><Pressable key={row.id} accessibilityRole="tab" accessibilityLabel={language==='de'?copy(row.season)+' · '+copy('collection preview'):row.season+' collection preview'} accessibilityState={{selected:selected===row.id}} onPress={()=>setSelected(row.id)} style={({pressed})=>[s.season,{backgroundColor:selected===row.id?C.selection:C.panel,borderColor:selected===row.id?C.selectionLine:C.line},pressed&&s.pressed]}><Text style={[s.seasonName,{color:selected===row.id?C.text:C.muted}]}>{copy(row.season)}</Text></Pressable>)}
+   {COLLECTIONS.map(row=><Pressable key={row.id} accessibilityRole="tab" accessibilityLabel={copy(row.season)+' · '+copy('collection preview')} accessibilityState={{selected:selected===row.id}} onPress={()=>setSelected(row.id)} style={({pressed})=>[s.season,{backgroundColor:selected===row.id?C.selection:C.panel,borderColor:selected===row.id?C.selectionLine:C.line},pressed&&s.pressed]}><Text style={[s.seasonName,{color:selected===row.id?C.text:C.muted}]}>{copy(row.season)}</Text></Pressable>)}
   </View>
   <View style={[s.collection,{borderColor:collection.color,backgroundColor:C.panelRaised}]}>
    <View style={s.collectionTop}><Text style={s.eyebrow}>{copy('COLLECTION PREVIEW')} · {copy(collection.season).toLocaleUpperCase(language)}</Text><Text style={[s.sigil,{color:collection.color}]}>{collection.symbol}</Text></View>

@@ -1,4 +1,5 @@
 /** Candidate catalogue for the new Exploration board only. Not a legacy mission migration or production activation. */
+import type {CompanionMissionRequirement} from '../companions/domain';
 export type ExpeditionRegion='Asterfall'|'Sunscar'|'Frostmarch'|'Ashlands';
 export type ExpeditionKind='foraging'|'hunting'|'patrol'|'training'|'bonding'|'salvage'|'rescue'|'elite'|'legendary';
 export type ExpeditionDifficulty='easy'|'normal'|'advanced'|'elite'|'legendary';
@@ -7,6 +8,8 @@ export interface ExpeditionTemplate {
  minutes:number; minimumCompanions:number; maximumCompanions:number; minimumCompanionLevel:number; minimumExplorationLevel:number; minimumCampLevel:number;
  requiredRole?:'tank'|'damage'|'support'; bonusRegionalAffinity:boolean;
  rewards:{gold:number;essence:number;companionXp:number;bondXp:number;materials:Record<string,number>}; goldCost:number;
+ /** Role and affinity slots, frozen into an offer when its board is made. Catalogue rows and boards made for older apps have none. */
+ requirements?:CompanionMissionRequirement[];
 }
 type Row=readonly [string,number,ExpeditionKind,number,number,number,number];
 type Group={region:ExpeditionRegion;origin:string;routes:readonly string[];materials:readonly string[];rows:readonly Row[]};

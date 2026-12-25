@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 
 /**
@@ -39,7 +39,7 @@ export const AUTHORED_GUILD_QUEST_COPY=[
       "Supply the Guild",
       "Versorge die Gilde",
       "Abastece al gremio",
-      "Bevoorraad de gilde",
+      "Bevoorraad het gilde",
       "Rifornisci la gilda",
       "Approvisionner la guilde",
       "Снабжение гильдии",
@@ -233,7 +233,7 @@ export const AUTHORED_GUILD_QUEST_COPY=[
       "Complete Guild-eligible dungeon runs.",
       "Schließe Dungeondurchläufe ab, die für die Gilde zählen.",
       "Completa expediciones de mazmorra válidas para el gremio.",
-      "Voltooi kerkerexpedities die meetellen voor de gilde.",
+      "Voltooi kerkerexpedities die meetellen voor het gilde.",
       "Completa spedizioni nei dungeon valide per la gilda.",
       "Terminez des donjons admissibles pour la guilde.",
       "Завершайте походы в подземелья, учитываемые гильдией.",
@@ -302,7 +302,7 @@ export const AUTHORED_GUILD_QUEST_COPY=[
       "Fish while the Guild also defeats enemies.",
       "Angle, während deine Gilde auch Gegner besiegt.",
       "Pesca mientras el gremio también derrota enemigos.",
-      "Vis terwijl de gilde ook vijanden verslaat.",
+      "Vis terwijl het gilde ook vijanden verslaat.",
       "Pesca mentre la gilda sconfigge anche nemici.",
       "Pêchez pendant que la guilde vainc aussi des ennemis.",
       "Ловите рыбу, пока гильдия также побеждает врагов.",
@@ -357,7 +357,7 @@ export const AUTHORED_GUILD_QUEST_COPY=[
   }
 ] as const;
 type AuthoredQuestFamily=typeof AUTHORED_GUILD_QUEST_COPY[number]['family'];
-const LOCALE_COLUMN:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,id:0,pt:0};
+const LOCALE_COLUMN:Record<Language,number>={en:0,de:1,es:2,nl:3,it:4,fr:5,ru:6,tr:7,id:0,pt:0,zh:0};
 export function guildQuestAuthoredCopy(language:Language,questKey:string,title:string,description:string):{title:string;description:string}{
  const family:AuthoredQuestFamily|undefined=questKey==='combat_front'?'combat_front'
   :questKey==='skilling_drive'?'skilling_drive'
@@ -367,7 +367,7 @@ export function guildQuestAuthoredCopy(language:Language,questKey:string,title:s
  if(!family||language==='en')return {title,description};
  const match=AUTHORED_GUILD_QUEST_COPY.find(row=>row.family===family&&row.title[0]===title&&row.description[0]===description);
  if(!match)return {title,description};
- if(language==='pt')return {title:portuguese(title),description:portuguese(description)};
+ if(isPackLanguage(language))return {title:packText(language,title),description:packText(language,description)};
  const index=LOCALE_COLUMN[language];
  return language==='id'?{title:idText(title),description:idText(description)}:{title:match.title[index]??title,description:match.description[index]??description};
 }

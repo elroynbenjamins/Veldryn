@@ -23,5 +23,5 @@ jobs:
           cache: pnpm
           cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm --dir backend install --frozen-lockfile
-      - run: pnpm --dir backend build
-      - run: node backend/dist/server/combat/v2/__tests__/weekly-boss-material-custody-review.js
+      - run: pnpm --dir backend exec tsc -p tsconfig.equipment-v2-foundation.json
+      - run: node backend/.equipment-v2-foundation-build/backend/src/server/combat/v2/__tests__/weekly-boss-material-custody-review.js

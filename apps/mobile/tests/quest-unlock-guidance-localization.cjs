@@ -11,7 +11,7 @@ const {questLockHint,questDestination}=require('../src/core/quest-journal.ts');
 const {localizedQuestStoryText}=require('../src/i18n/quest-story-copy.ts');
 const {questUnlockCopyRows,questUnlockText,localizedQuestLockHint,localizedQuestDestinationText,localizedWeeklyOrderLockReason}=require('../src/i18n/quest-unlock-copy.ts');
 const languages=['en','de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),languages);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),languages);
 const keys=Object.keys(questUnlockCopyRows);
 assert.equal(keys.length,30,'source-owned quest unlock and destination labels');
 const tokens=s=>[...s.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(z=>z[1]).sort();

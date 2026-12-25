@@ -23,6 +23,8 @@ function load(filename){
   new Function('require','module','exports',output)(localRequire,module,module.exports);
   return module.exports;
 }
+// Item names inside sentences come from the catalogs that content-text.ts registers, so those rows are read with the app loader.
+const {src:appSource}=require('../../tools/lib/app-source.cjs');appSource('i18n/content-text.ts');
 const {gameplayCatalogs,gameplayDomains,gameplayTranslate,localizeGameplay,useGameplayText}=load(path.join(root,'src/i18n/gameplay.ts'));
 
 // Exact-source Winter Hearth text must reach the German gameplay presentation path.
@@ -70,21 +72,29 @@ for(const [source,german] of [['+2.5%','+2,5 %'],['−1.0%','−1,0 %'],['0.05%'
  for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(germanPercentSpacing(language,source),source);
 }
 for(const stat of ['maxHp','armor','ward','tenacity','critRate','haste','penetration','accuracy','potency','evasion','critDamage','abilityDamage','healingPower']){
- assert.equal(equipmentBonusDisplayText('de',stat,250,'ORIGINAL'),'+2,5 % '+weaponBonusStatText('de',stat));
- for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(equipmentBonusDisplayText(language,stat,250,'ORIGINAL'),'ORIGINAL');
+ assert.equal(equipmentBonusDisplayText('de',stat,250),'+2,5 % '+weaponBonusStatText('de',stat));
+ for(const language of ['en','es','nl','it','fr','ru','tr','id','pt'])assert.equal(equipmentBonusDisplayText(language,stat,250),'+2.5% '+weaponBonusStatText(language,stat));
 }
+assert.equal(equipmentBonusDisplayText('ru','abilityDamage',50),'+0.5% Сила умений');
+assert.equal(equipmentBonusDisplayText('ru','maxHp',60),'+0.6% Макс. ОЗ');
 for(const [source,german] of [['Damage Warding','Schadensabwehr'],['Armor Penetration','Rüstungsdurchdringung'],['Hex Potency','Fluchstärke'],['Class Healing','Klassenheilung']]){
  assert.equal(localizeGameplay('de',source),german);
  assert.equal(localizeGameplay('en',source),source);
 }
 const equipmentCompareSource=fs.readFileSync(path.join(root,'src/components/EquipmentPreview.tsx'),'utf8');
-assert.ok(equipmentCompareSource.includes('equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)'));
+assert.ok(equipmentCompareSource.includes('equipmentBonusDisplayText(language,roll.stat,roll.basisPoints)'));
+// The English compact line may not come back into the sheets that list rolled bonuses.
+for(const file of ['EquipmentPreview.tsx','ForgeClaimAllSummaryModal.tsx']){
+ const source=fs.readFileSync(path.join(root,'src/components',file),'utf8');
+ assert.ok(source.includes('equipmentBonusDisplayText(language,')&&!source.includes('BonusCompactLine'),file+' must show rolled bonuses in the player language');
+}
 assert.ok(equipmentCompareSource.includes('formatBonus(weaponBonusDisplayDelta(change.deltaBps))'));
 const disciplineSource=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
-assert.ok(disciplineSource.includes("language==='de'?gl(selectedDefinition.name):selectedDefinition.name"));
+assert.ok(disciplineSource.includes("contentText(language,selectedDefinition.name)"));
 assert.ok(disciplineSource.includes('germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))'));
 const regionalReplaySource=fs.readFileSync(path.join(root,'src/components/RegionalCombatPanel.tsx'),'utf8');
-assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalReplaySource.includes('Garantiert nach spätestens einem gewerteten Sieg'));
+assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalReplaySource.includes("contentText(language,intel.remaining===1?'Guaranteed in ≤1 eligible victory':"));
+assert.ok(fs.readFileSync(path.join(root,'src/i18n/gap-rows/de.ts'),'utf8').includes('"Guaranteed in ≤1 eligible victory":"Garantiert nach spätestens einem gewerteten Sieg"'));
 
 // Spanish profession and resource guidance: preserve numbers, conditions and source interpolation.
 assert.equal(gameplayTranslate('es','Pet chances are per completed gathering action.'),'La probabilidad de obtener una mascota se aplica a cada acción de recolección completada.');
@@ -126,7 +136,8 @@ const setBonusCases=[
 ];
 for(const [source,german] of setBonusCases){
  assert.equal(equipmentSetBonusText('de',source,value=>value),german);
- for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(equipmentSetBonusText(language,source,value=>value),source);
+ assert.equal(equipmentSetBonusText('en',source,value=>value),source);
+ for(const language of ['es','nl','it','fr','ru','tr','id','pt','zh'])(german===source?assert.equal:assert.notEqual)(equipmentSetBonusText(language,source,value=>value),source,language+': '+source);
 }
 assert.equal(equipmentSetBonusText('de','Unknown conditional hook',()=> 'Existing translation'),'Existing translation');
 const noviceSource=fs.readFileSync(path.join(root,'src/content/novice-sets.ts'),'utf8');
@@ -151,7 +162,7 @@ for(const [width,fontScale,textScale,columns,wrapHeader] of [[290,1,1,2,true],[3
  assert.ok(layout.tileHeight>=133);
  for(const language of ['en','es','nl','it','fr','ru','tr']){
   const legacy=fontScale>=1.5||textScale>=1.5?2:width<300||fontScale>=1.2||textScale>=1.2?3:4;
-  assert.deepEqual(codexLayout(language,width,fontScale,textScale),{columns:legacy,titleLines:2,tileHeight:118,wrapHeader:false});
+  assert.deepEqual(codexLayout(language,width,fontScale,textScale),{columns:legacy,titleLines:language==='en'?2:3,tileHeight:language==='en'?118:Math.ceil(118+15*Math.max(fontScale,textScale)),wrapHeader:false},'translated names get a third title line');
  }
 }
 for(const screen of ['ResourceCodexScreen.tsx','RecipeCodexPanel.tsx']){
@@ -171,7 +182,7 @@ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(localize
 
 const {craftingDetailRows,craftingDetailText,craftingDetailContent}=load(path.join(root,'src/i18n/crafting-details.ts'));
 
-// Dynamic Codex descriptions use authoritative values and German-only presentation.
+// Dynamic Codex descriptions use authoritative values; German keeps its reviewed wording.
 const {codexDetailContent}=load(path.join(root,'src/i18n/item-details.ts'));
 const codexCases=[
  ['Copper Vein in Asterfall · 1–3/action.','Copper Vein in Asterfall · 1–3 pro Aktion.'],
@@ -201,7 +212,13 @@ const codexCases=[
 ];
 for(const [source,german] of codexCases){
  assert.equal(codexDetailContent('de',source,value=>value),german,source);
- for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(codexDetailContent(language,source,()=>{throw Error('Non-German localization must not run');}),source);
+ assert.equal(codexDetailContent('en',source,()=>{throw Error('English must not be localized');}),source);
+ // Every other language uses the shared templates: numbers and proper names survive, and no placeholder leaks.
+ for(const language of ['es','nl','it','fr','ru','tr','id','pt','zh']){
+  const shown=codexDetailContent(language,source,value=>value),digits=text=>text.replace(/\D/g,'').split('').sort().join('');
+  assert.equal(digits(shown),digits(source),language+': '+shown);assert.ok(!/\{\w+\}/.test(shown),shown);
+  for(const name of ['Copper Vein','Cave Bat','Aurora Hollow','Sunscar','Ironwood Wolf','Route A'])assert.equal(shown.includes(name),source.includes(name),language+': '+shown);
+ }
 }
 assert.equal(codexDetailContent('de','Requires Level 25.',value=>value),'Benötigt Charakterstufe 25.');
 assert.equal(codexDetailContent('de','Copper Vein in Asterfall · 1/action.',value=>value==='Copper Vein'?'Kupferader':value),'Kupferader in Asterfall · 1 pro Aktion.');
@@ -220,13 +237,14 @@ for(const language of languages){
    if(language!=='en'&&rows[key][languages.indexOf(language)-1]!==key)assert.notEqual(result,key,key);
   }
  }
- assert.ok(content('Salvage: 2× Tempering Dust').includes('2× Tempering Dust'));
  assert.ok(content('Mining Lv 10 · Asterfall').includes('Asterfall'));
  assert.ok(content('Asterfall · Lv 5 · 2.5% drop').includes('Asterfall'));
  assert.ok(content('Open Redwood Bow in Asterfall.').includes('Redwood Bow'));
  assert.ok(content('Stat Gem · +8% Attack when socketed').includes('8'));
  assert.equal(content('Uncatalogued passive {player}'),'Uncatalogued passive {player}');
- assert.ok(itemDetailText(language,'Next attempt · {gold} gold · {dust} × Tempering Dust',{gold:20,dust:3}).includes('3 × Tempering Dust'));
+ const dust={ru:'Закалочная пыль',tr:'Sertleştirme Tozu',de:'Härtungsstaub',es:'Polvo de templado',nl:'Hardingsstof',it:'Polvere da tempra',fr:'Poussière de trempe'}[language]??'Tempering Dust';
+ assert.ok(appSource('i18n/item-details.ts').itemDetailContent(language,'Salvage: 2× Tempering Dust',value=>value).includes('2× '+dust));
+ assert.ok(itemDetailText(language,'Next attempt · {gold} gold · {dust} × Tempering Dust',{gold:20,dust:3}).includes('3 × '+dust));
  assert.ok(craftingDetailText(language,'Craft {count}× {item}',{count:2,item:'Redwood Bow'}).includes('2× Redwood Bow'));
 }
 assert.equal(itemDetailContent('nl','Asterfall · Lv 5 · 2.5% drop',value=>localizeGameplay('nl',value)),'Asterfall · niv. 5 · 2.5% buitkans');
@@ -247,7 +265,7 @@ for(const language of languages){
   const result=gameplayTranslate(language,'{name}, {kind}, level {level}',params);
   assert.ok(result.includes(params.name));assert.ok(result.includes(params.kind));assert.ok(result.includes('42'));
   assert.equal(localizeGameplay(language,'My loadout {name}'),'My loadout {name}');
-  assert.equal(localizeGameplay(language,'Marksmanship'),language==='de'?'Schießkunst':'Marksmanship');
+  assert.equal(localizeGameplay(language,'Marksmanship'),{en:'Marksmanship',de:'Schießkunst',es:'Puntería',nl:'Scherpschutterskunst',it:'Arte del tiro',fr:'Art du tir',ru:'Меткая стрельба',tr:'Nişancılık',id:'Keahlian Menembak',pt:'Pontaria'}[language]);
   const blocked=localizeGameplay(language,'Requires mining level 42 in Asterfall.');
   assert.ok(blocked.includes('42'));assert.ok(blocked.includes('Asterfall'));
   assert.ok(!blocked.includes('{level}'));

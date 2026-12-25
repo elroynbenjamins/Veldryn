@@ -16,7 +16,6 @@ const purchaseClaim=read('backend/supabase/migrations/20261108181000_market_purc
 const marketInbox=read('backend/supabase/migrations/20261108181100_market_inbox_projection_private_v4.sql');
 const marketInboxTest=read('backend/supabase/tests/player_market_inbox_and_buyer_claims_v4.sql');
 const marketInboxClient=read('apps/mobile/src/online/market-inbox.ts');
-const marketInboxPanel=read('apps/mobile/src/screens/MarketInboxPanel.tsx');
 const rewardInboxScreen=read('apps/mobile/src/screens/RewardsInboxScreen.tsx');
 const sellerOffers=read('backend/supabase/migrations/20261108183000_market_seller_offer_lifecycle_private_v5.sql');
 const sellerTest=read('backend/supabase/tests/player_market_seller_offers_v5.sql');
@@ -38,6 +37,8 @@ const buyerGearInbox=read('backend/supabase/migrations/20261108225000_market_equ
 const buyerGearTest=read('backend/supabase/tests/player_market_equipment_buyer_v9.sql');
 const buyerGearRace=read('backend/supabase/tests/run_market_equipment_concurrency_ci_v9.sh');
 const release=read('apps/mobile/src/core/release-flags.ts');
+const app=read('apps/mobile/App.tsx'),more=read('apps/mobile/src/screens/MoreScreen.tsx');
+const access=read('backend/supabase/migrations/20261224195000_market_tester_access_v24.sql');
 const roadmap=read('apps/mobile/src/core/community-roadmap-release-visibility.ts');
 
 function requireMatches(contents,patterns,filename){
@@ -165,14 +166,18 @@ requireMatches(marketInboxTest,[
   ['full bank protection',/full bank lost purchase or changed Gold/],
   ['returned listing',/returned lot missing from Market Inbox/],
 ], 'market inbox staging tests');
-assert.match(rewardInboxScreen,/PLAYER_MARKET_RELEASED&&MARKET_AUTHENTICATED_SERVICE_READY\?<Pressable/,
-  'Market Inbox tab must remain hidden behind the release flag');
-assert.match(rewardInboxScreen,/\{marketTab\?<MarketInboxPanel/,
-  'the Market Inbox panel is only mounted on its future tab');
-assert.match(marketInboxPanel,/if\(!PLAYER_MARKET_RELEASED\|\|!MARKET_AUTHENTICATED_SERVICE_READY\)return null;/,
-  'Market Inbox panel must fail closed');
-assert.match(marketInboxClient,/if\(!PLAYER_MARKET_RELEASED\|\|!MARKET_AUTHENTICATED_SERVICE_READY\)throw/,
-  'Market Inbox API calls must fail closed');
+// The Market opens per account: the app shows it only when the game load lists player_market for the signed-in account,
+// and the server checks the same list again in every function. The two release flags above stay false.
+assert.match(rewardInboxScreen,/marketOpen=false\}:\{/,'the Market Inbox tab is off unless the app says otherwise');
+assert.match(rewardInboxScreen,/\{marketOpen\?<Pressable/,'Market Inbox tab must remain hidden for accounts the server did not list');
+assert.match(rewardInboxScreen,/\{marketOpen&&marketTab\?<MarketInboxPanel/,'the Market Inbox panel is only mounted on that tab');
+assert.match(app,/<RewardsInboxScreen marketOpen=\{openLiveModes\.includes\('player_market'\)\}/,'only the live modes of the server open the inbox tab');
+assert.match(app,/tab==='PlayerMarket'&&openLiveModes\.includes\('player_market'\)&&<MarketHubScreen/,'only the live modes of the server mount the Market');
+assert.equal((app.match(/<MarketHubScreen/g)??[]).length,1,'the Market is mounted in one place');
+assert.doesNotMatch(app+more,/loadMarketStatus|loadMarketInbox/,'the menu never asks the Market, so an ordinary player sends no Market request');
+assert.match(marketInboxClient,/if\(!supabase\)throw new Error\('auth_required'\)/,'Market Inbox needs a signed-in connection');
+assert.match(access,/market_access_v24[\s\S]*?live_mode_allows_v1/,'the server asks the shared tester list');
+assert.match(access,/revoke all on function private\.market_access_v24\(uuid\)[^;]*from public,anon,authenticated,service_role;/,'no client can call the access check or the ledger directly');
 assert.doesNotMatch(purchaseClaim,/\bgrant execute\b/i,
   'buyer claims are not exposed to clients');
 assert.doesNotMatch(marketInbox,/\bgrant execute\b/i,

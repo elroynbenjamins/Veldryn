@@ -1,3 +1,5 @@
+import {formatLocalizedNumber} from '../i18n/translator';
+import {contentText} from '../i18n/content-text';
 import {codexLayout} from '../i18n/codex-layout';
 import {SectionHeadingV2,ScreenTitleV2} from '../components/GameUiV2';
 import {memo,useCallback,useMemo,useState} from 'react';
@@ -26,7 +28,7 @@ const entries=resourceCodexEntries();
 const byId=new Map(entries.map(entry=>[entry.id,entry]));
 const keyOf=(entry:ResourceCodexEntry)=>entry.id;
 const codexText=(language:Language,value:string)=>codexDetailContent(language,value,source=>{const translated=localizeGameplay(language,source);return translated!==source?translated:accountText(language,source);});
-const resourceName=(language:Language,entry:ResourceCodexEntry)=>language==='de'?(entry.virtual?codexText(language,entry.name):localizedItemName(language,entry.id)):entry.name;
+const resourceName=(language:Language,entry:ResourceCodexEntry)=>entry.virtual?codexText(language,entry.name):localizedItemName(language,entry.id);
 function ResourceArt({entry,size=46}:{entry:ResourceCodexEntry;size?:number}){
  if(entry.id==='essence'||entry.id==='bondstones')return <ResourceIcon resourceId={entry.id} size={size}/>;
  if(entry.virtual)return <UiIcon name="sanctuary" size={size}/>;
@@ -77,7 +79,7 @@ export function ResourceCodexScreen({state,onNavigateSource,onOpenCompanions}:{s
     </View>
     {showSearch?<GameTextInput autoFocus autoCorrect={false} value={query} onChangeText={setQuery} placeholder={a('Search resources…')} accessibilityLabel={a('Search resources')}/>:null}
     {showFilters?<View style={s.filterMenu}>{RESOURCE_CATEGORIES.map(label=><Pressable key={label} accessibilityRole="button" accessibilityState={{selected:category===label}} onPress={()=>{setCategory(label);setShowFilters(false);}} style={[s.filterOption,category===label&&s.chipActive]}><Text style={[s.chipText,category===label&&s.chipTextActive]}>{a(label)}</Text></Pressable>)}</View>:null}
-    <View style={[s.summaryRow,language==='de'&&{flexWrap:'wrap',rowGap:4,columnGap:8}]}><Text style={s.summary}>{language==='de'?filtered.length.toLocaleString('de-DE')+' '+(filtered.length===1?'Ressource':'Ressourcen'):filtered.length+' '+a('resources')}</Text><Text style={s.summary}>{a('Tap for sources')}</Text></View>
+    <View style={[s.summaryRow,language==='de'&&{flexWrap:'wrap',rowGap:4,columnGap:8}]}><Text style={s.summary}>{filtered.length===1?contentText(language,'1 resource'):formatLocalizedNumber(language,filtered.length)+' '+a('resources')}</Text><Text style={s.summary}>{a('Tap for sources')}</Text></View>
    </View>}
    ListEmptyComponent={<View style={s.empty}><Text style={s.body}>{a('No resources match your search.')}</Text><Pressable onPress={()=>{setQuery('');setCategory('All');}} accessibilityRole="button" style={s.secondaryAction}><Text style={s.secondaryText}>{a('Clear filters')}</Text></Pressable></View>}
   />}
@@ -95,7 +97,7 @@ export function ResourceCodexDetailSheet({state,itemId,onClose,onNavigateSource,
  const details=selected?resourceCodexUse(selected):'';
  const recipes=useMemo(()=>recipeCodexUsesIngredient(itemId,state.character?.classId),[itemId,state.character?.classId]);
  const sellValue=selected&&!selected.virtual?ITEMS.find(item=>item.id===selected.id)?.value:undefined;
- const header=<GameModalHeader domain="gathering" eyebrow={selected?a(selected.companionRelated?'Companions':selected.category).toLocaleUpperCase(language):undefined} title={selected?resourceName(language,selected):ITEMS.find(item=>item.id===itemId)?.name??a('Resource Codex')} onClose={onClose}/>;
+ const header=<GameModalHeader domain="gathering" eyebrow={selected?a(selected.companionRelated?'Companions':selected.category).toLocaleUpperCase(language):undefined} title={selected?resourceName(language,selected):contentText(language,ITEMS.find(item=>item.id===itemId)?.name??a('Resource Codex'))} onClose={onClose}/>;
  const body=selected?<>
     <View style={s.hero}>
      <View style={[s.heroArt,{borderColor:rarityMeta(selected.rarity).color}]}><ResourceArt entry={selected} size={64}/></View>

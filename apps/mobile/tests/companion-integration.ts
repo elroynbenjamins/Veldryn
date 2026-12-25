@@ -1,5 +1,7 @@
 import {createCharacter,newGame,claimActivity,claimQuest,startCombat,previewActivityReward} from '../src/core/game';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
+import {ROLLOUT_STARTED_BEFORE_MS} from '../src/core/rollout-settlement-policy';
+import {COMPANION_ROLLOUT_SETTLEMENT,settleCompanionExpeditionsForRollout} from '../src/core/companion-rollout-settle';
 import {activeCompanionMissions} from '../../../backend/src/server/companions/assignments';
 import {accountExplorationProgress} from '../src/core/account-exploration-progress';
 import {COMPANION_MISSIONS} from '../../../backend/src/server/companions/content';
@@ -118,8 +120,8 @@ let expeditionGuide=fixture();for(const id of ids)expeditionGuide.account.combat
 // Veilbreak now carries two milestone companions plus Lanternwing in the event shop.
 const expectedPermanentIds=Array.from({length:24},(_,index)=>`UNIT_${String(index+1).padStart(3,'0')}`);
 const expectedEventIds=Array.from({length:13},(_,index)=>`EVT_UNIT_${String(index+1).padStart(3,'0')}`);
- ok(ALL_COMBAT_COMPANIONS.length===40,'authored roster contains 27 permanent and 13 event companions');
- ok(permanentCompanions.length===27,'permanent companion count includes three Guild Token Shop companions');
+ ok(ALL_COMBAT_COMPANIONS.length===41,'authored roster contains 28 permanent and 13 event companions');
+ ok(permanentCompanions.length===28,'permanent companion count includes three Guild Token Shop companions and the Party Sigil Shop companion');
  ok(regionalCompanions.map(def=>def.id).sort().join(',')===expectedPermanentIds.join(','),'regional companion ids remain UNIT_001 through UNIT_024');
  ok(guildCompanions.map(def=>def.id).sort().join(',')==='GUILD_UNIT_001,GUILD_UNIT_002,GUILD_UNIT_003','Guild Token Shop companion IDs remain stable');
 ok(eventCompanions.length===13,'event roster contains the 13 authored companion rewards');
@@ -311,4 +313,39 @@ console.log(`PASS companion integration: ${checks} checks`);
  catch(error){closed=/legacy_exploration_dispatch_closed/.test(String(error));}
  ok(closed,'A mission off the current board stays closed');
  console.log('PASS rotating expedition board: migrated accounts dispatch from the live board only');
+}
+
+// 2.0.7 rollout: an unfinished expedition settles once at full reward; later claims are no-ops, never errors.
+{
+ let roll=fixture();roll.account.combatCompanionProgress!.UNIT_001.level=5;roll.account.companionSanctuary!.expeditionPensLevel=1;
+ roll=command(roll,'companion_assignment_start',{id:'MISSION_SCOUT_2H',ids:['UNIT_001']});
+ roll.account.companionRolloutSettlement=undefined;
+ const started=roll.account.companionAssignments![0];
+ const settled=settleCompanionExpeditionsForRollout(roll,now+1000);
+ const row=(state:typeof roll)=>state.account.companionAssignments!.find(a=>a.assignmentId===started.assignmentId)!;
+ ok(settled.settledIds.includes(started.assignmentId),'unfinished expedition settles at rollout');
+ ok(row(settled.state).status==='claimed'&&!!row(settled.state).rewardSnapshot,'unfinished expedition is claimed with a full reward snapshot');
+ ok(settled.state.account.companionRolloutSettlement===COMPANION_ROLLOUT_SETTLEMENT,'rollout flag is stored on the account');
+ ok(settleCompanionExpeditionsForRollout(settled.state,now+2000).settledIds.length===0,'rollout settles each account once');
+ const replay=executeGameCommand(settled.state,{type:'companion_assignment_claim',args:{id:started.assignmentId}},now+3000).state;
+ ok(row(replay).status==='claimed'&&JSON.stringify(row(replay).rewardSnapshot)===JSON.stringify(row(settled.state).rewardSnapshot),'claim after rollout is a no-op, not an error, and pays nothing twice');
+ // The full trip counts, the stored end is the moment of the update, and nobody stays busy.
+ ok(Date.parse(row(settled.state).endsAt)===now+1000&&companionAvailability(settled.state,'UNIT_001').status==='available','the companion is free at once');
+ // A trip started after the settlement runs its full time.
+ const later=command(settled.state,'companion_assignment_start',{id:'MISSION_SCOUT_2H',ids:['UNIT_001']});
+ const fresh=later.account.companionAssignments!.find(a=>a.status==='active')!;
+ ok(!!fresh&&settleCompanionExpeditionsForRollout(later,now+5000).settledIds.length===0,'a new expedition is never settled early');
+ ok(settleCompanionExpeditionsForRollout({...roll,character:null},now+1000).state.account.companionRolloutSettlement===undefined,'without a character nothing is marked as done');
+ // A broken record stays as it is and does not stop the other one; the date lock protects trips after the rollout.
+ const broken={...started,assignmentId:'CA_broken',missionId:'MISSION_GONE',companionIds:['UNIT_002']};
+ const mixed=settleCompanionExpeditionsForRollout({...roll,account:{...roll.account,companionAssignments:[broken,...roll.account.companionAssignments!]}},now+1000);
+ ok(mixed.settledIds.join()===started.assignmentId,'one broken record does not block the rest');
+ // A row that is not a record at all must not lock the account out, nor cost the good trip beside it its payout.
+ const withNull={...roll,account:{...roll.account,companionAssignments:[null as any,...roll.account.companionAssignments!]}};
+ const cleaned=settleCompanionExpeditionsForRollout(withNull,now+1000);
+ ok(cleaned.settledIds.join()===started.assignmentId&&!cleaned.state.account.companionAssignments!.includes(null as any),'a null row is dropped and the good trip is still paid');
+ ok(executeGameCommand({...roll,account:{...roll.account,companionAssignments:[null as any]}},{type:'stop'},now+1000).state.account.companionRolloutSettlement===COMPANION_ROLLOUT_SETTLEMENT,'a null row does not make commands fail');
+ const far=ROLLOUT_STARTED_BEFORE_MS+1000,late={...started,startedAt:new Date(far).toISOString(),endsAt:new Date(far+7200000).toISOString()};
+ ok(settleCompanionExpeditionsForRollout({...roll,account:{...roll.account,companionAssignments:[late]}},far+1000).settledIds.length===0,'trips started after the last deploy day are never settled');
+ console.log('PASS 2.0.7 rollout: unfinished and ended expeditions settle once at full reward');
 }

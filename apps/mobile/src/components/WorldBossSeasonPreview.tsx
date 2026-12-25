@@ -4,6 +4,7 @@
  * Sigil shop -> rankings, all through the real V108 rules. Nothing is saved,
  * granted or sent; leaving the screen discards the run.
  */
+import {contextText} from '../i18n/context-text';
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -51,7 +52,7 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
  const [partySize,setPartySize]=useState(3);
  const [replay,setReplay]=useState<WorldBossBattleInput|null>(null);
  const [showResult,setShowResult]=useState(false);
- const [board,setBoard]=useState<'damage'|'impact'>('damage');
+ const [board,setBoard]=useState<'damage'|'season'>('damage');
  const [options,setOptions]=useState<Record<string,string>>({});
  const [notice,setNotice]=useState<string|null>(null);
  const boss=WORLD_BOSS_PRESENTATION[state.event.bossId];
@@ -194,21 +195,21 @@ function SeasonPreview({reduceMotion}:{reduceMotion:boolean}){
    const boards=previewWorldBossRankingsV108(state,fixture),view=boards[board];
    const line=(r:(typeof view.top)[number])=><View key={r.accountId} style={[s.row,r.isViewer&&s.viewerRow]}>
     <Text style={[s.rank,r.rank<=3&&s.value]}>{r.rank}</Text><Text style={[r.isViewer?s.value:s.body,s.flex]} numberOfLines={1}>{r.displayName}</Text>
-    <Text style={s.body}>{board==='damage'?n(r.creditedDamage):fixed(r.impact)}</Text></View>;
+    <Text style={s.body}>{n(r.creditedDamage)}</Text></View>;
    return <>
     <View style={s.tabs} accessibilityRole="tablist">
-     {(['damage','impact'] as const).map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:board===id}} onPress={()=>setBoard(id)} style={[s.tab,board===id&&s.tabActive]}>
-      <Text style={[s.tabText,board===id&&s.tabTextActive]}>{id==='damage'?t('Damage'):t('World Impact')}</Text></Pressable>)}
+     {(['damage','season'] as const).map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:board===id}} onPress={()=>setBoard(id)} style={[s.tab,board===id&&s.tabActive]}>
+      <Text style={[s.tabText,board===id&&s.tabTextActive]}>{id==='damage'?contextText(language,'damageDealt',t('Damage')):t('Season damage')}</Text></Pressable>)}
     </View>
-    <Text style={s.small}>{board==='damage'?t('Total damage credited across your attempts.'):t('Damage measured against a party of the same size and roles, so every party size competes fairly.')} {t('Leaderboards are for prestige; they pay no rewards.')}</Text>
+    <Text style={s.small}>{board==='damage'?t('Total damage credited across your attempts.'):t('Damage added up over one rotation of the three bosses. It starts again with each rotation.')} {t('Leaderboards are for prestige; they pay no rewards.')}</Text>
     {view.top.map(line)}
     {view.aroundViewer.length?<><Text style={s.small}>···</Text>{view.aroundViewer.map(line)}</>:null}
     <Text style={s.body}>{view.viewer?t('Your rank: {rank} of {total} · top {percent}%',{rank:view.viewer.rank,total:view.totalRanked,percent:view.viewerTopPercent??100}):t('Attack once to enter the rankings.')}</Text>
     <Text style={s.label}>{t('PAST EVENTS')}</Text>
     {boards.pastEvents.map(past=><View key={past.eventId} style={s.panel}>
      <Text style={s.value}>{WORLD_BOSS_PRESENTATION[past.bossId].name} · {past.defeated?t('Defeated'):t('Survived')}</Text>
-     <Text style={s.small}>{t('{accounts} accounts · {damage} damage · podium: {names}',{accounts:past.participants,damage:n(past.communityDamage),names:past.podium[board].map(r=>r.displayName).join(', ')})}</Text>
-     <Text style={s.small}>{past.viewer[board]?t('You finished rank {rank}',{rank:past.viewer[board]!.rank}):t('You did not take part')}</Text>
+     <Text style={s.small}>{t('{accounts} accounts · {damage} damage · podium: {names}',{accounts:past.participants,damage:n(past.communityDamage),names:past.podium.damage.map(r=>r.displayName).join(', ')})}</Text>
+     <Text style={s.small}>{past.viewer.damage?t('You finished rank {rank}',{rank:past.viewer.damage.rank}):t('You did not take part')}</Text>
     </View>)}
    </>;
   })():null}

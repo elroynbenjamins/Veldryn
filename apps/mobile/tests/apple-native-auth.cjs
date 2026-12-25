@@ -50,7 +50,7 @@ function accountFixture(initial=guest){
  });
  return f;
 }
-async function deletionTransportFixture({enabled='true',channel='staging',endpoint='https://iqfmmpvwanvvmxcftfxw.supabase.co',platform='ios'}={}){
+async function deletionTransportFixture({enabled='true',channel='staging',endpoint='https://iqfmmpvwanvvmxcftfxw.supabase.co',platform='ios',serverAheadMs=0}={}){
  const accountId='00000000-0000-4000-8000-000000000001',sessionId='00000000-0000-4000-8000-000000000002',challengeId='00000000-0000-4000-8000-000000000003';
  const f={accountId,sessionId,challengeId,calls:[],pickers:0,identity:{identityToken:'identity-token',authorizationCode:'one-time-code'},response:'captured',receipt:'captured',afterPicker:null,token:'fixture-token',account:accountId};
  const auth={
@@ -68,7 +68,7 @@ async function deletionTransportFixture({enabled='true',channel='staging',endpoi
    assert.equal(options.headers.authorization,'Bearer '+f.token);assert.equal(options.redirect,'error');
    const body=JSON.parse(options.body);f.calls.push(body);
    if(body.action==='approval_challenge')assert.equal(body.confirmation,'DELETE ACCOUNT');
-   if(body.action==='issue'||body.action==='approval_challenge')return {ok:true,json:async()=>({status:'challenge',challengeId,rawNonce:'a'.repeat(64),expiresAt:new Date(Date.now()+299000).toISOString()})};
+   if(body.action==='issue'||body.action==='approval_challenge')return {ok:true,json:async()=>({status:'challenge',challengeId,rawNonce:'a'.repeat(64),expiresAt:new Date(Date.now()+serverAheadMs+299000).toISOString()})};
    if(body.action==='approve'){
     assert.deepEqual(body,{action:'approve',confirmation:'DELETE ACCOUNT',challengeId,identityToken:f.identity.identityToken});
     return {ok:true,status:200,json:async()=>({status:'approved'})};
@@ -111,6 +111,11 @@ async function deletionTransportChecks(){
  const dup=await deletionTransportFixture();
  const first=dup.api.captureAppleDeletionAuthorization(dup.accountId),second=dup.api.captureAppleDeletionAuthorization(dup.accountId);
  assert.deepEqual(copy(await second),{status:'unavailable'});assert.deepEqual(copy(await first),{status:'captured'});assert.equal(dup.pickers,1);
+ for(const serverAheadMs of [2*3600e3,-2*3600e3]){
+  const skewed=await deletionTransportFixture({serverAheadMs});
+  assert.deepEqual(copy(await skewed.api.captureAppleDeletionAuthorization(skewed.accountId)),{status:'captured'},'A wrong device clock does not block the deletion');
+  assert.equal(await skewed.api.verifyAppleDeletionApproval(skewed.accountId,'DELETE ACCOUNT'),'approved');
+ }
  console.log('Apple deletion transport: staging-only, owner/session binding, cancellation, duplicate guard and receipt-only recovery passed');
 }
 

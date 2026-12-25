@@ -91,12 +91,15 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   if(visualDamageTypes!==undefined){if(!enemyV2Authority||!(visualDamageTypes instanceof Map)||visualDamageTypes.size!==0)throw Error('combat_v2_visual_sidecar_invalid');}
   if (!input.players.length || !input.enemies.length) throw new Error('combat_requires_both_teams');
   if(protectionTrace!==undefined&&(!Array.isArray(protectionTrace)||protectionTrace.length!==0||
-    !equipmentTraitAuthority||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
+    (!equipmentTraitAuthority&&worldBossGuardReview?.live!==true)||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
     dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||choiceAuthority!==undefined||soloPotionReview!==undefined))throw Error('combat_v2_invalid_protection_review_scope');
-  if(worldBossGuardReview!==undefined&&(!equipmentTraitAuthority||enemyV2Authority||dungeonRewardAuthority||
+  // `live` is the released World Boss lane: saved characters compiled by the co-op loadout
+  // deriver (gear, sets, gems, companion assist) with one shared tonic, and no 2.0 trait authority.
+  if(worldBossGuardReview!==undefined&&(worldBossGuardReview.live!==undefined&&worldBossGuardReview.live!==true||
+    (worldBossGuardReview.live?Boolean(equipmentTraitAuthority):!equipmentTraitAuthority)||enemyV2Authority||dungeonRewardAuthority||
     eq2PrivateHitAuthority||partySyncAuthority||rngReviewPolicy!==undefined||privateDamageGemAuthority!==undefined||choiceAuthority!==undefined||soloPotionReview!==undefined||input.initialPlayerState!==undefined||input.enemyDamageProfile!==undefined||
     input.enemies.length!==1||input.enemies[0].id!==worldBossGuardReview.bossId||!input.enemies[0].boss||
-    input.players.some(p=>!p.combatV2||p.effectGems?.length||p.alchemyModifiers)||
+    (!worldBossGuardReview.live&&input.players.some(p=>!p.combatV2||p.effectGems?.length||p.alchemyModifiers))||
     typeof worldBossGuardReview.resolveHit!=='function'||typeof worldBossGuardReview.restore!=='function'||
     !Number.isFinite(worldBossGuardReview.bossIncomingMultiplier)||worldBossGuardReview.bossIncomingMultiplier<.8||worldBossGuardReview.bossIncomingMultiplier>1||
     !Number.isFinite(worldBossGuardReview.healingMultiplier)||worldBossGuardReview.healingMultiplier<1||worldBossGuardReview.healingMultiplier>1.05))

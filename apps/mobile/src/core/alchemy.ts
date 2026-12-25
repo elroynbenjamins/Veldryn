@@ -1,6 +1,6 @@
 import {captureSkillAffinity,affinityXpRemainderKey} from './class-skill-affinities';
 import {professionActionPace} from './profession-action-pace';
-import {alchemyRecipeDef,COMBAT_POTION_CRAFT_COST_MULTIPLIER,MAX_ALCHEMY_BATCHES,potionDef} from '../content/alchemy';
+import {alchemyRecipeDef,savedAlchemyRecipeDef,COMBAT_POTION_CRAFT_COST_MULTIPLIER,MAX_ALCHEMY_BATCHES,potionDef,POTION_SEAL_RESIN} from '../content/alchemy';
 import type {GameState,ItemStack,RewardBundle} from './types';
 import type {ActivePreparation,AlchemyBatchState} from './alchemy-types';
 import {characterPermanentMultipliers} from './permanent-boosts';
@@ -99,11 +99,19 @@ const PREVIOUS_TONIC_INPUTS:Record<string,readonly ItemStack[]>={
  'BREW_WARD_TONIC':[{itemId:'DEWLEAF',quantity:2},{itemId:'IRONBLOOM',quantity:2}],
  'BREW_GREATER_VIGOR_TONIC':[{itemId:'RIVER_MINT',quantity:3},{itemId:'CAVELICHEN',quantity:2}],
  'BREW_GREATER_WARD_TONIC':[{itemId:'IRONBLOOM',quantity:3},{itemId:'CROWN_SAGE',quantity:2}],
+ 'BREW_OATH_VIGOR_TONIC_FROSTMARCH':[{itemId:'FROSTBLOOM',quantity:2},{itemId:'OATHBLOSSOM',quantity:2}],
+};
+/** First released inputs of brews that were changed more than once since. */
+const FIRST_BREW_INPUTS:Readonly<Record<string,readonly ItemStack[]>>={
+ 'BREW_DEWLEAF_DRAUGHT':[{itemId:'DEWLEAF',quantity:2}],
+ 'BREW_OATHBLOOM_DRAUGHT':[{itemId:'DEWLEAF',quantity:4},{itemId:'OATHBLOSSOM',quantity:2}],
+ 'BREW_IRONWOOD_BINDING_RESIN':[{itemId:'IRONWOOD_LOG',quantity:6},{itemId:'THORN_SAP',quantity:4},{itemId:'WOLF_PELT',quantity:2}],
 };
 /** Paid inputs of brews started before the December 2026 material rebalance.
  * Tonics list only their herbs: Holy Water and Tempering Dust are matched below.
  * When a recipe changes, record its old inputs here or saves with that brew
- * running can no longer be loaded. */
+ * running can no longer be loaded. released-recipes.json holds every list ever
+ * released, and the save corpus test checks that each one still loads. */
 const PRE_REBALANCE_BREW_INPUTS:Readonly<Record<string,readonly ItemStack[]>>={
  'BREW_DEWLEAF_DRAUGHT':[{itemId:'DEWLEAF',quantity:10}],
  'BREW_RIVERHEART_DRAUGHT':[{itemId:'RIVER_MINT',quantity:25}],
@@ -135,20 +143,31 @@ function preRebalanceInputs(recipeId:string,isTonic:boolean):readonly (readonly 
   ...PREVIOUS_TONIC_TEMPERING_DUST.map(quantity=>[...paid,{itemId:'HOLY_WATER',quantity:3},{itemId:'TEMPERING_DUST',quantity}])];
 }
 function permittedReservationInputs(recipeId:string,current:readonly ItemStack[],saved:readonly ItemStack[]):boolean{
+ // Brews paid before the Verdant Resin changes keep the material mix they reserved.
+ if(recipeId==='BREW_VERDANT_BINDING_RESIN'&&sameInputs(PRE_MOSSLESS_RESIN_INPUTS,saved))return true;
+ const tier=potionDef(alchemyRecipeDef(recipeId)?.output.itemId)?.tier;
+ return permittedRevisionInputs(recipeId,current,saved)
+  ||!!tier&&permittedRevisionInputs(recipeId,current.filter(row=>row.itemId!==POTION_SEAL_RESIN[tier]),saved);
+}
+function sameInputs(inputs:readonly ItemStack[],saved:readonly ItemStack[]):boolean{
+ return inputs.length===saved.length&&inputs.every(input=>
+  saved.filter(row=>row.itemId===input.itemId&&row.quantity===input.quantity).length===1);
+}
+const PRE_MOSSLESS_RESIN_INPUTS:readonly ItemStack[]=[{itemId:'DEWLEAF',quantity:5},{itemId:'MOSS_FIBER',quantity:12},{itemId:'WISP_DUST',quantity:3},{itemId:'ASTERFALL_BOTANICAL_ESSENCE',quantity:1}];
+function permittedRevisionInputs(recipeId:string,current:readonly ItemStack[],saved:readonly ItemStack[]):boolean{
  // Preserve paid brewing escrow across all tonic recipe revisions.
  // The new 3 Holy Water and 2 Tempering Dust are added after ×5 herb scaling.
  const recipe=alchemyRecipeDef(recipeId),isTonic=recipe&&potionDef(recipe.output.itemId)?.effect.kind==='preparation';
  const priorInputs=isTonic?current.filter(row=>row.itemId!=='HOLY_WATER'&&row.itemId!=='TEMPERING_DUST'):current;
  const priorTonicInputs=isTonic&&priorInputs.every(row=>row.quantity%COMBAT_POTION_CRAFT_COST_MULTIPLIER===0)
   ?priorInputs.map(row=>({...row,quantity:row.quantity/COMBAT_POTION_CRAFT_COST_MULTIPLIER})):undefined;
- const allowed=[current,priorInputs,priorTonicInputs,PREVIOUS_TONIC_INPUTS[recipeId],...preRebalanceInputs(recipeId,!!isTonic),
+ const allowed=[current,priorInputs,priorTonicInputs,PREVIOUS_TONIC_INPUTS[recipeId],FIRST_BREW_INPUTS[recipeId],...preRebalanceInputs(recipeId,!!isTonic),
   ...(recipeId==='BREW_RIVERHEART_DRAUGHT'?PREVIOUS_RIVERHEART_INPUTS:[])].filter((rows):rows is readonly ItemStack[]=>!!rows);
- return allowed.some(inputs=>inputs.length===saved.length&&inputs.every(input=>
-  saved.filter(row=>row.itemId===input.itemId&&row.quantity===input.quantity).length===1));
+ return allowed.some(inputs=>sameInputs(inputs,saved));
 }
 /** Reject unreadable escrow, rather than silently deleting paid ingredients on load. */
 export function normalizeAlchemyBatch(value:unknown,targetId:string):AlchemyBatchState {
-  const b=value as AlchemyBatchState|undefined,recipe=alchemyRecipeDef(targetId);
+  const b=value as AlchemyBatchState|undefined,recipe=savedAlchemyRecipeDef(targetId);
   const integer=(n:unknown,min:number,max:number)=>Number.isSafeInteger(n)&&Number(n)>=min&&Number(n)<=max;
   // Existing reservations may contain multiple operations from older saves; let them finish safely.
   const valid=!!b&&!!recipe&&b.version===1&&b.recipeId===targetId&&integer(b.totalBatches,1,MAX_ALCHEMY_BATCHES)&&integer(b.remainingBatches,1,b.totalBatches)&&

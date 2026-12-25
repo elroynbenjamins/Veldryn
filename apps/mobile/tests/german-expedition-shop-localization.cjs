@@ -152,7 +152,7 @@ assert.equal(dungeonShopText('de','Unknown player input $&'),'Unknown player inp
 assert.equal(dungeonShopOfferSummary('de','10 × TEMPERING DUST'),'10 × Härtungsstaub');
 assert.equal(dungeonShopOfferSummary('de','8 × GEM DUST'),'8 × Edelsteinstaub');
 assert.equal(dungeonShopOfferSummary('de','2 × TEMPERING CORE'),'2 × Härtekern');
-assert.equal(dungeonShopOfferSummary('de','100 Companion Essence'),'100 Begleiteressenz');
+assert.equal(dungeonShopOfferSummary('de','100 Companion Essence'),'100 Gefährtenessenz');
 assert.equal(dungeonShopOfferSummary('de','1 Bondstones'),'1 Bindungsstein');
 assert.equal(dungeonShopOfferSummary('de','2 Bondstones'),'2 Bindungssteine');
 assert.equal(dungeonShopOfferSummary('de','Profile icon · visual only'),'Profilsymbol · nur optisch');

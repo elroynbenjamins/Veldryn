@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useMemo,useState,type PropsWithChildren} from 'react';
 import {Image,Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -33,7 +34,7 @@ export function CompanionDisclosure({title,summary,icon='next',defaultOpen=false
 
 export function CompanionTeamPortraits({ids,levels,slots=0}:{ids:string[];levels?:Record<string,{level:number}>;slots?:number}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),language=useGameLanguage(),t=companionTranslator(language);
- return <View style={s.team}>{ids.map(id=>{const def=combatCompanionDef(id??''),art=companionArtSource(id);if(!def)return null;return <View key={id} style={[s.member,{borderWidth:1,borderColor:companionRarityBorder(def.rarity,C.dark)}]}>{art?<Image source={art} resizeMode="contain" style={s.teamArt}/>:<UiIcon name="companions" size={42}/>}<Text style={s.memberName}>{def.name}</Text><Text style={s.meta}>{companionLabel(language,def.role)}{levels?.[id]?` · ${t('Lv {value0}',{value0:levels[id].level})}`:''}</Text></View>})}{Array.from({length:Math.max(0,slots-ids.length)},(_,index)=><View key={"empty:"+index} style={[s.member,{borderWidth:1,borderStyle:"dashed",borderColor:C.line,minHeight:100,justifyContent:"center"}]}><UiIcon name="companions" size={28}/><Text style={s.meta}>{t("Empty slot")}</Text></View>)}</View>;
+ return <View style={s.team}>{ids.map(id=>{const def=combatCompanionDef(id??''),art=companionArtSource(id);if(!def)return null;return <View key={id} style={[s.member,{borderWidth:1,borderColor:companionRarityBorder(def.rarity,C.dark)}]}>{art?<Image source={art} resizeMode="contain" style={s.teamArt}/>:<UiIcon name="companions" size={42}/>}<Text style={s.memberName}>{contentText(language,def.name)}</Text><Text style={s.meta}>{companionLabel(language,def.role)}{levels?.[id]?` · ${t('Lv {value0}',{value0:levels[id].level})}`:''}</Text></View>})}{Array.from({length:Math.max(0,slots-ids.length)},(_,index)=><View key={"empty:"+index} style={[s.member,{borderWidth:1,borderStyle:"dashed",borderColor:C.line,minHeight:100,justifyContent:"center"}]}><UiIcon name="companions" size={28}/><Text style={s.meta}>{t("Empty slot")}</Text></View>)}</View>;
 }
 
 const styles=(C:ThemeColors)=>StyleSheet.create({

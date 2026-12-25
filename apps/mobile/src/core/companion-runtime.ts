@@ -6,12 +6,13 @@ import {defaultCompanionSanctuary,reconcileCombatCompanionUnlocks,sanitizeCombat
 import {companionHousingStatMultiplier,companionHousingTier,companionHousingTrainingXpMultiplier} from './companion-housing';
 import {visibleCombatCompanions,COMPANION_BOND_ESSENCE_REWARDS,COMPANION_SANCTUARY_TRAINING_XP_PER_DAY,SILVERBROOK_STARTER_FISHING_NODES} from '../content/combat-companions';
 import {MONSTERS} from '../content/monsters';
+import {PARTY_EVENT_COMPANION_IDS} from '../content/party-event-companions-v1';
 import {WORLD_ZONES} from '../content/world-map';
 import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
 import {simulateCombat} from '../../../../backend/src/server/combat/engine';
 import {startCompanionTrial,resolveCompanionTrialFloor,abandonCompanionTrial,claimMonthlyCompanionChallenge} from '../../../../backend/src/server/companions/trials';
-import {activeCompanionMissions,startCompanionAssignment,claimCompanionAssignment,rolloverCompanionAssignmentStatuses,validateCompanionMissionTeam,busyCompanionIds} from '../../../../backend/src/server/companions/assignments';
+import {activeCompanionMissions,startCompanionAssignment,claimCompanionAssignment,rolloverCompanionAssignmentStatuses,companionMissionForRoster,validateCompanionMissionDefinitionTeam,busyCompanionIds} from '../../../../backend/src/server/companions/assignments';
 import {awardCompanionXpServer,awardCompanionBondXpServer,companionUnlockRequirementsSatisfied,selectCompanionTechnique,setCompanionShowcase,grantCombatCompanionOrConvertDuplicate} from '../../../../backend/src/server/companions/progression-v2';
 import {claimCompanionCodexMilestone} from '../../../../backend/src/server/companions/codex';
 import {projectCompanionCodex,projectCompanionTrial,projectCompanionProvingGrounds} from '../../../../backend/src/server/companions/projection';
@@ -106,6 +107,8 @@ export interface CompanionAccountState {
   companionSpecialClears?:string[];
   companionAssignmentBondstoneWeek?:string;
   companionAssignmentBondstones?:number;
+  companionRolloutSettlement?:string;
+  companionRolloutSettledIds?:string[];
   companionRematchBondstoneWeek?:string;
   companionRematchBondstones?:number;
   fallenKnightWeekly?:import('./weekly-boss').FallenKnightWeeklyState;
@@ -230,7 +233,7 @@ export function refreshCompanions(state:GameState,now:number):GameState {
 export function companionView(state:GameState,now:number){
   const owned=companionOwned(state),profile=state.account.companionPhase2Profile??{showcaseCompanionIds:[],showcaseSlotsUnlocked:1};
   const codex=projectCompanionCodex(owned,profile),visible=new Set(visibleCombatCompanions(state.account,now).map(def=>def.id));
-  const hiddenFrostfall=new Set(['EVT_UNIT_009','EVT_UNIT_012','EVT_UNIT_013'].filter(id=>!visible.has(id)));
+  const hiddenFrostfall=new Set(['EVT_UNIT_009','EVT_UNIT_012','EVT_UNIT_013',...PARTY_EVENT_COMPANION_IDS].filter(id=>!visible.has(id)));
   return {owned,trial:projectCompanionTrial(state.account.companionTrialProgress,now),codex:{...codex,entries:codex.entries.filter(entry=>!hiddenFrostfall.has(entry.companionId))},weekly:activeCompanionProvingGroundChallenges(now),proving:projectCompanionProvingGrounds(state.account.companionProvingGround,now),assignments:rolloverCompanionAssignmentStatuses(state.account.companionAssignments??[],now)};
 }
 export function companionAvailability(state:GameState,id:string):{status:CompanionAvailabilityStatus;label:string}{
@@ -239,9 +242,15 @@ export function companionAvailability(state:GameState,id:string):{status:Compani
   if(run?.teamCompanionIds.includes(id))return {status:'active_trial',label:'In Trial'};
   const assignment=(state.account.companionAssignments??[]).find(row=>row.status!=='claimed'&&row.status!=='cancelled'&&row.companionIds.includes(id));
   if(assignment)return {status:'expedition',label:assignment.status==='completed'?'Expedition complete':'On Expedition'};
+  // Before 'equipped': a companion that assists during its trip still cannot join a Trial.
+  if(companionOnScoutingTrip(state,id))return {status:'scouting',label:'On scouting trip'};
   if(state.character?.equippedCombatCompanionId===id)return {status:'equipped',label:'Equipped'};
   return {status:'available',label:'Available'};
 }
+/** A companion on a scouting trip can be equipped and assists right away. Trials, training and Ascension wait for its report. */
+export function companionOnScoutingTrip(state:Pick<GameState,'scoutingCustody'>,id:string){return state.scoutingCustody?.reservedCompanionIds.includes(id)===true;}
+/** Whether the companion screens offer to equip it, and whether it assists once equipped. */
+export function companionCanBeEquipped(state:GameState,id:string){return ['available','equipped','scouting'].includes(companionAvailability(state,id).status);}
 export function recommendedCompanionTrialTeam(state:GameState,now=Date.now()){
   const owned=companionOwned(state),roles:CombatCompanionRole[]=['tank','damage','support'];
   const candidates=Object.keys(owned).filter(id=>{const status=companionAvailability(state,id).status;return status==='available'||status==='equipped';});
@@ -295,10 +304,12 @@ export function recommendedCompanionTrialStageTeam(state:GameState,floor:number,
 export function recommendedCompanionMissionTeam(state:GameState,missionId:string,now:number){
   const mission=companionMission(missionId),owned=companionOwned(state);
   if(!mission)return {ids:[] as string[],power:0,grade:undefined as 'C'|'B'|'A'|'S'|undefined,bonusRequirementMet:false,ready:false,reason:'Assignment unavailable.'};
-  const candidates=Object.keys(owned).filter(id=>companionAvailability(state,id).status==='available');
+  // Resolve the board and the player's rolled slots once, not again for every possible team.
+  const active=activeCompanionMissions(now).definitions.some(row=>row.id===mission.id),definition=companionMissionForRoster(mission,owned);
+  const candidates=active?Object.keys(owned).filter(id=>companionAvailability(state,id).status==='available'):[];
   const equipped=new Set(state.character?.equippedCombatCompanionId?[state.character.equippedCombatCompanionId]:[]),lockedTrial=new Set(state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds??[]);
   const gradeRank={C:0,B:1,A:2,S:3} as const;let best:{ids:string[];power:number;grade:'C'|'B'|'A'|'S';bonusRequirementMet:boolean}|undefined;
-  const evaluate=(ids:string[])=>{const check=validateCompanionMissionTeam({missionId,companionIds:ids,owned,assignments:state.account.companionAssignments??[],equippedCompanionIds:equipped,lockedTrialCompanionIds:lockedTrial,expeditionPensLevel:state.account.companionSanctuary?.expeditionPensLevel??0,serverNowMs:now});if(!check.ok)return;const candidate={ids:[...ids],power:check.power,grade:check.grade,bonusRequirementMet:check.bonusRequirementMet};if(!best||gradeRank[candidate.grade]>gradeRank[best.grade]||gradeRank[candidate.grade]===gradeRank[best.grade]&&Number(candidate.bonusRequirementMet)>Number(best.bonusRequirementMet)||gradeRank[candidate.grade]===gradeRank[best.grade]&&candidate.bonusRequirementMet===best.bonusRequirementMet&&candidate.power>best.power)best=candidate;};
+  const evaluate=(ids:string[])=>{const check=validateCompanionMissionDefinitionTeam(definition,{companionIds:ids,owned,assignments:state.account.companionAssignments??[],equippedCompanionIds:equipped,lockedTrialCompanionIds:lockedTrial,expeditionPensLevel:state.account.companionSanctuary?.expeditionPensLevel??0});if(!check.ok)return;const candidate={ids:[...ids],power:check.power,grade:check.grade,bonusRequirementMet:check.bonusRequirementMet};if(!best||gradeRank[candidate.grade]>gradeRank[best.grade]||gradeRank[candidate.grade]===gradeRank[best.grade]&&Number(candidate.bonusRequirementMet)>Number(best.bonusRequirementMet)||gradeRank[candidate.grade]===gradeRank[best.grade]&&candidate.bonusRequirementMet===best.bonusRequirementMet&&candidate.power>best.power)best=candidate;};
   const build=(size:number,start:number,picked:string[])=>{if(picked.length===size){evaluate(picked);return;}for(let i=start;i<candidates.length;i++)build(size,i+1,[...picked,candidates[i]]);};
   for(let size=mission.minCompanions;size<=mission.maxCompanions;size++)build(size,0,[]);
   return best?{...best,ready:true,reason:undefined}:{ids:[] as string[],power:0,grade:undefined as 'C'|'B'|'A'|'S'|undefined,bonusRequirementMet:false,ready:false,reason:'No currently available team meets every assignment requirement.'};
@@ -318,12 +329,18 @@ export function claimCompanionTraining(input:GameState,now:number):GameState{
 }
 function stringArg(a:Record<string,unknown>,key:string){const v=a[key];if(typeof v!=='string'||!v||v.length>120)throw new Error(`Invalid ${key}.`);return v;}
 function idsArg(a:Record<string,unknown>){const v=a.ids;if(!Array.isArray(v)||v.length>3||v.some(x=>typeof x!=='string'||x.length>80)||new Set(v).size!==v.length)throw new Error('Choose unique companions.');return v as string[];}
-/** Dungeon assists may overlap Companion Trials, but never Sanctuary Expeditions.
- * All existing callers without this explicit exception retain the original reservation rule. */
-export function assertCompanionIdle(state:GameState,id:string,options:{allowActiveTrial?:boolean}={}){
-  const onExpedition=busyCompanionIds(state.account.companionAssignments??[]).has(id);
-  const inTrial=state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id)===true;
-  if(onExpedition||(inTrial&&!options.allowActiveTrial))throw new Error('Companion is busy. Finish or abandon its activity first.');
+const COMPANION_BUSY='Companion is busy. Finish or abandon its activity first.';
+/** Sanctuary Expeditions stored in the save, which older accounts may still have running. */
+export function companionOnExpedition(state:GameState,id:string){return busyCompanionIds(state.account.companionAssignments??[]).has(id);}
+/** Being equipped and assisting in any fight may overlap a scouting trip or a Companion Trial, but never a Sanctuary Expedition. */
+export function assertCompanionCanAssist(state:GameState,id:string){
+  if(companionOnExpedition(state,id))throw new Error(COMPANION_BUSY);
+}
+/** For everything that needs the companion itself, such as training it.
+ * A scouting trip counts wherever the caller knows about it; the save itself does not list trips. */
+export function assertCompanionIdle(state:GameState,id:string){
+  assertCompanionCanAssist(state,id);
+  if(companionOnScoutingTrip(state,id)||state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id))throw new Error(COMPANION_BUSY);
 }
 /** Synchronous domain entry point called only inside the existing trusted game transaction online. */
 export function executeCompanionActivity(input:GameState,type:string,a:Record<string,unknown>,now:number):GameState {

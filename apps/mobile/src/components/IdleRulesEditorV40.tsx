@@ -9,6 +9,7 @@ import {Panel} from './Panel';
 import type {GameState} from '../core/types';
 import {MAX_IDLE_RULE_SETS,upsertIdleRuleSet,type IdleRuleSet,type IdleStopCondition,type IdleStopKind} from '../core/idle-rules-v40';
 import {ITEMS} from '../content/items';
+import {partyEventPieceById} from '../content/party-event-equipment';
 import {MONSTERS} from '../content/monsters';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -24,7 +25,7 @@ function targetRows(state:GameState,kind:IdleStopKind,query:string):Target[]{
  let rows:Target[]=[];
  if(kind==='item_quantity'){
    const qty:Record<string,number>={};for(const stack of [...state.inventory.stacks,...state.bank.stacks,...state.overflow.stacks])qty[stack.itemId]=(qty[stack.itemId]??0)+stack.quantity;
-   rows=ITEMS.map(item=>({id:item.id,label:item.name,current:qty[item.id]??0}));
+   rows=ITEMS.filter(item=>!partyEventPieceById(item.id)||!!qty[item.id]).map(item=>({id:item.id,label:item.name,current:qty[item.id]??0}));
  }else if(kind==='skill_level')rows=state.skills.map(skill=>({id:skill.skillId,label:skill.skillId.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),current:skill.level}));
  else if(kind==='monster_kills')rows=MONSTERS.filter(monster=>!monster.boss&&state.unlockedMonsterIds.includes(monster.id)).map(monster=>({id:monster.id,label:monster.name,current:state.account.monsterMasteryPoints?.[monster.id]??0}));
  else if(kind==='weekly_order_progress')rows=(state.account.weeklyOrders?.orders??[]).map(order=>({id:order.id,label:order.title,current:order.progress}));

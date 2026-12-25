@@ -1,3 +1,4 @@
+import type {PartyEventStatus,PartyEventRankings,PartySigilShopSnapshot} from '../core/party-events-live';
 import {versionedFetch as fetch} from './versioned-fetch';
 import {coopErrorMessage} from './coop-error-message';
 export {coopErrorMessage};
@@ -72,6 +73,11 @@ const mutate=async<T>(path:string,body:object)=>{
  noteCoopEntryMutation();
  return (await (await journal()).execute({path,body:body as PendingCoopCommand['body']})) as T;
 };
+/** Party Events have no retry button: the next tap settles an answer that got lost, then does what was asked. */
+const mutatePartyEvent=async<T>(path:string,body:object)=>{
+ noteCoopEntryMutation();
+ return (await (await journal()).executeSettled('/coop/party-event/',{path,body:body as PendingCoopCommand['body']})) as T;
+};
 export const coopRequestId=()=>`coop-${Date.now()}-${Math.random().toString(36).slice(2,12)}`;
 async function publicProfilePower(accountId:string):Promise<{combatPower:number}|null>{
  if(!supabase||!apiBase)throw new Error('Profile score service is not configured.');
@@ -88,6 +94,14 @@ export const coopClient={
  claimDungeonWeeklyQuest:(weekKey:string,requestId:string)=>mutate<DungeonWeeklyQuestSnapshot>('/coop/weekly-quest',{weekKey,requestId}),
  purchaseDungeonMarksShop:(offerId:string,requestId:string)=>mutate<{status:'purchased'|'already_owned';balance:number}>('/coop/shop',{offerId,requestId}),
  regionalChests:()=>request<RegionalChestSnapshot>('/coop/chests'),
+ /** Party Events. Reads are plain requests; anything that spends or grants goes through the
+  * command journal so a lost response is replayed with the same request id, never doubled. */
+ partyEvent:()=>request<PartyEventStatus>('/coop/party-event'),
+ partyEventRankings:(query:string)=>request<PartyEventRankings>('/coop/party-event/rankings'+query),
+ partyEventShop:()=>request<PartySigilShopSnapshot>('/coop/party-event/shop'),
+ partyEventAction:<T>(action:'start'|'enroll'|'path'|'loadout'|'reward'|'test',body:object)=>request<T>('/coop/party-event/'+action,'POST',body),
+ partyEventDonate:(orderId:string,quantity:number,requestId:string)=>mutatePartyEvent<{donated?:number}>('/coop/party-event/donate',{orderId,quantity,requestId}),
+ partyEventPurchase:(offerId:string,requestId:string)=>mutatePartyEvent<{status:'purchased'|'already_owned';rewardId:string|null;sigils:number}>('/coop/party-event/shop',{offerId,requestId}),
  purchaseChest:(region:string,requestId:string)=>mutate<{status:'granted'|'already_granted';requestId:string}>('/coop/chests',{action:'purchase',region,requestId}),
  openChest:(region:string,requestId:string)=>mutate<ChestOpenResult>('/coop/chests',{action:'open',region,requestId}),
  openChestBulk:(region:string,count:number)=>mutate<ChestOpenResult[]>('/coop/chests',{action:'open_bulk',region,count,requestId:coopRequestId()}),

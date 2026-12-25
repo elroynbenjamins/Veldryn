@@ -71,14 +71,14 @@ rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'gathering',id:'X',
 rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'faith',id:'FAITH_QUIET'}}),'Faith queue entries require a practice count');
 rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'exploration',id:'SCOUT_GREENFIELDS',goal:{kind:'item_quantity',value:1}}}),'Exploration queue entries only accept duration goals');
 let alchemyQueued=createCharacter(newGame(now),'WAYFINDER','Alchemy Queue');
-alchemyQueued={...alchemyQueued,inventory:{...alchemyQueued.inventory,stacks:[...alchemyQueued.inventory.stacks,{itemId:'DEWLEAF',quantity:30}]}};
+alchemyQueued={...alchemyQueued,inventory:{...alchemyQueued.inventory,stacks:[...alchemyQueued.inventory.stacks,{itemId:'DEWLEAF',quantity:30},{itemId:'VERDANT_BINDING_RESIN',quantity:2}]}};
 ok(queueSkillReadiness(alchemyQueued,'alchemy').ready,'Alchemy becomes queueable when a brew is ready');
 alchemyQueued=executeGameCommand(alchemyQueued,{type:'queue_add',args:{kind:'alchemy',id:'BREW_DEWLEAF_DRAUGHT'}},now).state;
 ok(queuedActivityReadiness(alchemyQueued,alchemyQueued.character?.activityQueue?.[0]).ready,'Queued Alchemy checks its recipe, materials and Gold');
 alchemyQueued=executeGameCommand(alchemyQueued,{type:'queue_start'},now).state;
 ok(alchemyQueued.activity?.kind==='alchemy'&&(alchemyQueued.activity.brew?.remainingBatches??0)>1,'Queue start launches an Alchemy run until the normal AFK cap');
 let alchemyHandoff=createCharacter(newGame(now),'WAYFINDER','Alchemy Handoff');
-alchemyHandoff={...alchemyHandoff,inventory:{...alchemyHandoff.inventory,stacks:[...alchemyHandoff.inventory.stacks,{itemId:'DEWLEAF',quantity:15}]}};
+alchemyHandoff={...alchemyHandoff,inventory:{...alchemyHandoff.inventory,stacks:[...alchemyHandoff.inventory.stacks,{itemId:'DEWLEAF',quantity:15},{itemId:'VERDANT_BINDING_RESIN',quantity:1}]}};
 alchemyHandoff=executeGameCommand(alchemyHandoff,{type:'queue_add',args:{kind:'alchemy',id:'BREW_DEWLEAF_DRAUGHT'}},now).state;
 alchemyHandoff=executeGameCommand(alchemyHandoff,{type:'queue_add',args:{kind:'gathering',id:'GREENWOOD_TREE',goal:{kind:'duration_seconds',value:60}}},now).state;
 alchemyHandoff=executeGameCommand(alchemyHandoff,{type:'queue_start'},now).state;
@@ -110,7 +110,7 @@ rejects(()=>validateGameCommand({type:'queue_add',args:{kind:'alchemy',id:'BREW_
 const exactFunded={...futureExact,character:{...futureExact.character!,gold:100000},inventory:{...futureExact.inventory,stacks:[...futureExact.inventory.stacks,{itemId:'COPPER_ORE',quantity:100},{itemId:'GREENWOOD_LOG',quantity:100}]}};
 // Fully funded oversized reservations must be blocked by AFK capacity before
 // launching, without touching resources or shrinking the requested count.
-const bulkFunded={...exactBase,character:{...exactBase.character!,gold:10000000},inventory:{...exactBase.inventory,stacks:[{itemId:'COPPER_ORE',quantity:100000},{itemId:'GREENWOOD_LOG',quantity:100000},{itemId:'DEWLEAF',quantity:100000}]}};
+const bulkFunded={...exactBase,character:{...exactBase.character!,gold:10000000},inventory:{...exactBase.inventory,stacks:[{itemId:'COPPER_ORE',quantity:100000},{itemId:'GREENWOOD_LOG',quantity:100000},{itemId:'DEWLEAF',quantity:100000},{itemId:'VERDANT_BINDING_RESIN',quantity:100000}]}};
 for(const [kind,id,capacity] of [
  ['processing','SMELT_COPPER_INGOT',processingRunCapacity(bulkFunded,'SMELT_COPPER_INGOT',offlineCapSeconds(bulkFunded),true,now)],
  ['alchemy','BREW_DEWLEAF_DRAUGHT',alchemyRunCapacity(bulkFunded,'BREW_DEWLEAF_DRAUGHT',offlineCapSeconds(bulkFunded))]

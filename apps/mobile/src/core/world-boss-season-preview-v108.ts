@@ -2,8 +2,8 @@
  * Hidden developer preview of one whole World Boss event (V108).
  *
  * The preview runs the REAL season, shop and rankings rules. Only its inputs
- * are recorded: the fights are real Combat 2.0 World Boss fights of synthetic
- * characters (generated fixture), the other players are sample accounts and
+ * are recorded: the fights are real shared-engine World Boss fights of on-band
+ * saved characters (generated fixture), the other players are sample accounts and
  * the chest loot was rolled by the server-side chest engine when the fixture
  * was generated. Nothing is saved, granted or sent anywhere.
  */
@@ -55,11 +55,15 @@ export interface WorldBossSeasonFixtureV108{
  /** [party size - 1][attempt - 1] */
  readonly attempts:readonly (readonly {
   result:{phase:string;roles:readonly string[];localBossHpLoss:number;matchedSubsetMaximum:number;survivors:number};
-  replay:{bossId:string;phase:string;tonicItemId:null;
-   party:readonly {characterId:string;name:string;classId:string;maxHp:number}[];
+  replay:{bossId:string;phase:string;
+   /** The one tonic the whole party fought under (V112). */
+   tonicItemId:string|null;
+   /** `companionId` is the companion that character brought, or null. */
+   party:readonly {characterId:string;name:string;classId:string;level:number;maxHp:number;companionId:string|null}[];
+   /** Rows of [round,type,abilityId,actorId,targetId,amount,absorbed,detail]; a companion's assist is a `companion_strike|companion_heal|companion_shield` row. */
    events:readonly (readonly (string|number)[])[];
    ledger:readonly {characterId:string;role:string;bossHpDamage:number;effectiveHealing:number;shieldConsumed:number;tankProtection:number;
-    cleansePrevented:number;interrupts:number;survived:boolean}[]};
+    cleansePrevented:number;interrupts:number;companionAssists:number;survived:boolean}[]};
  }[])[];
  readonly damageChestRolls:readonly number[];
  readonly chestReceipts:Readonly<Record<string,unknown>>;
@@ -68,7 +72,8 @@ export interface WorldBossSeasonFixtureV108{
  readonly startingSigils:number;
 }
 /** The fight-screen input: the replay model plus each hero's maximum HP for the party bars. */
-export type WorldBossPreviewReplayV108=Omit<WorldBossReplayInput,'party'>&{readonly party:readonly {characterId:string;name:string;classId:string;maxHp:number}[]};
+export type WorldBossPreviewReplayV108=Omit<WorldBossReplayInput,'party'>&{readonly party:readonly {characterId:string;name:string;classId:string;level:number;
+ maxHp:number;companionId:string|null}[]};
 export interface WorldBossSeasonPreviewV108{
  readonly event:WorldBossEventV108;readonly world:WorldBossWorldV108;readonly account:WorldBossAccountEventV108;
  readonly wallet:WorldSigilWalletV108;readonly nowMs:number;
@@ -125,7 +130,7 @@ export function previewWorldBossAttackV108(state:WorldBossSeasonPreviewV108,fixt
  const events=(fight.replay.events as unknown as readonly ReplayRow[]).map(([round,type,abilityId,actorId,targetId,amount,absorbed,detail])=>({
   round,type,abilityId,...(actorId?{actorId}:{}),...(targetId?{targetId}:{}),amount,...(absorbed?{absorbed}:{}),...(detail?{detail}:{})}));
  const replay:WorldBossPreviewReplayV108={bossId:fight.replay.bossId,phase:fight.replay.phase as WorldBossReplayInput['phase'],
-  party:fight.replay.party,tonicItemId:null,events,ledger:fight.replay.ledger,reduceMotion,
+  party:fight.replay.party,tonicItemId:fight.replay.tonicItemId,events,ledger:fight.replay.ledger,reduceMotion,
   world:{maxHp:state.event.worldMaxHp,hpBefore:settled.receipt.worldHpBefore,creditedHp:settled.receipt.worldHpDamage}};
  const next={...state,world,account,nowMs,receipts:[...state.receipts,settled.receipt]};
  return {state:{...next,wallet:creditLedger(next,account)},receipt:settled.receipt,replay};
@@ -152,11 +157,11 @@ export function previewWorldSigilBuyV108(state:WorldBossSeasonPreviewV108,itemId
 }
 /** Both boards of the current event (sample rivals plus your own settled attempts) and the past events. */
 export function previewWorldBossRankingsV108(state:WorldBossSeasonPreviewV108,fixture:WorldBossSeasonFixtureV108):
- {damage:WorldBossBoardViewV108;impact:WorldBossBoardViewV108;pastEvents:readonly WorldBossPastEventV108[]}{
+ {damage:WorldBossBoardViewV108;season:WorldBossBoardViewV108;pastEvents:readonly WorldBossPastEventV108[]}{
  const a=state.account;
  const rows:WorldBossRankingRowV108[]=[...fixture.rivals,{accountId:a.accountId,displayName:'You',attempts:a.attempts.length,
   creditedDamage:worldBossCreditedTotalV108(a),impact:worldBossImpactTotalV108(a),
   bestAttemptDamage:Math.max(0,...a.attempts.map(x=>x.creditedDamage)),reachedAtMs:a.attempts.length?a.attempts[a.attempts.length-1].settledAtMs:0}];
- return {damage:worldBossBoardViewV108(rows,'damage',a.accountId,10),impact:worldBossBoardViewV108(rows,'impact',a.accountId,10),
+ return {damage:worldBossBoardViewV108(rows,'damage',a.accountId,10),season:worldBossBoardViewV108(rows,'season',a.accountId,10),
   pastEvents:fixture.pastEvents as readonly WorldBossPastEventV108[]};
 }

@@ -12,7 +12,7 @@ import {executeGameCommand,type GameCommand} from '../core/game-commands';
 import {GameThemeProvider} from '../theme/ThemeContext';
 import {UI_THEMES,type UiThemeId} from '../theme/theme';
 import {GameLanguageProvider} from '../i18n/GameLanguageProvider';
-import {isSupportedLanguage} from '../i18n/languages';
+import {reviewLanguage} from './review-language';
 import {CompanionsScreen} from '../screens/CompanionsScreen';
 import {WorldScreen} from '../screens/WorldScreen';
 import {QuestScreen,type QuestMode} from '../screens/QuestScreen';
@@ -24,17 +24,20 @@ function fixture(empty:boolean){
   const ids=[...new Set(['UNIT_001','UNIT_002','UNIT_003','UNIT_004','UNIT_005','UNIT_008',...['rare','elite','prestige'].map(r=>COMBAT_COMPANIONS.find(d=>d.rarity===r)!.id)])];
   for(const id of ids)state=unlockCombatCompanion(state,id,now-14*86400000);
   state.account.combatCompanionProgress=Object.fromEntries(Object.entries(state.account.combatCompanionProgress??{}).map(([id,p])=>[id,{...p,level:8,bondLevel:4}]));
-  state=equipCombatCompanion(state,'UNIT_001');
+  // `?party=1` adds the Party Sigil companion, as the Sigil shop grants it, and puts it in the party.
+  const party=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('party')==='1';
+  if(party)state=unlockCombatCompanion(state,'PARTY_COMPANION_WARDLING',now);
+  state=equipCombatCompanion(state,party?'PARTY_COMPANION_WARDLING':'UNIT_001');
  }
  state.account={...state.account,companionEssence:10000,bondstones:100,companionMaterials:{...state.account.companionMaterials,SUPPLIES:100},companionSanctuary:{trainingGroundLevel:1,essenceBasinLevel:1,bondHallLevel:1,expeditionPensLevel:1,masteryChamberLevel:0,lastTrainingClaimAtMs:now-2*86400000,lastEssenceClaimAtMs:now-8*86400000}};
  return state;
 }
 export default function CompanionScreenReview(){return <SafeAreaProvider><CompanionScreenReviewContent/></SafeAreaProvider>;}
 function CompanionScreenReviewContent(){
- const query=typeof window==='undefined'?new URLSearchParams():new URLSearchParams(window.location.search),requestedTheme=query.get('theme'),requestedLanguage=query.get('language');
+ const query=typeof window==='undefined'?new URLSearchParams():new URLSearchParams(window.location.search),requestedTheme=query.get('theme');
  const [questMode,setQuestMode]=useState<QuestMode>('story');
  const [theme,setTheme]=useState<UiThemeId>(requestedTheme&&requestedTheme in UI_THEMES?requestedTheme as UiThemeId:'obsidian'),[state,setState]=useState(()=>{const next=fixture(query.get('empty')==='1');if(query.get('screen')==='quests')next.quests=newGame(Date.now()).quests;return next;});
- const current=useRef(state);current.current=state;const colors=UI_THEMES[theme],language=isSupportedLanguage(requestedLanguage)?requestedLanguage:'en';
+ const current=useRef(state);current.current=state;const colors=UI_THEMES[theme],language=reviewLanguage();
  const command=async(value:GameCommand)=>{const next=executeGameCommand(current.current,value,Date.now()).state;current.current=next;setState(next);};
  if(query.get('screen')==='icons')return <GameThemeProvider themeId={theme}><ScrollView style={{backgroundColor:colors.bg}} contentContainerStyle={{padding:20,gap:12}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{QUICK_NAV_DESTINATIONS.map(destination=><View key={destination} style={{flexDirection:'row',gap:20,alignItems:'center',padding:12,borderWidth:1,borderColor:colors.line,borderRadius:12}}><ThemedNavigationIcon destination={destination} size={32}/><ThemedNavigationIcon destination={destination} size={20}/><Text style={{color:colors.text}}>{destination}</Text></View>)}</ScrollView></GameThemeProvider>;
  if(query.get('screen')==='world')return <GameThemeProvider themeId={theme}><GameLanguageProvider language={language}><View style={{flex:1,backgroundColor:colors.bg}}><WorldScreen state={state} onTravel={regionId=>setState({...state,currentRegionId:regionId})} onOpenCombat={()=>{}} onOpenSkills={()=>{}} onOpenDungeon={()=>{}} onOpenStoryHunt={()=>{}}/></View></GameLanguageProvider></GameThemeProvider>;

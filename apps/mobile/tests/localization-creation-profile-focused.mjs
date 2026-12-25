@@ -8,8 +8,11 @@ const ts=require('../node_modules/typescript');
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 // Execute pure TS catalogs without writing build artifacts into the shared checkout.
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true,resolveJsonModule:true}}).outputText,filename);
+// content-text reaches gameplay.ts, which reads the language from the app's provider.
+require.extensions['.tsx']=(module,filename)=>{module.exports=filename.endsWith('GameLanguageProvider.tsx')?{useGameLanguage:()=>'en'}:{};};
 const creation=require('../src/i18n/creation.ts'),profile=require('../src/i18n/profile.ts');
 const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
+const {contentText}=require('../src/i18n/content-text.ts');
 const {CLASSES}=require('../src/content/classes.ts');
 const {CLASS_PLAYSTYLE,CLASS_COMBAT_TRAITS,classSelectionDetails}=require('../src/core/class-selection.ts');
 const {firstSessionTutorialSteps}=require('../src/core/first-session-tutorial.ts');
@@ -38,7 +41,12 @@ for(const c of CLASSES){
   for(const ability of details.abilities)hasCreation(ability.summary);
   for(const language of SUPPORTED_LANGUAGES){
     assert.equal(creation.creationText(language,c.name),c.name);
-    for(const ability of details.abilities)assert.equal(creation.creationText(language,ability.name),ability.name);
+    // ClassSelectScreen shows ability names through contentText: the canonical name in English, translated everywhere else.
+    for(const ability of details.abilities){
+      if(language==='en')assert.equal(contentText(language,ability.name),ability.name);
+      else assert.notEqual(contentText(language,ability.name),ability.name,language+' ability name: '+ability.name);
+      assert.ok([ability.name,contentText(language,ability.name)].includes(creation.creationText(language,ability.name)),language+' ability has two names: '+ability.name);
+    }
   }
 }
 for(const step of firstSessionTutorialSteps())for(const field of ['eyebrow','title','body','hint','actionLabel'])hasCreation(step[field]);
@@ -96,7 +104,7 @@ assert.ok(source('components/ClassSkillAffinityNote.tsx').includes('language=lan
 assert.ok(source('online/useProfileExtensionDraft.ts').includes('setBioState(text.slice(0,160))'));
 assert.ok(source('components/ProfileEditor.tsx').includes("profileTitle:title.trim()||'New Adventurer'"));
 assert.ok(source('components/ProfileAudiencePreviewModal.tsx').includes('{profile.bio}'));
-assert.ok(source('components/PublicProfileScene.tsx').includes('{profile.title}'));
+assert.ok(source('components/PublicProfileScene.tsx').includes('{profileTitleText(language,profile.title)}'));
 assert.ok(source('components/ProfileShowcaseSection.tsx').includes("grid:{flexDirection:'row',flexWrap:'wrap'"));
 assert.ok(source('components/ProfileFavoriteHighlights.tsx').includes('card:{flex:1,minWidth:0,'),'Favorite skill and companion cards share one row on every screen width');
 console.log('PASS creation/profile localization: six legacy catalogs with RU/TR fallback, placeholders, class/tutorial descriptions, equipment fragments, name preservation and technical-prop boundaries');

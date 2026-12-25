@@ -5,6 +5,7 @@ import {DiscordButton} from '../components/DiscordButton';
 import {LineworkIcon} from '../components/LineworkIcon';
 import {navigationLinework} from '../components/NavigationLinework';
 import {accountText} from '../i18n/account';
+import {classCodexText} from '../i18n/class-codex';
 import {questJournalText} from '../i18n/quest-journal-ui';
 import {skillGuideUi} from '../i18n/skill-guide-ui';
 import {useMemo,useState} from 'react';
@@ -22,15 +23,17 @@ import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
 import {EARLY_FEATURE_DESTINATION_ORDER} from '../core/feature-unlocks';
 import type {QuickNavDestination} from '../core/quick-navigation';
 import {FEATURE_HUB_QA_ENABLED,type FeatureHubPreviewRoute} from '../core/feature-hub-routes';
+import {liveModeText,type LiveModeTextKey} from '../i18n/live-modes';
+import type {LiveMode} from '../core/live-modes';
 
-export type MoreDestination='Dungeon'|'Home'|'Party'|'Recruitment'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'NewUnlocks'|'Quests'|'Companions'|'Skills'|'Events'|'Friends'|'Guild'|'Settings'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'Profile'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Store';
+export type MoreDestination='Dungeon'|'Home'|'Party'|'Recruitment'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'NewUnlocks'|'Quests'|'Companions'|'Skills'|'Events'|'Friends'|'Guild'|'Settings'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'Profile'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Store'|'ClassCodex';
 type AccountModuleId='adventure'|'social'|'rewards'|'collection'|'account';
 const sections:ReadonlyArray<{id:AccountModuleId;label:string;icon:MoreDestination;domain:GameplayDomainV2;items:readonly MoreDestination[]}>= [
   {id:'adventure',label:'Adventure',icon:'Dungeon',domain:'dungeons',items:['Dungeon','Home','AdventurersJournal','Quests','Events']},
   {id:'social',label:'Social',icon:'Guild',domain:'social',items:['Party','Recruitment','Friends','Guild','Rankings']},
   {id:'rewards',label:'Rewards & bonuses',icon:'DailySupplies',domain:'quests',items:['DailySupplies','RewardsInbox','AccountBonuses','NewUnlocks']},
   {id:'collection',label:'Character & collection',icon:'Profile',domain:'magic',items:['Activity','Profile','Companions','Collections','MasteryHall']},
-  {id:'account',label:'Knowledge & account',icon:'ResourceCodex',domain:'inventory',items:['Bestiary','ResourceCodex','SkillGuide','Store']},
+  {id:'account',label:'Knowledge & account',icon:'ResourceCodex',domain:'inventory',items:['Bestiary','ResourceCodex','ClassCodex','SkillGuide','Store']},
 ];
 // Device-session presentation only; never written to a character or server save.
 let rememberedModules:ReadonlySet<AccountModuleId>=new Set<AccountModuleId>(['adventure']);
@@ -38,7 +41,7 @@ let rememberedUnlocksOpen=false;
 
 function iconForDestination(id:MoreDestination):QuickNavDestination{
   if(id==='Dungeon')return 'Dungeon';
-  if(id==='Activity'||id==='Profile'||id==='NewUnlocks'||id==='AccountBonuses')return 'Character';
+  if(id==='Activity'||id==='ClassCodex'||id==='Profile'||id==='NewUnlocks'||id==='AccountBonuses')return 'Character';
   if(id==='DailySupplies'||id==='RewardsInbox'||id==='Rankings')return 'Events';
   if(id==='Arena')return 'Party';
   if(id==='Recruitment')return 'Social';
@@ -50,7 +53,7 @@ function iconForDestination(id:MoreDestination):QuickNavDestination{
   return id;
 }
 const customAccountIcons:Partial<Record<MoreDestination,keyof typeof navigationLinework>>={Activity:'roster',Profile:'identity',NewUnlocks:'unlocks',AccountBonuses:'bonuses',DailySupplies:'supplies',RewardsInbox:'inbox',Rankings:'trophy',Arena:'arena',Collections:'collection',ResourceCodex:'codex',MasteryHall:'mastery',Store:'store'};
-const accountDomains:Record<MoreDestination,GameplayDomainV2>={Dungeon:'dungeons',Home:'inventory',Party:'social',Recruitment:'social',Activity:'magic',DailySupplies:'quests',AccountBonuses:'magic',RewardsInbox:'quests',NewUnlocks:'events',Quests:'quests',Companions:'companions',Skills:'gathering',Events:'events',Friends:'social',Guild:'social',Settings:'inventory',Arena:'combat',Rankings:'combat',Collections:'events',ResourceCodex:'crafting',SkillGuide:'quests',Profile:'magic',MasteryHall:'gathering',AdventurersJournal:'quests',Bestiary:'combat',WorldMilestones:'quests',Store:'inventory'};
+const accountDomains:Record<MoreDestination,GameplayDomainV2>={Dungeon:'dungeons',Home:'inventory',Party:'social',Recruitment:'social',Activity:'magic',DailySupplies:'quests',AccountBonuses:'magic',RewardsInbox:'quests',NewUnlocks:'events',Quests:'quests',Companions:'companions',Skills:'gathering',Events:'events',Friends:'social',Guild:'social',Settings:'inventory',Arena:'combat',Rankings:'combat',Collections:'events',ResourceCodex:'crafting',SkillGuide:'quests',Profile:'magic',MasteryHall:'gathering',AdventurersJournal:'quests',Bestiary:'combat',WorldMilestones:'quests',Store:'inventory',ClassCodex:'magic'};
 function MoreIcon({id,size=28,muted=false,tintOverride}:{id:MoreDestination;size?:number;muted?:boolean;tintOverride?:string}){
  const C=useGameTheme(),tint=tintOverride??gameplayAccentV2(C,accountDomains[id]),custom=customAccountIcons[id];return custom?<LineworkIcon name={custom} size={size} muted={muted} tint={tint}/>:<ThemedNavigationIcon destination={iconForDestination(id)} size={size} muted={muted} tint={tint}/>;
 }
@@ -78,6 +81,7 @@ function itemMeta(language:GameState['settings']['language'],id:MoreDestination)
     case 'Rankings':return {title:a("Leaderboards"),description:a("Server-calculated prestige boards")};
     case 'Collections':return {title:a("Collections"),description:a("Collectibles and account bonuses")};
     case 'ResourceCodex':return {title:a('Codex'),description:a('Browse resources, companion materials and crafting recipes')};
+    case 'ClassCodex':return {title:classCodexText(language,'Class Codex'),description:classCodexText(language,'Roles, damage scaling and builds')};
     case 'SkillGuide':return {title:skillGuideUi(language,'Skill Guide'),description:skillGuideUi(language,'Browse skills, training and unlocks.')};
     case 'Profile':return {title:a("Profile"),description:a("Identity, showcase and customization")};
     case 'NewUnlocks':return {title:a('New Unlocks'),description:a('Titles, pets, emotes and profile cosmetics you earned.')};
@@ -88,7 +92,8 @@ function itemMeta(language:GameState['settings']['language'],id:MoreDestination)
   }
 }
 
-export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0,journalRewardCount=0}:{language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:(mode:ReleaseNoteMode)=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number;journalRewardCount?:number}){
+const LIVE_MODE_TITLES:Record<LiveMode,LiveModeTextKey>={world_boss:'World Bosses',player_market:'Player Market'};
+export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,liveModes=[],onOpenLiveMode,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0,journalRewardCount=0}:{language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:(mode:ReleaseNoteMode)=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;liveModes?:readonly LiveMode[];onOpenLiveMode?:(mode:LiveMode)=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number;journalRewardCount?:number}){
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),singleColumn=width<350||fontScale>=1.25||(language==='de'&&width<=380);
@@ -170,6 +175,12 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
      </Pressable>
      <DiscordButton label={a('Join Discord')} style={s.discordShortcut} onPress={()=>void Linking.openURL('https://discord.gg/cnUDHhQ7Qb')}/>
     </View>
+    {liveModes.length&&onOpenLiveMode?<View style={s.quickSection}>
+       <Text accessibilityRole="header" style={s.sectionLabel}>{liveModeText(language,'Early access').toLocaleUpperCase(language)}</Text>
+       {liveModes.map(mode=>{const title=liveModeText(language,LIVE_MODE_TITLES[mode]);return <Pressable key={mode} testID={'live-mode-'+mode} accessibilityRole="button" accessibilityLabel={title} onPress={()=>onOpenLiveMode(mode)} style={({pressed})=>[s.releaseRow,pressed&&s.pressed]}>
+        <Text style={s.releaseTitle}>{title}</Text><Text style={s.sectionChevron}>›</Text>
+       </Pressable>;})}
+      </View>:null}
     {FEATURE_HUB_QA_ENABLED&&onOpenFeaturePreview?<View style={s.quickSection}>
        <Text style={s.sectionLabel}>FEATURE HUB QA · DEVELOPER ONLY</Text>
        {([
@@ -283,7 +294,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   discordShortcut:{flex:1,paddingHorizontal:8},
   accountShortcut:{flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel},
   storeShortcut:{borderWidth:1.5,borderColor:C.warning,backgroundColor:C.panelRaised,justifyContent:'center',gap:6},
-  storeShortcutTitle:{flex:0,flexShrink:1,color:C.warning,fontWeight:'800'},
+  storeShortcutTitle:{flexGrow:0,flexShrink:1,flexBasis:'auto',color:C.warning,fontWeight:'800'},
   releaseGroup:{borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line,backgroundColor:C.panel,paddingHorizontal:10,paddingTop:10},
   releaseGroupTitle:{fontSize:11,fontWeight:'700',color:C.muted},
   releaseLink:{minHeight:48,flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8},

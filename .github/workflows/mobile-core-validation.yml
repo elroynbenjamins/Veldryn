@@ -47,63 +47,93 @@ jobs:
         run: |
           node ../../tools/observe-ci-change-route.mjs --self-test
           node ../../tools/observe-ci-change-route.mjs
-      - run: pnpm install --frozen-lockfile --prefer-offline
-      - name: Validate Expo SDK dependency compatibility
-        run: pnpm exec expo install --check
+      # The Expo SDK version check moved to expo-compatibility.yml: it depends on a list
+      # Expo changes on its own, and it stood in front of every step below.
+      - name: Install mobile and backend dependencies
+        id: install
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm install --frozen-lockfile --prefer-offline
+          pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
+      # The steps below do not depend on each other, so each one runs after a successful
+      # install even when an earlier one failed. One failure no longer hides the next.
       - name: Validate six transparent 64px cross-profession component icons
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm test:cross-profession-art
-      - name: Install backend dependencies used by reconciliation tests
-        run: pnpm --dir ../../backend install --frozen-lockfile --prefer-offline
       - name: Verify generated gameplay Edge bundle matches shared engine
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../tools/verify-gameplay-edge.mjs
       # Compile backend TS projects once, preserve original node assertions.
       # A normal pnpm test:* still rebuilds independently for local use.
       - name: Backend release, Q-Mode, dungeon, gems and market regressions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           node ../../tools/run-backend-test-batch.mjs \
             test:release-gate test:coop-composition test:qmode-merchant \
             test:live-pacing test:dungeon-tier-balance test:market-readiness \
             test:gems test:coop-rewards test:coop-live-social test:event-expedition-online
       - name: Validate Q-Mode offline settlement and reconnect idempotency
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../backend/dist/online/backend/online/tests/qmode-runtime.js
       - name: Validate recent Supabase migration versions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../tools/validate-recent-migration-versions.mjs
       - name: Test chat retry receipts and read cursors in PostgreSQL
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../tools/test-chat-reliability-db.mjs
+      - name: Test that Premium set owners may use their name colour
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node ../../tools/test-standard-set-name-colors-db.mjs
       - name: Validate regional combat cadence migration
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../tools/validate-regional-combat-cadence.mjs
       # test:core compiles tsconfig.core.json with typechecking before running checks.
       - name: Typecheck mobile app
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm typecheck
       - name: Validate compact Inventory and Gear Option A interaction contracts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node tests/compact-inventory-pouch-option-a.cjs
       - name: Validate chat unread opening and keyboard anchor
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node tests/chat-keyboard-anchor.cjs
       - name: Verify native Google nonce generation, identity binding, and account safety
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm test:google-native-auth
       - name: Validate Google Play billing
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           node ../../tools/test-play-billing.mjs
           node ../../tools/test-play-billing-transport.mjs
       - name: Validate Android performance reports and staging load safety
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           node ../../tools/test-android-perf-report.mjs
           node ../../tools/test-staging-gameplay-profile.mjs
       - name: Run core tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm test:core
       - name: Run onboarding lock tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm test:onboarding-locks
       - name: Run co-op LFG TTL validation
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node .core-build/apps/mobile/tests/coop-live-recruitment.js
       - name: Run collectible tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm test:collectibles
       - name: Validate mobile batch runner and package-script compatibility
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../tools/run-mobile-test-batch.mjs --self-test
       - name: Validate Frostfall preview and companion contracts (one fresh build)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../tools/run-mobile-test-batch.mjs test:frostfall-preview test:companions
       - name: Run online gameplay regression on freshly compiled backend
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../backend/dist/online/backend/online/tests/gameplay.js
       - name: Profile synthetic multi-account contention and account isolation
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../backend/dist/online/backend/online/tests/gameplay-load.js
       - name: Compact gameplay wire contract
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node ../../backend/dist/online/backend/online/tests/compact-gameplay-wire-v1.js

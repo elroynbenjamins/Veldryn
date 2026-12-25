@@ -73,10 +73,11 @@ for(const record of records)for(const field of ['label','description'])assert.no
 const bonuses=load('content/commerce-products.ts').COMMERCE_PRODUCT_BONUSES;
 for(const value of Object.values(bonuses))for(const text of [value.note,...value.items])assert.notEqual(accountText('es',text),text,'commerce '+text);
 const {germanCommerceRows,commerceDisplayText}=load('i18n/commerce-display-de.ts');
+const {gapText}=load('i18n/gap-fill.ts');
 for(const [source,translated] of Object.entries(germanCommerceRows)){
  assert.ok(translated.trim(),source+' German shop text');
  assert.deepEqual(placeholders(translated),placeholders(source),source+' shop placeholders');
- for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(commerceDisplayText(language,source),source,language+' commerce copy parity');
+ for(const language of ['en','es','nl','it','fr','ru','tr'])assert.equal(commerceDisplayText(language,source),gapText(language,source)??source,language+' commerce copy parity');
 }
 for(const product of load('content/commerce-products.ts').COMMERCE_PRODUCTS){
  assert.notEqual(commerceDisplayText('de',product.description),product.description,product.id+' German description');

@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import type {Language} from './languages';
 import {accountText} from './account';
 
@@ -225,6 +226,7 @@ const requestCopy:Record<string,Partial<Record<Language,string>>>={
   }
 };
 
-export function accountDeletionText(language:Language,key:string){
+function accountDeletionTextBase(language:Language,key:string){
  return requestCopy[key]?.[language]??publicCopy[key]?.[language]??accountText(language,key);
 }
+export function accountDeletionText(language:Language,key:string):string{return fillGap(language,accountDeletionTextBase('en',key),accountDeletionTextBase(language,key));}

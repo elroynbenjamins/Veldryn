@@ -37,3 +37,7 @@ The web review entry is restricted by `Platform.OS==='web'`. Production Android 
 - Some production-only screens and interactions depend on an authenticated live service; they cannot be fully exercised in this offline fixture host. Those flows require staging/multi-device QA rather than pretending mock data proves production readiness.
 - Review state resets on page reload. A browser preview is not a substitute for validating real Android builds or client/server authorization.
 - If a fixture screen crashes, check the browser console and add a focused regression before treating the route as reviewed.
+
+## Hidden modes
+
+The page is public. Screens of modes players cannot see yet are marked `unreleased` in `BrowserReview.tsx` and left out. To see them, run the review locally with `EXPO_PUBLIC_REVIEW_UNRELEASED=1`. Never set that in the deploy workflow; `browser-review-host.cjs` checks it.

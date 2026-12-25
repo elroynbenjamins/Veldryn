@@ -1,9 +1,9 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 
 /** Fixed Guild Hall interface wording, DE/ES/NL/IT/FR/RU/TR. Keep server-authored names verbatim. */
 export const guildHallUiRows={
@@ -88,8 +88,8 @@ export const guildHallUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type GuildHallUiKey=keyof typeof guildHallUiRows;
 const index:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
-export function guildHallUiText(language:Language,key:GuildHallUiKey,params:TranslationParams={}):string{
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+function guildHallUiTextBase(language:Language,key:GuildHallUiKey,params:TranslationParams={}):string{
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const i=index[language];
  if(language==='id')return interpolateTranslation(idText(key),params);
  return interpolateTranslation(i===undefined?key:guildHallUiRows[key][i],params);
@@ -98,3 +98,4 @@ export function useGuildHallUiText(){
  const language=useGameLanguage();
  return useMemo(()=>(key:GuildHallUiKey,params?:TranslationParams)=>guildHallUiText(language,key,params),[language]);
 }
+export function guildHallUiText(language:Language,key:GuildHallUiKey,params:TranslationParams={}):string{return fillGap(language,key,guildHallUiTextBase(language,key,params),params);}

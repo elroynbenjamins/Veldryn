@@ -57,7 +57,8 @@ const tamper=(mutate:(x:PartyEventRewardBundle)=>void,needle:string)=>{
 };
 tamper(x=>{x.gold+=1000;},'reward_formula_mismatch');
 tamper(x=>{x.skillXp=0;},'reward_formula_mismatch');
-tamper(x=>{x.materials.GEM_DUST=100;},'reward_material_quantity_mismatch');
+// A Party Event reward holds no items since the Gold-and-XP change: any material is rejected.
+tamper(x=>{x.materials.GEM_DUST=100;},'reward_materials_mismatch');
 tamper(x=>{x.materials.CHEAT_LOOT=1;},'reward_materials_mismatch');
 tamper(x=>{x.personalPoints=5;},'party_event_participation_has_no_cache');
 tamper(x=>{x.kind='warrior';},'reward_formula_mismatch');
@@ -71,7 +72,7 @@ const characterId='33333333-3333-4333-8333-333333333333';
 const base:PrivatePartyClaimPreflightV25={
  replayed:false,offerId,accountId,characterId,difficulty:'standard',
  rewardHash:'a'.repeat(64),reward:quote,inventoryRevision:13,
- conservativeSlotsNeeded:1,needsSkillTarget:true,
+ conservativeSlotsNeeded:0,needsSkillTarget:true,
  needsCombatXpRouter:false,needsCompanionRouter:false,
  preflightRecorded:true,payoutAuthorized:false,claimable:false,
  claimed:false,rewardsGranted:false,
@@ -110,6 +111,8 @@ async function main(){
  assert(Number(calls)===2&&!first.replayed&&repeat.replayed
    &&first.reward.kind==='artisan'&&first.reward.gold===1700
    &&first.reward.skillXp===2250&&first.needsSkillTarget
+   &&Object.keys(first.reward.materials).length===0
+   &&first.conservativeSlotsNeeded===0
    &&first.payoutAuthorized===false&&first.rewardsGranted===false
    &&repeat.rewardHash===first.rewardHash,
    'exact retry must not credit item/currency or mutate quote');
@@ -133,6 +136,13 @@ async function main(){
    trustedCharacterId:characterId,
    repository:{prepareClaimPreflight:async()=>({
      ...clone(base),needsSkillTarget:false,
+   })},
+ }),'invalid_reward_routing');
+ await rejectAsync(()=>preparePrivatePartyClaimPreflightV25({
+   gateEnabled:true,offerId,trustedAccountId:accountId,
+   trustedCharacterId:characterId,
+   repository:{prepareClaimPreflight:async()=>({
+     ...clone(base),conservativeSlotsNeeded:1,
    })},
  }),'invalid_reward_routing');
  await rejectAsync(()=>preparePrivatePartyClaimPreflightV25({

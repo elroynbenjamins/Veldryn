@@ -1,4 +1,5 @@
 import {withIndonesian} from '../i18n/indonesian';
+import {gapText} from '../i18n/gap-fill';
 import type {Language} from '../i18n/languages';
 
 export type GuildHallGuideSection='Overview'|'Construction'|'Bank'|'Skills'|'Legacy'|'Shop'|'Facilities'|'Trophies';
@@ -47,10 +48,13 @@ const guides:Record<Exclude<Language,'ru'|'tr'>,Record<LegacyGuideSection,Guide>
  },pt:{Facilities:{title:'Salão da Guilda e construção',body:'Veja as melhorias e os materiais que sua Guilda ainda precisa.',detail:'Só construções liberadas e ativas aceitam doações no Banco da Guilda. Níveis concluídos dão benefícios compartilhados, não cosméticos grátis. Só cores de nome já desbloqueadas podem ser escolhidas.'},Skills:{title:'Habilidades da Guilda',body:'Gaste pontos de habilidade da Guilda em ramos de progresso compartilhado.',detail:'Guildas ganham 2 Pontos de Habilidade por nível após o 1º. As habilidades são separadas da construção do Salão; veja o custo antes de melhorar.'},Trophies:{title:'Troféus da Guilda',body:'Veja a história e as grandes conquistas da sua Guilda.',detail:'Os futuros registros do Legado da Guilda ainda não são recompensas resgatáveis.'},Shop:{title:'Loja de Fichas da Guilda',body:'Ganhe Fichas da Guilda jogando e gaste em cosméticos para a conta.',detail:'Níveis do Salão podem liberar ofertas de maior qualidade, mas nunca dão itens de graça. Requisitos e saldo continuam valendo.'}},
 });
 export function guildHallSectionGuide(language:Language,section:GuildHallGuideSection):Guide{
+ const guide=sectionGuide(language,section),text=(value:string)=>gapText(language,value)??value;
+ return {title:text(guide.title),body:text(guide.body),detail:text(guide.detail)};
+}
+function sectionGuide(language:Language,section:GuildHallGuideSection):Guide{
  const oldSection:LegacyGuideSection=section==='Legacy'||section==='Trophies'?'Trophies':section==='Skills'||section==='Shop'?section:'Facilities';
- // Russian and Turkish are intentionally partial locales. Use the English
- // Guild Hall tour until these sections have their own translated copy.
- const guideLanguage=language==='ru'||language==='tr'||language==='id'?'en':language;
+ // Russian, Turkish, Indonesian and Chinese have no tables here: the shared rows translate the English sections.
+ const guideLanguage=language==='ru'||language==='tr'||language==='id'||language==='zh'?'en':language;
  const guide=guides[guideLanguage][oldSection];
  if(guideLanguage!=='en')return guide;
  if(section==='Overview')return {title:'Guild Headquarters',body:'Track Hall progression, construction priorities and active guild benefits in one place.',detail:'Hall facilities progress automatically through Projects. Construction and Guild Skills have separate upgrades.'};

@@ -93,8 +93,9 @@ function makeHarness({user = null, recovering = false, apple = false, ios = appl
   ]);
   function load(file) {
     file = path.resolve(file);
+    if (file.endsWith('.json')) return JSON.parse(fs.readFileSync(file, 'utf8'));
     if (mocks.has(file)) return mocks.get(file);
-    if (!path.extname(file)) file += fs.existsSync(file + '.tsx') ? '.tsx' : '.ts';
+    if (!/\.tsx?$/.test(file)) file += fs.existsSync(file + '.tsx') ? '.tsx' : '.ts';
     if (loaded.has(file)) return loaded.get(file).exports;
     const mod = {exports: {}}; loaded.set(file, mod);
     const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true}}).outputText;
@@ -438,7 +439,7 @@ function newCopyTranslations() {
   const cache = new Map();
   function load(file) {
     file = path.resolve(file);
-    if (!path.extname(file)) file += '.ts';
+    if (!/\.tsx?$/.test(file)) file += '.ts';
     if (cache.has(file)) return cache.get(file);
     const exports = {}; cache.set(file, exports);
     const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022}}).outputText;

@@ -5,7 +5,7 @@ import {itemDef} from '../content/items';
 import {GATHERING} from '../content/skills';
 import {WORLD_ZONES} from '../content/world-map';
 import {HERB_NODES,herbalismMethod} from '../content/herbalism';
-import {alchemyRecipeDef} from '../content/alchemy';
+import {savedAlchemyRecipeDef} from '../content/alchemy';
 import {explorationRoute} from '../content/exploration';
 import {FAITH_TIERS} from '../content/faith';
 import {GameState} from './types';
@@ -19,6 +19,7 @@ import {classCombatStyle} from './class-combat';
 import {environmentEffectForActivity} from './world-weather';
 import {gatheringPacing} from './gathering-tools';
 import {clampGatheringActionSeconds} from './gathering-tool-rolls';
+import {worldBossGatheringGearEffects} from './world-boss-gathering-gear';
 import {companionCombatContribution} from './combat-companions';
 import {combatReadiness,encounterDifficulty} from './combat-presentation';
 import {monsterMastery} from './monster-mastery';
@@ -28,6 +29,7 @@ import {newlyUnlockedGameGuide} from './onboarding';
 import {eventReadyClaimCount,eventCandyUtilityMultiplier} from './live-events';
 import {activeDungeonCandyBonus} from './dungeon-candy';
 import {equipmentCraftQueueModel} from './equipment-crafting-queue';
+import {scoutingReportsReady} from './scouting-reports';
 import {companionAttentionSummary} from './companion-attention';
 import {earlyFeatureUnlocked} from './feature-unlocks';
 import {activeGatheringRuntimeProjection,currentGatheringSpeedFactor} from './balance-projection';
@@ -38,7 +40,7 @@ const COMBAT_EXPECTED_SCALE=1.3;
 
 export type DashboardDestination='World'|'Skills'|'Inventory'|'Quests'|'Character'|'Settings';
 export interface DashboardRecommendation{title:string;detail:string;button:string;destination:DashboardDestination;zoneId?:string;priority:'urgent'|'progress'|'upgrade'}
-export type HomeReadyKind='quests'|'daily'|'events'|'forge'|'weekly'|'companions';
+export type HomeReadyKind='scouting'|'quests'|'daily'|'events'|'forge'|'weekly'|'companions';
 export interface HomeSessionReadyAction{kind:HomeReadyKind;title:string;detail:string;button:string}
 export interface HomeSessionSummary{
  readyTotal:number;
@@ -49,6 +51,7 @@ export interface HomeSessionSummary{
  weeklyTotal:number;
  weeklyRewards:number;
  forgeReady:number;
+ scoutingReady:number;
  companionAttention:number;
  newUnlocks:number;
  primaryReady?:HomeSessionReadyAction;
@@ -58,10 +61,12 @@ export function homeSessionSummary(state:GameState,nowMs=Date.now()):HomeSession
  const dailyUnlocked=earlyFeatureUnlocked(state,'dailySupplies'),eventUnlocked=earlyFeatureUnlocked(state,'events'),contractsUnlocked=earlyFeatureUnlocked(state,'contracts'),companionsUnlocked=earlyFeatureUnlocked(state,'companions');
  const dailyReady=dailyUnlocked&&dailySuppliesHomeSummary(state,nowMs).canClaim;
  const eventRewards=eventUnlocked?eventReadyClaimCount(state,nowMs):0;
- const weekly=contractsUnlocked?contractBoardSummary(state,nowMs):{complete:0,total:0} as ReturnType<typeof contractBoardSummary>,weeklyRewards=0,forgeReady=equipmentCraftQueueModel(state,nowMs).ready,companionSummary=companionsUnlocked?companionAttentionSummary(state,nowMs):undefined,companionAttention=companionSummary?companionSummary.expeditionClaims+companionSummary.bondRewards+companionSummary.ascensions+companionSummary.sanctuaryClaims+companionSummary.codexClaims+companionSummary.monthlyTrialClaims:0,newUnlocks=newlyUnlockedGameGuide(state).length;
- const readyTotal=storyRewards+(dailyReady?1:0)+eventRewards+forgeReady+weeklyRewards+companionAttention;
+ const weekly=contractsUnlocked?contractBoardSummary(state,nowMs):{complete:0,total:0} as ReturnType<typeof contractBoardSummary>,weeklyRewards=0,forgeReady=equipmentCraftQueueModel(state,nowMs).ready,scoutingReady=scoutingReportsReady(state,nowMs),companionSummary=companionsUnlocked?companionAttentionSummary(state,nowMs):undefined,companionAttention=companionSummary?companionSummary.expeditionClaims+companionSummary.bondRewards+companionSummary.ascensions+companionSummary.sanctuaryClaims+companionSummary.codexClaims+companionSummary.monthlyTrialClaims:0,newUnlocks=newlyUnlockedGameGuide(state).length;
+ const readyTotal=storyRewards+(dailyReady?1:0)+eventRewards+forgeReady+scoutingReady+weeklyRewards+companionAttention;
  const primaryReady:HomeSessionReadyAction|undefined=forgeReady
   ?{kind:'forge',title:forgeReady===1?'Forge craft ready':forgeReady+' Forge crafts ready',detail:'Completed Forge jobs are waiting to be claimed and may be occupying ready capacity.',button:'Open Forge'}
+  :scoutingReady
+   ?{kind:'scouting',title:scoutingReady===1?'Scouting report ready':'Scouting reports ready',detail:'Collect your rewards in Exploration',button:'Open Exploration'}
   :storyRewards
    ?{kind:'quests',title:storyRewards===1?'Story reward ready':storyRewards+' story rewards ready',detail:'Claim completed Asterfall chapters to unlock the next story beat.',button:'Open Journal'}
    :dailyReady
@@ -71,7 +76,7 @@ export function homeSessionSummary(state:GameState,nowMs=Date.now()):HomeSession
       :companionAttention
        ?{kind:'companions',title:companionAttention===1?'Companion action ready':companionAttention+' Companion actions ready',detail:'Companion rewards, training, Ascension or Sanctuary progression can be handled now.',button:'Open Companions'}
        :undefined;
- return {readyTotal,storyRewards,dailyReady,eventRewards,weeklyComplete:weekly.complete,weeklyTotal:weekly.total,weeklyRewards,forgeReady,companionAttention,newUnlocks,primaryReady};
+ return {readyTotal,storyRewards,dailyReady,eventRewards,weeklyComplete:weekly.complete,weeklyTotal:weekly.total,weeklyRewards,forgeReady,scoutingReady,companionAttention,newUnlocks,primaryReady};
 }
 
 /** A single, deterministic next-step recommendation for the home screen. */
@@ -115,7 +120,7 @@ export function activityCycleSeconds(state:GameState,nowMs=Date.now()){
   if(gatheringRuntime)return gatheringRuntime.cycleSeconds;
   const target=state.activity?.targetId;
   const monster=MONSTERS.find(m=>m.id===target),gathering=[...GATHERING,...HERB_NODES].find(g=>g.id===target);
-  const brew=state.activity?.kind==='alchemy'?alchemyRecipeDef(target??''):undefined;
+  const brew=state.activity?.kind==='alchemy'?savedAlchemyRecipeDef(target??''):undefined;
   const route=state.activity?.kind==='exploration'?explorationRoute(target??''):undefined;
   const faith=state.activity?.kind==='faith'?FAITH_TIERS.find(row=>row.id===target):undefined;
   if(state.activity?.kind==='alchemy')return (state.activity.brew?.cycleSeconds??brew?.seconds??1)/dailySupplySpeedMultiplier(state,'crafting_speed',0);
@@ -123,7 +128,7 @@ export function activityCycleSeconds(state:GameState,nowMs=Date.now()){
   if(faith)return faith.seconds/mealSpeedFactor(state.character,'noncombat');
   const modifiers=characterPermanentMultipliers(state,nowMs);
   const environmentMultiplier=state.activity?environmentEffectForActivity(state.activity).effect.actionTimeMultiplier:1;
-  if(!monster){const specialty=gathering?.skillId==='fishing'?modifiers.fishingSpeedMultiplier:gathering?.skillId==='herbalism'?modifiers.herbalismSpeedMultiplier:1,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;return clampGatheringActionSeconds(((gathering?.seconds??1)*GATHER_TIME_SCALE*(gathering?activeEarlyActionTimeScale(state.activity?.targetId===gathering.id?state.activity?.earlyPaceTimeScale:undefined,state.skills,gathering.skillId):1)*(gathering?gatheringPacing(state,gathering).timeMultiplier:1)*environmentMultiplier*(method?.actionTimeMultiplier??1))/(modifiers.gatheringSpeedMultiplier*specialty));}
+  if(!monster){const specialty=gathering?.skillId==='fishing'?modifiers.fishingSpeedMultiplier:gathering?.skillId==='herbalism'?modifiers.herbalismSpeedMultiplier:1,herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=gathering?.skillId==='herbalism'?herbalismMethod(state.activity?.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;return clampGatheringActionSeconds(((gathering?.seconds??1)*GATHER_TIME_SCALE*(gathering?activeEarlyActionTimeScale(state.activity?.targetId===gathering.id?state.activity?.earlyPaceTimeScale:undefined,state.skills,gathering.skillId):1)*(gathering?gatheringPacing(state,gathering).timeMultiplier:1)*environmentMultiplier*(method?.actionTimeMultiplier??1))/(modifiers.gatheringSpeedMultiplier*specialty*(gathering?worldBossGatheringGearEffects(state,gathering.skillId).rateMultiplier:1)));}
   // Damage-driven hunts use their real seeded strike plan rather than an
   // authored timer in every released region.
   if(state.activity?.kind==='combat'&&!monster.boss){

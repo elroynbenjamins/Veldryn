@@ -1,3 +1,7 @@
+import {countText} from '../i18n/context-text';
+import {timeUnits} from '../i18n/duration-format';
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
@@ -47,7 +51,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
   if(busy)return;
   setBusy(true);setFeedback(null);
   try{await onCommand(command);setFeedback({message:success,tone:'success'})}
-  catch(error){setFeedback({message:error instanceof Error?error.message:'Daily Supplies action failed.',tone:'error'})}
+  catch(error){setFeedback({message:gameErrorText(language,error,'Daily Supplies action failed.'),tone:'error'})}
   finally{setBusy(false)}
  }
  const resetToday=()=>{setWeek(Math.ceil(claimDay/7));setSelectedDay(claimDay);setTab('path')};
@@ -62,7 +66,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
     <View accessibilityRole="progressbar" accessibilityLabel={a('Supply Journey progress')} accessibilityValue={{min:0,max:28,now:completed}} style={s.progress}><View style={[s.progressFill,{width:(completed/28*100)+'%'}]}/></View>
     <Text style={s.meta}>{a('{count}/28 rewards claimed',{count:completed})}</Text>
 
-   </>:<View style={s.between}><Text style={s.title}>{a('Boost Vault')}</Text><Text style={s.meta}>{activeCount}/5 {a('active')} · {savedCount} {a('saved')}</Text></View>}
+   </>:<View style={s.between}><Text style={s.title}>{a('Boost Vault')}</Text><Text style={s.meta}>{activeCount}/5 {a('active')} · {countText(language,savedCount,a('saved'))}</Text></View>}
   <TabsV2 domain="quests" active={tab} onChange={setTab} options={[{id:'path' as const,label:a('Reward Path')},{id:'vault' as const,label:a('Boost Vault')+' · '+savedCount}]}/>
   </Panel>
   {tab==='path'?<>
@@ -71,19 +75,19 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
     <View style={s.between}><Text style={s.title}>{a('Chapter {chapter}',{chapter:week})}</Text><Text style={s.meta}>{(week-1)*7+1}–{week*7} / 28</Text></View>
     <View style={[s.days,stackTrack&&s.trackWrap]}>{Array.from({length:7},(_,index)=>(week-1)*7+index+1).map(day=>{
      const claimed=day<=completed,ready=status.canClaim&&day===status.dayInTrack&&displayCycle===status.cycle,chosen=selectedDay===day,gem=!!DAILY_SUPPLY_MILESTONES[day];
-     return <Pressable key={day} accessibilityRole="button" accessibilityState={{selected:chosen}} accessibilityLabel={a('Day {day}',{day})+(claimed?', claimed':ready?', ready':'')+(gem?', milestone':'')} onPress={()=>selectDay(day)} style={[s.day,stackTrack&&s.dayWide,claimed&&s.dayClaimed,ready&&s.dayReady,gem&&s.dayMilestone,chosen&&s.daySelected]}><Text style={[s.dayNumber,claimed&&s.dayDone]}>{day}</Text><ProgressMark shape={claimed?'check':gem?'core':ready?'diamond':'outline'} size={16} color={claimed?C.good:ready?C.accent:C.muted}/></Pressable>;
+     return <Pressable key={day} accessibilityRole="button" accessibilityState={{selected:chosen}} accessibilityLabel={a('Day {day}',{day})+(claimed?', '+contentText(language,'claimed'):ready?', '+contentText(language,'ready'):'')+(gem?', '+contentText(language,'milestone'):'')} onPress={()=>selectDay(day)} style={[s.day,stackTrack&&s.dayWide,claimed&&s.dayClaimed,ready&&s.dayReady,gem&&s.dayMilestone,chosen&&s.daySelected]}><Text style={[s.dayNumber,claimed&&s.dayDone]}>{day}</Text><ProgressMark shape={claimed?'check':gem?'core':ready?'diamond':'outline'} size={16} color={claimed?C.good:ready?C.accent:C.muted}/></Pressable>;
     })}</View>
     <Text style={s.meta}>{a('Select a day to inspect its reward. Milestone days are marked with a diamond.')}</Text>
    </Panel>
    <Panel accentColor={milestone?C.special:C.selectionLine} accentSurface={milestone?C.specialSurface:undefined} style={s.rewardPanel}>
     <View style={s.between}><Text style={[s.kicker,{color:milestone?C.special:gameplayAccentV2(C,'quests')}]}>{a('Day {day} reward',{day:selectedDay})}</Text><StatusDotV2 label={isClaimed?a('Collected'):isToday?a('Available'):a('Preview')} color={isClaimed?C.muted:isToday?C.good:gameplayAccentV2(C,'quests')}/></View>
-    <View style={s.rewardRow}><View style={[s.rewardGlyph,milestone&&s.rewardGlyphSpecial]}><SupplyJourneyGlyph kind={milestone?'milestone':reward.type} size={46}/></View><View style={s.flex}><Text style={s.rewardName}>{milestone?a('Supply Blessing'):a(dailySupplyBoostLabel(reward.type))}</Text><Text style={s.rewardAmount}>{dailySupplyBonusText(reward.bonus)} · {durationHours(reward.seconds)}</Text><Text style={s.meta}>{milestone?a('Choose one enhanced buff to store'):a('Stored until activated · time drains only during eligible activity')}</Text></View></View>
+    <View style={s.rewardRow}><View style={[s.rewardGlyph,milestone&&s.rewardGlyphSpecial]}><SupplyJourneyGlyph kind={milestone?'milestone':reward.type} size={46}/></View><View style={s.flex}><Text style={s.rewardName}>{milestone?a('Supply Blessing'):a(dailySupplyBoostLabel(reward.type))}</Text><Text style={s.rewardAmount}>{dailySupplyBonusText(reward.bonus)} · {timeUnits(language,durationHours(reward.seconds))}</Text><Text style={s.meta}>{milestone?a('Choose one enhanced buff to store'):a('Stored until activated · time drains only during eligible activity')}</Text></View></View>
     {milestone&&isToday?<View style={s.blessingBox}><Text style={s.label}>{a('Choose your blessing')}</Text><View style={s.choices}>{DAILY_SUPPLY_BOOST_TYPES.map(type=><Pressable key={type} accessibilityRole="radio" accessibilityState={{selected:blessing===type}} disabled={busy} onPress={()=>setBlessing(type)} style={[s.choice,blessing===type&&s.choiceSelected]}><SupplyJourneyGlyph kind={type} size={24}/><Text style={[s.choiceText,blessing===type&&s.choiceTextSelected]}>{a(dailySupplyBoostLabel(type))}</Text></Pressable>)}</View></View>:null}
     {isToday?<GameButton title={milestone?a('Claim Supply Blessing'):a('Claim Today’s Supply')} disabled={busy} loading={busy} onPress={()=>run({type:'daily_supplies_claim',args:{characterId:state.character!.id,...(todayReward.kind==='milestone'?{choiceType:blessing}:{})}},a('Reward banked account-wide.'))}/>:isClaimed?<GameButton title={a('Reward Collected')} disabled onPress={()=>{}}/>:<GameButton tone="secondary" title={a('View Current Claim')} onPress={resetToday}/>}
    </Panel>
    <Panel>
     <SectionHeadingV2 domain="quests">{a('Chapter milestones')}</SectionHeadingV2>
-    <View style={s.milestones}>{CHAPTERS.map((_,index)=>{const day=(index+1)*7,m=DAILY_SUPPLY_MILESTONES[day];return <View key={day} style={[s.milestone,completed>=day&&s.milestoneDone]}><ProgressMark shape={completed>=day?'check':'core'} size={20} color={completed>=day?C.good:C.special}/><Text style={s.milestoneLabel}>{a('Day {day}',{day})}</Text><Text style={s.milestoneAmount}>{dailySupplyBonusText(m.bonus)}</Text><Text style={s.milestoneDuration}>{durationHours(m.seconds)}</Text></View>})}</View>
+    <View style={s.milestones}>{CHAPTERS.map((_,index)=>{const day=(index+1)*7,m=DAILY_SUPPLY_MILESTONES[day];return <View key={day} style={[s.milestone,completed>=day&&s.milestoneDone]}><ProgressMark shape={completed>=day?'check':'core'} size={20} color={completed>=day?C.good:C.special}/><Text style={s.milestoneLabel}>{a('Day {day}',{day})}</Text><Text style={s.milestoneAmount}>{dailySupplyBonusText(m.bonus)}</Text><Text style={s.milestoneDuration}>{timeUnits(language,durationHours(m.seconds))}</Text></View>})}</View>
    </Panel>
    <GameButton tone="secondary" title={a('Open Boost Vault')+' · '+savedCount} onPress={()=>setTab('vault')}/>
   </>:<>
@@ -91,7 +95,7 @@ export function DailySuppliesScreen({state,nowMs=Date.now(),onCommand}:{state:Ga
    {DAILY_SUPPLY_BOOST_TYPES.map(type=>{
     const current=active[type],charges=bank[type]??[],tiers=dailySupplyTiers(state,type);
     const best=[...charges].sort((a,b)=>b.bonus-a.bonus||b.seconds-a.seconds)[0];
-    return <Panel key={type}><View style={s.vaultRow}><View style={s.boostGlyph}><SupplyJourneyGlyph kind={type} size={32}/></View><View style={s.flex}><Text style={s.boostName}>{a(dailySupplyBoostLabel(type))}</Text><Text style={s.meta}>{current?tiers.map(tier=>dailySupplyBonusText(tier.bonus)+' · '+accountDuration(language,tier.remainingSeconds)+' '+a('left')).join(' / '):a('No active boost')}</Text><Text style={s.meta}>{charges.length} {a('saved')}{best?' · '+a('best')+' '+dailySupplyBonusText(best.bonus)+' · '+consumableDurationLabel(best.seconds,language):''}</Text></View></View>
+    return <Panel key={type}><View style={s.vaultRow}><View style={s.boostGlyph}><SupplyJourneyGlyph kind={type} size={32}/></View><View style={s.flex}><Text style={s.boostName}>{a(dailySupplyBoostLabel(type))}</Text><Text style={s.meta}>{current?tiers.map(tier=>dailySupplyBonusText(tier.bonus)+' · '+countText(language,accountDuration(language,tier.remainingSeconds),a('left'))).join(' / '):a('No active boost')}</Text><Text style={s.meta}>{countText(language,charges.length,a('saved'))}{best?' · '+a('best')+' '+dailySupplyBonusText(best.bonus)+' · '+consumableDurationLabel(best.seconds,language):''}</Text></View></View>
      <GameButton compact tone="secondary" selected={!!current} disabled={busy||charges.length===0} title={charges.length?a('Activate strongest saved'):a('No saved boosts')} onPress={()=>run({type:'daily_supplies_activate',args:{type}},a(dailySupplyBoostLabel(type))+' '+a('activated.'))}/>
     </Panel>;
    })}

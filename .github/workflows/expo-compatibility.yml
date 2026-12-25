@@ -1,0 +1,21 @@
+name: Expo SDK compatibility
+
+# Compares our packages with the versions Expo recommends today. That list changes
+# without any change here, so this check may turn red on its own. It runs daily and is
+# not required; it used to stop the mobile core validation before its tests ran.
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  expo-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/install-workspaces
+      - run: pnpm --dir apps/mobile exec expo install --check

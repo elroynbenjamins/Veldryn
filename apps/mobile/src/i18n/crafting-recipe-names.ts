@@ -1,5 +1,6 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {gapText} from './gap-fill';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import type {Recipe} from '../content/skills';
@@ -216,22 +217,31 @@ export const craftingExceptionRecipes={
 export function localizedRecipeName(language:Language,recipe:Pick<Recipe,'id'|'name'|'output'>):string{
  const action=craftingActionRecipes[recipe.id as keyof typeof craftingActionRecipes];
  const col=SUPPORTED_LANGUAGES.indexOf(language)-1;
- if(language==='id'&&!(action&&recipe.name===action.en))return idText(recipe.name);
+ if(language==='id'&&!(action&&recipe.name===action.en)&&idText(recipe.name)!==recipe.name)return idText(recipe.name);
  if(action&&recipe.name===action.en){
   const label=`${action.verb} {item}` as keyof typeof craftingActionRows;
   const localizedItem=localizedItemName(language,action.itemId);
   const row=craftingActionRows[label];
-  return interpolateTranslation(language==='id'?idText(label):language==='pt'?portuguese(label):col>=0?row[col]:label,{item:localizedItem});
+  return interpolateTranslation(language==='id'?idText(label):isPackLanguage(language)?packText(language,label):col>=0?row[col]:label,{item:localizedItem});
  }
  const special=craftingExceptionRecipes[recipe.id as keyof typeof craftingExceptionRecipes];
  if(special&&recipe.name===special){
   const row=craftingActionRows[special];
-  return language==='pt'?portuguese(special):col>=0?row[col]:special;
+  return language==='id'?idText(special):isPackLanguage(language)?packText(language,special):col>=0?row[col]:special;
  }
+ if(language==='en')return recipe.name;
  // Potion, infusion and crafted-food recipes whose name equals their output
  // use the already reviewed ID-based name without creating duplicate translations.
  if(recipe.name===itemDef(recipe.output.itemId).name)return localizedItemName(language,recipe.output.itemId);
- return recipe.name;
+ const exact=gapText(language,recipe.name);
+ if(exact!==undefined)return exact;
+ // "Weave Dune Cloth", "Forge Reclaimed Armor Rivets": one row per verb, around the reviewed item name.
+ const itemName=itemDef(recipe.output.itemId).name;
+ const template=recipe.name.endsWith(' '+itemName)?recipe.name.slice(0,-itemName.length)+'{item}':undefined;
+ if(!template)return recipe.name;
+ const row:readonly string[]|undefined=craftingActionRows[template as keyof typeof craftingActionRows];
+ const verb=(language==='id'?idText(template):isPackLanguage(language)?packText(language,template):col>=0?row?.[col]:undefined)??gapText(language,template);
+ return verb&&verb!==template?interpolateTranslation(verb,{item:localizedItemName(language,recipe.output.itemId)}):recipe.name;
 }
 export function recipeMatchesLocalizedSearch(language:Language,recipe:Pick<Recipe,'id'|'name'|'output'>,query:string):boolean{
  const q=query.trim().toLocaleLowerCase(language);

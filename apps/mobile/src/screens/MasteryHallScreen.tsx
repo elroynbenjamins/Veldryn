@@ -1,3 +1,5 @@
+import {countText} from '../i18n/context-text';
+import {contentText} from '../i18n/content-text';
 import {textD} from '../i18n/screen-copy-d';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -54,7 +56,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
  const summary=useMemo(()=>masteryBrowserSummary(rows),[rows]);
  const groups=useMemo(()=>track==='family'?[]:masteryBrowserGroups(rows),[rows,track]);
  const regions=useMemo(()=>masteryBrowserRegions(rows),[rows]);
- const visible=useMemo(()=>masteryBrowserFiltered(rows,{query,groupId:group,regionId:region,status,sort}),[rows,query,group,region,status,sort]);
+ const visible=useMemo(()=>masteryBrowserFiltered(rows,{query,groupId:group,regionId:region,status,sort,shown:text=>contentText(language,text)}),[rows,query,group,region,status,sort,language]);
  const recommended=useMemo(()=>masteryBrowserRecommendation(rows),[rows]);
  const filtered=!!group||!!region||status!=='all'||sort!=='rank';
 
@@ -88,9 +90,9 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
 
     {recommended?<View style={s.block}>
      <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{p("Recommended mastery target · optional")}</SectionHeadingV2></View><Text style={s.sectionMeta}>{p("Optional")}</Text></View>
-     <Pressable accessibilityRole="button" accessibilityLabel={p("Next milestone")+': '+recommended.name} onPress={()=>setDetail(recommended)} style={({pressed})=>[s.target,pressed&&s.pressed]}>
+     <Pressable accessibilityRole="button" accessibilityLabel={p("Next milestone")+': '+contentText(language,recommended.name)} onPress={()=>setDetail(recommended)} style={({pressed})=>[s.target,pressed&&s.pressed]}>
       <View style={[s.art,{borderColor:recommended.accent??C.info}]}><LineworkIcon name={rowGlyph(recommended)} size={22} tint={recommended.accent??C.info}/></View>
-      <View style={s.flex}><Text style={s.rowName}>{recommended.name}</Text><Text style={s.targetHint}>{p(recommended.nextMilestone?.label??'')}</Text></View>
+      <View style={s.flex}><Text style={s.rowName}>{contentText(language,recommended.name)}</Text><Text style={s.targetHint}>{p(recommended.nextMilestone?.label??'')}</Text></View>
       <View style={s.targetRight}><Text style={s.targetRank}>{'R'+(recommended.nextMilestone?.rank??recommended.rank)}</Text><Text style={s.targetLeft}>{num(recommended.nextMilestone?.pointsLeft??0)+' '+unitLabel(recommended)+' '+p("left")}</Text></View>
      </Pressable>
     </View>:null}
@@ -115,14 +117,14 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
 
   <GameModalSurface visible={!!detail} onClose={()=>setDetail(undefined)}>
    {detail?<ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    <GameModalHeader domain="crafting" title={detail.name} eyebrow={p(detail.track==='profession'?'Profession mastery':detail.track==='monster'?'Species mastery':'Enemy type mastery')} onClose={()=>setDetail(undefined)}/>
+    <GameModalHeader domain="crafting" title={contentText(language,detail.name)} eyebrow={p(detail.track==='profession'?'Profession mastery':detail.track==='monster'?'Species mastery':'Enemy type mastery')} onClose={()=>setDetail(undefined)}/>
     <View style={s.detailHead}>
      <View style={[s.art,{borderColor:detail.accent??E.goldSoft}]}><LineworkIcon name={rowGlyph(detail)} size={22} tint={detail.accent??E.goldSoft}/></View>
      <View style={s.flex}><Text style={s.rowName}>{p("Rank")+' '+detail.rank+' / '+detail.maxRank}</Text><Text style={s.meta}>{[groupLabel(detail.group),detail.region?p(detail.region):''].filter(Boolean).join(' · ')}</Text></View>
      <Text style={[s.detailPercent,{color:E.goldSoft}]}>{Math.round(detail.trackProgress*100)+'%'}</Text>
     </View>
     <View style={s.progressTrack}><View style={[s.progressFill,{width:(detail.trackProgress*100+'%') as `${number}%`,backgroundColor:detail.mastered?C.good:E.goldSoft}]}/></View>
-    <View style={s.rowFoot}><Text style={s.meta}>{num(detail.points)+' / '+num(detail.maxPoints)+' '+unitLabel(detail)}</Text><Text style={s.rowNext}>{detail.mastered?p("Mastered"):num(detail.pointsToNextRank)+' '+p("to next rank")}</Text></View>
+    <View style={s.rowFoot}><Text style={s.meta}>{num(detail.points)+' / '+num(detail.maxPoints)+' '+unitLabel(detail)}</Text><Text style={s.rowNext}>{detail.mastered?p("Mastered"):countText(language,num(detail.pointsToNextRank),p("to next rank"))}</Text></View>
 
     <Text style={s.detailLabel}>{p("Current bonuses")}</Text>
     <View style={s.bonusRow}>{detail.bonuses.map(bonus=><View key={bonus.label} style={s.bonus}><Text style={[s.bonusValue,{color:bonus.percent>0?C.info:C.muted}]}>{percentText(bonus.percent)}</Text><Text style={s.meta}>{p(bonus.label)}</Text></View>)}</View>
@@ -132,7 +134,7 @@ export function MasteryHallScreen({state,onOpenSkill,onNavigate,onProfile}:{stat
      <LineworkIcon name={milestone.earned?'check':'lock'} size={17} tint={milestone.earned?C.good:C.muted}/>
      <Text style={[s.milestoneRank,milestone.earned&&{color:C.good}]}>{'R'+milestone.rank}</Text>
      <View style={s.flex}><Text style={s.milestoneLabel}>{p(milestone.label)}</Text>{milestone.detail?<Text style={s.meta}>{p(milestone.detail)}</Text>:null}</View>
-     <Text style={milestone.earned?s.done:s.meta}>{milestone.earned?labelCaseV2(t("EARNED"),language):num(milestone.pointsLeft)+' '+p("left")}</Text>
+     <Text style={milestone.earned?s.done:s.meta}>{milestone.earned?labelCaseV2(t("EARNED"),language):countText(language,num(milestone.pointsLeft),p("left"))}</Text>
     </View>)}
     <Text style={s.copy}>{p(detail.track==='profession'?'Bonuses apply to this activity or recipe only; yield needs stackable output and speed needs a timed cycle.':detail.track==='monster'?'Species mastery stacks with the enemy type mastery of the same enemy.':'Family mastery applies to ordinary enemies of this type.')}</Text>
     {detail.track==='family'
@@ -185,10 +187,10 @@ function HeroStats({items,styles:s}:{items:readonly {label:string;value:string;s
 
 function MasteryRow({row,styles:s,C,E,num,unit,subtitle,nextLabel,badge,onPress}:{row:MasteryBrowserRow;styles:ReturnType<typeof makeStyles>;C:ThemeColors;E:ReturnType<typeof equipmentTheme>;num:(value:number)=>string;unit:string;subtitle:string;nextLabel:string;badge?:string;onPress:()=>void}){
  const language=useGameLanguage();
- return <Pressable accessibilityRole="button" accessibilityLabel={textD(language,'{name} · Rank {rank} of {max}',{name:row.name,rank:row.rank,max:row.maxRank})} onPress={onPress} style={({pressed})=>[s.row,row.mastered&&{borderColor:C.good,backgroundColor:C.goodSurface},pressed&&s.pressed]}>
+ return <Pressable accessibilityRole="button" accessibilityLabel={textD(language,'{name} · Rank {rank} of {max}',{name:contentText(language,row.name),rank:row.rank,max:row.maxRank})} onPress={onPress} style={({pressed})=>[s.row,row.mastered&&{borderColor:C.good,backgroundColor:C.goodSurface},pressed&&s.pressed]}>
   <View style={s.rowTop}>
    <View style={[s.art,{borderColor:row.accent??E.goldSoft}]}><LineworkIcon name={rowGlyph(row)} size={22} tint={row.accent??E.goldSoft}/></View>
-   <View style={s.flex}><Text style={s.rowName}>{row.name}</Text><Text style={s.meta}>{subtitle}</Text></View>
+   <View style={s.flex}><Text style={s.rowName}>{contentText(language,row.name)}</Text><Text style={s.meta}>{subtitle}</Text></View>
    <View style={s.rowRank}><Text style={[s.rankValue,row.mastered&&{color:C.good}]}>{'R'+row.rank}</Text><Text style={s.meta}>{'/ '+row.maxRank}</Text></View>
   </View>
   <View accessibilityRole="progressbar" accessibilityValue={{min:0,max:row.maxPoints,now:row.points}} style={s.progressTrack}><View style={[s.progressFill,{width:(row.trackProgress*100+'%') as `${number}%`,backgroundColor:row.mastered?C.good:E.goldSoft}]}/></View>
@@ -215,7 +217,7 @@ function HallTab({state,language,t,p,num,C,E,s,onOpenSkill,onProfile,showAllSkil
 
   <Panel accentColor={titleUnlocked?E.goldSoft:undefined}>
    <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{labelCaseV2(t("MASTERY HALL LADDER"),language)}</SectionHeadingV2></View><Text style={[s.sectionMeta,titleUnlocked&&{color:C.good}]}>{summary.mastered+' / '+target+' R50'}</Text></View>
-     <Text style={s.meta}>{next?t("Next recognition: {title}",{title:next.title}):t("Mastery Hall Grandmaster")}</Text>
+     <Text style={s.meta}>{next?t("Next recognition: {title}",{title:contentText(language,next.title)}):t("Mastery Hall Grandmaster")}</Text>
    <View style={s.progressTrack}><View style={[s.progressFill,{width:(Math.max(0,Math.min(100,summary.mastered/Math.max(1,target)*100))+'%') as `${number}%`,backgroundColor:titleUnlocked?C.good:E.goldSoft}]}/></View>
    <View style={s.milestones}>{ladder.map(row=>{const complete=summary.mastered>=row.target,unlocked=journal?.unlockedAchievements?.[row.id]!==undefined;
     return <View key={row.id} style={[s.mile,complete&&{borderColor:C.good,backgroundColor:C.goodSurface}]}>
@@ -226,7 +228,7 @@ function HallTab({state,language,t,p,num,C,E,s,onOpenSkill,onProfile,showAllSkil
     </View>})}</View>
    {masterwork?<View style={[s.titleCard,titleUnlocked&&{borderColor:E.goldSoft,backgroundColor:C.warningSurface}]}>
     <View style={[s.art,{borderColor:titleUnlocked?E.goldSoft:C.line}]}><LineworkIcon name="trophy" size={22} tint={titleUnlocked?E.goldSoft:C.muted}/></View>
-    <View style={s.flex}><Text style={s.rowName}>{masterwork.name}</Text><Text style={s.meta}>{masterwork.description}</Text></View>
+    <View style={s.flex}><Text style={s.rowName}>{contentText(language,masterwork.name)}</Text><Text style={s.meta}>{contentText(language,masterwork.description)}</Text></View>
     <Text style={[s.sectionMeta,titleUnlocked&&{color:C.good}]}>{titleUnlocked?labelCaseV2(t("UNLOCKED"),language):'20 R50'}</Text>
    </View>:null}
    {onProfile?<GameButton compact tone="secondary" title={t("Open Profile & Titles")} onPress={onProfile}/>:null}
@@ -245,7 +247,7 @@ function HallTab({state,language,t,p,num,C,E,s,onOpenSkill,onProfile,showAllSkil
    <View style={s.sectionHead}><View style={s.flex}><SectionHeadingV2 domain="crafting">{labelCaseV2(t("MASTERED RECORDS"),language)}</SectionHeadingV2></View><Text style={[s.sectionMeta,records.length>0&&{color:C.good}]}>{String(records.length)}</Text></View>
    {records.length?<View style={s.list}>{records.slice(0,recordLimit).map(row=><View key={row.actionId} style={[s.row,{borderColor:C.good,backgroundColor:C.goodSurface}]}>
     <View style={s.rowTop}><View style={[s.art,{borderColor:C.good}]}><LineworkIcon name={skillGlyph(row.skillId)} size={22} tint={C.good}/></View>
-    <View style={s.flex}><Text style={s.rowName}>{row.name}</Text><Text style={s.meta}>{localizeGameplay(language,masterySkillName(row.skillId))+' · '+prestige.badge}</Text></View>
+    <View style={s.flex}><Text style={s.rowName}>{contentText(language,row.name)}</Text><Text style={s.meta}>{localizeGameplay(language,masterySkillName(row.skillId))+' · '+contentText(language,prestige.badge)}</Text></View>
     <Text style={[s.rankValue,{color:C.good}]}>R50</Text></View>
    </View>)}</View>:<Text style={s.empty}>{t("Reach Rank 50 on any profession activity or recipe to create your first permanent Mastered Record.")}</Text>}
    {records.length>5?<GameButton compact title={recordLimit>=records.length?p("Show fewer"):t("Show more records")} tone="secondary" onPress={()=>setRecordLimit(limit=>limit>=records.length?5:Math.min(records.length,limit+20))}/>:null}

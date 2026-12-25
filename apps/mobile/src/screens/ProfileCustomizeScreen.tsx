@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {profileT,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -107,11 +108,17 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  return <>
   <View style={s.header} onLayout={({nativeEvent:{layout}})=>setHeaderHeight(previous=>previous===layout.height?previous:layout.height)}>
    <View style={s.headRow}>
-    <Text accessibilityRole="header" style={s.heading}>{profileT(language,"Customize")}</Text>
-    <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={()=>setPreviewOpen(true)} style={s.previewAction}><Text style={s.previewText}>{labelCaseV2(profileT(language,"PREVIEW"),language)}</Text></Pressable>
-    {dirty?<View style={s.dirty}><StatusDotV2 label={recentScreenText(language,'Unsaved changes')} color={C.warning}/></View>:null}
+    <View style={s.headCopy}>
+     <Text accessibilityRole="header" style={s.heading}>{profileT(language,"Customize")}</Text>
+     {dirty?<StatusDotV2 label={recentScreenText(language,'Unsaved changes')} color={C.warning}/>:null}
+    </View>
+    <View style={s.headActions}>
+     <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={()=>setPreviewOpen(true)} style={({pressed})=>[s.previewAction,pressed&&s.pressed]}><Text style={s.previewText}>{labelCaseV2(profileT(language,"PREVIEW"),language)}</Text></Pressable>
+     <Text accessible={false} style={s.actionDot}>·</Text>
+     <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,expanded?"Collapse the profile stage":"Expand the profile stage")} accessibilityState={{expanded}} onPress={toggleExpanded} style={({pressed})=>[s.previewAction,pressed&&s.pressed]}><Text style={s.previewText}>{profileT(language,expanded?"Collapse":"Expand")}</Text></Pressable>
+    </View>
    </View>
-   <ProfileStage managedPrivateName={onEquipUltraLuxe?{style:verifiedNames.style}:undefined} state={previewState} collapsed={collapsed} active={!previewOpen} onToggle={toggleExpanded} onAudiencePreview={()=>setPreviewOpen(true)}/>
+   <ProfileStage managedPrivateName={onEquipUltraLuxe?{style:verifiedNames.style}:undefined} state={previewState} collapsed={collapsed} active={!previewOpen} onToggle={toggleExpanded}/>
    <TabsV2 domain="social" active={tab} onChange={openTab} options={TABS.map(value=>({id:value,label:profileText(language,value==='Look'?'Appearance':value)}))}/>
    {tab==='Look'?<ProfileWardrobeChips categories={categories} chip={chip} onChange={openCategory} reduceMotion={state.settings.reduceMotion}/>:null}
   </View>
@@ -133,13 +140,13 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
 
  </ScrollView>
  {tab==='Look'&&choice?<View style={s.choiceBar}>
-  <View style={s.choiceCopy}><Text numberOfLines={2} style={s.choiceName}>{choice.name}</Text><Text style={s.choiceMeta}>{profileT(language,choice.equipped?"Equipped":choice.unlocked?"Trying on":"Locked")}</Text></View>
+  <View style={s.choiceCopy}><Text numberOfLines={2} style={s.choiceName}>{contentText(language,choice.name)}</Text><Text style={s.choiceMeta}>{profileT(language,choice.equipped?"Equipped":choice.unlocked?"Trying on":"Locked")}</Text></View>
   <Pressable accessibilityRole="button" onPress={choice.cancel} style={s.previewAction}><Text style={s.previewText}>{profileT(language,"Cancel")}</Text></Pressable>
   <GameButton compact title={profileT(language,choice.equipped?"Equipped":choice.unlocked?"Equip":"Locked")} disabled={!choice.unlocked||choice.equipped} onPress={choice.equip}/>
  </View>:null}
 
  {notice?<View accessibilityLiveRegion="polite" style={[s.toast,{top:headerHeight+spacing.md}]}>
-  <Text numberOfLines={2} style={s.toastText}>{profileT(language,'{name} equipped',{name:notice.name})}</Text>
+  <Text numberOfLines={2} style={s.toastText}>{profileT(language,'{name} equipped',{name:contentText(language,notice.name)})}</Text>
   <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Undo")} onPress={()=>{notice.undo();setNotice(null)}} style={({pressed})=>[s.undo,pressed&&s.pressed]}>
    <Text style={s.undoText}>{profileT(language,"UNDO")}</Text>
   </Pressable>
@@ -154,9 +161,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{padding:spacing.md,paddingTop:spacing.sm,gap:spacing.sm,paddingBottom:spacing.xl},
  header:{flexShrink:0,marginHorizontal:spacing.md,marginTop:spacing.sm,gap:5,paddingBottom:5,backgroundColor:C.bg,borderBottomWidth:1,borderBottomColor:C.line},
  headRow:{flexDirection:'row',alignItems:'center',gap:8},
- heading:{...typography.title,color:C.text,flex:1,minWidth:0},
- dirty:{maxWidth:'40%'},
- previewAction:{minHeight:44,justifyContent:'center',paddingHorizontal:6},previewText:{...typography.caption,color:C.accent,fontWeight:'800'},
+ headCopy:{flex:1,minWidth:0},heading:{...typography.title,color:C.text},
+ headActions:{flexDirection:'row',alignItems:'center',flexShrink:0},actionDot:{...typography.caption,color:C.muted},
+ previewAction:{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center',paddingHorizontal:6},previewText:{...typography.caption,color:C.accent,fontWeight:'800'},
  pressed:{opacity:.72},
  sectionShown:{display:'flex'},
  sectionHidden:{display:'none'},

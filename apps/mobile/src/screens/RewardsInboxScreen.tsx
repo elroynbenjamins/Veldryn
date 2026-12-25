@@ -1,7 +1,8 @@
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
-import {PLAYER_MARKET_RELEASED,MARKET_AUTHENTICATED_SERVICE_READY} from '../core/release-flags';
 import {MarketInboxPanel} from './MarketInboxPanel';
 import {eventInboxRewards} from '../core/live-events';
 import {liveEventDef} from '../content/live-events';
@@ -16,21 +17,21 @@ import {UiIcon} from '../components/UiIcon';
 import {LoadingState} from '../components/LoadingState';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 
-export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}:{state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;onEventClaim:(id:string)=>Promise<unknown>;preview?:InboxSnapshot}){
+export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview,marketOpen=false}:{state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;onEventClaim:(id:string)=>Promise<unknown>;preview?:InboxSnapshot;/** The server opened the Player Market for this account; everybody else never sees the tab. */marketOpen?:boolean}){
  const language=state.settings.language;
  const a=(text:string,params?:Record<string,string|number>)=>recentScreenText(language,text,params);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),[expandedId,setExpandedId]=useState<string|null>(null),[history,setHistory]=useState(false),[marketTab,setMarketTab]=useState(false),[snapshot,setSnapshot]=useState<InboxSnapshot>(preview??{entries:[],pendingCount:0,total:0}),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[blockedClaims,setBlockedClaims]=useState<Record<string,string>>({});
  const {width,fontScale}=useWindowDimensions(),stackActions=width<430||fontScale>=1.2||state.settings.textScale>=1.2,stackHeader=width<360||fontScale>=1.3||state.settings.textScale>=1.3;
  const running=useRef(false),generation=useRef(0);
- const load=useCallback(async(append=false)=>{const token=++generation.current;if(preview)return;if(!online){setError(a('Sign in to receive rewards and gifts.'));return;}setLoading(true);try{const next=await loadRewardInbox(history,append?snapshot.entries.length:0);if(token===generation.current){setSnapshot(previous=>({...next,entries:append?[...previous.entries,...next.entries]:next.entries}));setError('');}}catch(e){if(token===generation.current)setError(e instanceof Error?e.message:a('Inbox unavailable.'));}finally{if(token===generation.current)setLoading(false);}},[history,online,preview,snapshot.entries.length]);
+ const load=useCallback(async(append=false)=>{const token=++generation.current;if(preview)return;if(!online){setError(a('Sign in to receive rewards and gifts.'));return;}setLoading(true);try{const next=await loadRewardInbox(history,append?snapshot.entries.length:0);if(token===generation.current){setSnapshot(previous=>({...next,entries:append?[...previous.entries,...next.entries]:next.entries}));setError('');}}catch(e){if(token===generation.current)setError(gameErrorText(language,e,'Inbox unavailable.'));}finally{if(token===generation.current)setLoading(false);}},[history,online,preview,snapshot.entries.length]);
  useEffect(()=>{void load();return()=>{generation.current++;};},[history,online,preview]);
  const eventRows=eventInboxRewards(state).filter(row=>row.claimed===history);
- const eventEntries:InboxEntry[]=eventRows.map(row=>({id:'event:'+row.reward.id,source:'event',title:a('{name} milestone',{name:row.eventName}),body:a('Earned festival rewards remain yours after the event ends.'),attachments:[{kind:row.reward.kind,resourceId:row.reward.id,name:row.reward.name,quantity:row.reward.quantity??1}],createdAt:'',claimedAt:row.claimed?'claimed':null}));
+ const eventEntries:InboxEntry[]=eventRows.map(row=>({id:'event:'+row.reward.id,source:'event',title:a('{name} milestone',{name:contentText(language,row.eventName)}),body:a('Earned festival rewards remain yours after the event ends.'),attachments:[{kind:row.reward.kind,resourceId:row.reward.id,name:row.reward.name,quantity:row.reward.quantity??1}],createdAt:'',claimedAt:row.claimed?'claimed':null}));
  const rows=[...eventEntries,...(preview?snapshot.entries.filter(row=>!!row.claimedAt===history):snapshot.entries)],pending=snapshot.pendingCount+eventInboxRewards(state).filter(row=>!row.claimed).length;
  const run=async(id?:string)=>{if(running.current)return;running.current=true;setBusy(true);setError('');setNotice('');try{
   if(preview){setSnapshot(s=>{const entries=s.entries.map(row=>!id||row.id===id?{...row,claimedAt:new Date().toISOString()}:row);return {...s,entries,pendingCount:entries.filter(row=>!row.claimedAt).length}});setNotice(a('Preview reward claimed.'));return;}
   if(id?.startsWith('event:'))await onEventClaim(id.slice(6));
-  else if(id){const result=await claimInboxReward(id);const reason=result.blocked?result.message?.trim()||a('Make room in your inventory.'):null;
+  else if(id){const result=await claimInboxReward(id);const reason=result.blocked?contentText(language,result.message?.trim())||a('Make room in your inventory.'):null;
    setBlockedClaims(previous=>{const next={...previous};if(reason)next[id]=reason;else delete next[id];return next;});
    setNotice(reason??a('Reward claimed.'));}
   else{
@@ -39,7 +40,7 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
    setNotice(blocked?a('{count} claimed. Items needing inventory space remain safe in your inbox.',{count:claimed}):a('{count} rewards claimed.',{count:claimed})+(pages>=10?' '+a('More rewards may be waiting; tap Claim all again.'):''));
   }
   await onRefresh();await load();
- }catch(e){const message=e instanceof Error?e.message:a('Could not claim. Your rewards remain safe.');await load();setError(message);}finally{running.current=false;setBusy(false);}};
+ }catch(e){const message=gameErrorText(language,e,'Could not claim. Your rewards remain safe.');await load();setError(message);}finally{running.current=false;setBusy(false);}};
 
  return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <View style={s.inboxHeader}><View style={[s.header,stackHeader&&s.headerStack]}>
@@ -54,14 +55,14 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
     {[false,true].map(value=><Pressable key={String(value)} accessibilityRole="tab" accessibilityState={{selected:history===value&&!marketTab,disabled:busy}} disabled={busy} onPress={()=>{const changed=history!==value;if(!marketTab&&!changed)return;if(!preview&&changed)setSnapshot(previous=>({...previous,entries:[],total:0}));setMarketTab(false);setHistory(value);setNotice('');setExpandedId(null);setBlockedClaims({});if(marketTab&&!changed)void load();}} style={[s.tab,history===value&&!marketTab&&s.tabActive]}>
       <Text style={[s.tabText,history===value&&!marketTab&&s.tabTextActive]}>{value?a('Claimed history'):a('Inbox')+(pending?' · '+pending:'')}</Text>
     </Pressable>)}
-    {PLAYER_MARKET_RELEASED&&MARKET_AUTHENTICATED_SERVICE_READY?<Pressable accessibilityRole="tab" accessibilityLabel={a('Market')} accessibilityState={{selected:marketTab,disabled:busy}}
+    {marketOpen?<Pressable accessibilityRole="tab" accessibilityLabel={a('Market')} accessibilityState={{selected:marketTab,disabled:busy}}
       disabled={busy} onPress={()=>{setMarketTab(true);setNotice('');setExpandedId(null);}}
       style={[s.tab,marketTab&&s.tabActive]}>
       <Text style={[s.tabText,marketTab&&s.tabTextActive]}>{a('Market')}</Text>
     </Pressable>:null}
   </View>
   </View>
-  {marketTab?<MarketInboxPanel state={state} online={online} onRefresh={onRefresh}/>:<>
+  {marketOpen&&marketTab?<MarketInboxPanel state={state} online={online} onRefresh={onRefresh}/>:<>
   {!!error?<View accessibilityRole="alert" style={s.feedback}><Text style={s.warning}>{error}</Text><SocialActionButton label={a('Retry')} disabled={busy} onPress={()=>load()}/></View>:null}
   {!!notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
   <View style={s.list}>
@@ -70,25 +71,25 @@ export function RewardsInboxScreen({state,online,onRefresh,onEventClaim,preview}
       return <View key={row.id} style={[s.card,!row.claimedAt&&s.cardPending,!!blockedReason&&s.cardBlocked]}>
         <View style={s.cardHead}>
           <View style={s.sourceIcon}><UiIcon name={row.source==='gift'?'rewards':row.source==='guild'?'guild':row.source==='event'?'events':'quests'} size={22}/></View>
-          <View style={s.flex}><Text numberOfLines={2} style={s.cardTitle}>{row.title}</Text><Text numberOfLines={1} style={s.source}>{row.source==='gift'?a('GIFT FROM VELDRYN'):a('{source} REWARD',{source:row.source.toUpperCase()})}</Text></View>
+          <View style={s.flex}><Text numberOfLines={2} style={s.cardTitle}>{contentText(language,row.title)}</Text><Text numberOfLines={1} style={s.source}>{row.source==='gift'?a('GIFT FROM VELDRYN'):a('{source} REWARD',{source:row.source.toUpperCase()})}</Text></View>
           <Text numberOfLines={2} style={[s.status,row.claimedAt?s.claimed:blockedReason?s.blocked:s.pending]}>{row.claimedAt?a('CLAIMED'):blockedReason?a('CLAIM BLOCKED'):a('READY')}</Text>
         </View>
         <View style={[s.cardBody,stackActions&&s.cardBodyStack]}>
           <View style={s.preview}>
-            {available.map((attachment,index)=><View key={attachment.resourceId+':'+index} accessible accessibilityRole="text" accessibilityLabel={attachment.name+' ×'+attachment.quantity.toLocaleString(language)} style={s.previewItem}><InboxArtwork attachment={attachment} size={26}/><Text numberOfLines={1} style={s.previewQuantity}>×{attachment.quantity.toLocaleString(language)}</Text></View>)}
+            {available.map((attachment,index)=><View key={attachment.resourceId+':'+index} accessible accessibilityRole="text" accessibilityLabel={contentText(language,attachment.name)+' ×'+attachment.quantity.toLocaleString(language)} style={s.previewItem}><InboxArtwork attachment={attachment} size={26}/><Text numberOfLines={1} style={s.previewQuantity}>×{attachment.quantity.toLocaleString(language)}</Text></View>)}
             {remaining>0?<Text style={s.moreCount}>{a('+{count} more',{count:remaining})}</Text>:null}
             {!row.attachments.length?<Text style={s.sub}>{a('Reward details')}</Text>:null}
           </View>
           <View style={[s.actions,stackActions&&s.actionsStack]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={a('Reward details')+': '+row.title} accessibilityState={{expanded}} onPress={()=>setExpandedId(previous=>previous===row.id?null:row.id)} style={({pressed})=>[s.detailsButton,pressed&&s.pressed]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={a('Reward details')+': '+contentText(language,row.title)} accessibilityState={{expanded}} onPress={()=>setExpandedId(previous=>previous===row.id?null:row.id)} style={({pressed})=>[s.detailsButton,pressed&&s.pressed]}>
               <Text numberOfLines={1} style={s.detailsButtonText}>{a('Reward details')}</Text><Text style={s.chevron}>{expanded?'⌃':'⌄'}</Text>
             </Pressable>
-            {!row.claimedAt?<SocialActionButton label={a('Claim reward')} accessibilityLabel={a('Claim reward')+': '+row.title} disabled={busy||(!online&&!preview)} onPress={()=>run(row.id)}/>:null}
+            {!row.claimedAt?<SocialActionButton label={a('Claim reward')} accessibilityLabel={a('Claim reward')+': '+contentText(language,row.title)} disabled={busy||(!online&&!preview)} onPress={()=>run(row.id)}/>:null}
           </View>
         </View>
         {expanded?<View style={s.details}>
-          {!!row.body?<Text style={s.body}>{row.body}</Text>:null}
-          {row.attachments.map((attachment,index)=><View key={attachment.resourceId+':'+index} style={s.attachment}><InboxArtwork attachment={attachment}/><Text style={s.attachmentName}>{attachment.name}</Text><Text style={s.attachmentCount}>×{attachment.quantity.toLocaleString(language)}</Text></View>)}
+          {!!row.body?<Text style={s.body}>{contentText(language,row.body)}</Text>:null}
+          {row.attachments.map((attachment,index)=><View key={attachment.resourceId+':'+index} style={s.attachment}><InboxArtwork attachment={attachment}/><Text style={s.attachmentName}>{contentText(language,attachment.name)}</Text><Text style={s.attachmentCount}>×{attachment.quantity.toLocaleString(language)}</Text></View>)}
         </View>:null}
         {blockedReason?<Text accessibilityRole="alert" style={s.warning}>{blockedReason}</Text>:null}
         {row.claimedAt?<Text style={s.claimedLabel}>✓ {a('Claimed')}{row.claimedAt!=='claimed'?' · '+new Date(row.claimedAt).toLocaleDateString(language):''}</Text>:null}

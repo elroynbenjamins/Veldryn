@@ -13,7 +13,7 @@ import {COMPANION_SERVER_DEFINITIONS,COMPANION_SPECIAL_CHALLENGES} from '../../.
 
 const ok=(condition:unknown,message:string)=>{if(!condition)throw new Error(message);};
 const ids=ALL_COMBAT_COMPANIONS.map(def=>def.id);
-ok(ids.length===40&&new Set(ids).size===ids.length,'All 40 authored companions must have unique IDs');
+ok(ids.length===41&&new Set(ids).size===ids.length,'All 41 authored companions must have unique IDs');
 ok(EVENT_COMPANIONS.length===13&&GUILD_COMBAT_COMPANIONS.length===3,'Frostfall brings 13 authored event companions while three guild companions remain stable');
 const serverIds=new Set(COMPANION_SERVER_DEFINITIONS.map(def=>def.id));
 ok(serverIds.size===ids.length&&ids.every(id=>serverIds.has(id)),'Client and server companion catalogs must be aligned');
@@ -36,7 +36,7 @@ for(const def of ALL_COMBAT_COMPANIONS){
   else if(req.type==='skill_level')ok(['fishing','faith','smithing'].includes(target),def.id+' references a skill without a matching unlock rule');
   else if(req.type==='collection')ok(target==='SILVERBROOK_NODES',def.id+' has an unsupported collection requirement');
   else if(req.type==='achievement')ok(target==='OLD_MINES_KILLS'||target==='EQUIPMENT_CRAFTS'||/^COMPANION_(MISSIONS|S_GRADE):REG_/.test(target),def.id+' has an untracked achievement: '+target);
-  else if(req.type==='meta')ok(target.startsWith('COMPANION_BOND:')&&!!combatCompanionDef(target.split(':')[1])||target.startsWith('guild_shop:')&&def.origin.id==='GUILD_TOKEN_SHOP',def.id+' has a missing account-wide dependency');
+  else if(req.type==='meta')ok(target.startsWith('COMPANION_BOND:')&&!!combatCompanionDef(target.split(':')[1])||target.startsWith('guild_shop:')&&def.origin.id==='GUILD_TOKEN_SHOP'||target.startsWith('party_sigil_shop:')&&def.origin.id==='PARTY_SIGIL_SHOP',def.id+' has a missing account-wide dependency');
   else if(req.type==='event_challenge'){
    if(target.startsWith('CHALLENGE_'))ok(specialById.get(target)?.rewardCompanionId===def.id,def.id+' references a mismatched special challenge');
    else ok(def.origin.type==='event'&&target.length>0,def.id+' has a non-event reward source');
@@ -81,6 +81,7 @@ const reject=(state:typeof main,id:string)=>{try{recruitEligibleCombatCompanion(
 ok(reject(createCharacter(newGame(0),'IRONWARDEN','Not Ready'),'UNIT_004'),'Ineligible companion must not be granted');
 ok(reject(main,'UNIT_001'),'Starter choice cannot bypass the initial recruitment choice');
 ok(reject(main,GUILD_COMBAT_COMPANIONS[0].id),'Guild shop rewards cannot be granted via recruitment');
+ok(reject(main,'PARTY_COMPANION_WARDLING'),'Party Sigil Shop rewards cannot be granted via recruitment');
 ok(reject(main,EVENT_COMPANIONS[0].id),'Event rewards cannot be granted via recruitment');
 
 // Account-wide starter entitlement must be honoured when the story milestone

@@ -1,8 +1,13 @@
+import {companionCombatAbilityName} from '../../i18n/companion-combat-names-de';
+import {contentText} from '../../i18n/content-text';
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
+import {gameErrorText} from '../../i18n/game-error-text';
 import {useEffect,useMemo,useState} from 'react';
 import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameModalSurface} from '../GameModalSurface';
 import type {GameState} from '../../core/types';
 import {combatCompanionDef} from '../../content/combat-companions';
+import {companionOnScoutingTrip} from '../../core/companion-runtime';
 import {canEquipCompanion,classCompanionRole} from '../../core/combat-companions';
 import {dungeonCompanionOpportunity,type DungeonCompanionCounterId} from '../../../../../backend/src/server/coop/dungeon-companion-counters';
 import {companionServerDefinition} from '../../../../../backend/src/server/companions/content';
@@ -31,6 +36,7 @@ type Props={
 /** Selection is only a command intent: equipment state remains server-owned.
  * The real dungeon entrypoint must be reloaded after the command succeeds. */
 export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleCounterIds=[],onClose,onSelect}:Props){
+ const language=useGameLanguage();
  const st=useSocialText(),{styles:s}=useCoopStyles(makeStyles);
  const [pending,setPending]=useState(false),[pendingId,setPendingId]=useState<string|null|undefined>(undefined),[error,setError]=useState('');
  useEffect(()=>{if(visible)setError('');},[visible]);
@@ -44,14 +50,15 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
    const onExpedition=Boolean(state.account.companionAssignments?.some(a=>a.status!=='claimed'&&a.status!=='cancelled'&&a.companionIds.includes(id)));
    const forbidden=Boolean(role&&!canEquipCompanion(role,def.role));
    const matchup=dungeonCompanionOpportunity(id,possibleCounterIds);
-   return {id,def,progress,inTrial,busy:onExpedition,forbidden,matchup,selected:id===equipped};
+   const scouting=companionOnScoutingTrip(state,id);
+   return {id,def,progress,inTrial,busy:onExpedition,scouting,forbidden,matchup,selected:id===equipped};
   }).filter((item):item is NonNullable<typeof item>=>Boolean(item))
    // Keep current selection first, then possible counters, legal choices, and reserved choices.
    .sort((a,b)=>Number(b.selected)-Number(a.selected)
     ||Number(Boolean(b.matchup&&!b.busy&&!b.forbidden))-Number(Boolean(a.matchup&&!a.busy&&!a.forbidden))
     ||Number(!b.busy&&!b.forbidden)-Number(!a.busy&&!a.forbidden)
     ||a.def.name.localeCompare(b.def.name));
- },[state.account,role,equipped,possibleCounterIds]);
+ },[state.account,state.scoutingCustody,role,equipped,possibleCounterIds]);
 
  const availableCount=entries.filter(item=>!item.busy&&!item.forbidden).length;
  const dismiss=()=>{if(!pending&&!busy)onClose();};
@@ -61,7 +68,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
   if(id&&(!item||item.busy||item.forbidden))return;
   setPending(true);setPendingId(id);setError('');
   try{await onSelect(id);onClose();}
-  catch(reason){setError(reason instanceof Error?reason.message:st('Could not equip companion. Try again.'));}
+  catch(reason){setError(gameErrorText(language,reason,'Could not equip companion. Try again.'));}
   finally{setPending(false);setPendingId(undefined);}
  };
  return <GameModalSurface visible={visible} onClose={dismiss} presentation="dialog" surfaceStyle={s.sheet}>
@@ -79,20 +86,20 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
     <ScrollView style={s.scroll} contentContainerStyle={s.items} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      {entries.map(item=>{
       const art=companionArtSource(item.id),disabled=pending||busy||item.busy||item.forbidden||item.selected;
-      const status=item.busy?st('On Expedition'):item.forbidden?st('Same role as your class'):item.selected?st('Equipped'):item.inTrial?st('In Trial · Available'):item.matchup?st('Possible counter'):st('Available');
+      const status=item.busy?st('On Expedition'):item.forbidden?st('Same role as your class'):item.selected?st('Equipped'):item.inTrial?st('In Trial · Available'):item.scouting?st('On scouting trip'):item.matchup?st('Possible counter'):st('Available');
       const roleLabel=st(item.def.role==='damage'?'Damage':item.def.role==='tank'?'Tank':'Support');
       const ability=companionServerDefinition(item.id)?.active;
       const assist=st(ability?.effectKind==='interrupt'?'Cast interrupt':ability?.effectKind==='shield'?'Shield assist':ability?.effectKind==='heal'?'Healing assist':ability?.effectKind==='mitigation'?'Damage mitigation':ability?.effectKind==='utility'?'Tactical boost':'Damage assist');
       return <Pressable key={item.id} accessibilityRole="button"
-       accessibilityLabel={item.def.name+', '+item.def.role+', '+(ability?.name??item.def.activeAbility.name)+', '+status}
+       accessibilityLabel={contentText(language,item.def.name)+', '+contentText(language,item.def.role)+', '+(companionCombatAbilityName(language,item.id,ability?.name??item.def.activeAbility.name))+', '+status}
        accessibilityState={{selected:item.selected,disabled}}
        disabled={disabled} onPress={()=>void choose(item.id)}
        style={({pressed})=>[s.item,item.selected&&s.equipped,disabled&&!item.selected&&s.disabled,pressed&&s.pressed]}>
        <View style={s.artFrame}>{art?<Image source={art} style={s.art} resizeMode="contain"/>:<UiIcon name="companions" size={28}/>}</View>
        <View style={s.grow}>
-        <Text numberOfLines={1} style={s.name}>{item.def.name}{item.selected?' ✓':''}</Text>
-        <Text style={s.meta}>{st('Level')} {item.progress.level} · {roleLabel} · {item.def.rarity}</Text>
-        <Text style={s.assist} numberOfLines={2}>{ability?.name??item.def.activeAbility.name} · {assist}</Text>
+        <Text numberOfLines={1} style={s.name}>{contentText(language,item.def.name)}{item.selected?' ✓':''}</Text>
+        <Text style={s.meta}>{st('Level')} {item.progress.level} · {roleLabel} · {contentText(language,item.def.rarity)}</Text>
+        <Text style={s.assist} numberOfLines={2}>{companionCombatAbilityName(language,item.id,ability?.name??item.def.activeAbility.name)} · {assist}</Text>
         {item.matchup&&!item.busy&&!item.forbidden?<Text style={s.matchup}>{dungeonCompanionCounterLabel(item.matchup,st)}</Text>:null}
         {item.busy||item.forbidden?<Text style={s.reason}>{status}</Text>:null}
        </View>
@@ -108,7 +115,7 @@ export function CoopDungeonCompanionSelector({state,visible,busy=false,possibleC
        {pending&&pendingId===null?<ActivityIndicator size="small" color={s.status.color}/>:!equipped?<Text style={s.status}>✓</Text>:null}
      </Pressable>
     </ScrollView>
-    <Text style={s.foot} accessibilityLiveRegion="polite">{pending||busy?st('Saving companion…'):st('Trial companions can assist. Expedition companions remain unavailable.')}</Text>
+    <Text style={s.foot} accessibilityLiveRegion="polite">{pending||busy?st('Saving companion…'):st('Companions in a Trial or on a scouting trip can assist too.')}</Text>
  </GameModalSurface>;
 }
 const makeStyles=(C:CoopColors)=>StyleSheet.create({

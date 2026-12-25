@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {socialLabel,useSocialText} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useState} from 'react';
@@ -23,7 +24,7 @@ export function OnlineGuildMusterPanel({onOpenRaid}:{onOpenRaid?:()=>void}={}){
  const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');
  const [state,setState]=useState<OnlineGuildMusterState|null>(null),[members,setMembers]=useState<OnlineGuildMusterMember[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const [rosterView,setRosterView]=useState<'today'|'week'>('today'),[showAllMembers,setShowAllMembers]=useState(false),[showActivity,setShowActivity]=useState(false);
- const load=async()=>{setLoading(true);setError('');try{const snapshot=await loadOnlineGuildMuster();setState(snapshot?.state??null);setMembers(snapshot?.members??[]);}catch(reason){setError(reason instanceof Error?reason.message:st("Unable to load Guild Muster."))}finally{setLoading(false)}};
+ const load=async()=>{setLoading(true);setError('');try{const snapshot=await loadOnlineGuildMuster();setState(snapshot?.state??null);setMembers(snapshot?.members??[]);}catch(reason){setError(gameErrorText(language,reason,"Unable to load Guild Muster."))}finally{setLoading(false)}};
  useEffect(()=>{void load()},[]);
  if(loading&&!state)return <LoadingState label={st("Loading Guild Muster…")} detail={st("Checking today’s attendance and verified Guild contribution.")}/>;
  if(error&&!state)return <View style={s.root}><Text accessibilityRole="header" style={s.title}>{st("Guild Muster")}</Text><Text style={s.error}>{error}</Text><GameButton compact title={st("Retry")} tone="secondary" onPress={()=>load()}/></View>;

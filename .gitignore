@@ -104,6 +104,7 @@ backend/dist-*/
 
 # Integrated equipment checks emit outside the standalone backend tree.
 backend/.equipment-v2-foundation-build/
+backend/.event-chest-tests/
 
 # Claude Code local settings (personal overrides, not committed)
 .claude/settings.local.json

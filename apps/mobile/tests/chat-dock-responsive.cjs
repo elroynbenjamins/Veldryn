@@ -18,6 +18,7 @@ const deps={
   useWindowDimensions:()=>({width,fontScale}),
   StyleSheet:{create:styles=>styles,hairlineWidth:1},
  },
+ '../i18n/GameLanguageProvider':{useGameLanguage:()=>'en'},'../i18n/content-text':{contentText:(_,x,p)=>(x??'').replace(/\{(\w+)\}/g,(m,k)=>p?.[k]??m)},
  '../i18n/social':{useSocialText:()=>key=>key},
  '../online/social':{VISIBLE_WORLD_CHANNELS:[{id:'english'}],worldMessages:()=>[]},
  '../core/world-chat-visibility':{visibleWorldChatIndex:()=>0},

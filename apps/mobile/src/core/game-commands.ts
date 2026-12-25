@@ -1,7 +1,8 @@
+import {settleCompanionExpeditionsForRollout} from './companion-rollout-settle';
 import {gatheringToolBonusLabel} from './gathering-tool-rolls';
 import {convertLegacyGemsV2,parseLegacyGemConversionRowsV2} from './legacy-gem-conversion-v2';
 import {NATIVE_EFFECT_GEMS_ENABLED_V2} from '../content/gem-transition-v2';
-import {assertNativeEffectFinalWornSetV2} from './native-effect-worn-set-v2';
+import {assertNativeEffectCommandWornSetV2} from './native-effect-worn-set-v2';
 import {canUseProfileCosmetic} from './profile-cosmetics';
 import {accountExplorationProgress} from './account-exploration-progress';
 import type {BodyPresentation,ClassId,GameState,GearSlot,RewardBundle,GatheringToolTier} from './types';
@@ -23,7 +24,7 @@ import {SUPPORTED_LANGUAGES} from '../i18n/languages';
 import {normalizeQuickNavDestinations,QUICK_NAV_DESTINATIONS} from './quick-navigation';
 import * as companions from './combat-companions';
 import {reserveFaithPractice,affordableFaithPracticeCount,updateFaithPreference} from './faith';
-import {executeCompanionActivity,refreshCompanions,assertCompanionIdle,claimCompanionTraining,recordCompanionActivity,companionBoardMissionAvailableV2} from './companion-runtime';
+import {executeCompanionActivity,refreshCompanions,assertCompanionCanAssist,assertCompanionIdle,claimCompanionTraining,recordCompanionActivity,companionBoardMissionAvailableV2} from './companion-runtime';
 import {createAccountCharacter,deleteAccountCharacter,switchAccountCharacter} from './account-actions';
 import {recordAccountProgress} from './account-roster';
 import {CLASSES} from '../content/classes';
@@ -42,6 +43,7 @@ import {normalizeActivityQueue,activityQueueCrossRegionAllowed,activityQueueCapa
 import {activateDailySupplyBoost,claimDailySupplies,DAILY_SUPPLY_BOOST_TYPES,dailySupplyBoostLabel} from './daily-supplies';
 import {bulkSalvageSelected,bulkSellSelected,bulkTransferSelected} from './inventory-bulk';
 import {applyBulkInventoryProtection} from './inventory-protection-bulk';
+import {isWorldChatPreference} from './world-chat-visibility';
 import {normalizeChatEmoteTrayIds,CHAT_EMOTE_TRAY_SIZE} from './chat-emotes';
 import {advanceForgeSupply,cancelEquipmentCraft,claimAllReadyEquipmentCrafts,claimEquipmentCraft,claimForgeJob,moveWaitingEquipmentCraft,startEquipmentCraft,startGemCombine,startGemRefinement,timedEquipmentRecipe} from './equipment-crafting-queue';
 import {migrateGemPouch,sellPouchGem,upgradeGemPouch} from './gem-pouch';
@@ -166,7 +168,7 @@ export function validateSettingsPatch(value:unknown):SettingsPatch{
    case 'reduceMotion':case 'stopCombatWhenOutOfFood':case 'autoTravelQueuedActivities':case 'autoJoinWorldChat':valid=typeof v==='boolean';break;
    case 'textScale':valid=[1,1.15,1.3,1.5].some(n=>n===v);break;
    case 'autoEatThresholdPct':valid=[20,40,60,80].some(n=>n===v);break;
-   case 'defaultWorldChat':valid=[1,2,3,4].some(n=>n===v);break;
+   case 'defaultWorldChat':valid=isWorldChatPreference(v);break;
    case 'chatDockLines':valid=[1,2,3].some(n=>n===v);break;
    case 'chatEmoteTrayIds':valid=Array.isArray(v)&&(v.length===0||v.length===CHAT_EMOTE_TRAY_SIZE)&&normalizeChatEmoteTrayIds(v).length===v.length;break;
    case 'quickNavDestinations':validateShortcutSelection(v);valid=true;break;
@@ -191,7 +193,7 @@ export function validateGameSettings(value:unknown):GameState['settings']{
  oneOf(result.language,SUPPORTED_LANGUAGES);oneOf(result.numberMode,['abbreviated','exact']);oneOf(result.uiTheme??'obsidian',['obsidian','onyx','ember','ivory']);
  if(![1,1.15,1.3,1.5].includes(result.textScale)||!Number.isFinite(result.autoEatThresholdPct)||result.autoEatThresholdPct<0||result.autoEatThresholdPct>100)throw new Error('invalid_settings');
  for(const key of ['reduceMotion','stopCombatWhenOutOfFood','autoTravelQueuedActivities','autoJoinWorldChat'] as const)if(typeof result[key]!=='boolean')throw new Error('invalid_settings');
- if(![1,2,3,4].includes(result.defaultWorldChat??0)||![1,2,3].includes(result.chatDockLines??0)||!Array.isArray(result.quickNavDestinations)||result.quickNavDestinations.length>8||result.quickNavDestinations.some(id=>!QUICK_NAV_DESTINATIONS.some(destination=>destination===id)&&!['Home','Character','Skills','World','Inventory','More','Account','Empty','ResourceCodex','Activity','Forge','Pets','Collections','Events'].includes(id)))throw new Error('invalid_settings');
+ if(!isWorldChatPreference(result.defaultWorldChat)||![1,2,3].includes(result.chatDockLines??0)||!Array.isArray(result.quickNavDestinations)||result.quickNavDestinations.length>8||result.quickNavDestinations.some(id=>!QUICK_NAV_DESTINATIONS.some(destination=>destination===id)&&!['Home','Character','Skills','World','Inventory','More','Account','Empty','ResourceCodex','Activity','Forge','Pets','Collections','Events'].includes(id)))throw new Error('invalid_settings');
  result.quickNavDestinations=normalizeQuickNavDestinations(result.quickNavDestinations);
  const favoriteItemIds=result.favoriteItemIds,lockedItemIds=result.lockedItemIds,seenItemIds=result.seenItemIds,chatEmoteTrayIds=result.chatEmoteTrayIds;
  if(!Array.isArray(chatEmoteTrayIds)||(chatEmoteTrayIds.length!==0&&chatEmoteTrayIds.length!==CHAT_EMOTE_TRAY_SIZE)||normalizeChatEmoteTrayIds(chatEmoteTrayIds).length!==chatEmoteTrayIds.length)throw new Error('invalid_settings');
@@ -218,7 +220,7 @@ export function settingsForOnlineCommand(value:GameState['settings']):GameState[
  if(![1,1.15,1.3,1.5].includes(projected.textScale))projected.textScale=defaults.textScale;
  if(!Number.isFinite(projected.autoEatThresholdPct)||projected.autoEatThresholdPct<0||projected.autoEatThresholdPct>100)projected.autoEatThresholdPct=defaults.autoEatThresholdPct;
  for(const key of ['reduceMotion','stopCombatWhenOutOfFood','autoTravelQueuedActivities','autoJoinWorldChat'] as const)if(typeof projected[key]!=='boolean')projected[key]=defaults[key]??false;
- if(![1,2,3,4].includes(projected.defaultWorldChat??0))projected.defaultWorldChat=defaults.defaultWorldChat;
+ if(!isWorldChatPreference(projected.defaultWorldChat))projected.defaultWorldChat=defaults.defaultWorldChat;
  if(![1,2,3].includes(projected.chatDockLines??0))projected.chatDockLines=defaults.chatDockLines;
  projected.quickNavDestinations=normalizeQuickNavDestinations(projected.quickNavDestinations);
  const cleanIds=(ids:unknown,max:number)=>Array.isArray(ids)?[...new Set(ids.filter((id):id is string=>typeof id==='string'&&id.length>0&&id.length<=120))].slice(-max):[];
@@ -238,6 +240,10 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
+ // 2.0.7 rollout: settle every unclaimed expedition once per account before the command runs.
+ const rolloutSettle=settleCompanionExpeditionsForRollout(state,now);state=rolloutSettle.state;
+ // A claim on an expedition the 2.0.7 rollout already paid out is a no-op, not an error. No reward is paid twice.
+ if(command.type==='companion_assignment_claim'&&(state.account.companionRolloutSettledIds??[]).includes(String(a.id)))return {state,activity,message:undefined,contributions:[]};
  // The trusted account ID must be present before converting legacy rewards or
  // granting account-bound titles, including on a quest-only command.
  if(options.accountId)state.account.longTermAccountScopeId=options.accountId;
@@ -281,7 +287,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // The separate advanced Contract Board remains gated through idle_rules_set.
  if(command.type.startsWith('event_')&&!earlyFeatureUnlocked(state,'events'))throw new Error('events_locked');
  const companionMetricBefore=command.type.startsWith('companion_')?companionCommandEconomySnapshot(state):undefined;
- if(command.type==='companion_equip')assertCompanionIdle(state,text(a,'id'),{allowActiveTrial:true});
+ if(command.type==='companion_equip')assertCompanionCanAssist(state,text(a,'id'));
  if(['companion_level','companion_ascend','companion_master'].includes(command.type))assertCompanionIdle(state,text(a,'id'));
  if(command.type==='event_candy'){const kind=oneOf(a.kind,['skill','combat','companion','pet']);if(a.companionId!==undefined){if(kind!=='companion')throw new Error('invalid_companion_target');text(a,'companionId',80);}}
  switch(command.type){
@@ -712,7 +718,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // Re-evaluate milestones earned by this command (fishing, mastery, bosses,
  // crafting or quests), not just those completed before it started.
  state=reconcileAccountProfileIcon(recordAccountProgress(reconcileAccountCollections(refreshCompanions(migrateGemPouch(state),now))));
- if(NATIVE_EFFECT_GEMS_ENABLED_V2)assertNativeEffectFinalWornSetV2(state);
+ if(NATIVE_EFFECT_GEMS_ENABLED_V2)assertNativeEffectCommandWornSetV2(previous,state);
  if(state.character&&(!Number.isSafeInteger(state.character.gold)||state.character.gold<0))throw new Error('invalid_wallet');
  return {state,reward,activity,message,won,storyBossBattle,upgrade,forgeResults,contributions};
 }

@@ -1,3 +1,4 @@
+import {ordinalText} from '../i18n/context-text';
 import {useSocialText} from '../i18n/social';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {socialLabel,socialText} from '../i18n/social';
@@ -33,11 +34,11 @@ import {rankingTopPercent,rankingGapToNext,rankingContextRows,RANKING_HEAD_ROWS}
  * locked chip that states its own requirement reads as something to work
  * towards. Locking is presentation only — it never changes a score or a rank,
  * and the server still ranks the account on every board it qualifies for. */
-export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<RankingGroup,string>>}={}){
+export function RankingsScreen({lockedGroups={},initialGroup='Account'}:{lockedGroups?:Partial<Record<RankingGroup,string>>;initialGroup?:RankingGroup}={}){
  const st=useSocialText();
  const language=useGameLanguage();
  const rankingValueLabel=(id:RankingBoardId,value:number)=>{const unit=RANKING_BOARDS.find(row=>row.id===id)!.unit;const number=formatLocalizedNumber(language,Math.max(0,Math.floor(value)));if(unit==="seconds")return rankingDurationLabel(value);return socialText(language,id==="dungeon_tier"?"Tier {value}":unit==="level"?"Level {value}":unit==="levels"?"{value} levels":unit==="points"?"{value} points":unit==="rating"?"{value} rating":unit==="wins"?"{value} wins":unit==="clears"?"{value} clears":unit==="gold"?"{value} gold":unit==="kills"?"{value} kills":unit==="bosses"?"{value} bosses":unit==="power"?"{value} power":"{value} level",{value:number});};
-  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<360||fontScale>=1.25;const[group,setGroup]=useState<RankingGroup>('Account'),[board,setBoard]=useState<RankingBoardId>('profession_total'),[snapshot,setSnapshot]=useState<RankingBoardSnapshot|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[boardPickerOpen,setBoardPickerOpen]=useState(false),[page,setPage]=useState(0),[loadedPage,setLoadedPage]=useState(0),[hasNext,setHasNext]=useState(false),[boardScope,setBoardScope]=useState<string|undefined>(undefined),[openPlayer,setOpenPlayer]=useState<ChatPlayerIdentity|null>(null);
+  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),stackRows=width<360||fontScale>=1.25;const[group,setGroup]=useState<RankingGroup>(initialGroup),[board,setBoard]=useState<RankingBoardId>(()=>initialGroup==='Account'?'profession_total':RANKING_BOARDS.find(row=>row.group===initialGroup)!.id),[snapshot,setSnapshot]=useState<RankingBoardSnapshot|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState(''),[boardPickerOpen,setBoardPickerOpen]=useState(false),[page,setPage]=useState(0),[loadedPage,setLoadedPage]=useState(0),[hasNext,setHasNext]=useState(false),[boardScope,setBoardScope]=useState<string|undefined>(undefined),[openPlayer,setOpenPlayer]=useState<ChatPlayerIdentity|null>(null);
   // Read once per mount: the Dungeon browser fills this cache, and a board that
   // opened before the player ever browsed must say so rather than guess.
   const scopeOptions=useMemo(()=>dungeonScopeOptions(),[]);const boards=useMemo(()=>RANKING_BOARDS.filter(row=>row.group===group),[group]);useEffect(()=>{if(!boards.some(row=>row.id===board))setBoard(boards[0].id)},[group]);
@@ -262,7 +263,7 @@ export function RankingsScreen({lockedGroups={}}:{lockedGroups?:Partial<Record<R
   {(activeSnapshot||page>0)&&rankingsOnlineConfigured?<View style={s.pageControls}>
     <GameButton compact title={st("Previous")} tone="secondary" disabled={page===0||loading} onPress={()=>goToPage(page-1)}/>
     <View style={s.pageMeta}>
-      <Text accessibilityLiveRegion="polite" style={s.pageCounter}>{st("Page")} {formatLocalizedNumber(language,page+1)}</Text>
+      <Text accessibilityLiveRegion="polite" style={s.pageCounter}>{ordinalText(language,'page',st("Page"),formatLocalizedNumber(language,page+1))}</Text>
       {pageInfo?.firstPosition&&pageInfo.lastPosition?
         <Text style={s.pageRange}>{st("Entries {first}–{last}",{
           first:formatLocalizedNumber(language,pageInfo.firstPosition),

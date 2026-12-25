@@ -12,6 +12,7 @@ import {GATHER_TIME_SCALE,COMBAT_TIME_SCALE,combatSustainProjection} from './gam
 import {environmentEffect,environmentEffectForActivity,environmentForZone} from './world-weather';
 import {gatheringPacing,gatheringToolSkillXpMultiplier,gatheringToolRarityChanceMultiplier} from './gathering-tools';
 import {clampGatheringActionSeconds} from './gathering-tool-rolls';
+import {worldBossGatheringGearEffects} from './world-boss-gathering-gear';
 import {dailySupplySpeedMultiplier} from './daily-supplies';
 import {currentActionXpFactor} from './seasonal-action-xp';
 import {eventCandyUtilityMultiplier} from './live-events';
@@ -130,7 +131,7 @@ export function currentGatheringSpeedFactor(state:GameState,nowMs:number){
 function gatheringEssenceRate(state:GameState,definition:GatherDef,actions:number,dropMultiplier:number,methodMultiplier:number,herbLevel:number){
  const herb=definition.skillId==='herbalism';
  const essence=herb?HERBALISM_ESSENCE_BY_ZONE[definition.zoneId]:definition.skillId==='mining'?MINING_ESSENCE_BY_ZONE[definition.zoneId]:undefined;
- const factor=herb?methodMultiplier*herbalismInsightMultiplier(herbLevel):definition.skillId==='mining'?gatheringToolRarityChanceMultiplier(state,'mining'):1;
+ const factor=herb?methodMultiplier*herbalismInsightMultiplier(herbLevel):definition.skillId==='mining'?gatheringToolRarityChanceMultiplier(state,'mining')*worldBossGatheringGearEffects(state,'mining').rareChanceMultiplier:1;
  return {rareItemId:essence?.itemId,rareItemsPerHour:essence?actions*Math.min(1,essence.baseChance*factor*dropMultiplier):undefined};
 }
 export function gatheringBalanceProjection(state:GameState,activity:GatherDef,offlineHours:number,nowMs=Date.now()):GatheringBalanceProjection{
@@ -138,15 +139,15 @@ export function gatheringBalanceProjection(state:GameState,activity:GatherDef,of
   const environment=environmentForZone(activity.zoneId,nowMs),effect=environmentEffect(activity.skillId,environment),pacing=gatheringPacing(state,activity),permanent=characterPermanentMultipliers(state,nowMs),mastery=professionMasteryMultipliers(activity.id,state.account.professionMasteryByAction?.[activity.id]),rank=professionMasteryRankProgress(activity.id,state.account.professionMasteryByAction?.[activity.id]);
   const herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=activity.skillId==='herbalism'?herbalismMethod(state.character?.herbalismMethodId,herbLevel):undefined;
   const specialtySpeed=activity.skillId==='fishing'?permanent.fishingSpeedMultiplier:activity.skillId==='herbalism'?permanent.herbalismSpeedMultiplier:1;
-  const cycleSeconds=clampGatheringActionSeconds(activity.seconds*GATHER_TIME_SCALE*earlyActionTimeScaleForSkill(state.skills,activity.skillId)*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(permanent.gatheringSpeedMultiplier*currentGatheringSpeedFactor(state,nowMs)*specialtySpeed*mastery.speed*affinity.speedMultiplier)),actionsPerHour=3600/cycleSeconds;
+  const cycleSeconds=clampGatheringActionSeconds(activity.seconds*GATHER_TIME_SCALE*earlyActionTimeScaleForSkill(state.skills,activity.skillId)*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(permanent.gatheringSpeedMultiplier*currentGatheringSpeedFactor(state,nowMs)*specialtySpeed*mastery.speed*affinity.speedMultiplier*worldBossGatheringGearEffects(state,activity.skillId).rateMultiplier)),actionsPerHour=3600/cycleSeconds;
   const meanItems=(activity.min+activity.max)/2;
   // Settlement now rolls the authored min–max range deterministically per action,
   // so long-run runtime expectation and authored expectation intentionally match.
   const runtimeItemsPerHour=actionsPerHour*meanItems*effect.itemMultiplier*(method?.yieldMultiplier??1)*permanent.gatheringYieldMultiplier*mastery.yield;
   const authoredMeanItemsPerHour=runtimeItemsPerHour;
-  const xpPerHour=actionsPerHour*activity.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,activity.skillId)*currentActionXpFactor(state,nowMs,'skill'),capActions=Math.floor(Math.max(0,offlineHours)*3600/cycleSeconds);
+  const xpPerHour=actionsPerHour*activity.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,activity.skillId)*worldBossGatheringGearEffects(state,activity.skillId).xpMultiplier*currentActionXpFactor(state,nowMs,'skill'),capActions=Math.floor(Math.max(0,offlineHours)*3600/cycleSeconds);
   const rare=gatheringEssenceRate(state,activity,actionsPerHour,effect.dropChanceMultiplier*permanent.dropChanceMultiplier,method?.rareFindMultiplier??1,herbLevel);
-  return {cycleSeconds,actionsPerHour,runtimeItemsPerHour,authoredMeanItemsPerHour,xpPerHour,capActions,capItems:Math.floor(capActions*meanItems*effect.itemMultiplier*(method?.yieldMultiplier??1)*permanent.gatheringYieldMultiplier*mastery.yield),capXp:Math.floor(capActions*activity.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,activity.skillId)*currentActionXpFactor(state,nowMs,'skill')),pacing,mastery,rank,masteryBonus:professionMasteryActiveBonusText(state,activity.id),levelPace:skillLevelPace(state,activity.skillId,xpPerHour),herbalismMethod:method,...rare};
+  return {cycleSeconds,actionsPerHour,runtimeItemsPerHour,authoredMeanItemsPerHour,xpPerHour,capActions,capItems:Math.floor(capActions*meanItems*effect.itemMultiplier*(method?.yieldMultiplier??1)*permanent.gatheringYieldMultiplier*mastery.yield),capXp:Math.floor(capActions*activity.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,activity.skillId)*worldBossGatheringGearEffects(state,activity.skillId).xpMultiplier*currentActionXpFactor(state,nowMs,'skill')),pacing,mastery,rank,masteryBonus:professionMasteryActiveBonusText(state,activity.id),levelPace:skillLevelPace(state,activity.skillId,xpPerHour),herbalismMethod:method,...rare};
 }
 
 export function activeGatheringRuntimeProjection(state:GameState,nowMs=Date.now()){
@@ -158,14 +159,14 @@ export function activeGatheringRuntimeProjection(state:GameState,nowMs=Date.now(
   const effect=environmentEffectForActivity(activity).effect,pacing=gatheringPacing(state,definition),permanent=characterPermanentMultipliers(state,nowMs),mastery=professionMasteryMultipliers(definition.id,state.account.professionMasteryByAction?.[definition.id]);
   const herbLevel=state.skills.find(row=>row.skillId==='herbalism')?.level??1,method=definition.skillId==='herbalism'?herbalismMethod(activity.herbalismMethodId??state.character?.herbalismMethodId,herbLevel):undefined;
   const specialtySpeed=definition.skillId==='fishing'?permanent.fishingSpeedMultiplier:definition.skillId==='herbalism'?permanent.herbalismSpeedMultiplier:1;
-  const cycleSeconds=clampGatheringActionSeconds(definition.seconds*GATHER_TIME_SCALE*activeEarlyActionTimeScale(activity.earlyPaceTimeScale,state.skills,definition.skillId)*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(permanent.gatheringSpeedMultiplier*currentGatheringSpeedFactor(state,nowMs)*specialtySpeed*mastery.speed*affinity.speedMultiplier));
+  const cycleSeconds=clampGatheringActionSeconds(definition.seconds*GATHER_TIME_SCALE*activeEarlyActionTimeScale(activity.earlyPaceTimeScale,state.skills,definition.skillId)*pacing.timeMultiplier*effect.actionTimeMultiplier*(method?.actionTimeMultiplier??1)/(permanent.gatheringSpeedMultiplier*currentGatheringSpeedFactor(state,nowMs)*specialtySpeed*mastery.speed*affinity.speedMultiplier*worldBossGatheringGearEffects(state,definition.skillId).rateMultiplier));
   const actionsPerHour=3600/cycleSeconds,meanItems=(definition.min+definition.max)/2;
   return {
     definition,
     cycleSeconds,
     actionsPerHour,
     itemsPerHour:actionsPerHour*meanItems*effect.itemMultiplier*(method?.yieldMultiplier??1)*permanent.gatheringYieldMultiplier*mastery.yield,
-    xpPerHour:actionsPerHour*definition.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,definition.skillId)*currentActionXpFactor(state,nowMs,'skill'),
+    xpPerHour:actionsPerHour*definition.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*permanent.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*gatheringToolSkillXpMultiplier(state,definition.skillId)*worldBossGatheringGearEffects(state,definition.skillId).xpMultiplier*currentActionXpFactor(state,nowMs,'skill'),
     herbalismMethod:method,...gatheringEssenceRate(state,definition,actionsPerHour,effect.dropChanceMultiplier*permanent.dropChanceMultiplier,method?.rareFindMultiplier??1,herbLevel),
   };
 }

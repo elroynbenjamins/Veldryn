@@ -60,7 +60,7 @@ async function test(){
   must(result.kind===kind,'v2 choice model parity');
  }
  must(expected.gold===1700&&expected.skillXp===2250
-  &&expected.materials.GEM_DUST===4
+  &&Object.keys(expected.materials).length===0
   &&incoming.gold===420,'v25 SQL economic formula cross-check');
  await rejects(()=>quotePrivatePartyClaimV25({
   gateEnabled:false,offerId:id,trustedAccountId:account,repository:repo,

@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useMemo,useState} from 'react';
 import {progressionT,progressionText,type ProgressionKey} from '../i18n/progression';
@@ -57,14 +58,14 @@ export function AdventurersJournalScreen({state,onNavigate,embedded=false}:{stat
       <Pressable accessibilityRole="button" accessibilityLabel={t("Open Collections")} onPress={()=>onNavigate('Collections')} style={({pressed})=>[s.destination,pressed&&s.pressed]}><UiIcon name="inventory" size={25}/><Text style={[s.destinationLabel,{color:gameplayAccentV2(C,'inventory')}]}>{t("Open Collections")}</Text><UiIcon name="next" size={16}/></Pressable>
     </View>
   </View>
-  <DisclosureV2 title={t("Long-term Achievements")} summary={earnedAchievements+'/'+JOURNAL_ACHIEVEMENTS_V42.length+' · '+categories.length+' '+t("categories")} expanded={showAchievementInfo} onToggle={()=>setShowAchievementInfo(value=>!value)}>
+  <DisclosureV2 title={t("Long-term Achievements")} summary={earnedAchievements+'/'+JOURNAL_ACHIEVEMENTS_V42.length+' · '+countText(language,categories.length,t("categories"))} expanded={showAchievementInfo} onToggle={()=>setShowAchievementInfo(value=>!value)}>
     {nextAchievement?<View style={s.nextAchievement}><Text style={s.nextTitle}>{t("Next milestone: {title}",{title:journalAchievementDisplayTitle(language,nextAchievement.row.title)})}</Text>
       <View style={s.sectionTitle}><Text style={s.sub}>{Math.floor(Math.min(nextAchievement.progress,nextAchievement.row.target)).toLocaleString(language)} / {nextAchievement.row.target.toLocaleString(language)}</Text><Text style={s.sub}>{Math.min(100,Math.floor(nextAchievement.progress/nextAchievement.row.target*100))}%</Text></View>
       <View accessibilityRole="progressbar" accessibilityLabel={journalAchievementDisplayTitle(language,nextAchievement.row.title)} accessibilityValue={{min:0,max:nextAchievement.row.target,now:Math.min(nextAchievement.progress,nextAchievement.row.target)}} style={s.track}><View style={[s.trackFill,{width:`${Math.min(100,Math.max(0,nextAchievement.progress/nextAchievement.row.target*100))}%`}]}/></View>
       <Text style={s.sub}>{t("Rewards are cosmetic titles rather than power.")}</Text>
     </View>:<Text style={s.nextTitle}>{t("All long-term achievements earned")}</Text>}
   </DisclosureV2>
-  <DisclosureV2 title={t("Mastery Hall")} summary={mastery.mastered+' R50 · '+mastery.trained+' '+t("TRAINED").toLocaleLowerCase(language)} expanded={showMastery} onToggle={()=>setShowMastery(value=>!value)}><MasteryHallPanel state={state}/></DisclosureV2>
+  <DisclosureV2 title={t("Mastery Hall")} summary={mastery.mastered+' R50 · '+countText(language,mastery.trained,t("TRAINED").toLocaleLowerCase(language))} expanded={showMastery} onToggle={()=>setShowMastery(value=>!value)}><MasteryHallPanel state={state}/></DisclosureV2>
   <DisclosureV2 title={t("Personal Records")} summary={earnedRecords+'/'+PERSONAL_RECORDS_V43.length+' '+labelCaseV2(t("RECORDS"),language)} expanded={showRecords} onToggle={()=>setShowRecords(value=>!value)}><PersonalRecordsPanel state={state}/></DisclosureV2>
   <Pressable accessibilityRole="button" onPress={()=>onNavigate('Profile')} style={({pressed})=>[s.profileAction,pressed&&s.pressed]}>
     <UiIcon name="character" size={27}/><View style={s.flex}><Text style={s.title}>{t("Titles")}</Text><Text style={s.sub}>{earnedTitles}/{JOURNAL_TITLES_V42.length} {labelCaseV2(t("TITLES"),language)}</Text></View><Text style={s.actionText}>{t("Open Profile & Titles")} ›</Text>

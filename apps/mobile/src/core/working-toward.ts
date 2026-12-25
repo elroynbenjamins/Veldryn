@@ -199,7 +199,7 @@ export function progressionGoalDestination(state:GameState,goal:ProgressionGoal)
   return monster?{kind:'combat',monsterId:monster.id,zoneName:monster.zone,regionId:region?.id,button:`Hunt ${monster.name}`,detail:'This hunt can award the tracked pet.'}:{kind:'info',button:'View pet source',detail:'This pet uses a dungeon or special source.'};
  }
  if(goal.kind==='dungeon_clears')return {kind:'dungeon',dungeonId:goal.dungeonId,button:'Open Dungeon',detail:'Continue the tracked dungeon from Dungeon content.'};
- if(goal.kind==='equipment_set')return {kind:'skills',mode:'crafting',button:'Open Crafting',detail:'Continue crafting pieces for the tracked equipment set.'};
+ if(goal.kind==='equipment_set')return {kind:'skills',skillId:'forge' as SkillId,mode:'crafting',button:'Open Forge',detail:'Continue crafting pieces for the tracked equipment set.'};
  return {kind:'info',button:'Review goal',detail:'Review the tracked objective.'};
 }
 

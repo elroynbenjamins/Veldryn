@@ -1,10 +1,11 @@
+import {roleText} from './context-text';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {createTranslator,type TranslationParams} from './translator';
+import {fillGap,createTranslator,type TranslationParams} from './translator';
 import {socialEarlyText} from './social-early-coverage';
 
 // Columns are German, Spanish, Dutch, Italian and French; keys are the English catalog.
@@ -191,9 +192,10 @@ export const socialTranslationRows = {
   "No automatic tonic": ["Kein automatisches Tonikum","Sin tónico automático","Geen automatische tonic","Nessun tonico automatico","Aucun tonique automatique"],
   "You can still prepare a tonic manually during the run.": ["Du kannst im Lauf weiterhin manuell ein Tonikum vorbereiten.","Aún puedes preparar un tónico manualmente durante la expedición.","Je kunt tijdens de kerker nog handmatig een tonic voorbereiden.","Puoi comunque preparare un tonico manualmente durante la spedizione.","Vous pouvez toujours préparer un tonique manuellement pendant le parcours."],
   "One tonic per run. Availability is verified when used.": ["Ein Tonikum pro Lauf. Der Bestand wird bei Verwendung geprüft.","Un tónico por expedición. Se comprueba la disponibilidad al usarlo.","Eén tonic per kerker. De voorraad wordt gecontroleerd bij gebruik.","Un tonico per spedizione. La disponibilità viene verificata all'uso.","Un tonique par parcours. La disponibilité est vérifiée à l'utilisation."],
+  "On scouting trip": ["Auf Erkundung","De exploración","Op verkenning","In esplorazione","En exploration"],
   "On Expedition": ["Auf Expedition","En expedición","Op expeditie","In spedizione","En expédition"],
   "In Trial · Available": ["In der Prüfung · Verfügbar","En prueba · Disponible","In proef · Beschikbaar","In prova · Disponibile","En épreuve · Disponible"],
-  "Trial companions can assist. Expedition companions remain unavailable.": ["Begleiter in Prüfungen können helfen. Begleiter auf Expeditionen sind nicht verfügbar.","Los compañeros en pruebas pueden ayudar. Los que están en expedición no están disponibles.","Metgezellen in proeven kunnen helpen. Metgezellen op expeditie zijn niet beschikbaar.","I compagni nelle prove possono aiutare. Quelli in spedizione non sono disponibili.","Les compagnons en épreuve peuvent aider. Ceux en expédition restent indisponibles."],
+  "Companions in a Trial or on a scouting trip can assist too.": ["Auch Gefährten in Prüfungen oder auf Erkundung können helfen.","Los compañeros en pruebas o de exploración también pueden ayudar.","Metgezellen in proeven of op verkenning kunnen ook helpen.","Possono aiutare anche i compagni nelle prove o in esplorazione.","Les compagnons en épreuve ou en exploration peuvent aussi aider."],
   "Open party chat": ["Gruppenchat öffnen","Abrir chat del grupo","Groepschat openen","Apri chat del gruppo","Ouvrir le chat de groupe"],
   "Live": ["Live","En directo","Live","Dal vivo","En direct"],
   "Message could not be sent. Try again.": ["Nachricht konnte nicht gesendet werden. Erneut versuchen.","No se pudo enviar el mensaje. Vuelve a intentarlo.","Bericht kon niet worden verzonden. Probeer opnieuw.","Impossibile inviare il messaggio. Riprova.","Impossible d'envoyer le message. Réessayez."],
@@ -260,7 +262,7 @@ export const socialTranslationRows = {
  "{days}/{goal} Rally days · {points} weekly points": ["{days}/{goal} Rally-Tage · {points} Wochenpunkte","{days}/{goal} días · {points} puntos semanales","{days}/{goal} Rallydagen · {points} weekpunten","{days}/{goal} giorni · {points} punti settimanali","{days}/{goal} jours · {points} points hebdomadaires"],
  "Show all {count} members": ["Alle {count} Mitglieder anzeigen","Mostrar los {count} miembros","Toon alle {count} leden","Mostra tutti i {count} membri","Afficher les {count} membres"],
  "Show fewer members": ["Weniger Mitglieder zeigen","Mostrar menos miembros","Toon minder leden","Mostra meno membri","Afficher moins de membres"],
- "No points means no verified Muster contribution has been recorded today. Playing does not always mean a qualifying receipt was recorded. Refresh to check recent activity.": ["Keine Punkte bedeuten, dass heute kein bestätigter Muster-Beitrag erfasst wurde. Spielen zählt nicht immer. Aktualisiere für neue Aktivität.","Sin puntos no hay aportación verificada hoy. Jugar no siempre genera una contribución válida. Actualiza para consultar la actividad.","Geen punten betekent vandaag geen bevestigde Musterbijdrage. Spelen telt niet altijd mee. Vernieuw voor recente activiteit.","Nessun punto indica che oggi non è stato registrato un contributo valido. Giocare non conta sempre. Aggiorna l'attività.","Aucun point signifie qu'aucune contribution validée n'a été enregistrée aujourd'hui. Jouer ne suffit pas toujours. Actualisez."],
+ "No points means no verified Muster contribution has been recorded today. Playing does not always mean a qualifying receipt was recorded. Refresh to check recent activity.": ["Keine Punkte bedeuten, dass heute kein bestätigter Versammlungsbeitrag erfasst wurde. Spielen zählt nicht immer. Aktualisiere für neue Aktivität.","Sin puntos no hay aportación verificada hoy. Jugar no siempre genera una contribución válida. Actualiza para consultar la actividad.","Geen punten betekent vandaag geen bevestigde appèlbijdrage. Spelen telt niet altijd mee. Vernieuw voor recente activiteit.","Nessun punto indica che oggi non è stato registrato un contributo valido. Giocare non conta sempre. Aggiorna l'attività.","Aucun point signifie qu'aucune contribution validée n'a été enregistrée aujourd'hui. Jouer ne suffit pas toujours. Actualisez."],
  "Guild progress: {percent}%": ["Gildenfortschritt: {percent}%","Progreso del gremio: {percent}%","Gildevoortgang: {percent}%","Progresso gilda: {percent}%","Progression de guilde : {percent} %"],
  "{role} focus": ["Schwerpunkt: {role}","Enfoque: {role}","Focus: {role}","Focus: {role}","Spécialité : {role}"],
  "65% general / 35% focus": ["65 % allgemein / 35 % Schwerpunkt","65 % general / 35 % enfoque","65% algemeen / 35% focus","65% generale / 35% focus","65 % général / 35 % spécialité"],
@@ -268,7 +270,7 @@ export const socialTranslationRows = {
  "Previous weekly rewards": ["Belohnungen der Vorwoche","Recompensas semanales anteriores","Beloningen van vorige week","Ricompense settimanali precedenti","Récompenses hebdomadaires précédentes"],
  "This boss has rotated out. You can still claim earned milestones until the claim deadline.": ["Dieser Boss wurde abgelöst. Verdiente Meilensteine kannst du noch bis zum Ablauf der Abholfrist einlösen.","Este jefe ya no está disponible. Aún puedes reclamar las recompensas de los hitos alcanzados hasta que venza el plazo.","Deze baas is afgewisseld. Je kunt verdiende mijlpaalbeloningen nog claimen tot de deadline.","Questo boss è uscito dalla rotazione. Puoi ancora riscattare le ricompense sbloccate entro la scadenza.","Ce boss a quitté la rotation. Vous pouvez encore récupérer les paliers acquis avant la date limite."],
  "Tank builds earn extra contribution from their protective stat profile. No blocked hits are fabricated.": ["Tank-Builds erhalten durch defensive Werte mehr Beitrag. Es werden keine geblockten Treffer erfunden.","Los tanques aportan más gracias a sus atributos defensivos. No se inventan bloqueos.","Tank-builds dragen extra bij via verdedigende statistieken. Er worden geen geblokkeerde treffers verzonnen.","Le build da tank contribuiscono di più grazie alle statistiche difensive. Nessun blocco viene simulato come evento reale.","Les tanks contribuent davantage grâce à leurs statistiques défensives. Aucun blocage fictif n’est compté."],
- "Attack power is weighted more heavily this week. Other roles and companions still help.": ["Angriffskraft zählt diese Woche stärker. Andere Rollen und Begleiter helfen weiterhin.","El ataque cuenta más esta semana. Los demás roles y compañeros también ayudan.","Aanvalskracht telt deze week zwaarder mee. Andere rollen en metgezellen helpen ook.","La potenza d’attacco pesa di più questa settimana. Anche gli altri ruoli e i compagni contribuiscono.","La puissance d’attaque compte davantage cette semaine. Les autres rôles et compagnons participent aussi."],
+ "Attack power is weighted more heavily this week. Other roles and companions still help.": ["Angriffskraft zählt diese Woche stärker. Andere Rollen und Gefährten helfen weiterhin.","El ataque cuenta más esta semana. Los demás roles y compañeros también ayudan.","Aanvalskracht telt deze week zwaarder mee. Andere rollen en metgezellen helpen ook.","La potenza d’attacco pesa di più questa settimana. Anche gli altri ruoli e i compagni contribuiscono.","La puissance d’attaque compte davantage cette semaine. Les autres rôles et compagnons participent aussi."],
  "Support contribution is based on server-side character stats and class, not fabricated healing events.": ["Support-Beitrag basiert auf Klasse und serverseitigen Werten, nicht auf erfundenen Heilungen.","La contribución de apoyo se calcula a partir de la clase y las estadísticas del personaje en el servidor, no de curaciones simuladas.","Supportbijdrage is gebaseerd op klasse en serverstatistieken, niet op verzonnen genezingen.","Il contributo di supporto si basa su classe e statistiche del server, non su cure inventate.","La contribution de soutien dépend de la classe et des statistiques serveur, pas de soins fictifs."],
  "Weekly enhanced reward limit reached. Runs still grant reduced Marks.":["Wöchentliches Limit für verstärkte Belohnungen erreicht. Runs geben weiterhin weniger Marken.","Límite semanal de recompensas mejoradas alcanzado. Las incursiones siguen dando menos marcas.","Wekelijkse limiet voor versterkte beloningen bereikt. Runs geven nog steeds minder Marken.","Limite settimanale delle ricompense potenziate raggiunto. Le spedizioni danno ancora meno marchi.","Limite hebdomadaire de récompenses améliorées atteinte. Les expéditions donnent encore moins de marques."],
  "No enhanced reward charges available. One charge recovers every 8 hours.":["Keine verstärkten Belohnungsladungen verfügbar. Alle 8 Stunden wird eine Ladung wiederhergestellt.","No quedan cargas de recompensa mejorada. Se recupera una carga cada 8 horas.","Geen versterkte beloningsladingen beschikbaar. Elke 8 uur herstelt één lading.","Nessuna carica di ricompensa potenziata disponibile. Una carica si rigenera ogni 8 ore.","Aucune charge de récompense améliorée disponible. Une charge revient toutes les 8 heures."],
@@ -280,7 +282,7 @@ export const socialTranslationRows = {
  // Compact dungeon loadout, Live queue and Echo companion details (de/es/nl/it/fr).
 "Your combat setup": ["Deine Kampfausrüstung","Tu preparación de combate","Jouw gevechtsuitrusting","La tua preparazione","Votre équipement de combat"],
  "Current selection": ["Aktuelle Auswahl","Selección actual","Huidige selectie","Selezione attuale","Sélection actuelle"],
- "Companion": ["Begleiter","Compañero","Metgezel","Compagno","Compagnon"],
+ "Companion": ["Gefährten","Compañero","Metgezel","Compagno","Compagnon"],
  "Healing potion": ["Heiltrank","Poción curativa","Heeldrankje","Pozione curativa","Potion de soin"],
  "Enhancement tonics": ["Verstärkungstonika","Tónicos de mejora","Versterkende tonics","Tonici potenzianti","Toniques d'amélioration"],
  "None equipped": ["Nicht ausgerüstet","Sin equipar","Niet uitgerust","Non equipaggiato","Aucun équipé"],
@@ -291,18 +293,18 @@ export const socialTranslationRows = {
  "{percent}% HP · {count} carried": ["{percent} % LP · {count} dabei","{percent}% PV · {count} disponibles","{percent}% HP · {count} bij je","{percent}% PV · {count} con te","{percent} % PV · {count} en stock"],
  "{count} carried": ["{count} dabei","{count} disponibles","{count} bij je","{count} con te","{count} en stock"],
  "No potion is spent while queueing": ["Keine Tränke beim Warten verbraucht","No se gastan pociones en la cola","Geen drankjes verbruikt in de wachtrij","Nessuna pozione consumata in coda","Aucune potion utilisée en file d'attente"],
- "Companion assists are part of your dungeon loadout.": ["Begleiterhilfen gehören zu deiner Dungeon-Ausrüstung.","Las ayudas del compañero forman parte de tu equipo de mazmorra.","Metgezelhulp hoort bij je dungeonuitrusting.","Gli aiuti del compagno fanno parte del tuo equipaggiamento.","Les assistances du compagnon font partie de votre équipement."],
- "Equip a companion before joining a queue.": ["Rüste vor der Warteschlange einen Begleiter aus.","Equipa un compañero antes de entrar en la cola.","Rust een metgezel uit voordat je de wachtrij betreedt.","Equipaggia un compagno prima di entrare in coda.","Équipez un compagnon avant de rejoindre la file."],
+ "Companion assists are part of your dungeon loadout.": ["Gefährtenhilfen gehören zu deiner Dungeon-Ausrüstung.","Las ayudas del compañero forman parte de tu equipo de mazmorra.","Metgezelhulp hoort bij je dungeonuitrusting.","Gli aiuti del compagno fanno parte del tuo equipaggiamento.","Les assistances du compagnon font partie de votre équipement."],
+ "Equip a companion before joining a queue.": ["Rüste vor der Warteschlange einen Gefährten aus.","Equipa un compañero antes de entrar en la cola.","Rust een metgezel uit voordat je de wachtrij betreedt.","Equipaggia un compagno prima di entrare in coda.","Équipez un compagnon avant de rejoindre la file."],
  "Healing uses carried potions; food is disabled in dungeons.": ["Heilung verbraucht mitgeführte Tränke; Essen ist in Dungeons deaktiviert.","La curación gasta pociones del inventario; no se puede comer en mazmorras.","Genezen gebruikt meegenomen drankjes; eten is uitgeschakeld in dungeons.","La cura consuma pozioni trasportate; il cibo è disabilitato nei dungeon.","Les soins utilisent des potions transportées ; la nourriture est désactivée."],
  "Choose your healing potion in the HP menu before queuing.": ["Wähle vor der Warteschlange einen Heiltrank im LP-Menü.","Elige una poción curativa en el menú de salud antes de entrar en cola.","Kies vóór de wachtrij een heeldrankje via het HP-menu.","Scegli una pozione curativa nel menu PV prima di accodarti.","Choisissez une potion dans le menu PV avant de rejoindre la file."],
  "Tonics in your inventory are not automatically used when you join a queue.": ["Tonika im Inventar werden beim Einreihen nicht automatisch verwendet.","Los tónicos no se usan automáticamente al entrar en cola.","Tonics in je inventaris worden niet automatisch gebruikt in de wachtrij.","I tonici nell'inventario non vengono usati automaticamente entrando in coda.","Les toniques de l'inventaire ne sont pas utilisés automatiquement en file."],
- "Companion assist": ["Begleiterhilfe","Ayuda del compañero","Metgezelhulp","Aiuto del compagno","Assistance du compagnon"],
- "Frozen Echo companion": ["Eingefrorener Echo-Begleiter","Compañero del Eco guardado","Opgeslagen Echo-metgezel","Compagno dell'Eco salvato","Compagnon de l'Écho figé"],
- "Tap to view companion": ["Begleiter ansehen","Ver compañero","Bekijk metgezel","Mostra compagno","Voir le compagnon"],
- "Echo companion details": ["Echo-Begleiterdetails","Detalles del compañero del Eco","Echo-metgezeldetails","Dettagli compagno Eco","Détails du compagnon Écho"],
- "Echo companions use the published snapshot.": ["Echo-Begleiter nutzen den veröffentlichten Schnappschuss.","Los compañeros de Eco usan la instantánea publicada.","Echo-metgezellen gebruiken de gepubliceerde momentopname.","I compagni Eco usano l'istantanea pubblicata.","Les compagnons Écho utilisent l'instantané publié."],
- "Party companion": ["Gruppenbegleiter","Compañero del equipo","Groepsmetgezel","Compagno del gruppo","Compagnon du groupe"],
- "Close companion details": ["Begleiterdetails schließen","Cerrar detalles del compañero","Sluit metgezeldetails","Chiudi dettagli compagno","Fermer les détails du compagnon"],
+ "Companion assist": ["Gefährtenhilfe","Ayuda del compañero","Metgezelhulp","Aiuto del compagno","Assistance du compagnon"],
+ "Frozen Echo companion": ["Eingefrorener Echo-Gefährten","Compañero del Eco guardado","Opgeslagen Echo-metgezel","Compagno dell'Eco salvato","Compagnon de l'Écho figé"],
+ "Tap to view companion": ["Gefährten ansehen","Ver compañero","Bekijk metgezel","Mostra compagno","Voir le compagnon"],
+ "Echo companion details": ["Echo-Gefährtendetails","Detalles del compañero del Eco","Echo-metgezeldetails","Dettagli compagno Eco","Détails du compagnon Écho"],
+ "Echo companions use the published snapshot.": ["Echo-Gefährten nutzen den veröffentlichten Schnappschuss.","Los compañeros de Eco usan la instantánea publicada.","Echo-metgezellen gebruiken de gepubliceerde momentopname.","I compagni Eco usano l'istantanea pubblicata.","Les compagnons Écho utilisent l'instantané publié."],
+ "Party companion": ["Gruppengefährten","Compañero del equipo","Groepsmetgezel","Compagno del gruppo","Compagnon du groupe"],
+ "Close companion details": ["Gefährtendetails schließen","Cerrar detalles del compañero","Sluit metgezeldetails","Chiudi dettagli compagno","Fermer les détails du compagnon"],
  "Your week": ["Deine Woche","Tu semana","Jouw week","La tua settimana","Votre semaine"],
  "Play together. Earn rewards.": ["Spielt zusammen. Verdient Belohnungen.","Juega en equipo. Gana recompensas.","Speel samen. Verdien beloningen.","Giocate insieme. Ottenete ricompense.","Jouez ensemble. Gagnez des récompenses."],
  "Progress and rewards": ["Fortschritt und Belohnungen","Progreso y recompensas","Voortgang en beloningen","Progressi e ricompense","Progression et récompenses"],
@@ -530,13 +532,13 @@ export const socialTranslationRows = {
 "Attempts remaining":["Verbleibende Versuche","Intentos restantes","Resterende pogingen","Tentativi rimasti","Tentatives restantes"],
 "Your battle party":["Deine Kampfgruppe","Tu grupo de combate","Je gevechtsgroep","Il tuo gruppo di battaglia","Votre groupe de combat"],
 "Your character":["Dein Charakter","Tu personaje","Je personage","Il tuo personaggio","Votre personnage"],
-"Your damage and companion damage count toward guild progress.":["Dein Schaden und der deines Begleiters zählen zum Gildenfortschritt.","Tu daño y el de tu compañero cuentan para el progreso del gremio.","Jouw schade en die van je metgezel tellen mee voor de gildevoortgang.","I danni tuoi e del compagno contano per i progressi della gilda.","Vos dégâts et ceux de votre compagnon contribuent à la progression de la guilde."],
+"Your damage and companion damage count toward guild progress.":["Dein Schaden und der deines Gefährten zählen zum Gildenfortschritt.","Tu daño y el de tu compañero cuentan para el progreso del gremio.","Jouw schade en die van je metgezel tellen mee voor de gildevoortgang.","I danni tuoi e del compagno contano per i progressi della gilda.","Vos dégâts et ceux de votre compagnon contribuent à la progression de la guilde."],
 "Last attempt":["Letzter Versuch","Último intento","Laatste poging","Ultimo tentativo","Dernière tentative"],
 "Summary":["Zusammenfassung","Resumen","Overzicht","Riepilogo","Résumé"],
 "Encounter details":["Kampfdetails","Detalles del encuentro","Gevechtsdetails","Dettagli dello scontro","Détails du combat"],
 "Guild event cosmetics":["Gilden-Eventkosmetik","Cosméticos de evento del gremio","Gilde-evenementcosmetica","Aspetti evento della gilda","Cosmétiques d’événement de guilde"],
 "PARTY FORMATION":["GRUPPENFORMATION","FORMACIÓN DEL GRUPO","GROEPSFORMATIE","FORMAZIONE DEL GRUPPO","FORMATION DU GROUPE"],
-"{count} companion assists":["{count} Begleiterhilfen","{count} ayudas de compañeros","{count} metgezelondersteuningen","{count} aiuti dei compagni","{count} aides de compagnons"],
+"{count} companion assists":["{count} Gefährtenhilfen","{count} ayudas de compañeros","{count} metgezelondersteuningen","{count} aiuti dei compagni","{count} aides de compagnons"],
 "Combat replay speed {speed} times":["Kampfwiederholung mit {speed}-facher Geschwindigkeit","Velocidad de repetición del combate: {speed} veces","Snelheid gevechtsherhaling: {speed} keer","Velocità della riproduzione del combattimento: {speed} volte","Vitesse de lecture du combat : {speed} fois"],
 "Encounter totals":["Gesamtwerte des Kampfes","Totales del combate","Gevechtstotalen","Totali dello scontro","Totaux du combat"],
 "No event details were saved for this encounter.":["Für diesen Kampf wurden keine Ereignisdetails gespeichert.","No se guardaron detalles de eventos para este combate.","Voor dit gevecht zijn geen gebeurtenisdetails opgeslagen.","Non sono stati salvati dettagli degli eventi per questo scontro.","Aucun détail des événements n’a été enregistré pour ce combat."],
@@ -608,8 +610,8 @@ export const socialTranslationRows = {
 "Attempt summary":["Versuchszusammenfassung","Resumen del intento","Pogingsoverzicht","Riepilogo tentativo","Résumé de la tentative"],
 "Resolved boss fight":["Abgeschlossener Bosskampf","Combate de jefe resuelto","Afgerond baasgevecht","Scontro con il boss risolto","Combat de boss résolu"],
 "Character damage":["Charakterschaden","Daño del personaje","Personageschade","Danni del personaggio","Dégâts du personnage"],
-"Companion damage":["Begleiterschaden","Daño del compañero","Metgezelschade","Danni del compagno","Dégâts du compagnon"],
-"No companion equipped":["Kein Begleiter ausgerüstet","Sin compañero equipado","Geen metgezel uitgerust","Nessun compagno equipaggiato","Aucun compagnon équipé"],
+"Companion damage":["Gefährtenschaden","Daño del compañero","Metgezelschade","Danni del compagno","Dégâts du compagnon"],
+"No companion equipped":["Kein Gefährte ausgerüstet","Sin compañero equipado","Geen metgezel uitgerust","Nessun compagno equipaggiato","Aucun compagnon équipé"],
 "Fight boss":["Boss bekämpfen","Luchar contra el jefe","Vecht tegen baas","Combatti il boss","Combattre le boss"],
 "Raid in progress · resolves at {time}":["Raid läuft · Abschluss um {time}","Incursión en curso · termina a las {time}","Raid bezig · klaar om {time}","Raid in corso · si risolve alle {time}","Raid en cours · résolution à {time}"],
 "Requires Guild Level {level}":["Erfordert Gildenstufe {level}","Requiere nivel de gremio {level}","Vereist gildeniveau {level}","Richiede livello gilda {level}","Nécessite le niveau de guilde {level}"],
@@ -627,6 +629,11 @@ export const socialTranslationRows = {
   "Guild PvE is unavailable. Please try again.": ["Gilden-PvE ist nicht verfügbar. Bitte erneut versuchen.","El JcE del gremio no está disponible. Inténtalo de nuevo.","Gilde-PvE is niet beschikbaar. Probeer opnieuw.","Il PvE di gilda non è disponibile. Riprova.","Le JcE de guilde est indisponible. Réessayez."],
   "Unable to claim. Refresh and try again.": ["Abholen fehlgeschlagen. Aktualisieren und erneut versuchen.","No se pudo reclamar. Actualiza e inténtalo de nuevo.","Ophalen mislukt. Vernieuw en probeer opnieuw.","Riscossione fallita. Aggiorna e riprova.","Impossible de récupérer. Actualisez et réessayez."],
   "Connect to your online guild to fight shared bosses and claim rewards.": ["Verbinde dich mit deiner Online-Gilde, um gemeinsame Bosse zu bekämpfen und Belohnungen abzuholen.","Conéctate a tu gremio en línea para combatir jefes compartidos y reclamar recompensas.","Verbind met je online gilde om samen bazen te bevechten en beloningen op te halen.","Collegati alla tua gilda online per affrontare boss condivisi e ottenere ricompense.","Connectez-vous à votre guilde en ligne pour combattre des boss communs et récupérer des récompenses."],
+  "Gear damage": ["Ausrüstungsschaden","Daño por equipo","Uitrustingsschade","Danno da equipaggiamento","Dégâts d'équipement"],
+  "Gear damage {percent}%": ["Ausrüstungsschaden {percent} %","Daño por equipo {percent} %","Uitrustingsschade {percent}%","Danno da equipaggiamento {percent}%","Dégâts d'équipement {percent} %"],
+  "Worn gear": ["Getragene Ausrüstung","Equipo puesto","Gedragen uitrusting","Equipaggiamento indossato","Équipement porté"],
+  "Loadout: {name}": ["Ausrüstung: {name}","Equipamiento: {name}","Uitrusting: {name}","Equipaggiamento: {name}","Équipement : {name}"],
+  "Better stats and rolls on your gear raise raid damage, from 80% to 125%.": ["Bessere Werte und Würfe auf deiner Ausrüstung erhöhen den Raid-Schaden, von 80 % bis 125 %.","Mejores atributos y tiradas en tu equipo aumentan el daño de incursión, del 80 % al 125 %.","Betere waarden en rolls op je uitrusting verhogen de raidschade, van 80% tot 125%.","Statistiche e tiri migliori sul tuo equipaggiamento aumentano il danno in incursione, dall'80% al 125%.","De meilleures statistiques et de meilleurs jets sur votre équipement augmentent les dégâts de raid, de 80 % à 125 %."],
   "Join a guild to unlock shared encounters.": ["Tritt einer Gilde für gemeinsame Kämpfe bei.","Únete a un gremio para desbloquear encuentros compartidos.","Sluit je aan bij een gilde voor gezamenlijke gevechten.","Unisciti a una gilda per sbloccare scontri condivisi.","Rejoignez une guilde pour débloquer les combats communs."],
   "Event bosses appear here during active festivals.": ["Eventbosse erscheinen hier während aktiver Feste.","Los jefes de evento aparecen aquí durante los festivales activos.","Evenementbazen verschijnen hier tijdens actieve festivals.","I boss evento appaiono qui durante le feste attive.","Les boss événementiels apparaissent ici pendant les festivals actifs."],
   "WEEKLY BOSS": ["WOCHENBOSS","JEFE SEMANAL","WEKELIJKSE BAAS","BOSS SETTIMANALE","BOSS HEBDOMADAIRE"],
@@ -678,8 +685,8 @@ export const socialTranslationRows = {
   "Could not set the guild focus.": ["Gildenfokus konnte nicht gesetzt werden.","No se pudo fijar el objetivo del gremio.","Gildefocus kon niet worden ingesteld.","Impossibile impostare l’obiettivo di gilda.","Impossible de définir l’objectif de guilde."],
   "Pins to the top of Guild Chat. Counters update as members donate to the Guild Bank.": ["Wird oben im Gildenchat angeheftet. Zähler aktualisieren sich, wenn Mitglieder an die Gildenbank spenden.","Se fija arriba del chat del gremio. Los contadores se actualizan con las donaciones al banco.","Wordt bovenaan de gildechat vastgezet. Tellers werken bij zodra leden aan de gildebank doneren.","Fissato in cima alla chat di gilda. I contatori si aggiornano con le donazioni alla banca.","Épinglé en haut du chat de guilde. Les compteurs suivent les dons à la banque de guilde."],
   "{funded} of {total} funded": ["{funded} von {total} finanziert","{funded} de {total} financiados","{funded} van {total} gefinancierd","{funded} di {total} finanziati","{funded} sur {total} financés"],
-  "Guild Guide": ["Gildenbegleiter","Guía del gremio","Gildegids","Guida della gilda","Guide de guilde"],
-  "Guide": ["Begleiter","Guía","Gids","Guida","Guide"],
+  "Guild Guide": ["Gildengefährten","Guía del gremio","Gildegids","Guida della gilda","Guide de guilde"],
+  "Guide": ["Gefährten","Guía","Gids","Guida","Guide"],
   "Launch expedition": ["Expedition starten","Iniciar expedición","Expeditie starten","Avvia spedizione","Lancer l’expédition"],
   "42 rooms · 6 boss exits": ["42 Räume · 6 Boss-Ausgänge","42 salas · 6 salidas de jefe","42 kamers · 6 baasuitgangen","42 stanze · 6 uscite boss","42 salles · 6 sorties de boss"],
   "Resets 00:00 UTC · failed attempts are free": ["Zurücksetzung um 00:00 UTC · Fehlversuche sind kostenlos","Se reinicia a las 00:00 UTC · los intentos fallidos son gratis","Reset om 00:00 UTC · mislukte pogingen zijn gratis","Si azzera alle 00:00 UTC · i tentativi falliti sono gratuiti","Réinitialisation à 00:00 UTC · les tentatives échouées sont gratuites"],
@@ -1386,11 +1393,11 @@ export const socialTranslationRows = {
     "Quitter la guilde"
   ],
   "Join The Bloomwardens": [
-    "The Bloomwardens beitreten",
-    "Unirse a The Bloomwardens",
-    "Lid worden van The Bloomwardens",
-    "Unisciti a The Bloomwardens",
-    "Rejoindre The Bloomwardens"
+    "Den Blütenwächtern beitreten",
+    "Unirse a los Guardianes florales",
+    "Lid worden van de Bloesemwachters",
+    "Unisciti ai Custodi della fioritura",
+    "Rejoindre les Gardiens de la floraison"
   ],
   "Weekly PvE project": [
     "Wöchentliches PvE-Projekt",
@@ -2497,7 +2504,7 @@ export const socialTranslationRows = {
   "Guild Combat Power": [
     "Kampfkraft der Gilde",
     "Poder de combate del gremio",
-    "Gevechtskracht van de gilde",
+    "Gevechtskracht van het gilde",
     "Potenza di combattimento della gilda",
     "Puissance de combat de la guilde"
   ],
@@ -2511,7 +2518,7 @@ export const socialTranslationRows = {
   "Guild Profession Levels": [
     "Berufsstufen der Gilde",
     "Niveles de profesión del gremio",
-    "Beroepsniveaus van de gilde",
+    "Beroepsniveaus van het gilde",
     "Livelli di professione della gilda",
     "Niveaux de métiers de la guilde"
   ],
@@ -2748,7 +2755,7 @@ export const socialTranslationRows = {
     "L’arène arrivera plus tard"
   ],
   "The three-character Arena, server-frozen companion snapshots, and 3v3 combat replay are authored and tested, but Arena will not be available at release. It will open in a later authenticated service update, like World Bosses.": [
-    "Die Arena mit drei Charakteren, serverfixierten Begleiterabbildern und 3-gegen-3-Wiederholung ist entwickelt und getestet, aber nicht zum Start verfügbar. Sie folgt wie Weltbosse in einem späteren Update des authentifizierten Dienstes.",
+    "Die Arena mit drei Charakteren, serverfixierten Gefährtenabbildern und 3-gegen-3-Wiederholung ist entwickelt und getestet, aber nicht zum Start verfügbar. Sie folgt wie Weltbosse in einem späteren Update des authentifizierten Dienstes.",
     "La arena de tres personajes, las instantáneas de compañeros y la repetición 3c3 están desarrolladas y probadas, pero llegarán tras el lanzamiento mediante una actualización del servicio autenticado, como los jefes del mundo.",
     "De arena met drie personages, vastgelegde metgezellen en 3-tegen-3-herhaling is ontwikkeld en getest, maar komt na de lancering via een update van de geauthenticeerde dienst, net als wereldbazen.",
     "L’arena a tre personaggi, le istantanee dei compagni e i replay 3 contro 3 sono sviluppati e testati, ma arriveranno dopo il lancio con un aggiornamento del servizio autenticato, come i boss mondiali.",
@@ -2769,7 +2776,7 @@ export const socialTranslationRows = {
     "Ce qui est prévu"
   ],
   "Three character profiles versus three opponent profiles, with Front / Middle / Back lanes, companion snapshot badges, deterministic rounds, attack effects, hit feedback, and a final result screen.": [
-    "Drei Charakterprofile gegen drei Gegnerprofile mit vorderer, mittlerer und hinterer Reihe, Begleiterabzeichen, deterministischen Runden, Angriffseffekten, Trefferanzeige und Ergebnisbildschirm.",
+    "Drei Charakterprofile gegen drei Gegnerprofile mit vorderer, mittlerer und hinterer Reihe, Gefährtenabzeichen, deterministischen Runden, Angriffseffekten, Trefferanzeige und Ergebnisbildschirm.",
     "Tres perfiles contra tres rivales, con filas delantera, central y trasera, insignias de compañeros, rondas deterministas, efectos de ataque, impactos y pantalla de resultados.",
     "Drie personages tegen drie tegenstanders, met voor-, midden- en achterposities, metgezelbadges, deterministische rondes, aanvalseffecten, trefferfeedback en een resultatenscherm.",
     "Tre profili contro tre avversari, con file anteriore, centrale e posteriore, stemmi dei compagni, turni deterministici, effetti di attacco, riscontri dei colpi e risultati finali.",
@@ -4904,7 +4911,7 @@ export const socialTranslationRows = {
     "MANCHE 1 · LIGNE AVANT"
   ],
   "✦ Companion snapshot": [
-    "✦ Begleiterabbild",
+    "✦ Gefährtenabbild",
     "✦ Instantánea de compañero",
     "✦ Metgezelmomentopname",
     "✦ Istantanea compagno",
@@ -5683,7 +5690,7 @@ export const socialTranslationRows = {
   "Unable to respond to this Guild invitation.": [
     "Diese Gildeneinladung konnte nicht beantwortet werden.",
     "No se pudo responder a esta invitación de gremio.",
-    "Deze gilde-uitnodiging kon niet worden beantwoord.",
+    "Dit gilde-uitnodiging kon niet worden beantwoord.",
     "Impossibile rispondere all’invito.",
     "Impossible de répondre à cette invitation."
   ],
@@ -7404,7 +7411,7 @@ export const socialTranslationRows = {
  "Learning Momentum": ["Lern-Schwung","Impulso de aprendizaje","Leerimpuls","Slancio di apprendimento","Élan d'apprentissage"],
  "Mastery Momentum": ["Meisterschafts-Schwung","Impulso de maestría","Meesterschapsimpuls","Slancio della maestria","Élan de maîtrise"],
  "Guild Momentum": ["Gilden-Schwung","Impulso de gremio","Gilde-impuls","Slancio della gilda","Élan de guilde"],
- "+5% gathering speed while the Guild remains active.": ["+5 % Sammelgeschwindigkeit, solange die Gilde aktiv bleibt.","+5 % de velocidad de recolección mientras el gremio siga activo.","+5% verzamelsnelheid zolang de gilde actief blijft.","+5% velocità di raccolta finché la gilda è attiva.","+5 % de vitesse de récolte tant que la guilde est active."],
+ "+5% gathering speed while the Guild remains active.": ["+5 % Sammelgeschwindigkeit, solange die Gilde aktiv bleibt.","+5 % de velocidad de recolección mientras el gremio siga activo.","+5% verzamelsnelheid zolang het gilde actief blijft.","+5% velocità di raccolta finché la gilda è attiva.","+5 % de vitesse de récolte tant que la guilde est active."],
  "+5% crafting and processing speed.": ["+5 % Herstellungs- und Verarbeitungstempo.","+5 % de velocidad de fabricación y procesamiento.","+5% maak- en verwerkingssnelheid.","+5% velocità di creazione e lavorazione.","+5 % de vitesse de fabrication et de transformation."],
  "+5% non-combat Skill XP.": ["+5 % Nicht-Kampf-Fertigkeits-EP.","+5 % de EXP de habilidades no bélicas.","+5% XP voor niet-gevechtsvaardigheden.","+5% PE abilità non di combattimento.","+5 % d'XP des compétences hors combat."],
  "+5% non-combat Mastery XP.": ["+5 % Nicht-Kampf-Meisterschafts-EP.","+5 % de EXP de maestría no bélica.","+5% meesterschaps-XP buiten gevechten.","+5% PE maestria fuori dal combattimento.","+5 % d'XP de maîtrise hors combat."],
@@ -7483,7 +7490,7 @@ export const socialTranslationRows = {
   "How Muster works": ["So funktioniert der Gildenappell","Cómo funciona la reunión del gremio","Zo werkt het gildeappèl","Come funziona l’adunata di gilda","Comment fonctionne l’appel de guilde"],
   "Play anything today — combat, gathering or crafting — and you earn Muster points. Your first activity of the day also gives a {points}-point check-in.": ["Spiele heute irgendetwas – Kampf, Sammeln oder Handwerk – und du verdienst Appellpunkte. Deine erste Aktivität des Tages bringt zusätzlich {points} Punkte als Anmeldung.","Juega a lo que sea hoy —combate, recolección o artesanía— y ganarás puntos de reunión. Tu primera actividad del día también da {points} puntos de registro.","Speel vandaag wat dan ook — gevechten, verzamelen of ambachten — en je verdient appèlpunten. Je eerste activiteit van de dag geeft daarnaast {points} punten als aanmelding.","Gioca a qualsiasi cosa oggi — combattimento, raccolta o artigianato — e guadagni punti adunata. La tua prima attività del giorno dà anche {points} punti di presenza.","Jouez à n’importe quoi aujourd’hui — combat, récolte ou artisanat — et vous gagnez des points d’appel. Votre première activité du jour donne aussi {points} points de présence."],
   "{threshold} points in one day earns you a Rally Mark for that day.": ["{threshold} Punkte an einem Tag bringen dir eine Versammlungsmarke für diesen Tag.","{threshold} puntos en un día te dan una marca de movilización para ese día.","{threshold} punten op één dag leveren je een samenkomstmerk voor die dag op.","{threshold} punti in un giorno ti fanno guadagnare una marca raduno per quel giorno.","{threshold} points en une journée vous rapportent une marque de rassemblement pour ce jour."],
-  "Every Rally Mark from every member counts toward the guild’s Weekly Rally. The higher the Rally tier, the bigger the Guild Hall bonus everyone gets.": ["Jede Versammlungsmarke jedes Mitglieds zählt für die wöchentliche Versammlung der Gilde. Je höher die Versammlungsstufe, desto größer der Gildenhallen-Bonus für alle.","Cada marca de movilización de cada miembro cuenta para la movilización semanal del gremio. Cuanto mayor sea el nivel de movilización, mayor será el bono de Sala del gremio para todos.","Elk samenkomstmerk van elk lid telt mee voor de wekelijkse samenkomst van de gilde. Hoe hoger de samenkomstrang, hoe groter de Gildehal-bonus voor iedereen.","Ogni marca raduno di ogni membro conta per il raduno settimanale della gilda. Più alto è il livello di raduno, maggiore è il bonus Sala di gilda per tutti.","Chaque marque de rassemblement de chaque membre compte pour le rassemblement hebdomadaire de la guilde. Plus le palier de rassemblement est élevé, plus le bonus de Hall de guilde est important pour tous."],
+  "Every Rally Mark from every member counts toward the guild’s Weekly Rally. The higher the Rally tier, the bigger the Guild Hall bonus everyone gets.": ["Jede Versammlungsmarke jedes Mitglieds zählt für die wöchentliche Versammlung der Gilde. Je höher die Versammlungsstufe, desto größer der Gildenhallen-Bonus für alle.","Cada marca de movilización de cada miembro cuenta para la movilización semanal del gremio. Cuanto mayor sea el nivel de movilización, mayor será el bono de Sala del gremio para todos.","Elk samenkomstmerk van elk lid telt mee voor de wekelijkse samenkomst van het gilde. Hoe hoger de samenkomstrang, hoe groter de Gildehal-bonus voor iedereen.","Ogni marca raduno di ogni membro conta per il raduno settimanale della gilda. Più alto è il livello di raduno, maggiore è il bonus Sala di gilda per tutti.","Chaque marque de rassemblement de chaque membre compte pour le rassemblement hebdomadaire de la guilde. Plus le palier de rassemblement est élevé, plus le bonus de Hall de guilde est important pour tous."],
   "{current}/{max} points today · Rally Mark at {threshold}": ["{current}/{max} Punkte heute · Versammlungsmarke bei {threshold}","{current}/{max} puntos hoy · marca de movilización a los {threshold}","{current}/{max} punten vandaag · samenkomstmerk bij {threshold}","{current}/{max} punti oggi · marca raduno a {threshold}","{current}/{max} points aujourd’hui · marque de rassemblement à {threshold}"],
   "SKILLING & CRAFTING": ["FERTIGKEITEN & HANDWERK","HABILIDADES Y ARTESANÍA","VAARDIGHEDEN & AMBACHT","ABILITÀ E ARTIGIANATO","COMPÉTENCES ET ARTISANAT"],
   "Rally Mark earned today. Anything else you play still adds to your weekly points.": ["Versammlungsmarke heute verdient. Alles Weitere, was du spielst, zählt trotzdem zu deinen Wochenpunkten.","Marca de movilización conseguida hoy. Todo lo demás que juegues sigue sumando a tus puntos semanales.","Samenkomstmerk vandaag verdiend. Alles wat je verder speelt telt nog steeds mee voor je weekpunten.","Marca raduno ottenuta oggi. Tutto il resto che giochi continua ad aggiungersi ai tuoi punti settimanali.","Marque de rassemblement obtenue aujourd’hui. Tout ce que vous jouez ensuite compte toujours pour vos points hebdomadaires."],
@@ -7492,7 +7499,7 @@ export const socialTranslationRows = {
   "Rally {tier} reached: every member has a +{bonus}% Guild Hall bonus this week.": ["Versammlungsstufe {tier} erreicht: Jedes Mitglied hat diese Woche +{bonus}% Gildenhallen-Bonus.","Movilización {tier} alcanzada: cada miembro tiene un +{bonus}% de bono de Sala del gremio esta semana.","Samenkomst {tier} bereikt: elk lid heeft deze week +{bonus}% Gildehal-bonus.","Raduno {tier} raggiunto: ogni membro ha un bonus Sala di gilda del +{bonus}% questa settimana.","Rassemblement {tier} atteint : chaque membre a un bonus de Hall de guilde de +{bonus}% cette semaine."],
   "No Rally tier yet this week. Rally tiers give the whole guild a Guild Hall bonus of +5%, +10%, then +15%.": ["Diese Woche noch keine Versammlungsstufe. Versammlungsstufen geben der ganzen Gilde einen Gildenhallen-Bonus von +5%, +10% und dann +15%.","Aún no hay nivel de movilización esta semana. Los niveles de movilización dan a todo el gremio un bono de Sala del gremio del +5%, +10% y luego +15%.","Deze week nog geen samenkomstrang. Samenkomstrangen geven de hele gilde een Gildehal-bonus van +5%, +10% en daarna +15%.","Nessun livello di raduno questa settimana. I livelli di raduno danno a tutta la gilda un bonus Sala di gilda del +5%, +10% e poi +15%.","Aucun palier de rassemblement cette semaine. Les paliers de rassemblement donnent à toute la guilde un bonus de Hall de guilde de +5%, +10%, puis +15%."],
   "{marks} more Rally Marks for the next tier.": ["Noch {marks} Versammlungsmarken bis zur nächsten Stufe.","Faltan {marks} marcas de movilización para el siguiente nivel.","Nog {marks} samenkomstmerken tot de volgende rang.","Mancano {marks} marche raduno per il livello successivo.","Encore {marks} marques de rassemblement pour le palier suivant."],
-  "A separate meter from the Rally: it tracks how many members played recently and gives the guild speed and XP bonuses.": ["Eine eigene Anzeige neben der Versammlung: Sie zeigt, wie viele Mitglieder kürzlich gespielt haben, und gibt der Gilde Tempo- und XP-Boni.","Un medidor independiente de la movilización: registra cuántos miembros han jugado hace poco y otorga al gremio bonos de velocidad y XP.","Een aparte meter naast de samenkomst: hij houdt bij hoeveel leden recent hebben gespeeld en geeft de gilde snelheids- en XP-bonussen.","Un indicatore separato dal raduno: tiene traccia di quanti membri hanno giocato di recente e dà alla gilda bonus di velocità e XP.","Une jauge distincte du rassemblement : elle suit combien de membres ont joué récemment et donne à la guilde des bonus de vitesse et d’XP."],
+  "A separate meter from the Rally: it tracks how many members played recently and gives the guild speed and XP bonuses.": ["Eine eigene Anzeige neben der Versammlung: Sie zeigt, wie viele Mitglieder kürzlich gespielt haben, und gibt der Gilde Tempo- und XP-Boni.","Un medidor independiente de la movilización: registra cuántos miembros han jugado hace poco y otorga al gremio bonos de velocidad y XP.","Een aparte meter naast de samenkomst: hij houdt bij hoeveel leden recent hebben gespeeld en geeft het gilde snelheids- en XP-bonussen.","Un indicatore separato dal raduno: tiene traccia di quanti membri hanno giocato di recente e dà alla gilda bonus di velocità e XP.","Une jauge distincte du rassemblement : elle suit combien de membres ont joué récemment et donne à la guilde des bonus de vitesse et d’XP."],
   "{count} members today": ["Heute {count} Mitglieder","{count} miembros hoy","Vandaag {count} leden","{count} membri oggi","{count} membres aujourd’hui"],
   "{percent}% HP left": ["Noch {percent} % LP","Queda un {percent}% de PV","Nog {percent}% HP","{percent}% PS rimanenti","{percent} % de PV restants"],
   "Hardened +{percent}% HP": ["Verstärkt +{percent} % LP","Reforzado +{percent}% de PV","Versterkt +{percent}% HP","Rafforzato +{percent}% PS","Renforcé +{percent} % de PV"],
@@ -7529,7 +7536,7 @@ export const socialTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string]>;
 export type SocialMessageKey=keyof typeof socialTranslationRows;
 export const socialCatalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
- language,Object.fromEntries(Object.entries(socialTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='ru'||language==='tr'?socialEarlyText(language,key)??key:language==='pt'?portuguese(key):index===0?key:values[index-1]??key])),
+ language,Object.fromEntries(Object.entries(socialTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='ru'||language==='tr'?socialEarlyText(language,key)??key:isPackLanguage(language)?packText(language,key):index===0?key:values[index-1]??key])),
 ])) as Record<Language,Record<SocialMessageKey,string>>;
 export const socialText=createTranslator(socialCatalogs);
 export function useSocialText(preferredLanguage?:Language){
@@ -7538,10 +7545,11 @@ export function useSocialText(preferredLanguage?:Language){
 }
 
 // Only for labels from controlled UI/content definitions, never player-authored text.
-export function socialLabel(language:Language,label:string):string{
+function socialLabelBase(language:Language,label:string):string{
  return Object.prototype.hasOwnProperty.call(socialTranslationRows,label)?socialText(language,label as SocialMessageKey):label;
 }
 export function socialExpiry(language:Language,expiresAtMs:number,nowMs:number){
  const remaining=expiresAtMs-nowMs,hours=Math.ceil(remaining/3_600_000);
  return {text:remaining<=0?socialText(language,'Expired'):hours<24?socialText(language,'{count}h left',{count:hours}):socialText(language,'{count}d left',{count:Math.ceil(hours/24)}),urgency:remaining<=0?'expired' as const:hours<=6?'soon' as const:'normal' as const};
 }
+export function socialLabel(language:Language,label:string):string{return roleText(language,label,fillGap(language,label,socialLabelBase(language,label)));}

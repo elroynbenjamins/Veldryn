@@ -900,5 +900,26 @@
     "category": "male",
     "file": "../../../assets/events/frostfall/frostfall_emotes_runtime/emote_snowball_attack_runtime.webp",
     "defaultAvailable": false
+  },
+  {
+    "id": "emote_rooted",
+    "label": "Rooted",
+    "category": "pets",
+    "file": "../../../assets/world-bosses/emotes/emote_rooted.png",
+    "defaultAvailable": false
+  },
+  {
+    "id": "emote_sunforged_flex",
+    "label": "Sunforged Flex",
+    "category": "pets",
+    "file": "../../../assets/world-bosses/emotes/emote_sunforged_flex.png",
+    "defaultAvailable": false
+  },
+  {
+    "id": "emote_frozen_tears",
+    "label": "Frozen Tears",
+    "category": "pets",
+    "file": "../../../assets/world-bosses/emotes/emote_frozen_tears.png",
+    "defaultAvailable": false
   }
 ]

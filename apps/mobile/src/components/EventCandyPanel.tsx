@@ -1,3 +1,5 @@
+import {countText} from '../i18n/context-text';
+import {timeUnits} from '../i18n/duration-format';
 import {useEffect,useState} from 'react';
 import {Image,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {eventCandies,type EventCandyKind,type LiveEventDef} from '../content/live-events';
@@ -29,16 +31,16 @@ export function EventCandyPanel({state,definition,eventActive,busy=false,pending
   <View style={[s.list,twoColumns&&s.listTwo]}>{candies.map(candy=>{
    const owned=state.account.eventCandyChargesById?.[candy.id]??0,status=eventCandyStatus(state,now,candy.kind),otherBoost=status.active&&status.candy?.id!==candy.id,timed=candy.kind!=='companion',christmas=frostfallChristmasTimedKind(candy.kind),maxUse=christmas?frostfallCandyActivationMaximum(state,candy.kind,now):0,allowed=eventCandyCanActivate(state,candy.kind,now),durationFull=timed&&!otherBoost&&(christmas?maxUse===0&&owned>0&&allowed:status.remainingSeconds+candy.secondsPerUse>candy.maxSeconds);
    const disabled=busy||!allowed||owned<1||durationFull;
-   const button=owned<1?gl('None owned'):!allowed?gl(otherBoost?'Another seasonal boost is active.':'Event ended'):durationFull?gl('Duration full'):gl('Use · add')+' '+duration(candy.secondsPerUse);
+   const button=owned<1?gl('None owned'):!allowed?gl(otherBoost?'Another seasonal boost is active.':'Event ended'):durationFull?gl('Duration full'):gl('Use · add')+' '+timeUnits(language,duration(candy.secondsPerUse));
    return <View key={candy.kind} style={[s.card,compact&&s.compactCard,twoColumns&&s.cardHalf,{borderColor:status.active?C.good:C.line,backgroundColor:status.active?C.goodSurface:C.panel2}]}>
     <View style={s.row}>{visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={[s.candy,compact&&s.compactCandy]}/>:null}<View style={s.flex}><View style={s.nameRow}><Text style={[s.name,{color:C.text}]}>{gl(candy.name)}</Text><View style={[s.count,{backgroundColor:C.accentSurface}]}><Text style={[s.countText,{color:C.accent}]}>×{owned}</Text></View></View>{!compact||candy.kind==='skill'||timed?<Text style={[s.kind,{color:C.accent}]}>{gl(kindLabels[candy.kind])}{timed?' · '+consumableDurationLabel(candy.secondsPerUse,language).toLocaleUpperCase(language):''}</Text>:null}</View></View>
     <Text style={[s.copy,compact&&s.compactCopy,{color:C.muted}]}>{gl(candy.description)}</Text>
     {candy.kind==='companion'
      ?<EventBondCandySelector state={state} eventId={definition.id} ownedCharges={owned} active={eventActive} busy={busy} onUse={id=>onUse('companion',id)}/>
      :<>
-       <View style={inlineActions?s.inlineActions:s.stackedActions}><View style={inlineActions?s.inlineStatus:undefined}>{otherBoost?<Text style={[s.status,{color:C.muted}]}>{gl(status.candy?.name??'Another seasonal boost is active.')} · {duration(status.remainingSeconds)} {gl('remaining')}</Text>:status.active?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.good}]} >{gl('ACTIVE')} · {duration(status.remainingSeconds)} {gl('remaining')}</Text>:<Text style={[s.status,{color:C.muted}]} >{gl('Up to')} {duration(candy.maxSeconds)} {gl('active time')}</Text>}</View>
+       <View style={inlineActions?s.inlineActions:s.stackedActions}><View style={inlineActions?s.inlineStatus:undefined}>{otherBoost?<Text style={[s.status,{color:C.muted}]}>{gl(status.candy?.name??'Another seasonal boost is active.')} · {countText(language,timeUnits(language,duration(status.remainingSeconds)),gl('remaining'))}</Text>:status.active?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.good}]} >{gl('ACTIVE')} · {countText(language,timeUnits(language,duration(status.remainingSeconds)),gl('remaining'))}</Text>:<Text style={[s.status,{color:C.muted}]} >{gl('Up to')} {timeUnits(language,duration(candy.maxSeconds))} {gl('active time')}</Text>}</View>
        <GameButton style={inlineActions?s.inlineButton:undefined} compact title={pendingKind===candy.kind?gl('Using…'):button} loading={pendingKind===candy.kind} disabled={disabled} onPress={()=>onUse(candy.kind)}/></View>
-       {christmas&&maxUse>1?<GameButton compact tone="secondary" title={gl('Use max')+' · '+maxUse+' × '+duration(candy.secondsPerUse)} disabled={disabled} onPress={()=>onUse(candy.kind,undefined,maxUse)}/>:null}
+       {christmas&&maxUse>1?<GameButton compact tone="secondary" title={gl('Use max')+' · '+maxUse+' × '+timeUnits(language,duration(candy.secondsPerUse))} disabled={disabled} onPress={()=>onUse(candy.kind,undefined,maxUse)}/>:null}
       </>}
    </View>;
   })}</View>

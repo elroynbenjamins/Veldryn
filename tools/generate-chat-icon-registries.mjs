@@ -220,6 +220,7 @@ for(const tier of [1,2,3,4,5])for(const [key,standIn] of Object.entries(offhandS
 
 const weaponFiles=fs.readdirSync(weaponDir).filter(x=>x.endsWith('.webp')).sort();
 const weaponAssetIds=weaponFiles.map(x=>path.basename(x,'.webp'));
+for(const id of weaponAssetIds.filter(id=>id.startsWith('EQ2_PARTY_WEAPON_')))weaponItemArt[id]=id;
 const weaponIds=[...weaponAssetIds,...Object.keys(weaponArtAliases)].sort();
 for(const [itemId,artId] of Object.entries(weaponItemArt)){
  if(!weaponIds.includes(artId))throw new Error(`${itemId} references missing ${artId}`);

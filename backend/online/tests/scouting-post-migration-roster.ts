@@ -22,7 +22,10 @@ function fixture(input:{created?:string;routes?:string[];activity?:string;region
 async function run(){
  const f=fixture();const first=await migrateCanonicalScoutingReview(f.sql,account);
  assert.equal(first.xp,407866);assert.equal(first.characters,2);assert.deepEqual(f.writes,['access','revision']);
- await migrateCanonicalScoutingReview(f.sql,account);assert.deepEqual(f.writes,['access','revision']);
+ // The read that moved the gameplay save says so once; a repeat changes nothing and stays silent.
+ assert.equal(first.gameplayRevisionChanged,true);
+ const again=await migrateCanonicalScoutingReview(f.sql,account);assert.deepEqual(f.writes,['access','revision']);
+ assert.equal('gameplayRevisionChanged' in again,false);
  // Pre-migration and unparseable creation dates must still reject.
  for(const options of [{created:'2026-12-01T00:00:00Z'},{created:'not-a-date'}]){
   const rejected=fixture(options);await assert.rejects(migrateCanonicalScoutingReview(rejected.sql,account),/historical_character_reconciliation_required/);assert.deepEqual(rejected.writes,[]);

@@ -1,3 +1,5 @@
+import {contextText} from '../i18n/context-text';
+import {unitLabel} from '../i18n/unit-labels';
 import {recentScreenText} from '../i18n/recent-screens';
 import {useGameplayText} from '../i18n/gameplay';
 import {localizedItemName} from '../i18n/starter-item-names';
@@ -58,8 +60,8 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
   {earlyPacePercent>0?<Text style={s.earlyPace}>{recentScreenText(language,'Early practice: actions finish {percent}% faster until this skill reaches Lv {level}.',{percent:earlyPacePercent,level:EARLY_ACTION_FULL_PACE_LEVEL})}</Text>:null}
   {entries.length>0?<View style={s.availabilitySummary}>
    <View style={s.summaryCounts}>
-    <Text style={s.summaryReady}>{gt('Ready')}: {readyCount}</Text>
-    {!currentRegionOnly?<Text style={s.summaryTravel}>{gt('Travel')}: {travelCount}</Text>:null}
+    <Text style={s.summaryReady}>{contextText(language,'gatherable',gt('Ready'))}: {readyCount}</Text>
+    {!currentRegionOnly?<Text style={s.summaryTravel}>{contextText(language,'inOtherRegions',gt('Travel'))}: {travelCount}</Text>:null}
     <Text style={s.summaryLocked}>{gt('Locked')}: {lockedCount}</Text>
    </View>
    {lockedCount>0&&readyCount+travelCount>0?<Pressable accessibilityRole="button" accessibilityState={{selected:hideLocked}}
@@ -113,7 +115,7 @@ export function GatheringActivityList({state,skillId,skillLevel,preferredActionI
       <View style={s.copy}>
        <View style={s.topLine}>
         <Text numberOfLines={2} style={s.name}>{activityName}</Text>
-        <Text style={s.xp}>{`+${formatGameNumber(Math.round(activity.xp),state.settings.numberMode,state.settings.language)} XP`}</Text>
+        <Text style={s.xp}>{`+${formatGameNumber(Math.round(activity.xp),state.settings.numberMode,state.settings.language)} ${unitLabel(language,'XP')}`}</Text>
        </View>
        <View style={s.metaLine}>
         <Text style={[s.statusTag,(active||readyHere)&&s.statusReady,travelReady&&s.statusTravel,locked&&s.statusLocked]}>{statusLabel}</Text>

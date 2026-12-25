@@ -5,9 +5,9 @@ import {COMPANION_INDEX_COUNTS,UNRELEASED_SEASONAL_COMPANION_COUNT,companionInde
 
 const ok=(condition:unknown,message:string)=>{if(!condition)throw new Error(message);};
 const count=(group:ReturnType<typeof companionIndexGroup>)=>ALL_COMBAT_COMPANIONS.filter(def=>companionIndexGroup(def)===group).length;
-ok(ALL_COMBAT_COMPANIONS.length===40,'40 total designed companions are retained');
-ok(COMBAT_COMPANIONS.length===30+3*Number(FROSTFALL_REWARDS_RELEASED),'Player catalog contains only approved seasonal companions');
-ok(COMPANION_INDEX_COUNTS.available===23,'23 permanently earnable companions');
+ok(ALL_COMBAT_COMPANIONS.length===41,'41 total designed companions are retained');
+ok(COMBAT_COMPANIONS.length===31+3*Number(FROSTFALL_REWARDS_RELEASED),'Player catalog contains only approved seasonal companions');
+ok(COMPANION_INDEX_COUNTS.available===24,'24 permanently earnable companions, including the Party Sigil Shop companion');
 ok(COMPANION_INDEX_COUNTS.event===3+3*Number(FROSTFALL_REWARDS_RELEASED),'Seasonal index count follows release approval');
 ok(COMPANION_INDEX_COUNTS.comingSoon===14-3*Number(FROSTFALL_REWARDS_RELEASED),'Upcoming companions stay aggregate-only until release');
 ok(COMPANION_INDEX_COUNTS.available+COMPANION_INDEX_COUNTS.event+COMPANION_INDEX_COUNTS.comingSoon===ALL_COMBAT_COMPANIONS.length,'Category totals cover authored companions exactly once');
@@ -15,7 +15,7 @@ ok(UNRELEASED_SEASONAL_COMPANION_COUNT===10-3*Number(FROSTFALL_REWARDS_RELEASED)
 ok(COMBAT_COMPANIONS.filter(def=>companionIndexGroup(def)==='comingSoon').length===4,'Only the 4 previously visible Ashlands previews may be shown');
 ok(COMBAT_COMPANIONS.every(def=>companionIndexGroup(def)!=='event'||def.origin.type==='event'),'Past-event category holds only seasonal event units');
 ok(ALL_COMBAT_COMPANIONS.every(def=>companionIndexGroup(def)!=='comingSoon'||def.origin.type==='event'||def.origin.id==='REG_ASHLANDS'),'Upcoming only includes pending events and unreleased regional content');
-ok(count('available')===23&&count('event')===3+3*Number(FROSTFALL_REWARDS_RELEASED)&&count('comingSoon')===14-3*Number(FROSTFALL_REWARDS_RELEASED),'All grouping counts match source definitions');
+ok(count('available')===24&&count('event')===3+3*Number(FROSTFALL_REWARDS_RELEASED)&&count('comingSoon')===14-3*Number(FROSTFALL_REWARDS_RELEASED),'All grouping counts match source definitions');
 for(const id of ['EVT_UNIT_009','EVT_UNIT_012','EVT_UNIT_013'])ok(COMBAT_COMPANIONS.some(def=>def.id===id)===FROSTFALL_REWARDS_RELEASED,`${id} remains hidden before Frostfall launch approval`);
 ok(EVENT_PET_COLLECTIBLES.filter(def=>def.event==='frostfall_festival').length===(FROSTFALL_REWARDS_RELEASED?2:0),'Frostfall pets remain hidden before reward-catalog approval');
 console.log('PASS: Companion Index categories and spoiler-safe upcoming event counts');

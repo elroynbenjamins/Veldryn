@@ -1,9 +1,10 @@
 import {weaponBonusComparisonRows,weaponBonusDisplayPercent,weaponBonusDisplayDelta} from '../src/core/weapon-bonus-display';
-import {WEAPON_BONUS_CURRENT_POOL,weaponBonusConfig,weaponBonusRange} from '../src/core/weapon-bonus-rolls';
+import {equipmentBonusCompactLine} from '../src/core/equipment-bonus-rolls';
+import {WEAPON_BONUS_CURRENT_POOL,weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange} from '../src/core/weapon-bonus-rolls';
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {itemDef} from '../src/content/items';
 import {SUPPORTED_LANGUAGES} from '../src/i18n/languages';
-import {weaponBonusStatText,weaponBonusUiText} from '../src/i18n/weapon-bonus-ux';
+import {equipmentBonusDisplayText,weaponBonusStatText,weaponBonusUiText} from '../src/i18n/weapon-bonus-ux';
 
 const check=(value:unknown,message:string)=>{if(!value)throw new Error(message)};
 const one=weaponBonusComparisonRows([{stat:'haste',basisPoints:120},{stat:'accuracy',basisPoints:80}],
@@ -53,6 +54,14 @@ for(const language of SUPPORTED_LANGUAGES){
     check(!!weaponBonusStatText(language,stat).trim(),language+' missing stat name '+stat);
 }
 
+// The sheets print rolls through the translated line; in English it still reads as the core's compact line.
+for(const stat of ['maxHp','armor','tenacity','critRate','haste','accuracy','potency','ward','penetration','evasion','critDamage','abilityDamage','healingPower'] as const){
+  const english=equipmentBonusDisplayText('en',stat,150);
+  check(english===weaponBonusCompactLine({stat,basisPoints:150})&&english===equipmentBonusCompactLine({stat,basisPoints:150}),'English bonus line changed for '+stat);
+  for(const language of SUPPORTED_LANGUAGES)
+    // Chinese puts the stat first: 攻击力+1.5%.
+    check(language==='zh'?equipmentBonusDisplayText(language,stat,150)===weaponBonusStatText(language,stat)+'+1.5%':equipmentBonusDisplayText(language,stat,150).endsWith('% '+weaponBonusStatText(language,stat)),language+' bonus line must use the translated '+stat);
+}
 for(const tier of ['T1','T2','T3','T4','T5','T6','T7','T8','T9']){
   const recipe=V33_EQUIPMENT_RECIPES.find(row=>row.v33EquipmentTier===tier&&itemDef(row.output.itemId).slot==='weapon');
   check(recipe,`Missing ${tier} forged weapon recipe`);

@@ -1,3 +1,5 @@
+import {countText} from '../i18n/context-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,AppState,Image,Text,View} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -55,7 +57,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
     setPending(isPending(saved)?saved:null);setReady(true);
     if(!hasLights&&!saved){setQuote(null);setQuoteError('');return;}
     const q=await read();if(live&&!running.current){setQuote(q);setQuoteError('');}
-   }catch(e){if(live&&!running.current){setQuote(null);setQuoteError(e instanceof Error?e.message:'Exchange unavailable.');}}
+   }catch(e){if(live&&!running.current){setQuote(null);setQuoteError(gameErrorText(language,e,'Exchange unavailable.'));}}
    finally{reading=false;if(live)setQuoteLoading(false);}
   };
   void load();const sub=AppState.addEventListener('change',status=>{if(status==='active')void load();});
@@ -91,7 +93,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
    // Keep the receipt retryable until authoritative refresh succeeds.
    await refresh();await AsyncStorage.removeItem(key);
    if(mounted.current){setPending(null);setNotice(gl('Exchange confirmed.')+' +'+expected.toLocaleString(language)+' '+gl('Frostbell Tokens'));try{const next=await read();if(mounted.current)setQuote(next);}catch{if(mounted.current)setQuote(null);}}
-  }catch(e){if(mounted.current)setError(e instanceof Error?e.message:'Exchange unavailable.');}
+  }catch(e){if(mounted.current)setError(gameErrorText(language,e,'Exchange unavailable.'));}
   finally{running.current=false;if(mounted.current){setBusy(false);setQuoteLoading(false);}}
  };
  if(!hasLights&&!pending&&!notice&&!error)return null;
@@ -115,7 +117,7 @@ export function FrostfallLightExchange({state,refresh,onCommand,gameplayBusy=fal
   {!pending&&quoteError?<><Text accessibilityRole="alert" style={{color:C.warning,fontSize:12}}>{gl(quoteError)}</Text><GameButton compact tone="secondary" title={gl('Refresh exchange')} disabled={busy||gameplayBusy||quoteLoading} onPress={()=>setRefreshNonce(v=>v+1)}/></>:null}
   {!pending&&quote?.mode==='closed'?<Text style={{color:C.muted,fontSize:12}}>{gl('Exchange surplus Christmas Lights after your guild completes Winter Hearth, or during the final claim window.')}{' '+gl('The gold exchange opens after Frostfall claims close.')}</Text>:null}
   {!pending&&quote&&(quote.mode==='tokens'||quote.mode==='gold')?<>
-   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:4}}><Text style={{color:C.muted,fontSize:12}}>{fmt(quote.stock)} {gl('available')}</Text>{quote.mode==='tokens'?<Text style={{color:C.muted,fontSize:12}}>{fmt(quote.tokenLightsRemaining)} {gl('seasonal allowance remaining')}</Text>:null}</View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:4}}><Text style={{color:C.muted,fontSize:12}}>{countText(language,fmt(quote.stock),gl('available'))}</Text>{quote.mode==='tokens'?<Text style={{color:C.muted,fontSize:12}}>{fmt(quote.tokenLightsRemaining)} {gl('seasonal allowance remaining')}</Text>:null}</View>
    {max>0&&payoutMode&&payoutMode!=='closed'?<>
     <View style={{flexDirection:'row',alignItems:'center',gap:6}}>{[step,step*5,max].filter((v,i,a)=>v<=max&&a.indexOf(v)===i).map(v=><GameButton key={v} style={{flex:1}} compact tone="secondary" selected={chosen===v} title={v===max?gl('Max'):fmt(v)} accessibilityLabel={v===max?gl('Max')+' '+fmt(v):fmt(v)} disabled={busy||gameplayBusy||quoteLoading||!ready} onPress={()=>setQuantity(v)}/>)}</View>
     {amountPreview(payoutQuantity,payoutMode)}

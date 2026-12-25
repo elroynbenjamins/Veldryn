@@ -51,14 +51,15 @@ export function initialWorldBossGuardReviewV2(effects:WorldBossPreparationEffect
  * The clock window is a candidate 10s translation of the V25 two-round
  * exposure; requires calibration and a complete pre-HP engine hit stream.
  */
-export function advanceWorldBossGuardReviewV2(state:WorldBossGuardStateReviewV2,effects:WorldBossPreparationEffectsReviewV2,
+export function advanceWorldBossGuardReviewV2(state:WorldBossGuardStateReviewV2,effects:WorldBossPreparationEffectsReviewV2&{readonly guardPassThrough?:number},
  event:{kind:'hit'|'restore';atMs:number;amount:number}){
  if(!state||!event||!['hit','restore'].includes(event.kind)||!Number.isSafeInteger(event.atMs)||
   event.atMs<state.lastAtMs||event.atMs>180000||!finite(event.amount)||
   ![state.remaining,state.max,state.totalGuardDamage,state.totalRestored,state.exposedUntilMs,state.lastAtMs].every(finite)||
   state.remaining>state.max||state.max!==effects.guardMax||
   !finite(effects.guardBreakMultiplier)||effects.guardBreakMultiplier<1||
-  !finite(effects.weakPointMultiplier)||effects.weakPointMultiplier<1)
+  !finite(effects.weakPointMultiplier)||effects.weakPointMultiplier<1||
+  (effects.guardPassThrough!==undefined&&(!finite(effects.guardPassThrough)||effects.guardPassThrough<0||effects.guardPassThrough>1)))
   throw Error('world_boss_guard_invalid_transition');
  let next={...state,lastAtMs:event.atMs},guardDamage=0,localHpCandidate=0,restored=0,broken=false;
  if(event.kind==='restore'){
@@ -70,7 +71,10 @@ export function advanceWorldBossGuardReviewV2(state:WorldBossGuardStateReviewV2,
   guardDamage=Math.min(state.remaining,event.amount*effects.guardBreakMultiplier);
   const remaining=Math.max(0,state.remaining-guardDamage);
   broken=state.remaining>0&&remaining===0;
-  localHpCandidate=Math.max(0,event.amount-guardDamage/effects.guardBreakMultiplier)*
+  // The Guard blunts a hit rather than erasing it: `guardPassThrough` of what it absorbs still reaches the boss,
+  // so a party too weak to break the Guard still leaves a mark.
+  const absorbed=guardDamage/effects.guardBreakMultiplier;
+  localHpCandidate=(Math.max(0,event.amount-absorbed)+absorbed*(effects.guardPassThrough??0))*
    (exposed?1.10*effects.weakPointMultiplier:1);
   next={...next,remaining,totalGuardDamage:state.totalGuardDamage+guardDamage,
    exposedUntilMs:broken?event.atMs+10000:state.exposedUntilMs};
@@ -88,16 +92,18 @@ export interface WorldBossGuardHitReviewV2{
 }
 export interface WorldBossGuardPortReviewV2{
  readonly bossId:WorldBossReviewId;
+ /** Set only by the released World Boss fight (`world-boss-fight-v112`): live characters, tonic allowed. */
+ readonly live?:true;
  readonly bossIncomingMultiplier:number;
  readonly healingMultiplier:number;
  resolveHit(atMs:number,actorId:string,abilityId:string,amount:number):number;
  restore(atMs:number,abilityId:string,amount:number):void;
 }
-export function createWorldBossGuardRuntimeReviewV2(bossId:WorldBossReviewId,effects:WorldBossPreparationEffectsReviewV2){
+export function createWorldBossGuardRuntimeReviewV2(bossId:WorldBossReviewId,effects:WorldBossPreparationEffectsReviewV2&{readonly guardPassThrough?:number},live=false){
  let state=initialWorldBossGuardReviewV2(effects);
  const trace:WorldBossGuardHitReviewV2[]=[];
  const port:WorldBossGuardPortReviewV2={
-  bossId,bossIncomingMultiplier:effects.bossIncomingMultiplier,healingMultiplier:effects.healingMultiplier,
+  bossId,...(live?{live:true as const}:{}),bossIncomingMultiplier:effects.bossIncomingMultiplier,healingMultiplier:effects.healingMultiplier,
   resolveHit(atMs,actorId,abilityId,amount){
    const next=advanceWorldBossGuardReviewV2(state,effects,{kind:'hit',atMs,amount});
    state=next.state;

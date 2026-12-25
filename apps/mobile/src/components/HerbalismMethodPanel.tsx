@@ -1,3 +1,4 @@
+import {localizedItemName} from '../i18n/starter-item-names';
 import {useGameplayText} from '../i18n/gameplay';
 import {textA} from '../i18n/screen-copy-a';
 import {useMemo} from 'react';
@@ -25,7 +26,7 @@ export function HerbalismMethodPanel({state,onCommand}:{state:GameState;onComman
    </Pressable>;
   })}</View>
   {session?<Text style={s.notice}>{textA(language,'Current session · {name}',{name:textA(language,session.name)})}{session.id!==selected.id?' · '+textA(language,'{name} starts next session',{name:textA(language,selected.name)}):''}</Text>:null}
-  {essence?<View style={s.essence}><Text style={s.essenceLabel}>{gt("RARE FIND")}</Text><Text style={s.essenceName}>{itemDef(essence.itemId).name}</Text><Text style={s.meta}>{textA(language,'{chance}% base/action',{chance:(essence.baseChance*100).toFixed(essence.baseChance<.015?1:2)})}</Text></View>:null}
+  {essence?<View style={s.essence}><Text style={s.essenceLabel}>{gt("RARE FIND")}</Text><Text style={s.essenceName}>{localizedItemName(language,essence.itemId)}</Text><Text style={s.meta}>{textA(language,'{chance}% base/action',{chance:(essence.baseChance*100).toFixed(essence.baseChance<.015?1:2)})}</Text></View>:null}
  </Panel>;
 }
 function styles(C:ThemeColors){return StyleSheet.create({

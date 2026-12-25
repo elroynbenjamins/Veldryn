@@ -1,6 +1,6 @@
 {
   "name": "veldryn-offline-prototype",
-  "version": "2.0.6",
+  "version": "2.0.7",
   "private": true,
   "main": "index.js",
   "scripts": {
@@ -9,7 +9,8 @@
     "test:chat-self-profile": "node tests/chat-self-active-profile.cjs",
     "test:character-roster": "node tests/character-roster-compact-ui.cjs",
     "test:rewards-inbox-ledger": "node tests/rewards-inbox-ledger-ui.cjs",
-    "test:world-boss-v108": "node -e \"require('fs').rmSync('.core-build',{recursive:true,force:true})\" && tsc -p tsconfig.core.json --outDir .core-build && node .core-build/apps/mobile/tests/world-boss-season-preview-v108.js && node .core-build/apps/mobile/tests/world-boss-item-catalog-v109.js && node .core-build/apps/mobile/tests/world-boss-event-i18n-v109.js",
+    "test:world-boss-v108": "node -e \"require('fs').rmSync('.core-build',{recursive:true,force:true})\" && tsc -p tsconfig.core.json --outDir .core-build && node .core-build/apps/mobile/tests/world-boss-season-preview-v108.js && node .core-build/apps/mobile/tests/world-boss-item-catalog-v109.js && node .core-build/apps/mobile/tests/world-boss-reward-items-v112.js && node .core-build/apps/mobile/tests/world-boss-event-i18n-v109.js && node .core-build/apps/mobile/tests/world-boss-names-i18n.js",
+    "test:market": "node --test tests/market-screen-ui.cjs tests/market-gear-screen-ui.cjs tests/market-hub-ui.cjs tests/market-text.cjs tests/market-client.cjs tests/market-buy-flow.cjs",
     "test:feature-hubs": "node tests/feature-hub-preview-ui.cjs && node tests/world-boss-readonly-snapshot.cjs && node tests/party-event-readonly-snapshot.cjs && node tests/party-event-reward-readonly-v62.cjs && node tests/market-preview-quote.cjs && node tests/market-preview-filter.cjs",
     "test:dungeon-guide": "node tests/dungeon-home-guide-ui.cjs && node tests/dungeon-potion-room-unlock-ui.cjs",
     "test:app-version-gate": "node tests/app-version-gate.cjs",
@@ -29,6 +30,7 @@
     "test:localization": "node ../../tools/run-mobile-localization-tests.mjs",
     "test:pets": "node -e \"require('fs').rmSync('.pet-test-build',{recursive:true,force:true})\" && tsc -p tsconfig.pet-tests.json && node .pet-test-build/apps/mobile/tests/core-pets.js && node .pet-test-build/apps/mobile/tests/core-pet-drops.js && node ../../tools/validate-master-roster-assets.mjs && node ../../tools/validate-companion-art-coverage.mjs && node tests/frostfall-companion-art.cjs",
     "test:pre-codex": "node -e \"require('fs').rmSync('.core-build',{recursive:true,force:true})\" && tsc -p tsconfig.core.json --outDir .core-build && node .core-build/apps/mobile/tests/offline-smoke.js && node .core-build/apps/mobile/tests/equipment-screen.js && node .core-build/apps/mobile/tests/quick-navigation.js && node .core-build/apps/mobile/tests/pre-codex-smoke.js",
+    "lint": "eslint --quiet src App.tsx",
     "typecheck": "tsc --noEmit",
     "test:companions": "node tests/companion-stage-picks.cjs && node tests/companion-index-ui.cjs && node ../../tools/run-mobile-tests.mjs companion-integration companion-acquisition-audit companion-index-availability frostfall-companion-rework class-skills monster-mastery",
     "test:companion-stage-picks": "node tests/companion-stage-picks.cjs",
@@ -88,6 +90,9 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "~19.3.0",
+    "@typescript-eslint/parser": "^8.77.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "react-test-renderer": "19.3.0",
     "typescript": "~6.0.3"
   }

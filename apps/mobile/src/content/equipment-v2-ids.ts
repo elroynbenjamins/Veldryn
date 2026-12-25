@@ -49,6 +49,10 @@ export function isEq2DungeonSet(catalogueSetId:string|null|undefined):boolean{
 export function isEq2DungeonPiece(acquisition:string|null|undefined):boolean{
  return acquisition==='dungeon_drop_candidate';
 }
+/** Any Party Event piece (set armour or class weapons), earned from tier chests. */
+export function isEq2PartyEventPiece(acquisition:string|null|undefined):boolean{
+ return acquisition==='party_event_drop';
+}
 /** Base stats of a dungeon-set piece relative to an ordinary piece of the same tier and slot (~22% stronger). */
 export const EQ2_DUNGEON_SET_STAT_MULTIPLIER=1.22;
 /** Set-bonus magnitude of a dungeon set relative to an ordinary set of the same tier and role. */
@@ -84,9 +88,10 @@ export function eq2RareSetRecipe<T extends {gold:number;xp:number;inputs:readonl
  * crafting-XP shortcut. Earlier tiers keep the catalogue's authored quantities exactly.
  */
 export const EQ2_TIER_INPUT_SCALE:Readonly<Record<number,number>>={5:1.9};
+/** Extra demand for reagents that outpaced their recipes. Applied after the tier scale. */
+const EQ2_INPUT_USE_MULTIPLIER:Readonly<Record<string,number>>={EQ2_WISP_POLISH:2};
 /** A catalogue recipe rewritten with its tier's material multiplier (see EQ2_TIER_INPUT_SCALE). */
 export function eq2TierScaledRecipe<T extends {inputs:readonly {itemId:string;quantity:number}[]}>(tier:number,recipe:T):T{
- const scale=EQ2_TIER_INPUT_SCALE[tier];
- if(!scale||scale===1)return recipe;
- return {...recipe,inputs:recipe.inputs.map(i=>({itemId:i.itemId,quantity:Math.ceil(i.quantity*scale)}))};
+ const scale=EQ2_TIER_INPUT_SCALE[tier]??1;
+ return {...recipe,inputs:recipe.inputs.map(i=>({itemId:i.itemId,quantity:Math.ceil(i.quantity*scale)*(EQ2_INPUT_USE_MULTIPLIER[i.itemId]??1)}))};
 }

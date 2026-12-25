@@ -318,7 +318,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
       await apply(result,owner);
       if(viewerRef.current!==owner)return;
       const count=result.verifiedProductIds.length;
-      setNotice(count?(language==='de'?a('Restored {count} Google Play purchases.',{count}):'Restored '+count+' Google Play purchases.'):a("No restorable VELDRYN purchases were found for this Google Play account."));
+      setNotice(count?a('Restored {count} Google Play purchases.',{count}):a("No restorable VELDRYN purchases were found for this Google Play account."));
     }catch(e){if(viewerRef.current===owner)setError(googlePlayBillingErrorMessage(e))}
     finally{if(viewerRef.current===owner){busyRef.current=false;setBusy(false)}}
   };

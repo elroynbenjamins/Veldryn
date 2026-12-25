@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {useMemo,useState} from 'react';
 import {SectionHeadingV2,ScreenTitleV2} from '../components/GameUiV2';
 import {FlatList,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -107,7 +108,7 @@ export function SkillGuideScreen({state,onClose,onOpenSkill,onOpenCombat,onOpenM
     </View>
     {searchOpen?<GameTextInput value={query} onChangeText={setQuery} placeholder={t('Search skills…')} accessibilityLabel={t('Search skills')} autoCorrect={false}/>:null}
     {filtersOpen?<View style={s.filters}>{FILTERS.map(value=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:filter===value}} style={[s.filterChip,filter===value&&s.filterActive]} onPress={()=>{setFilter(value);setFiltersOpen(false);}}><Text numberOfLines={2} style={[s.filterText,filter===value&&s.selectedText]}>{t(value)}</Text></Pressable>)}</View>:null}
-    <View style={s.summary}><Text style={s.small}>{filtered.length} {t('entries')}</Text><Text style={s.small}>{t('Tap a skill for details')}</Text></View>
+    <View style={s.summary}><Text style={s.small}>{countText(language,filtered.length,t('entries'))}</Text><Text style={s.small}>{t('Tap a skill for details')}</Text></View>
    </View>}
    ListEmptyComponent={<View style={s.empty}><Text style={s.body}>{t('No skills match your search.')}</Text><Pressable onPress={()=>{setQuery('');setFilter('All');}} accessibilityRole="button" style={s.action}><Text style={s.actionText}>{t('Clear filters')}</Text></Pressable></View>}
    ListFooterComponent={<View style={s.footer}><Text style={s.small}>{t('Profession levels and companion progression are separate systems.')}</Text></View>}

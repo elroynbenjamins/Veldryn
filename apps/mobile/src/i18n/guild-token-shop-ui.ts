@@ -1,14 +1,14 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 /** Fixed Guild Token Shop UI and reviewed on-device reward descriptions; source-authority remains the caller's responsibility. */
 export const guildTokenShopUiRows={
  "All": ["Alle","Todos","Alles","Tutti","Tout","Все","Tümü"],
  "Pets": ["Haustiere","Mascotas","Huisdieren","Animali","Familiers","Питомцы","Evcil Hayvanlar"],
- "Companions": ["Begleiter","Compañeros","Metgezellen","Compagni","Compagnons","Спутники","Yoldaşlar"],
+ "Companions": ["Gefährten","Compañeros","Metgezellen","Compagni","Compagnons","Спутники","Yoldaşlar"],
  "Emotes": ["Emotes","Gestos","Emotes","Emote","Emotes","Эмоции","İfadeler"],
  "Cosmetics": ["Kosmetik","Cosméticos","Cosmetica","Cosmetici","Cosmétiques","Косметика","Kozmetikler"],
  "Identity": ["Profil","Identidad","Profiel","Identità","Identité","Профиль","Kimlik"],
@@ -72,7 +72,7 @@ export const guildTokenShopUiRows={
  "Earned community milestones award extra tokens outside the normal weekly cap.": ["Gemeinschaftsmeilensteine vergeben zusätzliche Token außerhalb des Wochenlimits.","Los hitos comunitarios otorgan fichas extra fuera del límite semanal.","Gemeenschapsmijlpalen geven extra tokens buiten de weeklimiet.","I traguardi della comunità danno gettoni extra oltre il limite settimanale.","Les étapes communautaires donnent des jetons hors plafond hebdomadaire.","Награды за общие этапы дают жетоны сверх недельного лимита.","Topluluk hedefleri haftalık sınır dışında ek jeton kazandırır."],
  "Your balance remains yours when changing guilds. Guild Tokens are separate from the Quartermaster’s Guild Marks.": ["Dein Guthaben bleibt beim Gildenwechsel erhalten. Gildentoken sind keine Gildenmarken des Quartiermeisters.","Conservas el saldo al cambiar de gremio. Las fichas son distintas de las marcas del intendente.","Je saldo blijft bij wisselen van gilde. Gildetokens zijn anders dan de gildezegels van de kwartiermeester.","Il saldo resta tuo cambiando gilda. I gettoni differiscono dai marchi del quartiermastro.","Votre solde reste acquis en changeant de guilde. Les jetons diffèrent des marques de l'intendant.","При смене гильдии баланс сохраняется. Жетоны гильдии отличаются от знаков квартирмейстера.","Lonca değiştirince bakiye sende kalır. Lonca Jetonları, Levazımcı Lonca İşaretlerinden ayrıdır."],
  "Pet": ["Haustier","Mascota","Huisdier","Animale","Familier","Питомец","Evcil Hayvan"],
- "Companion": ["Begleiter","Compañero","Metgezel","Compagno","Compagnon","Спутник","Yoldaş"],
+ "Companion": ["Gefährten","Compañero","Metgezel","Compagno","Compagnon","Спутник","Yoldaş"],
  "Profile border": ["Profilrahmen","Marco de perfil","Profielrand","Bordo profilo","Bordure de profil","Рамка профиля","Profil çerçevesi"],
  "Profile icon": ["Profilsymbol","Icono de perfil","Profielpictogram","Icona profilo","Icône de profil","Значок профиля","Profil simgesi"],
  "5 emotes": ["5 Emotes","5 gestos","5 emotes","5 emote","5 émotes","5 эмоций","5 ifade"],
@@ -92,7 +92,7 @@ export const guildTokenShopUiRows={
  "Already claimed or weekly cap reached.": ["Bereits abgeholt oder Wochenlimit erreicht.","Ya reclamado o se alcanzó el límite semanal.","Al geclaimd of weeklimiet bereikt.","Già riscattato o limite settimanale raggiunto.","Déjà récupéré ou plafond hebdomadaire atteint.","Уже получено или достигнут недельный лимит.","Zaten alındı veya haftalık sınıra ulaşıldı."],
  "+{amount} bonus Guild Tokens earned!": ["+{amount} Bonus-Gildentoken verdient!","¡Ganaste +{amount} fichas extra!","+{amount} bonusgildetokens verdiend!","+{amount} gettoni bonus guadagnati !","+{amount} jetons bonus gagnés !","Получено бонусных жетонов: {amount}!","+{amount} bonus Lonca Jetonu kazanıldı!"],
  "This milestone was already claimed.": ["Diese Meilensteinbelohnung wurde bereits abgeholt.","Este hito ya fue reclamado.","Deze mijlpaal is al geclaimd.","Traguardo già riscattato.","Ce palier a déjà été récupéré.","Награда за этап уже получена.","Bu hedef ödülü zaten alındı."],
- "Elite companion · {role}": ["Elite-Begleiter · {role}","Compañero élite · {role}","Elite metgezel · {role}","Compagno élite · {role}","Compagnon d'élite · {role}","Элитный спутник · {role}","Seçkin yoldaş · {role}"],
+ "Elite companion · {role}": ["Elite-Gefährten · {role}","Compañero élite · {role}","Elite metgezel · {role}","Compagno élite · {role}","Compagnon d'élite · {role}","Элитный спутник · {role}","Seçkin yoldaş · {role}"],
  "Tank": ["Tank","Tanque","Tank","Tank","Tank","Танк","Tank"],
  "Damage": ["Schaden","Daño","Schade","Danni","Dégâts","Урон","Hasar"],
  "Support": ["Unterstützung","Apoyo","Steun","Supporto","Soutien","Поддержка","Destek"],
@@ -103,8 +103,9 @@ export const guildTokenShopUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type GuildTokenShopUiKey=keyof typeof guildTokenShopUiRows;
 const idx:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
-export function guildTokenShopUiText(language:Language,key:GuildTokenShopUiKey,params:TranslationParams={}):string{
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+function guildTokenShopUiTextBase(language:Language,key:GuildTokenShopUiKey,params:TranslationParams={}):string{
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const i=idx[language];return interpolateTranslation(language==='id'?idText(key):i===undefined?key:guildTokenShopUiRows[key][i],params);
 }
 export function useGuildTokenShopUiText(){const language=useGameLanguage();return useMemo(()=>(key:GuildTokenShopUiKey,params?:TranslationParams)=>guildTokenShopUiText(language,key,params),[language]);}
+export function guildTokenShopUiText(language:Language,key:GuildTokenShopUiKey,params:TranslationParams={}):string{return fillGap(language,key,guildTokenShopUiTextBase(language,key,params),params);}

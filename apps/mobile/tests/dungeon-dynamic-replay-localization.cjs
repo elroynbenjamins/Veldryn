@@ -11,7 +11,7 @@ const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SU
 const {playbackCueLabel}=require('../src/core/dungeon-combat-playback.ts');
 const {dungeonDynamicUiRows,dungeonDynamicUiText,localizedDungeonPlaybackCue,localizedDungeonCueType}=require('../src/i18n/dungeon-dynamic-ui.ts');
 const languages=['de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),['en',...languages]);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),['en',...languages]);
 assert.equal(Object.keys(dungeonDynamicUiRows).length,72); // Includes boss timeout details and condensed replay label.
 const tokens=x=>[...x.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
 for(const [en,translations] of Object.entries(dungeonDynamicUiRows)){
@@ -76,7 +76,7 @@ const combat=fs.readFileSync(path.join(root,'DungeonCombatStage.tsx'),'utf8');
 const routes=fs.readFileSync(path.join(root,'DungeonRouteChoices.tsx'),'utf8');
 const run=fs.readFileSync(path.join(root,'CoopRunOverview.tsx'),'utf8');
 for(const marker of [
- 'localizedDungeonPlaybackCue(language,currentCue)', 'localizedDungeonPlaybackCue(language,cue)',
+ 'localizedDungeonPlaybackCue(language,currentCue,isEnemy)', 'localizedDungeonPlaybackCue(language,cue,isEnemy)',
  'localizedDungeonCueType(language,currentCue?.type??(pending?undefined:replay.reason))',
  "dungeonDynamicUiText(language,'{count} combat events'",
  "dungeonDynamicUiText(language,'{count} recent'",

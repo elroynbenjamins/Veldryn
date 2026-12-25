@@ -1,5 +1,6 @@
 import {assert} from './test-assert';
 import {CLASS_SKILL_AFFINITIES,classSkillAffinity,skillAffinityModifiers,captureSkillAffinity,activeSkillAffinity,normalizeSkillAffinitySnapshot,affinityXpRemainderKey,settleAffinitySkillXp} from '../src/core/class-skill-affinities';
+import {forgeLevel,forgeSpeedBonus} from '../src/core/forge-mastery';
 import {professionActionPace} from '../src/core/profession-action-pace';
 import {createCharacter,newGame,startGathering,previewActivityReward,claimActivity,craftRecipe,effectiveStats,startCombat} from '../src/core/game';
 import {activeGatheringRuntimeProjection,gatheringBalanceProjection} from '../src/core/balance-projection';
@@ -98,9 +99,13 @@ check('saved batch rates are not retroactively recalculated',()=>{
 });
 const gemFamily=MOBILE_GEM_FAMILIES_V1.find(row=>row.kind==='stat')!.familyId;
 const refine=gemRefineRecipeV1(gemRefineRecipeIdV1(gemFamily,1))!;
+// Timed forge work also gets the Forge skill's own speed bonus.
+const forgeSeconds=(s:GameState,seconds:number)=>Math.ceil(seconds/(1.03*(1+forgeSpeedBonus(forgeLevel(s)))));
+// Gems return to the shared Gem Pouch, so count every place an item can be.
+const owned=(s:GameState,itemId:string)=>[...s.inventory.stacks,...s.bank.stacks,...s.overflow.stacks,...(s.account.gemPouch?.stacks??[])].filter(row=>row.itemId===itemId).reduce((sum,row)=>sum+row.quantity,0);
 check('gem refinement includes affinity once in duration and XP',()=>{
  const s=funded('HEXWEAVER',refine.inputs),pace=professionActionPace(s,refine,'forge'),result=startGemRefinement(s,refine.id,NOW);
- assert.equal(result.seconds,Math.ceil(refine.seconds/1.03));near(result.job.xpPerCraft!,refine.xp*1.05);near(result.seconds,pace.cycleSeconds);
+ assert.equal(result.seconds,forgeSeconds(s,refine.seconds));near(result.job.xpPerCraft!,refine.xp*1.05);near(result.seconds,pace.cycleSeconds);
  assert.equal(s.character!.gold-result.state.character!.gold,refine.gold);assert.deepEqual(result.job.reservedInputs,refine.inputs);
  const stored=normalizeEquipmentCraftingQueue(JSON.parse(JSON.stringify([result.job])))[0];
  for(const key of ['id','recipeId','ownerCharacterId','startedAtMs','completesAtMs','xpPerCraft','reservedGold'] as const)assert.equal(stored[key],result.job[key]);
@@ -127,7 +132,7 @@ check('queued jobs preserve rates through reordering and save',()=>{
  for(let i=0;i<capacity+2;i++){const result=startGemRefinement(s,refine.id,NOW+i);s=result.state;jobs.push(result.job)}
  assert.ok(jobs[capacity].startedAtMs>NOW+capacity);s=moveWaitingEquipmentCraft(s,jobs[capacity+1].id,'up',NOW+capacity+3);
  const queue=normalizeEquipmentCraftingQueue(JSON.parse(JSON.stringify(s.account.equipmentCraftingQueue)));
- for(const job of queue){near(job.completesAtMs-job.startedAtMs,Math.ceil(refine.seconds/1.03)*1000);near(job.xpPerCraft!,115.5)}
+ for(const job of queue){near(job.completesAtMs-job.startedAtMs,forgeSeconds(s,refine.seconds)*1000);near(job.xpPerCraft!,115.5)}
 });
 check('legacy forge jobs receive no retroactive affinity',()=>{
  const base=funded('HEXWEAVER',refine.inputs),started=startGemRefinement(base,refine.id,NOW);
@@ -139,11 +144,11 @@ check('legacy forge jobs receive no retroactive affinity',()=>{
 check('active cancellation returns materials and no Gold',()=>{
  const base=funded('HEXWEAVER',refine.inputs),started=startGemRefinement(base,refine.id,NOW),cancelled=cancelEquipmentCraft(started.state,started.job.id,NOW+1000).state;
  assert.equal(cancelled.character!.gold,base.character!.gold-refine.gold);
- for(const i of refine.inputs)assert.equal(cancelled.inventory.stacks.find(row=>row.itemId===i.itemId)!.quantity,base.inventory.stacks.find(row=>row.itemId===i.itemId)!.quantity);
+ for(const i of refine.inputs)assert.equal(owned(cancelled,i.itemId),owned(base,i.itemId));
 });
 check('gem combination follows the same formula',()=>{
  const r=gemCombineRecipeV1(gemCombineRecipeIdV1(gemFamily,1))!,s=funded('HEXWEAVER',r.inputs),result=startGemCombine(s,r.id,NOW);
- assert.equal(result.seconds,Math.ceil(r.seconds/1.03));near(result.job.xpPerCraft!,r.xp*1.05);assert.deepEqual(result.job.reservedInputs,r.inputs);
+ assert.equal(result.seconds,forgeSeconds(s,r.seconds));near(result.job.xpPerCraft!,r.xp*1.05);assert.deepEqual(result.job.reservedInputs,r.inputs);
 });
 for(const c of ['IRONWARDEN','BASTION','KNIFE_DANCER'] as const)check(c+' equipment craft uses the recipe profession',()=>{
  const skillId=CLASS_SKILL_AFFINITIES[c],r=RECIPES.find(row=>row.skillId===skillId&&isTimedEquipmentRecipe(row)&&(!row.classId||row.classId===c));

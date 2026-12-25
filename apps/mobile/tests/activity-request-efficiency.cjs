@@ -65,31 +65,44 @@ assert.ok(recipeBrowser.includes('},[skillId,state.character?.classId,winterHear
 assert.ok(recipeBrowser.includes('for(const group of matching)'));
 
 const notifications=read('useSocialNotificationCounts.ts'),social=read('social.ts');
-assert.ok(notifications.includes("socialNotificationSnapshot(()=>inFlight.current===request&&activeAccount.current===accountId&&(AppState.currentState==='active'||AppState.currentState===null))"));
+assert.ok(notifications.includes("const stillCurrent=()=>inFlight.current===request&&activeAccount.current===accountId&&(AppState.currentState==='active'||AppState.currentState===null);"));
+assert.ok(notifications.includes('await socialNotificationSnapshot(stillCurrent)'));
 assert.ok(!notifications.includes('incomingFriendRequestCount()'));
 assert.ok(!notifications.includes('socialInvitations()'));
 assert.ok(!notifications.includes('socialChatAttention()'));
 async function notificationBatchRegression(){
  const ts=require('typescript'),vm=require('node:vm');
- const start=social.indexOf('export async function socialNotificationSnapshot('),end=social.indexOf('export async function markSocialChatRead(',start);
+ const start=social.indexOf('const badgeCount='),end=social.indexOf('export async function markSocialChatRead(',start);
  assert.ok(start>=0&&end>start);
  const module={exports:{}};
  const invites={guild:[],party:[]},chat={guild:{unread:2},party:{unread:0}};
- let result={data:{incoming:3,invites,chat}},batch=0,legacy=0,current=true;
+ // v2 answers with the guild badges as well; v1 stays the fallback until every server has v2.
+ let result={data:{incoming:3,invites,chat}},v2={error:{code:'PGRST202'}},newest=0,batch=0,legacy=0,current=true,clock=1_000_000;
  vm.runInNewContext(ts.transpileModule(social.slice(start,end),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{
-  module,exports:module.exports,
-  requireClient:()=>({rpc:async name=>{assert.equal(name,'social_notification_snapshot_v1');batch++;return result;}}),
+  module,exports:module.exports,Date:{now:()=>clock},
+  requireClient:()=>({rpc:async name=>{if(name==='social_notification_snapshot_v2'){newest++;return v2;}assert.equal(name,'social_notification_snapshot_v1');batch++;return result;}}),
   incomingFriendRequestCount:async()=>{legacy++;return 4;},
   socialInvitations:async()=>{legacy++;return invites;},
   socialChatAttention:async()=>{legacy++;return chat;},
  });
  const readBatch=()=>module.exports.socialNotificationSnapshot(()=>current);
- const first=await readBatch();assert.equal(first.incoming,3);assert.equal(first.invites,invites);assert.equal(first.chat,chat);
- assert.equal(batch,1);assert.equal(legacy,0);
+ const first=await readBatch();assert.equal(first.partyEvent,null,'a server without the event flag is told apart');assert.equal(first.incoming,3);assert.equal(first.invites,invites);assert.equal(first.chat,chat);
+ assert.equal(batch,1);assert.equal(legacy,0);assert.equal(newest,1);assert.equal('guild' in first,false,'without v2 the caller reads the guild badges separately');
  result={data:{incoming:null,invites,chat:null}};
  const partial=await readBatch();assert.equal(partial.incoming,undefined);assert.equal(partial.chat,null);assert.equal(partial.invites,invites);
+ result={data:{incoming:3,invites,chat,partyEvent:{released:true,attention:true}}};{const open=await readBatch();assert.equal(open.partyEvent,true,'the event flag rides on the same request');assert.equal(open.partyEventReleased,true,'and says the feature is open');}
+ result={data:{incoming:3,invites,chat,partyEvent:{released:false,attention:false}}};assert.equal((await readBatch()).partyEvent,false);
+ result={data:{incoming:3,invites,chat,partyEvent:null}};assert.equal((await readBatch()).partyEvent,undefined,'a failed event read keeps the last answer');
  result={error:{code:'PGRST202'}};assert.equal((await readBatch()).incoming,4);assert.equal(legacy,3);
  result={error:{code:'57014'}};assert.equal((await readBatch()).incoming,undefined);assert.equal(legacy,3,'no fan-out on timeout');
+ assert.equal(newest,1,'a server without v2 is not asked again on every poll');
+ clock+=30*60_000;
+ const guild={accountId:'me',guildId:'g',role:'leader',projectRewards:2,applications:1};
+ v2={data:{incoming:1,invites,chat,guild}};const batchBefore=batch,whole=await readBatch();
+ assert.deepEqual({...whole.guild},guild);assert.equal(whole.incoming,1);assert.equal(batch,batchBefore,'v2 replaces the other badge reads');
+ v2={data:{incoming:1,invites,chat,guild:{...guild,projectRewards:null}}};assert.equal((await readBatch()).guild.projectRewards,null,'a failed part stays unknown');
+ v2={data:{incoming:1,invites,chat,guild:null}};assert.equal((await readBatch()).guild,null,'failed membership is unknown, not "no guild"');
+ v2={error:{code:'57014'}};const failed=await readBatch();assert.equal(failed.guild,null);assert.equal(batch,batchBefore,'no fan-out on a v2 timeout');
  current=false;const before=batch;assert.equal((await readBatch()).incoming,undefined);assert.equal(batch,before,'retired account does not start another read');
  console.log('PASS notification batch: one RPC, partial failure, missing endpoint fallback, no timeout fan-out, account fence');
 }
@@ -100,18 +113,17 @@ assert.ok(pollStart>=0&&pollEnd>pollStart);
 const pollModule={exports:{}};
 require('node:vm').runInNewContext(require('typescript').transpileModule(notifications.slice(pollStart,pollEnd),{compilerOptions:{module:require('typescript').ModuleKind.CommonJS,target:require('typescript').ScriptTarget.ES2022}}).outputText,{module:pollModule,exports:pollModule.exports});
 const delay=pollModule.exports.socialNotificationPollDelay;
-assert.equal(delay(false,0,0),30000);
-assert.equal(delay(true,0,0),60000);
-assert.equal(delay(false,0,1),35000);
-assert.equal(delay(true,0,1),65000);
-assert.equal(delay(false,1,0),60000);
-assert.equal(delay(false,2,1),120000);
-assert.equal(delay(false,99,1),120000);
-assert.ok(notifications.includes("mine===null&&chat?.guild.channelId===null&&chat?.party.channelId===null"),'Only verified solo accounts slow down');
+// Everyone polls once a minute since the 30 s rhythm of grouped players was dropped on purpose
+// (about 25,000 requests a day); the separate solo rhythm had the same value and is gone.
+assert.equal(delay(0,0),60000);
+assert.equal(delay(0,1),65000);
+assert.equal(delay(1,0),120000);
+assert.equal(delay(2,1),120000);
+assert.equal(delay(99,1),120000);
 assert.ok(notifications.includes('else if(resumed)void poll(true)'),'Foreground refresh is immediate');
 assert.ok(notifications.includes('claimableOnlineGuildProjectRewardCount(mine,forceGuildRead)'),'Manual refresh bypasses reward cache');
 assert.ok(notifications.includes('if(force)inFlight.current.refreshAgain=true'),'Explicit actions retain trailing refresh');
-console.log('PASS adaptive notifications: healthy active and solo cadence, jitter, bounded failure backoff, manual refresh');
+console.log('PASS adaptive notifications: healthy cadence, jitter, bounded failure backoff, manual refresh');
 
 assert.ok(notifications.includes('pendingGuildApplicationCount(mine.guild_id)'));
 assert.ok(!notifications.includes('guildApplications(mine.guild_id)'));

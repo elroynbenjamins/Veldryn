@@ -1,9 +1,10 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {gapRow} from './gap-fill';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 /** Fixed online Guild Bank UI. Never translate IDs, user-authored values or server validation errors. */
 export const guildBankUiRows={
  "How Guild funding works": ["So funktioniert die Gildenfinanzierung","Cómo se financia el gremio","Zo werkt gildefinanciering","Come funziona il finanziamento della gilda","Comment financer la guilde","Как финансируется гильдия","Lonca finansmanı nasıl çalışır"],
@@ -122,8 +123,8 @@ export const guildBankUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type GuildBankUiKey=keyof typeof guildBankUiRows;
 const idx:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
-export function guildBankUiText(language:Language,key:GuildBankUiKey,params:TranslationParams={}):string{
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+function guildBankUiTextBase(language:Language,key:GuildBankUiKey,params:TranslationParams={}):string{
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const i=idx[language];return interpolateTranslation(language==='id'?idText(key):i===undefined?key:guildBankUiRows[key][i],params);
 }
 export function useGuildBankUiText(){const language=useGameLanguage();return useMemo(()=>(key:GuildBankUiKey,params?:TranslationParams)=>guildBankUiText(language,key,params),[language]);}
@@ -154,10 +155,13 @@ const guildBankEnglishShort:Readonly<Record<string,string>>={
 };
 export function guildBankResourceName(language:Language,id:string,source:string):string{
  const row=germanGuildBankResources[id as keyof typeof germanGuildBankResources];
- return language==='de'&&row?.source===source?row.full:source;
+ return language==='de'&&row?.source===source?row.full:gapRow(language,source)??source;
 }
 export function guildBankResourceShortName(language:Language,id:string,source:string):string{
  const row=germanGuildBankResources[id as keyof typeof germanGuildBankResources];
  if(language==='de'&&row&&source===row.full)return row.short;
- return guildBankEnglishShort[source]??source;
+ const english=Object.keys(guildBankEnglishShort).find(name=>source===name||source===gapRow(language,name));
+ if(!english)return source;
+ return gapRow(language,guildBankEnglishShort[english])??guildBankEnglishShort[english];
 }
+export function guildBankUiText(language:Language,key:GuildBankUiKey,params:TranslationParams={}):string{return fillGap(language,key,guildBankUiTextBase(language,key,params),params);}

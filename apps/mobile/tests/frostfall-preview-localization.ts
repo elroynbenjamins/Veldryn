@@ -11,6 +11,6 @@ for(const language of SUPPORTED_LANGUAGES){
   if(placeholders(translation)!==placeholders(FROSTFALL_PREVIEW_COPY.en[key as keyof typeof FROSTFALL_PREVIEW_COPY.en]))throw new Error(`Placeholder mismatch: ${language}.${key}`);
  }
  const countdown=frostfallPreviewText(language,'unlockIn',{time:'3d 2h'});
- if(!countdown.includes('3d 2h'))throw new Error(`Frostfall teaser countdown interpolation failed for ${language}`);
+ if(!countdown.includes(language==='zh'?'3天2小时':'3d 2h'))throw new Error(`Frostfall teaser countdown interpolation failed for ${language}`);
 }
-console.log('PASS: Frostfall preview copy covers eight languages and preserves dynamic countdowns');
+console.log('PASS: Frostfall preview copy covers every language and preserves dynamic countdowns');

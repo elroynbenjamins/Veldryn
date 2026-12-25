@@ -7,7 +7,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {ClassId} from '../core/types';
-import {skillsV2PreviewFor} from '../content/skills-v2-preview';
+import {SKILL_UNLOCK_LEVELS_V2,skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {useGameTheme} from '../theme/ThemeContext';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
@@ -17,7 +17,6 @@ import {ProgressLineV2,SectionV2} from './GameUiV2';
 import {SkillIconV2} from './SkillIconV2';
 import {TestLevelPicker} from './StatTreeTestV2';
 
-const SKILL_LEVELS=[1,1,10,20,30,40] as const;
 const TALENT_LEVELS=[10,15,20,25,30,35,40,45,50] as const;
 const VARIANT_LEVEL=20,SPEC_LEVEL=10,CAPSTONE_LEVEL=50,MAX_RANK=3;
 type Build={equipped:(number|null)[];variants:number[];ranks:Record<string,number>;spec:number|null};
@@ -41,7 +40,7 @@ export function SkillTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:
  const nextPoint=TALENT_LEVELS.find(value=>value>level);
  // Lowering the preview level drops whatever the new level no longer allows.
  useEffect(()=>{setBuild(current=>{
-  const equipped=current.equipped.map((index,at)=>at<slots&&index!==null&&level>=SKILL_LEVELS[index]?index:null);
+  const equipped=current.equipped.map((index,at)=>at<slots&&index!==null&&level>=SKILL_UNLOCK_LEVELS_V2[index]?index:null);
   const used=Object.values(current.ranks).reduce((sum,value)=>sum+value,0);
   return {equipped,variants:level>=VARIANT_LEVEL?current.variants:[0,0,0,0,0,0],ranks:used>points?{}:current.ranks,spec:level>=SPEC_LEVEL?current.spec:null};
  });setSlot(value=>Math.min(value,slots-1));},[level,slots,points]);
@@ -87,22 +86,22 @@ export function SkillTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:
     <Text style={[typography.caption,{color:C.muted}]}>Tap a slot, then pick a skill below to put it there.</Text>
    </SectionV2>
 
-   <SectionV2 title="Skills" domain="combat" summary={data.skills.filter((_,index)=>level>=SKILL_LEVELS[index]).length+' of 6 unlocked'}>
+   <SectionV2 title="Skills" domain="combat" summary={data.skills.filter((_,index)=>level>=SKILL_UNLOCK_LEVELS_V2[index]).length+' of 6 unlocked'}>
     <View style={s.grid}>{data.skills.map((skill,index)=>{
-     const locked=level<SKILL_LEVELS[index],equipped=build.equipped.includes(index),active=focus?.kind==='skill'&&focus.index===index;
+     const locked=level<SKILL_UNLOCK_LEVELS_V2[index],equipped=build.equipped.includes(index),active=focus?.kind==='skill'&&focus.index===index;
      return <Pressable key={skill.name} accessibilityRole="button" accessibilityState={{selected:active}} testID={'skill-tile-'+index}
-      accessibilityLabel={skill.name+', '+(locked?'unlocks at level '+SKILL_LEVELS[index]:equipped?'equipped':'available')} onPress={()=>setFocus(active?null:{kind:'skill',index})}
+      accessibilityLabel={skill.name+', '+(locked?'unlocks at level '+SKILL_UNLOCK_LEVELS_V2[index]:equipped?'equipped':'available')} onPress={()=>setFocus(active?null:{kind:'skill',index})}
       style={({pressed})=>[s.tile,{width:tile},active&&{borderColor:combat,backgroundColor:C.panel2},pressed&&{opacity:.72}]}>
       <View>
        <SkillIconV2 classId={classId} name={skill.name} variant={variantOf(index)} size={56} locked={locked}/>
        {equipped?<View style={[s.tick,{backgroundColor:C.good}]}><Text style={{fontSize:11,lineHeight:14,fontWeight:'900',color:C.bg}}>✓</Text></View>:null}
       </View>
       <Text numberOfLines={2} style={[typography.caption,s.center,{fontWeight:'700',color:locked?C.muted:C.text}]}>{skill.name}</Text>
-      <Text numberOfLines={1} style={[typography.caption,{color:locked?C.warning:equipped?C.good:C.muted}]}>{locked?'Level '+SKILL_LEVELS[index]:equipped?'Equipped':skill.cooldownSeconds+'s cooldown'}</Text>
+      <Text numberOfLines={1} style={[typography.caption,{color:locked?C.warning:equipped?C.good:C.muted}]}>{locked?'Level '+SKILL_UNLOCK_LEVELS_V2[index]:equipped?'Equipped':skill.cooldownSeconds+'s cooldown'}</Text>
      </Pressable>;})}</View>
     {focus?.kind==='skill'&&focusSkill?<View style={[s.detail,{borderColor:combat}]}>
      <View style={s.detailHead}>
-      <SkillIconV2 classId={classId} name={focusSkill.name} variant={variantOf(focus.index)} size={44} locked={level<SKILL_LEVELS[focus.index]}/>
+      <SkillIconV2 classId={classId} name={focusSkill.name} variant={variantOf(focus.index)} size={44} locked={level<SKILL_UNLOCK_LEVELS_V2[focus.index]}/>
       <View style={{flex:1,minWidth:0}}><Text style={[typography.title,{color:C.text}]}>{focusSkill.name}</Text><Text style={[typography.caption,{color:C.muted}]}>{focusSkill.cooldownSeconds}s cooldown · variant {variantOf(focus.index)}</Text></View>
      </View>
      <Text style={[typography.body,{color:C.text}]}>{focusSkill.description}</Text>
@@ -114,7 +113,7 @@ export function SkillTreeTestV2({visible,classId,ownLevel,reduceMotion,onClose}:
        <View style={[s.radio,{borderColor:chosen?C.selectionLine:C.lineStrong}]}>{chosen?<View style={[s.radioDot,{backgroundColor:C.selectionLine}]}/>:null}</View>
        <View style={{flex:1,minWidth:0}}><Text style={[typography.bodyStrong,{color:C.text}]}>{name}</Text>{focusSkill.variantEffects[at]?<Text style={[typography.caption,{color:C.muted}]}>{focusSkill.variantEffects[at]}</Text>:null}</View>
       </Pressable>;})}</View>
-     {level<SKILL_LEVELS[focus.index]?<Text style={[typography.caption,{color:C.warning}]}>Unlocks at level {SKILL_LEVELS[focus.index]}.</Text>
+     {level<SKILL_UNLOCK_LEVELS_V2[focus.index]?<Text style={[typography.caption,{color:C.warning}]}>Unlocks at level {SKILL_UNLOCK_LEVELS_V2[focus.index]}.</Text>
       :build.equipped.includes(focus.index)?<GameButton compact tone="secondary" title="Unequip" testID="skill-unequip" onPress={()=>unequip(focus.index)}/>
       :<GameButton compact title={'Equip in slot '+(slot+1)} testID="skill-equip" onPress={()=>equip(focus.index)}/>}
     </View>:null}

@@ -170,6 +170,28 @@ async function main(){
   if(scenario==='stale'||scenario==='second-stale')ok(requestIds[0]!==requestIds[1]&&ids===2,'definitive conflict generates exactly one new receipt');
   if(scenario==='pending')ok(requestIds[0]==='prior'&&ids===0,'pending receipt cannot trigger a fresh automatic retry');
  }
+ // Reading Scouting can move the save without the app knowing. Choosing the
+ // first companion may follow that once; a command that spends never may.
+ for(const scenario of ['stale','second-stale','already-chosen','switched','same-version','timeout','spending'] as const){
+  const sequence:string[]=[];let request:PendingGameCommand|null=null,ids=0;
+  const updated=scenario==='already-chosen'?{...state,account:{...state.account,starterCombatCompanionId:'pebble'}}:
+   scenario==='switched'?{...state,character:{...state.character!,id:'other-character'}}:state;
+  const choosing=new OnlineGameRepository('alice',{
+   read:async()=>{sequence.push('read');return {...snapshot,state:updated,version:scenario==='same-version'?0:5};},
+   send:async req=>{
+    sequence.push('send-'+req.expectedVersion);
+    if(scenario==='timeout')throw new Error('connection_lost');
+    if(req.expectedVersion===0||scenario!=='stale')throw new OnlineCommandError('stale_state',true);
+    return {...snapshot,version:req.expectedVersion+1};
+   },
+  },{read:async()=>request,write:async value=>{request=value;}},()=>`starter-${++ids}`);
+  choosing.snapshot={...snapshot,version:0};
+  let failed=false;
+  try{await choosing.execute(scenario==='spending'?{type:'craft',args:{id:'CRAFT_REEDLINE_ROD',quantity:1}}:{type:'companion_starter',args:{id:'pebble'}});}catch{failed=true;}
+  ok(sequence.join(',')===(scenario==='stale'?'send-0,read,send-5':scenario==='second-stale'?'send-0,read,send-5,read':scenario==='timeout'?'send-0':'send-0,read'),'starter companion sequence '+scenario);
+  ok(failed===(scenario!=='stale'),'starter companion outcome '+scenario);
+  ok(await choosing.hasPending()===(scenario==='timeout'),'starter companion durable receipt '+scenario);
+ }
  // A fresh durable receipt or a new foreground snapshot may appear while the
  // automatic retry is checking storage. Neither may be overwritten.
  for(const race of ['pending-appeared','snapshot-changed'] as const){

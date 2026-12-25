@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {recentScreenText} from '../i18n/recent-screens';
@@ -81,7 +82,7 @@ export function CommunityRoadmapScreen({language}:{language:Language}){
      const next=await fetchCommunityRoadmap();
      if(alive.current&&request.current===version)setSnapshot(next);
    }catch(e){
-     if(alive.current&&request.current===version)setError(e instanceof Error?e.message:'Could not load roadmap.');
+     if(alive.current&&request.current===version)setError(gameErrorText(language,e,'Could not load roadmap.'));
    }finally{
      if(alive.current&&request.current===version)setLoading(false);
    }
@@ -95,7 +96,7 @@ export function CommunityRoadmapScreen({language}:{language:Language}){
      const next=await toggleCommunityRoadmapVote(id);
      if(alive.current)setSnapshot(next);
    }catch(e){
-     if(alive.current)setError(e instanceof Error?e.message:'Could not save vote.');
+     if(alive.current)setError(gameErrorText(language,e,'Could not save vote.'));
    }finally{
      if(alive.current)setPending(null);
    }

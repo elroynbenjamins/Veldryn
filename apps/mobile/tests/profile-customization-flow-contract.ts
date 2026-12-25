@@ -37,7 +37,8 @@ ok(screen.includes("sectionHidden:{display:'none'}")&&screen.includes("tab==='Id
 ok(screen.includes('<ProfileStage')&&screen.includes('collapsed={collapsed}')&&screen.includes('const collapsed=!expanded'),'The stage reflects its saved expansion preference');
 ok(screen.includes('useProfileStagePreference()')&&screen.includes('onToggle={toggleExpanded}')&&!screen.includes('setExpanded(false)'),'Tab switches must never reset the stage preference');
 ok(stagePreference.includes('let expanded=true')&&stagePreference.includes('AsyncStorage.getItem(KEY)')&&stagePreference.includes('AsyncStorage.setItem(KEY')&&stagePreference.includes('if(!loaded&&')&&stagePreference.includes('writeQueue=writeQueue.then'),'Stage defaults expanded, restores from device storage, protects taps from stale reads and serializes writes');
-ok(stage.includes('accessibilityState={{expanded:false}}')&&stage.includes('accessibilityState={{expanded:true}}')&&stage.includes('s.chevronUp')&&stage.includes('s.chevronDown'),'Both stage sizes announce expansion and use clear chevrons');
+ok(stage.includes('accessibilityState={{expanded:false}}')&&screen.includes('accessibilityState={{expanded}}')&&screen.includes('onPress={toggleExpanded}')&&screen.includes('expanded?"Collapse":"Expand"'),'The header toggle and the collapsed strip announce expansion');
+ok(!stage.includes('onAudiencePreview')&&(screen.match(/setPreviewOpen\(true\)/g)??[]).length===1,'Preview and collapse live once in the header, with no duplicate buttons under the stage');
 const scrollStart=screen.indexOf('<ScrollView ref={scrollRef}');
 const headerStart=screen.indexOf('<View style={s.header}');
 const stageStart=screen.indexOf('<ProfileStage ');
@@ -59,7 +60,7 @@ ok(chips.includes('row.owned')&&chips.includes('row.total'),'Category chips must
 const wardrobe=fs.readFileSync('src/core/profile-wardrobe.ts','utf8');
 ok(wardrobe.includes("['icon','scene','frame','effect','pet','title']")&&wardrobe.includes("effect:'Effects'"),'Effects must be a first-class wardrobe family between Frames and Pets');
 ok(releaseFlags.includes('PROFILE_ANIMATED_COSMETICS_RELEASED=false')&&wardrobe.includes("kind=>kind!=='effect'"),'Animated profile effects must remain hidden from the player wardrobe until the release gate is approved');
-ok(look.includes("chip==='effect'?live.effect")&&look.includes('cosmeticArtByEffect'),'Effect selection must use its own equipped slot and themed static artwork');
+ok(look.includes("chip==='effect'?wornProfileEffect(live)")&&look.includes('cosmeticArtByEffect'),'Effect selection must use its own equipped slot and themed static artwork');
 ok(stage.includes('character.profileEffectId')&&(stage.includes('<ProfileSceneEffect')||stage.includes('<ProceduralProfileSceneEffect')),'The pinned stage must preview the selected showcase effect independently from the border');
 ok(cosmeticRuntime.includes("T('snowflake',")&&cosmeticRuntime.includes("T('leaf',")&&cosmeticRuntime.includes("T('ember',")&&cosmeticRuntime.includes("T('arcane',"),'Native cosmetics fallback must keep distinct themed particle silhouettes');
 ok(cosmeticMotion.includes('ProceduralProfileSceneEffect')&&cosmeticMotion.includes('ProceduralProfileBorderGlows'),'Native review must not depend on binary V3 imports');
@@ -89,14 +90,14 @@ ok(look.includes('JOURNAL_TITLES_V42')||fs.readFileSync('src/core/profile-wardro
 ok(unlock.includes('Try it on')&&unlock.includes('onNavigateSource'),'The unlock sheet must offer both a try-on and a route to the source');
 ok(stage.includes('ProfileFrameOverlay')&&!stage.includes('minCorner'),'The stage must render the equipped frame and let the card size it, not carry a hand-tuned corner');
 const scenePreview=fs.readFileSync('src/components/ProfileScenePreview.tsx','utf8');
-ok(stage.includes('<ProfileScenePreview state={state}')&&stage.includes('dedicatedTools:{flexDirection:')&&scenePreview.includes('!!borderSource&&s.framedSurface'),'Expanded stage uses the shared full profile renderer with the controls outside the frame');
+ok(stage.includes('<ProfileScenePreview state={state}')&&scenePreview.includes('!!borderSource&&s.framedSurface'),'Expanded stage uses the shared full profile renderer with no controls over or under it');
 ok(showcase.includes('<PlayerBadges identity={badges.identity}')&&scenePreview.includes('<PlayerBadgeShowcase identity={badges.identity} includeNameBadges')&&!scenePreview.includes('<PlayerBadges identity={badges.identity}'),'Expanded profile keeps earned badges on the shelf without truncating names; separate showcase editor retains its identity controls');
 ok(preview.includes('playerBadges:badges.identity'),'The audience preview must hand its own badges to the public scene, which has no published identity to read offline');
 ok(preview.includes('effectId:character.profileEffectId??null'),'Audience preview must project the character-scoped effect choice');
 
 // The Character screen keeps its own inline editor, so its contract still holds.
 ok(appearance.includes("['All','Starter','Class','Combat','Event']")&&!appearance.includes("['All','Starter','Class','Companion','Combat','Event']"),'Profile icon filters must not expose the retired Companion tab');
-ok(appearance.includes("const borderName=(id:string)=>profileRewardSource(state,'border',id).name")&&appearance.includes('name={borderName(key)}'),'Border cards must use their player-facing reward names');
+ok(appearance.includes("const borderName=(id:string)=>profileText(language,profileRewardSource(state,'border',id).name)")&&appearance.includes('name={borderName(key)}'),'Border cards must use their player-facing reward names');
 ok(appearance.includes('style={s.petImage}')&&appearance.includes('petImage:{width:\'100%\',height:\'100%\'}'),'Pet cards must size visible art explicitly inside the gallery');
 
 // Identity and Showcase are two tabs over one stored row.

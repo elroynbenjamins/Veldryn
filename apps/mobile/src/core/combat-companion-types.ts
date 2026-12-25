@@ -12,7 +12,7 @@ export type CompanionUnlockRequirementType='quest'|'achievement'|'boss_kills'|'d
 export type CompanionEffectKind='damage'|'heal'|'damage_reduction'|'shield'|'haste'|'resource_restore'|'defense_shred'|'interrupt'|'execute'|'accuracy'|'cleanse'|'cooldown_reduction'|'armor_pierce'|'chain_damage'|'utility';
 export type CompanionBondSource='battle'|'boss'|'dungeon'|'companion_objective'|'future_activity';
 export type CompanionSanctuaryUpgrade='trainingGround'|'essenceBasin'|'bondHall'|'expeditionPens'|'masteryChamber';
-export type CompanionAvailabilityStatus='available'|'equipped'|'expedition'|'active_trial'|'locked'|'unavailable';
+export type CompanionAvailabilityStatus='available'|'equipped'|'expedition'|'scouting'|'active_trial'|'locked'|'unavailable';
 export type VeldrynClassId='IRONWARDEN'|'BASTION'|'DREADGUARD'|'DAWNKEEPER'|'WAYFINDER'|'RAVAGER'|'HEXWEAVER'|'KNIFE_DANCER'|'STONECALLER';
 
 export interface CompanionUnlockRequirement{

@@ -1,9 +1,9 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import {gemPouchText,gemPouchUiRows} from './gem-pouch-ui';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 
 /** Fixed Equipment Pouch presentation copy. Exact-match fallback preserves unknown
  * server-generated sale reasons and canonical IDs/commands. DE/ES/NL/IT/FR/RU/TR. */
@@ -18,6 +18,15 @@ export const equipmentPouchUiRows={
   // Stat-first equipment inspection: all seven non-English locales.
   "INNATE TRAIT": ["ANGEBORENE EIGENSCHAFT","RASGO INNATO","AANGEBOREN EIGENSCHAP","TRATTO INNATO","TRAIT INNÉ","ВРОЖДЁННОЕ СВОЙСТВО","DOĞUŞTAN ÖZELLİK"],
   "RANDOM BONUS ROLLS": ["ZUFÄLLIGE BONUSWERTE","BONIFICACIONES ALEATORIAS","WILLEKEURIGE BONUSWAARDEN","BONUS CASUALI","BONUS ALÉATOIRES","СЛУЧАЙНЫЕ БОНУСЫ","RASTGELE BONUSLAR"],
+  // Where one forged copy landed among every roll the same recipe can produce.
+  "WHERE THIS ROLL LANDED": ["WO DIESER WURF LIEGT","DÓNDE CAYÓ ESTA TIRADA","WAAR DEZE WORP LANDDE","DOVE È CADUTO QUESTO TIRO","OÙ SE SITUE CE TIRAGE","ГДЕ ОКАЗАЛСЯ ЭТОТ БРОСОК","BU ATIŞ NEREYE DÜŞTÜ"],
+  "Rarity picks the lane. Quality picks the place along it.": ["Die Seltenheit wählt die Spur, die Qualität den Platz darauf.","La rareza elige el carril; la calidad, el lugar dentro de él.","Zeldzaamheid kiest de baan, kwaliteit de plek erop.","La rarità sceglie la corsia, la qualità il punto lungo di essa.","La rareté choisit la voie, la qualité la place sur celle-ci.","Редкость выбирает дорожку, качество — место на ней.","Nadirlik şeridi seçer, kalite şerit üzerindeki yeri."],
+  "Stat Gem": ["Attribut-Edelstein","Gema de atributo","Stat-edelsteen","Gemma statistica","Gemme de statistique","Самоцвет характеристик","Özellik Taşı"],
+  "Effect Gem": ["Effekt-Edelstein","Gema de efecto","Effect-edelsteen","Gemma effetto","Gemme d’effet","Самоцвет эффектов","Etki Taşı"],
+  "Empty":["Leer","Vacío","Leeg","Vuoto","Vide","Пусто","Boş"],
+  "Better than {percent} of {rarity} crafts": ["Besser als {percent} aller Herstellungen dieser Seltenheit ({rarity})","Mejor que el {percent} de las fabricaciones de rareza {rarity}","Beter dan {percent} van de creaties van deze zeldzaamheid ({rarity})","Migliore del {percent} delle creazioni di rarità {rarity}","Meilleur que {percent} des fabrications de rareté {rarity}","Лучше, чем {percent} изделий редкости «{rarity}»","{rarity} nadirlikteki üretimlerin {percent} kadarından iyi"],
+  "{multiplier} of base": ["{multiplier} des Grundwerts","{multiplier} del valor base","{multiplier} van de basis","{multiplier} del valore base","{multiplier} de la base","{multiplier} от базы","Temel değerin {multiplier} katı"],
+  "Yours": ["Deins","Tuyo","Van jou","Tuo","Vous","Ваш","Seninki"],
   "EQUIPMENT IMPACT": ["AUSRÜSTUNGSVERGLEICH","IMPACTO DEL EQUIPO","EFFECT OP UITRUSTING","IMPATTO EQUIPAGGIAMENTO","IMPACT DE L'ÉQUIPEMENT","ВЛИЯНИЕ СНАРЯЖЕНИЯ","EKİPMAN ETKİSİ"],
   "POWER CHANGE": ["KRAFTÄNDERUNG","CAMBIO DE PODER","KRACHTVERSCHIL","VARIAZIONE POTENZA","VARIATION DE PUISSANCE","ИЗМЕНЕНИЕ СИЛЫ","GÜÇ DEĞİŞİMİ"],
   "Replacing {name}": ["Ersetzt {name}","Reemplaza a {name}","Vervangt {name}","Sostituisce {name}","Remplace {name}","Заменит: {name}","{name} yerine"],
@@ -638,9 +647,9 @@ export const equipmentPouchUiRows={
   "Mythic": ["Mythisch","Mítico","Mythisch","Mitico","Mythique","Мифический","Mitik"],
 } as const satisfies Record<string,SevenLanguages>;
 
-export function equipmentPouchText(language:Language,source:string,params:TranslationParams={}):string{
+function equipmentPouchTextBase(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
- if(language==='pt')return interpolateTranslation(portuguese(source),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const entry=Object.prototype.hasOwnProperty.call(equipmentPouchUiRows,source)
   ?equipmentPouchUiRows[source as keyof typeof equipmentPouchUiRows]:undefined;
@@ -649,3 +658,4 @@ export function equipmentPouchText(language:Language,source:string,params:Transl
  if(Object.prototype.hasOwnProperty.call(gemPouchUiRows,source))return gemPouchText(language,source,params);
  return interpolateTranslation(source,params);
 }
+export function equipmentPouchText(language:Language,source:string,params:TranslationParams={}):string{return fillGap(language,source,equipmentPouchTextBase(language,source,params),params);}

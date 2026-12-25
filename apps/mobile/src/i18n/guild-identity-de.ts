@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import type {Language} from './languages';
 
 /** Exact, UI-authored Guild identity loading/error copy. */
@@ -8,7 +9,8 @@ export const germanGuildIdentityCopy:Readonly<Record<string,string>>={
  'Retry Guild details':'Gildendetails erneut laden',
 };
 
-export function guildIdentityText(language:Language,source:string):string{
+function guildIdentityTextBase(language:Language,source:string):string{
  return language==='de'&&Object.prototype.hasOwnProperty.call(germanGuildIdentityCopy,source)
   ?germanGuildIdentityCopy[source]:source;
 }
+export function guildIdentityText(language:Language,source:string):string{return fillGap(language,source,guildIdentityTextBase(language,source));}

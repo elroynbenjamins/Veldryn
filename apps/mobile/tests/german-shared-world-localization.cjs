@@ -17,6 +17,8 @@ const source=filename=>fs.readFileSync(filename,'utf8');
 const boss=source(path.join(root,'backend/src/server/shared-world/world-bosses.ts'));
 const crisis=source(path.join(root,'backend/src/server/shared-world/regional-crises.ts'));
 
+/** The language's own row, or English where it has none: never the German text. */
+const ownRow=(language,english)=>{for(const file of [language+'-2',language])for(const rows of Object.values(require('../src/i18n/gap-rows/'+file+'.ts')))if(Object.hasOwn(rows,english))return rows[english];return english;};
 const definitions=[
  ...[...boss.matchAll(/id:'world_boss_[^']+',version:\d+,name:'([^']+)',regionId:'[^']+',description:'([^']+)'/g)]
   .map(([,name,description])=>({kind:'boss',name,description})),
@@ -35,7 +37,7 @@ for(const {kind,name,description} of definitions){
   const german=sharedWorldAuthoredText('de',english);
   assert.ok(german&&german!==english,'Untranslated authored '+kind+': '+english);
   for(const locale of ['en','es','nl','it','fr','ru','tr'])
-   assert.equal(sharedWorldAuthoredText(locale,english),english,'Other language changed: '+locale+' / '+english);
+   assert.equal(sharedWorldAuthoredText(locale,english),locale==='en'?english:ownRow(locale,english),'Other language changed: '+locale+' / '+english);
  }
 }
 assert.equal(Object.keys(GERMAN_SHARED_WORLD_AUTHORED_COPY).length,27,'Unexpected German Shared World source set');

@@ -1,3 +1,5 @@
+import {timeUnits} from '../i18n/duration-format';
+import {contentText} from '../i18n/content-text';
 import {withIndonesian} from '../i18n/indonesian';
 import {useMemo,useState} from 'react';
 import {Pressable,StyleSheet,Text,View} from 'react-native';
@@ -15,6 +17,8 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 import {ResourceIcon} from './ResourceIcon';
 import {LineworkIcon} from './LineworkIcon';
+import {ExpeditionSlotChips} from './ExpeditionSlotChips';
+import {expeditionSlots,slotFilledBy} from '../core/expedition-slots';
 import {ScoutingCampActionsReview} from './ScoutingCampActionsReview';
 type Copy={title:string;refreshIn:string;refreshing:string;started:string;mapFirst:string;easy:string;normal:string;advanced:string;elite:string;legendary:string};
 const copy:Record<Language,Copy>=withIndonesian({
@@ -26,6 +30,7 @@ const copy:Record<Language,Copy>=withIndonesian({
  fr:{title:'Expéditions de compagnons',refreshIn:'Nouvelles missions dans',refreshing:'Nouvelles missions — actualiser',started:'Envoyée',mapFirst:'Découvre cette route avec ce personnage',easy:'Facile',normal:'Normale',advanced:'Avancée',elite:'Élite',legendary:'Légendaire'},
  ru:{title:'Экспедиции спутников',refreshIn:'Новые задания через',refreshing:'Новые задания — обновите список',started:'Отправлена',mapFirst:'Откройте маршрут этим персонажем',easy:'Лёгкая',normal:'Обычная',advanced:'Сложная',elite:'Элитная',legendary:'Легендарная'},
  tr:{title:'Yoldaş seferleri',refreshIn:'Yeni görevler için',refreshing:'Yeni görevler — yenile',started:'Gönderildi',mapFirst:'Bu rotayı bu karakterle keşfet',easy:'Kolay',normal:'Normal',advanced:'Gelişmiş',elite:'Elit',legendary:'Efsanevi'},pt:{title:'Expedições de companheiros',refreshIn:'Novas ofertas em',refreshing:'Novas ofertas — atualize',started:'Enviada',mapFirst:'Descubra esta rota com este personagem',easy:'Fácil',normal:'Normal',advanced:'Avançada',elite:'Elite',legendary:'Lendária'},
+ id:{title:'Ekspedisi pendamping',refreshIn:'Tawaran baru dalam',refreshing:'Tawaran baru tersedia — segarkan',started:'Dikirim',mapFirst:'Temukan rute ini dengan karakter ini',easy:'Mudah',normal:'Normal',advanced:'Lanjutan',elite:'Elit',legendary:'Legendaris'},
 });
 type Props={board:ScoutingExpeditionBoardProjection;snapshot:ScoutingSnapshotProjection;state:GameState;owned:Record<string,OwnedCompanionSnapshot>;available:string[];nowMs:number;busy:boolean;trainingBusy:boolean;onSend:(command:ScoutingDispatchCommand)=>void;onRefresh:()=>void;onReleaseCompanion?:()=>void};
 export function RotatingExpeditionBoardReview({board,snapshot,state,owned,available,nowMs,busy,trainingBusy,onSend,onRefresh,onReleaseCompanion}:Props){
@@ -47,7 +52,7 @@ export function RotatingExpeditionBoardReview({board,snapshot,state,owned,availa
   <View style={[s.header,{backgroundColor:C.panel,borderColor:C.line}]}>
    <View style={{flex:1,minWidth:0,gap:3}}>
     <Text accessibilityRole="header" style={[s.title,{color:C.text}]}>{labels.title} · {unstarted}/6</Text>
-    <Text accessibilityLiveRegion={expired?'polite':'none'} style={[s.meta,{color:expired?C.warning:C.info}]}>{expired?labels.refreshing:labels.refreshIn+' '+remaining}</Text>
+    <Text accessibilityLiveRegion={expired?'polite':'none'} style={[s.meta,{color:expired?C.warning:C.info}]}>{expired?labels.refreshing:labels.refreshIn+' '+timeUnits(language,remaining)}</Text>
    </View>
    <Pressable accessibilityRole="button" accessibilityLabel={SCOUT_ACTION_COPY[language].refresh} disabled={busy} onPress={onRefresh} style={s.refresh}><LineworkIcon name="calendar" size={20} tint={C.info}/><Text style={{color:C.info,fontSize:18}}>↻</Text></Pressable>
   </View>
@@ -60,8 +65,8 @@ export function RotatingExpeditionBoardReview({board,snapshot,state,owned,availa
    return <Pressable key={o.offerId} accessibilityRole="button" accessibilityState={{disabled:locked}} disabled={locked} onPress={()=>setSelectedId(o.offerId)} style={[s.card,{borderColor:C.line,backgroundColor:C.panel,opacity:locked?.65:1}]}>
     {route?<View style={[s.art,{backgroundColor:C.panel2}]}><ZoneSceneArtwork regionId={route.zoneId}/></View>:null}
     <View style={{flex:1,minWidth:0,gap:3}}>
-     <Text style={[s.title,{color:C.text}]}>{m.name}</Text>
-     <Text style={[s.meta,{color:C.muted}]}>{m.region} · {adventureDurationLabel(m.minutes*60000)}</Text>
+     <Text style={[s.title,{color:C.text}]}>{contentText(language,m.name)}</Text>
+     <Text style={[s.meta,{color:C.muted}]}>{m.region} · {timeUnits(language,adventureDurationLabel(m.minutes*60000))}</Text>
      <Text style={[s.meta,{color:tint,fontWeight:'700'}]}>{labels[m.difficulty]} · {m.minimumCompanions===m.maximumCompanions?m.minimumCompanions:m.minimumCompanions+'–'+m.maximumCompanions} {t('teamSize').toLocaleLowerCase(language)} · Lv. {m.minimumCompanionLevel}+</Text>
      <View style={s.icons}>
       <ResourceIcon resourceId="gold" size={16}/><Text style={[s.meta,{color:C.accent}]}>{m.rewards.gold.toLocaleString(language)}</Text>
@@ -69,6 +74,7 @@ export function RotatingExpeditionBoardReview({board,snapshot,state,owned,availa
       {Object.entries(m.rewards.materials).map(([id,q])=><View key={id} style={s.inline}><ResourceIcon resourceId={id} size={16}/><Text style={[s.meta,{color:C.muted}]}>×{q}</Text></View>)}
      </View>
      <Text style={[s.meta,{color:C.info}]}>{t('rareFinds')}: {(o.rareDiscoveryBps/100).toLocaleString(language,{maximumFractionDigits:2})}%</Text>
+     <ExpeditionSlotChips slots={expeditionSlots(rotatingExpeditionDefinition(m),owned)} filled={slot=>!!o.startedAssignmentId||available.some(id=>!!owned[id]&&owned[id].level>=m.minimumCompanionLevel&&slotFilledBy(slot,[id],owned))}/>
      {reason?<Text style={[s.meta,{color:o.startedAssignmentId?C.good:C.warning}]}>{reason}</Text>:null}
     </View>
     {!locked?<Text style={{color:C.info,fontSize:20}}>›</Text>:null}

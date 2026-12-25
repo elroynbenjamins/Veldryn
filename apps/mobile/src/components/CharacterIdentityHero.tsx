@@ -1,3 +1,4 @@
+import {unitLabel} from '../i18n/unit-labels';
 import {useMemo,type ReactNode} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
@@ -52,7 +53,7 @@ export function CharacterIdentityHero({state,onProfile,compact=false,combatPower
    <View style={s.identityRow}>
     <View style={[s.compactIdentity,s.identityText,stackPortrait&&s.compactIdentityStack]}>
      <View style={[s.portraitFrame,stackPortrait&&s.portraitCentered]}><CharacterPortrait state={state} compact style={s.toolkitPortrait}/></View>
-     <View style={s.identityText}><Text style={s.compactName}>{c.name}</Text><Text style={s.compactMeta}>{className}{classDef?' · '+profileText(language,classDef.role):''}</Text><View style={s.xpMeta}><Text style={s.compactMeta}>{profileT(language,'Level {level}',{level:c.level})}</Text><Text style={[s.compactMeta,{color:goldAccent,fontWeight:'700'}]}>{pct}%</Text></View><View accessible accessibilityRole="progressbar" accessibilityLabel={profileText(language,'XP')} accessibilityValue={{min:0,max:100,now:pct}} style={s.xpTrack}><View style={[s.xpFill,{width:`${pct}%`}]}/></View>{c.level<100?<Text style={s.xpDetail}>{fmt(Math.min(progress.current,progress.need))} / {fmt(progress.need)} {profileText(language,'XP')}</Text>:null}</View>
+     <View style={s.identityText}><Text style={s.compactName}>{c.name}</Text><Text style={s.compactMeta}>{className}{classDef?' · '+profileText(language,classDef.role):''}</Text><View style={s.xpMeta}><Text style={s.compactMeta}>{profileT(language,'Level {level}',{level:c.level})}</Text><Text style={[s.compactMeta,{color:goldAccent,fontWeight:'700'}]}>{pct}%</Text></View><View accessible accessibilityRole="progressbar" accessibilityLabel={profileText(language,'XP')} accessibilityValue={{min:0,max:100,now:pct}} style={s.xpTrack}><View style={[s.xpFill,{width:`${pct}%`}]}/></View>{c.level<100?<Text style={s.xpDetail}>{fmt(Math.min(progress.current,progress.need))} / {fmt(progress.need)} {unitLabel(language,'XP')}</Text>:null}</View>
     </View>
    </View>
    {combatPower?<View style={s.compactPower}>{combatPower}</View>:null}

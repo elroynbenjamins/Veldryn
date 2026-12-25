@@ -10,19 +10,20 @@ export const EVENT_COMMUNITY_ENABLED=false;
 /** Arena is authored and testable, but stays out of the release build until its authenticated service ships. */
 export const ARENA_RELEASED=false;
 
-/** Prestige boards are paused while guild progression is being completed. */
-export const RANKINGS_RELEASED=false;
+/** Leaderboards. Boards are served read-only by the co-op function's /rankings route. */
+export const RANKINGS_RELEASED=true;
 
-/** Internal inventory audit only; no market UI, listings or transfers are released. */
+/** False: no build opens the Player Market by itself, whatever ships in it.
+ * WHO can use it is decided only by the server (`feature.player_market.live`):
+ * the entry appears when the game load lists the `player_market` live mode for
+ * the signed-in account, and every public.market_* wrapper checks the same
+ * list again. An ordinary player sees no entry and sends no Market request. */
 export const PLAYER_MARKET_RELEASED=false;
-/** Independent launch prerequisite: authenticated Market Edge write/read routes are not mounted. */
+/** False for the same reason: the wrappers exist (Market migrations V18 to V24) and answer listed accounts only. */
 export const MARKET_AUTHENTICATED_SERVICE_READY=false;
 
 /** Regional Dungeon Marks collectibles are released. Server per-offer gates still own purchases. */
 export const DUNGEON_MARKS_SHOP_RELEASED=true;
-
-/** Keep manual translation invisible until the provider, public privacy disclosure and staging QA pass. */
-export const CHAT_TRANSLATION_RELEASED=false;
 
 /** Production RPC verified: authenticated-only roster, block filtering, no emails or session secrets. */
 export const ONLINE_PLAYER_ROSTER_RELEASED=true;

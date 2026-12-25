@@ -50,7 +50,7 @@ on:
       - 'apps/mobile/src/components/useLiveHuntProjection.ts'
       - 'apps/mobile/tests/online-loading-interactions.cjs'
       - 'apps/mobile/src/content/monsters.ts'
-      - 'tools/mobile-core-tests.json'
+      - 'tools/test-discovery.json'
       - '.github/workflows/combat-balance-validation.yml'
   workflow_dispatch:
 

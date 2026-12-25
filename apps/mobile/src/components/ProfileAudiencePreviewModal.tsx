@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {profileT,profileText} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useEffect,useMemo,useState} from 'react';
@@ -47,7 +48,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
  const character=characters.find(row=>row.id===selectedId)??state.character;
  const accountId=useAuthSession().session?.user.id??'';
  const raw={background:character?.profileBackgroundId,border:character?.profileBorderId,pet:character?.selectedCosmeticPetId,displayedBadges:[]};
- const projection=useUltraLuxeCollectionProjection(visible&&candidateAppearanceHint(raw),sixLuxeNamesEnabled);
+ const projection=useUltraLuxeCollectionProjection(visible&&candidateAppearanceHint({...raw,effect:character?.profileEffectId}),sixLuxeNamesEnabled);
  const hasPrivateTitle=ownedUltraLuxeTitles(state).length>0||sixLuxeNamesEnabled&&!!state.account.unlockedTitleIds?.some(id=>id.startsWith('ascendant-'));
  const privateName=useUltraLuxeNameSelection(visible&&hasPrivateTitle).style;
  if(!character)return null;
@@ -62,7 +63,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
   nameStyle:privateName??effectivePlayerNameStyle(state),
   playerBadges:badges.identity,
   character:{id:character.id,name:character.name,classId:character.classId,level:character.level,bodyPresentation:character.bodyPresentation??'male',profileIconId:character.profileIconId??''},
-  title:character.profileTitle??'New Adventurer',
+  title:character.profileTitle??contentText(language,'New Adventurer'),
   ...luxe,
   ultraLuxeTitleId:luxe.ultraLuxeTitleId??ownedUltraLuxeTitles(state).find(row=>row.name===character.profileTitle)?.id,
   cosmeticsPreview:profileAnimatedCosmeticsEnabled(state),
@@ -77,10 +78,10 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
   revision:identityDraft?.revision??0,
  };
  const companion=profile.favoriteCompanionId?COMBAT_COMPANIONS.find(row=>row.id===profile.favoriteCompanionId)?.name:undefined;
- const achievements=profile.achievementShowcaseIds.map(profileAchievementLabel);
+ const achievements=profile.achievementShowcaseIds.map(id=>contentText(language,profileAchievementLabel(id)));
  const records=profile.recordShowcaseIds.map(id=>profileText(language,profileRecordLabel(id)));
- const collections=profile.collectionShowcase.map(profileCollectionLabel);
- const masteries=profile.masteryShowcaseActionIds.flatMap(id=>{const row=professionMasteryActionDefinition(id);return row?[row.name+' · '+profileText(language,skillIdentity(row.skillId).label)]:[]});
+ const collections=profile.collectionShowcase.map(ref=>contentText(language,profileCollectionLabel(ref)));
+ const masteries=profile.masteryShowcaseActionIds.flatMap(id=>{const row=professionMasteryActionDefinition(id);return row?[contentText(language,row.name)+' · '+profileText(language,skillIdentity(row.skillId).label)]:[]});
  const hiddenReason=visibility==='private'
   ?'Private profiles are visible only to you.'
   :visibility==='guild'&&audience==='public'
@@ -98,7 +99,7 @@ export function ProfileAudiencePreviewModal({visible,state,identityDraft,onClose
       <View style={s.card}>
        <Text style={s.section}>{profileT(language,"PROFILE HIGHLIGHTS")}</Text>
        <PreviewRow stack={stackLayout} label={profileT(language,"Favorite skill")} value={profileText(language,words(profile.favoriteSkillId))}/>
-       <PreviewRow stack={stackLayout} label={profileT(language,"Favorite companion")} value={companion??profileText(language,"Not selected")}/>
+       <PreviewRow stack={stackLayout} label={profileT(language,"Favorite companion")} value={contentText(language,companion)||profileText(language,"Not selected")}/>
        <PreviewRow stack={stackLayout} label={profileT(language,"Achievements")} value={achievements.length?achievements.join(' · '):profileText(language,"No featured achievements")}/>
        <PreviewRow stack={stackLayout} label={profileT(language,"Personal records")} value={records.length?records.join(' · '):profileText(language,"No featured records")}/>
        <PreviewRow stack={stackLayout} label={profileT(language,"Collection")} value={collections.length?collections.join(' · '):profileText(language,"No featured collectibles")}/>

@@ -1,3 +1,5 @@
+import {countText} from '../i18n/context-text';
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -46,7 +48,6 @@ const icon=StyleSheet.create({
 export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:ProfileEquippedGear[];reduceMotion?:boolean}){
  const language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {gt,gl}=useGameplayText();
- const contentText=(value:string)=>itemDetailContent(language,value,gl);
  const {width,fontScale}=useWindowDimensions();
  const [panelWidth,setPanelWidth]=useState(0);
  const [selectedSlot,setSelectedSlot]=useState<GearSlot|null>(null);
@@ -142,14 +143,14 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
       {roll.range?<Text style={s.rollRange}>{gt('Bonus range')}: +{(roll.range[0]/100).toFixed(1)}%–+{(roll.range[1]/100).toFixed(1)}%{roll.rollQuality?' · '+profileText(language,rarityMeta(roll.rollQuality).label):''}</Text>:null}
      </View>)}</View>
     </View>:null}
-    {trait?<View style={s.statBlock}><Text style={s.detailCaption}>{equipmentPouchText(language,'INNATE TRAIT')}</Text><Text style={s.gemLine}>{contentText(trait)}</Text></View>:null}
+    {trait?<View style={s.statBlock}><Text style={s.detailCaption}>{equipmentPouchText(language,'INNATE TRAIT')}</Text><Text style={s.gemLine}>{contentText(language,trait)}</Text></View>:null}
     {item?.type==='gear'||sockets.some(socket=>socket.id)||unknownGemIds.length>0?<View style={s.gemBlock}>
      <View style={s.socketHeading}><Text style={s.detailCaption}>{gt('SOCKETS')}</Text>{selected.inspectionKnown&&!unknownGemIds.length?<Text style={s.detailSlot}>{sockets.filter(socket=>socket.id).length}/2</Text>:null}</View>
      {sockets.map(socket=><View key={socket.kind} style={s.socketRow}>
       {socket.id&&gemDisplayIdentityV2(socket.id)?<GemArtwork itemId={socket.id} size={34} framed={false}/>:<View style={s.emptySocket}><Text style={s.detailSlot}>◇</Text></View>}
       <View style={s.flex}><Text style={s.detailSlot}>{profileT(language,socket.kind==='stat'?'Stat gem':'Effect gem')}</Text>
        <Text style={s.gemLine}>{socket.id?localizedItemName(language,socket.id):profileT(language,selected.inspectionKnown&&!unknownGemIds.length?'Empty':'Unavailable')}</Text>
-       {socket.detail?<Text style={s.bonusValue}>{contentText(socket.detail)}</Text>:null}</View>
+       {socket.detail?<Text style={s.bonusValue}>{contentText(language,socket.detail)}</Text>:null}</View>
      </View>)}
      {unknownGemIds.map(id=><Text key={id} style={s.gemLine}>{byItemId.has(id)?localizedItemName(language,id):id.replace(/_/g,' ')}</Text>)}
     </View>:null}
@@ -158,7 +159,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
       <View style={s.flex}>
        <Text style={[s.detailCaption,{color:selectedSet.accent}]}>{profileText(language,'Set bonuses')}</Text>
        <Text style={s.gemLine}>{profileText(language,selectedSet.name)}</Text>
-       <Text style={s.detailSlot}>{setMilestones.filter(m=>m.pieces<=setCount).length} {profileText(language,'Active')} · {nextSetMilestone?profileT(language,'Next bonus at {count} pieces',{count:nextSetMilestone}):profileT(language,'All set milestones reached')}</Text>
+       <Text style={s.detailSlot}>{countText(language,setMilestones.filter(m=>m.pieces<=setCount).length,profileText(language,'Active'))} · {nextSetMilestone?profileT(language,'Next bonus at {count} pieces',{count:nextSetMilestone}):profileT(language,'All set milestones reached')}</Text>
       </View>
       <Text style={s.detailSlot}>{setCount}/{selectedSet.itemIds.length}</Text>
       <Text style={s.detailSlot}>{showSetBonuses?'⌃':'›'}</Text>
@@ -168,7 +169,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
       const pending=row.pieces===6&&!isLiveSixPieceBonus(selectedSet);
       const active=row.pieces<=setCount&&!pending;
       return <View key={row.pieces} style={s.setBonusRow}>
-       <Text style={[s.bonusLabel,{color:active?C.good:pending?C.warning:C.muted}]}>{row.pieces}pc · {profileText(language,row.pieces>setCount?'Locked':pending?'Not active yet':active?'Active':'Locked')}</Text>
+       <Text style={[s.bonusLabel,{color:active?C.good:pending?C.warning:C.muted}]}>{contentText(language,'{count} pieces',{count:row.pieces})} · {profileText(language,row.pieces>setCount?'Locked':pending?'Not active yet':active?'Active':'Locked')}</Text>
        <Text style={s.detailSlot}>{profileText(language,displaySetBonusText(row.text))}</Text>
       </View>;
      }):null}

@@ -1,4 +1,6 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
+import {packText} from './keyed-pack';
 import type {Language} from './languages';
 import type {CoopRunMechanicView,CoopRunObjectiveView} from '../core/coop-presentation';
 
@@ -443,8 +445,17 @@ export const SEASONAL_OBJECTIVE_EFFECT_TEMPLATES={
     "Hayatta kalan grup üyeleri son boss öncesi azami sağlıklarının %{pct}'ini yeniler.","Os sobreviventes do grupo recuperam {pct}% da vida máxima antes do chefe final."
   ]
 } as const;
-const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7};
+const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7,zh:-1};
 const interpolate=(template:string,values:Record<string,string|number>)=>template.replace(/\{(\w+)\}/g,(_match,key:string)=>String(values[key]??'{'+key+'}'));
+/** Chinese reads its pack: the label and description by their English text, an effect by its English template. */
+const labelOf=(language:Language,row:{label:string;labels:readonly string[]}):string=>language==='zh'?packText(language,row.label):row.labels[LANGUAGE_COLUMN[language]];
+const descriptionOf=(language:Language,row:{description:string;descriptions:readonly string[]}):string=>language==='zh'?packText(language,row.description):row.descriptions[LANGUAGE_COLUMN[language]];
+const EFFECT_TEMPLATES_EN={
+ critical:'Boss attack +{pct}% while {label} is critical.',strong:'Boss attack -{pct}% · +{bonus} event currency on clear.',steady:'Reach {threshold}+ for a boss advantage and +{bonus} event currency.',
+ boss_attack_down:'Boss attack -{pct}% from {count}/{max} {label}.',boss_hp_down:'Boss maximum health -{pct}% from {count}/{max} {label}.',boss_defense_down:'Boss defense -{pct}% from {count}/{max} {label}.',
+ reward_bonus:'+{bonus} event currency if the run clears with {count}/{max} {label}.',preboss_heal:'Surviving party members recover {pct}% max health before the final boss.',
+} as const;
+const effectOf=(language:Language,rows:readonly string[],key:keyof typeof EFFECT_TEMPLATES_EN):string=>language==='zh'?packText(language,EFFECT_TEMPLATES_EN[key]):rows[LANGUAGE_COLUMN[language]];
 const rowFor=<T extends {label:string;description:string}>(rows:Record<string,T>,label:string,description:string):T|undefined=>
  Object.values(rows).find(row=>row.label===label&&row.description===description);
 
@@ -453,23 +464,23 @@ export function localizedSeasonalDungeonMechanic(language:Language,view:CoopRunM
  if(language==='en')return view;
  if(language==='id')return {...view,label:idText(view.label),description:idText(view.description)};
  const row=rowFor(SEASONAL_MECHANIC_ROWS,view.label,view.description);
- if(!row)return view;
- const index=LANGUAGE_COLUMN[language],label=row.labels[index];
+ if(!row)return {...view,label:gapText(language,view.label)??view.label,description:gapText(language,view.description)??view.description};
+ const label=labelOf(language,row);
  let effect:string|undefined;
  if(view.status==='critical'){
   const m=/^Boss attack \+(\d+)% while (.+) is critical\.$/.exec(view.bossEffect);
   if(!m||m[2]!==view.label.toLowerCase())return view;
-  effect=interpolate(SEASONAL_BOSS_EFFECT_TEMPLATES.critical[index],{pct:m[1],label:label.toLocaleLowerCase(language)});
+  effect=interpolate(effectOf(language,SEASONAL_BOSS_EFFECT_TEMPLATES.critical,'critical'),{pct:m[1],label:label.toLocaleLowerCase(language)});
  }else if(view.status==='strong'){
   const m=/^Boss attack -(\d+)% · \+(\d+) event currency on clear\.$/.exec(view.bossEffect);
   if(!m)return view;
-  effect=interpolate(SEASONAL_BOSS_EFFECT_TEMPLATES.strong[index],{pct:m[1],bonus:m[2]});
+  effect=interpolate(effectOf(language,SEASONAL_BOSS_EFFECT_TEMPLATES.strong,'strong'),{pct:m[1],bonus:m[2]});
  }else{
   const m=/^Reach (\d+)\+ for a boss advantage and \+(\d+) event currency\.$/.exec(view.bossEffect);
   if(!m)return view;
-  effect=interpolate(SEASONAL_BOSS_EFFECT_TEMPLATES.steady[index],{threshold:m[1],bonus:m[2]});
+  effect=interpolate(effectOf(language,SEASONAL_BOSS_EFFECT_TEMPLATES.steady,'steady'),{threshold:m[1],bonus:m[2]});
  }
- return {...view,label,description:row.descriptions[index],bossEffect:effect};
+ return {...view,label,description:descriptionOf(language,row),bossEffect:effect};
 }
 
 /** Numeric boss consequences, counters and server rule outcomes remain authoritative. */
@@ -477,8 +488,8 @@ export function localizedSeasonalDungeonObjective(language:Language,view:CoopRun
  if(language==='en')return view;
  if(language==='id')return {...view,label:idText(view.label),description:idText(view.description)};
  const row=rowFor(SEASONAL_OBJECTIVE_ROWS,view.label,view.description);
- if(!row)return view;
- const index=LANGUAGE_COLUMN[language],label=row.labels[index].toLocaleLowerCase(language);
+ if(!row)return {...view,label:gapText(language,view.label)??view.label,description:gapText(language,view.description)??view.description};
+ const label=labelOf(language,row).toLocaleLowerCase(language);
  let values:Record<string,string|number>={count:view.count,max:view.maxCount,label};
  const effect=row.effect;
  if(effect==='preboss_heal'){
@@ -495,8 +506,8 @@ export function localizedSeasonalDungeonObjective(language:Language,view:CoopRun
   if(!m||m[1]!==heading||Number(m[3])!==view.count||Number(m[4])!==view.maxCount||m[5]!==row.label.toLowerCase())return view;
   values={...values,pct:m[2]};
  }
- const template=SEASONAL_OBJECTIVE_EFFECT_TEMPLATES[effect][index];
- return {...view,label:row.labels[index],description:row.descriptions[index],effectText:interpolate(template,values)};
+ const template=effectOf(language,SEASONAL_OBJECTIVE_EFFECT_TEMPLATES[effect],effect);
+ return {...view,label:labelOf(language,row),description:descriptionOf(language,row),effectText:interpolate(template,values)};
 }
 
 /** Preview screens receive the authored label/description without live counters.
@@ -506,16 +517,15 @@ export function localizedSeasonalDungeonPreviewCopy<T extends {label:string;desc
  if(language==='en')return view;
  if(language==='id')return {...view,label:idText(view.label),description:idText(view.description)};
  const row=rowFor(SEASONAL_MECHANIC_ROWS,view.label,view.description)??rowFor(SEASONAL_OBJECTIVE_ROWS,view.label,view.description);
- if(!row)return view;
- const index=LANGUAGE_COLUMN[language];
- return {...view,label:row.labels[index],description:row.descriptions[index]};
+ if(!row)return {...view,label:gapText(language,view.label)??view.label,description:gapText(language,view.description)??view.description};
+ return {...view,label:labelOf(language,row),description:descriptionOf(language,row)};
 }
 
-const ROUTE_RISK_LABELS:Record<Language,string>={en:'Risk',de:'Risiko',es:'Riesgo',nl:'Risico',it:'Rischio',fr:'Risque',ru:'Риск',tr:'Risk',id:'Risiko',pt:'Risco'};
+const ROUTE_RISK_LABELS:Record<Exclude<Language,'zh'>,string>={en:'Risk',de:'Risiko',es:'Riesgo',nl:'Risico',it:'Rischio',fr:'Risque',ru:'Риск',tr:'Risk',id:'Risiko',pt:'Risco'};
 /** Keep risk values server-authored. Translate only the exact generated numeric risk format. */
 export function localizedSeasonalDungeonRouteRisk(language:Language,risk:string):string{
  const match=/^Risk (\d+(?:\.\d+)?)$/.exec(risk);
- return language==='en'||!match?risk:`${ROUTE_RISK_LABELS[language]} ${match[1]}`;
+ return language==='en'||!match?risk:language==='zh'?packText(language,'Risk {value}').replace('{value}',match[1]):`${ROUTE_RISK_LABELS[language]} ${match[1]}`;
 }
 /** Route effect chips may contain player-specific events. Only known authored mechanic/objective
  * name + signed integer fragments are replaced; unknown fragments stay verbatim.
@@ -527,6 +537,6 @@ export function localizedSeasonalDungeonRouteReward(language:Language,reward:str
   const match=/^(.+) ([+-]\d+)$/.exec(fragment);
   if(!match)return fragment;
   const row=Object.values(SEASONAL_MECHANIC_ROWS).find(item=>item.label===match[1])??Object.values(SEASONAL_OBJECTIVE_ROWS).find(item=>item.label===match[1]);
-  return row?`${row.labels[LANGUAGE_COLUMN[language]]} ${match[2]}`:fragment;
+  return row?`${labelOf(language,row)}${language==='zh'?'':' '}${match[2]}`:fragment;
  }).join(' · ');
 }

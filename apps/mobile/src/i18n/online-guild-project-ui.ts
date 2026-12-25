@@ -1,9 +1,9 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 
 /** Fixed active Online Guild Projects UI; numbers and server-authored project text remain authoritative. */
 export const onlineGuildProjectUiRows={
@@ -167,8 +167,8 @@ export const onlineGuildProjectUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type OnlineGuildProjectUiKey=keyof typeof onlineGuildProjectUiRows;
 const index:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
-export function onlineGuildProjectUiText(language:Language,key:OnlineGuildProjectUiKey,params:TranslationParams={}):string{
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+function onlineGuildProjectUiTextBase(language:Language,key:OnlineGuildProjectUiKey,params:TranslationParams={}):string{
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const i=index[language];
  if(language==='id')return interpolateTranslation(idText(key),params);
  return interpolateTranslation(i===undefined?key:onlineGuildProjectUiRows[key][i],params);
@@ -177,3 +177,4 @@ export function useOnlineGuildProjectUiText(){
  const language=useGameLanguage();
  return useMemo(()=>(key:OnlineGuildProjectUiKey,params?:TranslationParams)=>onlineGuildProjectUiText(language,key,params),[language]);
 }
+export function onlineGuildProjectUiText(language:Language,key:OnlineGuildProjectUiKey,params:TranslationParams={}):string{return fillGap(language,key,onlineGuildProjectUiTextBase(language,key,params),params);}

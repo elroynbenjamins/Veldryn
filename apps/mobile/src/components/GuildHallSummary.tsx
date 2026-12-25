@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {AppState,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from './GameButton';
@@ -80,7 +81,7 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
    try{await onRewardsChanged?.();}catch{/* credited reward must remain successful */}
    await load();
   }catch(reason){
-   setNoticeError(true);setNotice(reason instanceof Error?reason.message:tx('Could not claim right now.'));
+   setNoticeError(true);setNotice(gameErrorText(language,reason,'Could not claim right now.'));
    await load();
   }finally{claimPending.current=false;if(mounted.current)setBusy('');}
  };
@@ -108,7 +109,7 @@ export function GuildHallSummary({onOpenMuster,onOpenShop,onRewardsChanged,compa
    try{await onRewardsChanged?.();}catch{/* credited reward must remain successful */}
   }catch(reason){
    setNoticeError(true);
-   setNotice(reason instanceof Error?reason.message:tx('Could not claim Guild Tokens. Refresh and try again.'));
+   setNotice(gameErrorText(language,reason,'Could not claim Guild Tokens. Refresh and try again.'));
   }finally{
    await load();
    claimPending.current=false;

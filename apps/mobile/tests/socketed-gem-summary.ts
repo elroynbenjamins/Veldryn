@@ -9,7 +9,9 @@ function equal(actual:unknown,expected:unknown,message:string){
 equal(socketedGemSummary('gem:stat2_might:g1',100),{name:'Might Gem',grade:1,bonuses:[{value:'+1%',label:'Attack'}]},'Might G1');
 equal(socketedGemSummary('gem:stat2_might:g1',120).bonuses[0].value,'+1.2%','The installed roll must scale the bonus');
 equal(socketedGemSummary('gem:stat2_ferocity:g1',100).bonuses,[{value:'+0.18%',label:'Crit Rate'},{value:'+1.1%',label:'Crit damage'}],'Merged gems show both stats');
-equal(socketedGemSummary('gem:effect2_predator:g2',80),{name:'Predator Gem',grade:2,bonuses:[{value:'0.6%',label:'Effect strength'}]},'Effect gem');
+const predator=socketedGemSummary('gem:effect2_predator:g2',80);
+equal([predator.name,predator.grade,predator.bonuses],['Predator Gem',2,[{value:'0.6%',label:'Effect strength'}]],'Effect gem');
+equal(predator.resonanceTiers?.map(row=>row.rank),[2,3],'Effect gems also explain both resonance steps');
 equal(socketedGemSummary('gem:stat_might:g3',110),{name:'Might Gem',grade:3,bonuses:[{value:'+2.2%',label:'Attack'}]},'Earlier graded gem');
 equal(socketedGemSummary('EMBER_SHARD').grade,undefined,'Older shards have no grade');
 equal(socketedGemRange('gem:stat2_might:g2').bonuses,[{value:'+1.2–1.8%',label:'Attack'}],'Unsocketed gems show the possible roll');

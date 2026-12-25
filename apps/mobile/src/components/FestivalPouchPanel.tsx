@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {Image,StyleSheet,Text,View} from 'react-native';
 import type {EventCandyKind} from '../content/live-events';
 import {festivalPouch} from '../core/festival-pouch';
@@ -30,7 +31,7 @@ export function FestivalPouchPanel({state,now,busy=false,pendingKind,onUse}:{sta
    :<Panel>
      <Text style={[s.title,{color:C.text}]}>{gl('Between festivals')}</Text>
      <Text style={[s.copy,{color:C.muted}]}>{gl('Held candy waits here until its festival returns. Boosts already running keep their remaining time.')}</Text>
-     {pouch.rows.filter(row=>row.charges>0||row.activeSeconds>0).map(row=><View key={row.kind} style={[s.row,{borderColor:C.line,backgroundColor:C.panel2}]}><View style={s.flex}><Text style={[s.name,{color:C.text}]}>{gl(row.candy.name)}</Text>{row.activeSeconds>0?<Text style={[s.status,{color:C.good}]}>{gl('ACTIVE')} · {consumableDurationLabel(row.activeSeconds,language)} {gl('remaining')}</Text>:null}</View><Text style={[s.count,{color:C.accent}]}>×{row.charges.toLocaleString(language)}</Text></View>)}
+     {pouch.rows.filter(row=>row.charges>0||row.activeSeconds>0).map(row=><View key={row.kind} style={[s.row,{borderColor:C.line,backgroundColor:C.panel2}]}><View style={s.flex}><Text style={[s.name,{color:C.text}]}>{gl(row.candy.name)}</Text>{row.activeSeconds>0?<Text style={[s.status,{color:C.good}]}>{gl('ACTIVE')} · {countText(language,consumableDurationLabel(row.activeSeconds,language),gl('remaining'))}</Text>:null}</View><Text style={[s.count,{color:C.accent}]}>×{row.charges.toLocaleString(language)}</Text></View>)}
     </Panel>}
  </View>;
 }

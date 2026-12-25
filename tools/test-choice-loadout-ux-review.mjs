@@ -27,9 +27,11 @@ assert.match(theme,/touchTargetPreferred=48/);
 const live=read('apps/mobile/App.tsx');
 assert.doesNotMatch(live,/ChoiceLoadoutV2Preview|ChoiceLoadoutExtrasV2|PassiveTreeV2ConnectedPreview/);
 if(/loadoutRepository=\{choiceRepository\}/.test(live)){
- assert.match(live,/productionChoiceRepository\.probeAvailability\(\)/);
- // The probe is kept as a signal but no longer gates the mount: gating it raced
- // hydration and dropped valid accounts onto the local practice tree. The
+ // The probe read was removed on purpose: since PR 2593 nothing used its answer, and it
+ // sent one extra server read on every visit to Skills. Keep it out.
+ assert.doesNotMatch(live,/probeAvailability/);
+ // Gating the mount on it had raced hydration and dropped valid accounts onto the
+ // local practice tree. The
  // repository's own read/refresh path is the authority, so staging takes
  // precedence and production stands behind it.
  assert.match(live,/const choiceRepository=stagingChoiceRepository\?\?productionChoiceRepository/);

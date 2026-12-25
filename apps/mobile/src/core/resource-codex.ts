@@ -6,7 +6,8 @@ import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
 import {MINING_ESSENCE_BY_ZONE} from '../content/mining-essence';
 import {MONSTERS,monsterRewardDisplayV2} from '../content/monsters';
-import {COMBAT_COMPANIONS,COMPANION_SANCTUARY_CONFIG} from '../content/combat-companions';
+import {COMBAT_COMPANIONS,COMPANION_SANCTUARY_CONFIG,PARTY_SIGIL_COMPANIONS_DISCOVERABLE} from '../content/combat-companions';
+import {PARTY_EVENT_COMPANION_IDS} from '../content/party-event-companions-v1';
 import {COMPANION_MISSIONS,COMPANION_WEEKLY_CHALLENGES,COMPANION_MONTHLY_COMPLETION_REWARD} from '../../../../backend/src/server/companions/content';
 import {seasonalQuestRewardOptions} from './seasonal-quests';
 import {workingTowardItemSourceEntries} from './working-toward';
@@ -91,6 +92,8 @@ const recordUse=(id:string,description:string)=>{
  companionUses.set(id,uses);
 };
 for(const companion of COMBAT_COMPANIONS){
+ // The companion of a closed shop is not announced on the materials everybody owns.
+ if(!PARTY_SIGIL_COMPANIONS_DISCOVERABLE&&PARTY_EVENT_COMPANION_IDS.has(companion.id))continue;
  if(companion.ascensionMaterialId)recordUse(companion.ascensionMaterialId,companion.name+' ascensions');
  for(const cost of companion.ascensionMaterialCosts??[])
   recordUse(cost.itemId,companion.name+(cost.tier==='mastery'?' Mastery':' Ascension '+cost.tier));

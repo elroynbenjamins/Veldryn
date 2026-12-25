@@ -33,7 +33,7 @@ check(eas.build?.production?.env?.EXPO_PUBLIC_RELEASE_CHANNEL === 'production', 
 check(eas.build?.staging?.android?.buildType === 'apk', 'Staging must remain the separate internal APK profile');
 
 // Protect intentionally hidden systems and the final three-role account progression.
-for (const flag of ['ARENA_RELEASED', 'RANKINGS_RELEASED', 'PLAYER_MARKET_RELEASED', 'MARKET_AUTHENTICATED_SERVICE_READY', 'DUNGEON_MARKS_SHOP_RELEASED']) {
+for (const flag of ['ARENA_RELEASED', 'PLAYER_MARKET_RELEASED', 'MARKET_AUTHENTICATED_SERVICE_READY', 'DUNGEON_MARKS_SHOP_RELEASED']) {
   check(new RegExp('export\\s+const\\s+' + flag + '\\s*=\\s*false\\s*;').test(releaseFlags), 'Unreleased client flag must remain false: ' + flag);
 }
 check(/export\s+const\s+MAX_NEW_ACCOUNT_CHARACTERS\s*=\s*3\s*;/.test(roster), 'New account character limit must remain 3');

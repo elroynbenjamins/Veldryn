@@ -245,12 +245,12 @@ async function frostfallGoldExchangeAuthority(){
 /** A host background hook lets the reply leave before best-effort telemetry settles. */
 async function telemetryDoesNotDelayResponse(){
  let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
- let state:GameState|null=null,version=0,settled=0;const handed:Promise<unknown>[]=[];
- const services:GameplayServices={authenticate:async()=>'alice',randomId:()=>'11111111-1111-4111-8111-111111111111',randomRoll:()=>.25,
+ let state:GameState|null=null,version=0,settled=0;const handed:Promise<unknown>[]=[],activity:string[]=[];
+ const services:GameplayServices={authenticate:async token=>token==='t'?'alice':null,randomId:()=>'11111111-1111-4111-8111-111111111111',randomRoll:()=>.25,
   background:work=>{handed.push(work);},
   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
-   if(name==='record_online_command_outcome_server_v1'){await gate;settled++;return null as T;}
-   if(name==='record_player_activity_server_v1'||name==='read_online_game_receipt_server_v1')return null as T;
+   if(name==='record_online_command_outcome_server_v1'||name==='record_player_activity_server_v1'){if(name==='record_player_activity_server_v1')activity.push(String(args.p_kind));await gate;settled++;return null as T;}
+   if(name==='read_online_game_receipt_server_v1')return null as T;
    if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:1700000000000,characterId:null,walletGold:null,guildMember:false,communityProgress:{}} as T;
    if(name==='commit_online_game_guild_pve_v1'){const response=args.p_response as {state:GameState;version:number};state=response.state;version=response.version;return response as T;}
    throw new Error('unexpected RPC '+name);
@@ -258,8 +258,13 @@ async function telemetryDoesNotDelayResponse(){
  const response=await gameplayHandler(services)(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer t'},body:JSON.stringify({command:{type:'create',args:{classId:'IRONWARDEN',name:'Alice Hero'}},requestId:'create-bg-001',expectedVersion:0})}));
  assert.equal(response.status,200,'committed command replies while its outcome metric is still pending');
  assert.equal(settled,0,'the reply did not wait for telemetry');
- assert.ok(handed.length>=1,'pending telemetry was handed to the host to finish');
- release();await Promise.all(handed);assert.equal(settled,1,'the handed telemetry still completes');
+ assert.equal(handed.length,3,'the activity record, quest record and outcome were handed to the host to finish');
+ const read=await gameplayHandler(services)(new Request('https://example.invalid/gameplay',{headers:{Authorization:'Bearer t'}}));
+ assert.equal(read.status,200,'a game load replies while its activity record is still pending');
+ assert.equal(settled,0);assert.deepEqual(activity,['gameplay_action','foreground']);
+ assert.equal((await gameplayHandler(services)(new Request('https://example.invalid/gameplay',{headers:{Authorization:'Bearer other'}}))).status,401);
+ assert.equal(activity.length,2,'activity is recorded only after authentication');
+ release();await Promise.all(handed);assert.equal(settled,3,'the handed telemetry still completes');
  console.log('PASS committed reply is not delayed by best-effort telemetry when the host provides a background hook');
 }
 async function confirmedTreeReadback(){
@@ -1377,7 +1382,7 @@ async function main(){
  assert.ok((guildQuestCalls[0].p_contributions as Array<{kind:string;units:number}>).some(e=>e.kind==='gathering'&&e.units>0),'actual quest units preserved');
  // The healing potion recipe now charges five times the original ingredients.
  const dewleafCost=alchemyRecipeDef('BREW_DEWLEAF_DRAUGHT')!.inputs.find(input=>input.itemId==='DEWLEAF')!.quantity;
- state={...state!,inventory:{...state!.inventory,stacks:state!.inventory.stacks.map(stack=>stack.itemId==='DEWLEAF'?{...stack,quantity:dewleafCost}:stack)}};
+ state={...state!,inventory:{...state!.inventory,stacks:state!.inventory.stacks.map(stack=>stack.itemId==='DEWLEAF'?{...stack,quantity:dewleafCost}:stack).concat({itemId:'VERDANT_BINDING_RESIN',quantity:1})}};
  assert.equal((await request({type:'stop'},'herb-stop-01',5)).status,200,'Herbalism activity stops online');
  assert.equal((await request({type:'alchemy_start',args:{id:'BREW_DEWLEAF_DRAUGHT',batches:1}},'brew-start-01',6)).status,200,'Alchemy reservation persists online');
  clock+=60000;
@@ -1435,7 +1440,9 @@ async function main(){
  clock+=120000;transportFailure=true;
  assert.equal((await request({type:'claim'},'claim-00001',17)).status,503,'uncertain commit is retryable');
  const count=commits;const retried=await request({type:'claim'},'claim-00001',17);assert.equal(retried.status,200);assert.equal(commits,count,'no second commit on retry');
- const result=await retried.json();assert.ok(result.reward.kills>0);assert.deepEqual(result.guildProjectEffort,[{kind:'combat',...result.reward.combatEffort}]);assert.ok(result.guildPveEffort.length>0,'Verified combat intervals reach the atomic guild commit');assert.deepEqual(result.guildPveEffort[0].combatEffort,result.reward.combatEffort);assert.ok(result.state.character.xp>0);assert.ok(!result.state.unlockedMonsterIds.includes('BLACKGLASS_MIRELING'),'Sunscar combat cannot bypass Ashlands scouting online');
+ const result=await retried.json();assert.ok(result.reward.kills>0);{const effort=result.reward.combatEffort,seconds=(effort.endsAtMs-effort.startsAtMs)/1000;
+  // Party Events also read how much of the hunt went to champions.
+  assert.deepEqual(result.guildProjectEffort,[{kind:'combat',...effort,eliteSeconds:Math.floor(seconds*Math.min(1,(result.reward.championEncounters?.count??0)/result.reward.kills))}]);}assert.ok(result.guildPveEffort.length>0,'Verified combat intervals reach the atomic guild commit');assert.deepEqual(result.guildPveEffort[0].combatEffort,result.reward.combatEffort);assert.ok(result.state.character.xp>0);assert.ok(!result.state.unlockedMonsterIds.includes('BLACKGLASS_MIRELING'),'Sunscar combat cannot bypass Ashlands scouting online');
  let receiptReads=0;
  const raced=gameplayHandler({...services,rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
   if(name==='read_online_game_receipt_server_v1'&&receiptReads++===0)return null as T;
@@ -1697,7 +1704,7 @@ async function main(){
  const patchFixture=createCharacter(newGame(clock),'IRONWARDEN','Settings Fixture');
  state={...patchFixture,settings:{...patchFixture.settings,defaultWorldChat:99 as unknown as 1}};
  const beforePatches=commits;
- const patches=[{language:'nl'},{uiTheme:'ember'},{numberMode:'exact'},{reduceMotion:true},{textScale:1.15},{autoEatThresholdPct:80},{stopCombatWhenOutOfFood:false},{autoTravelQueuedActivities:false},{autoJoinWorldChat:false},{defaultWorldChat:2},{chatDockLines:3},{chatEmoteTrayIds:['male_01','male_02','male_03','male_04','male_05']},{quickNavDestinations:['Forge','Pets','Collections','Events','ResourceCodex']}];
+ const patches=[{language:'nl'},{uiTheme:'ember'},{numberMode:'exact'},{reduceMotion:true},{textScale:1.15},{autoEatThresholdPct:80},{stopCombatWhenOutOfFood:false},{autoTravelQueuedActivities:false},{autoJoinWorldChat:false},{defaultWorldChat:2},{defaultWorldChat:5},{chatDockLines:3},{chatEmoteTrayIds:['male_01','male_02','male_03','male_04','male_05']},{quickNavDestinations:['Forge','Pets','Collections','Events','ResourceCodex']}];
  for(const [index,patch] of patches.entries()){
   const before:GameState['settings']=structuredClone(state.settings);
   const response=await request({type:'settings_patch',args:{patch}},'settings-patch-'+index,version);
@@ -1706,7 +1713,7 @@ async function main(){
   assert.deepEqual(payload.state.settings,{...before,...patch});
   assert.equal(payload.state.character.gold,patchFixture.character!.gold);
  }
- for(const [index,patch] of [{},{gold:100},{favoriteItemIds:[]},{language:'xx'},{reduceMotion:'true'},{autoEatThresholdPct:99},{autoTravelQueuedActivities:true},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{chatEmoteTrayIds:Array(5).fill('male_01')},{chatEmoteTrayIds:null},{lockedItemIds:[]},{defaultWorldChat:99},{textScale:1.2},{quickNavDestinations:['Guild']}].entries()){
+ for(const [index,patch] of [{},{gold:100},{favoriteItemIds:[]},{language:'xx'},{reduceMotion:'true'},{autoEatThresholdPct:99},{autoTravelQueuedActivities:true},{chatDockLines:4},{chatEmoteTrayIds:['fake']},{chatEmoteTrayIds:Array(5).fill('male_01')},{chatEmoteTrayIds:null},{lockedItemIds:[]},{defaultWorldChat:99},{defaultWorldChat:6},{textScale:1.2},{quickNavDestinations:['Guild']}].entries()){
   assert.equal((await request({type:'settings_patch',args:{patch}},'settings-patch-invalid-'+index,version)).status,400);
  }
  assert.equal(commits,beforePatches+patches.length,'Invalid/unauthorized preferences cannot commit');

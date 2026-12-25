@@ -1,6 +1,6 @@
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {interpolateTranslation} from './translator';
 import type {ContextualNudge} from '../core/onboarding';
 
@@ -8,7 +8,7 @@ import type {ContextualNudge} from '../core/onboarding';
 type SevenLanguages=readonly [string,string,string,string,string,string,string];
 export const worldNudgeRows:Readonly<Record<string,SevenLanguages>>={
  'Companion scouting discovers routes and encounters while you train other skills.':[
-  'Begleiter erkunden Routen und Begegnungen, während du andere Fertigkeiten trainierst.',
+  'Gefährten erkunden Routen und Begegnungen, während du andere Fertigkeiten trainierst.',
   'Tus compañeros descubren rutas y encuentros mientras entrenas otras habilidades.',
   'Metgezellen ontdekken routes en ontmoetingen terwijl jij andere vaardigheden traint.',
   'I compagni scoprono percorsi e incontri mentre alleni altre abilità.',
@@ -24,7 +24,7 @@ export const worldNudgeRows:Readonly<Record<string,SevenLanguages>>={
   'Развейте Исследование до уровня {level}, чтобы разведать {zone}. Повторяйте известные пути, чтобы быстро получать опыт.',
   '{zone} bölgesini keşfetmek için Keşif becerisini {level}. seviyeye çıkar. Hızlı XP için bilinen rotalarda çalış.'],
  '{zone} is ready to scout. Send a companion to {route} in Exploration to discover what awaits.':[
-  '{zone} kann ausgekundschaftet werden. Schicke unter Erkundung einen Begleiter nach {route}.',
+  '{zone} kann ausgekundschaftet werden. Schicke unter Erkundung einen Gefährten nach {route}.',
   '{zone} está lista para explorar. Envía a un compañero a {route} desde Exploración.',
   '{zone} kan worden verkend. Stuur via Verkenning een metgezel naar {route}.',
   '{zone} è pronta da esplorare. Invia un compagno a {route} da Esplorazione.',
@@ -35,7 +35,7 @@ export const worldNudgeRows:Readonly<Record<string,SevenLanguages>>={
 export function worldNudgeText(language:Language,nudge:ContextualNudge):string{
  const source=nudge.source??nudge.message,params=nudge.params??{};
  if(language==='id')return interpolateTranslation(idText(source),params);
- if(language==='pt')return interpolateTranslation(portuguese(source),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,source),params);
  const translated=worldNudgeRows[source]?.[SUPPORTED_LANGUAGES.indexOf(language)-1];
  return translated?interpolateTranslation(translated,params):nudge.message;
 }

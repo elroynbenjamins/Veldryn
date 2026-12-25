@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -54,7 +55,7 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
    <View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{recentScreenText(language,'Your account benefits')}</Text><Text style={s.ownershipText}>{de(!signedIn?'Secure your account to buy':!owned?'Checking verified ownership…':active?'Your active and permanent upgrades':'Your adventure starts here')}</Text></View>
     <Text style={[s.count,{color:owned?C.good:C.muted}]}>{owned?`${active}/3`:'—'}</Text>
    </View>
-   <View style={s.chips}>{rows.map(row=><View key={row.id} style={[s.chip,{borderColor:row.owned?C.good:C.line,backgroundColor:row.owned?C.goodSurface:C.panel2}]}><Text style={[s.chipText,{color:row.owned?C.good:C.muted}]}>{!owned?'○':row.owned?'✓':'○'} {row.title}</Text></View>)}</View>
+   <View style={s.chips}>{rows.map(row=><View key={row.id} style={[s.chip,{borderColor:row.owned?C.good:C.line,backgroundColor:row.owned?C.goodSurface:C.panel2}]}><Text style={[s.chipText,{color:row.owned?C.good:C.muted}]}>{!owned?'○':row.owned?'✓':'○'} {contentText(language,row.title)}</Text></View>)}</View>
   </View>
   <View style={s.heading}><Text accessibilityRole="header" style={s.title}>{de('Permanent Upgrades')}</Text><Text style={s.copy}>{de('One-time purchases · VIP and VIP+ stack')}</Text></View>
   <View style={[s.permanent,twoColumns&&s.twoColumns]}>{permanent.map(row=><View key={row.id} style={twoColumns?s.column:undefined}>
@@ -65,13 +66,13 @@ export function CommerceCatalog({language:languageOverride,owned,checking=false,
 
   <GameModalSurface visible={selected!==null} presentation="sheet" reduceMotion={reduceMotion} onClose={()=>setSelected(null)}>
    {current&&definition&&bonuses?<View style={s.modalShell}>
-    <GameModalHeader eyebrow={de(definition.billing==='subscription'?'SUBSCRIPTION':'ONE-TIME UPGRADE')} title={definition.name} onClose={()=>setSelected(null)}/>
+    <GameModalHeader eyebrow={de(definition.billing==='subscription'?'SUBSCRIPTION':'ONE-TIME UPGRADE')} title={contentText(language,definition.name)} onClose={()=>setSelected(null)}/>
     <ScrollView style={{maxHeight:Math.max(180,height*.46)}} contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <View style={[s.modalHero,{borderColor:C.lineStrong,backgroundColor:C.panelRaised}]}>
       <View style={[s.modalIcon,{borderColor:current.id==='supporter_monthly'?C.warning:current.id==='vip_plus'?C.special:gameplayAccentV2(C,'events'),backgroundColor:C.panel2}]}>
        <CommerceProductBadge productId={current.id} size={52}/>
       </View>
-      <View style={s.flex}><Text style={s.modalTitle}>{definition.name}</Text><Text style={s.copy}>{de(definition.description)}</Text></View>
+      <View style={s.flex}><Text style={s.modalTitle}>{contentText(language,definition.name)}</Text><Text style={s.copy}>{de(definition.description)}</Text></View>
      </View>
      {current.id==='supporter_monthly'&&supporterPlanPrice&&!current.owned?<>
       <Text style={s.modalHeading}>{de('Choose your plan')}</Text>

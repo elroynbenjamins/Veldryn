@@ -4,6 +4,7 @@ import {versionedFetch as fetch} from './versioned-fetch';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {OnlineCommandError,OnlineGameRepository,type OnlineSnapshot,type PendingGameCommand} from '../core/online-game-repository';
 import {supabase,edgeFunctionRegionHeaders} from './supabase';
+import {rememberLiveModes} from '../core/live-modes';
 import {peekOnlineSnapshot} from '../core/online-snapshot-cache';
 import {SessionPendingStore} from '../core/session-pending-store';
 import {parseStoredJsonObject} from '../core/stored-json';
@@ -61,7 +62,7 @@ export function createOnlineGameRepository(accountId:string){
   read:async()=>{const raw=await AsyncStorage.getItem(pendingKey),value=parseStoredJsonObject<PendingGameCommand>(raw);if(raw&&!value)await AsyncStorage.removeItem(pendingKey);return value;},
   write:async value=>{if(value)await AsyncStorage.setItem(pendingKey,JSON.stringify(value));else await AsyncStorage.removeItem(pendingKey);},
  });
- const repository=new OnlineGameRepository(accountId,{read:()=>request(),send:request},durablePending,()=>`game-${Date.now()}-${Math.random().toString(36).slice(2,12)}`);
+ const repository=new OnlineGameRepository(accountId,{read:async()=>{const loaded=await request();rememberLiveModes(accountId,loaded);return loaded;},send:request},durablePending,()=>`game-${Date.now()}-${Math.random().toString(36).slice(2,12)}`);
  // Display-only state from this same account; the hook immediately revalidates it.
  repository.snapshot=peekOnlineSnapshot(accountId);
  return repository;

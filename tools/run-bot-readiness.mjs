@@ -20,27 +20,16 @@ const tsc=path.join(root,'backend/node_modules/typescript/lib/tsc.js');
 if(group==='mobile'){
  const app=path.join(root,'apps/mobile');
  await run('full-typecheck',[tsc,'-p','tsconfig.json','--noEmit'],app);
- if(await run('core-compile',[tsc,'-p','tsconfig.core.json','--outDir','.bot-readiness-build'],app)){
- const manifest=JSON.parse(fs.readFileSync(path.join(root,'tools/mobile-core-tests.json'),'utf8'));
- const extra=['bot-player-journeys','guild-customization','guild-pve-encounters','guild-pve-effort','live-events','offline-event-currency','queue-continuation'];
- const tests=[...new Set([...manifest,...extra.map(name=>'.core-build/apps/mobile/tests/'+name+'.js')])];
- for(const test of tests)await run(path.basename(test),[test.replace('.core-build/','.bot-readiness-build/')],app);
- }
+ // Every mobile test is discovered from its folder; the log names each one.
+ await run('core-tests',['tools/run-mobile-core-tests.mjs']);
 }else if(group==='online'){
- if(await run('online-compile',[tsc,'-p','backend/tsconfig.online.json','--outDir','backend/.bot-readiness-online'])){
- const dir=path.join(root,'backend/.bot-readiness-online/backend/online/tests');
- for(const file of fs.readdirSync(dir).filter(x=>x.endsWith('.js')).sort())await run(file,[path.join(dir,file)]);
- }
+ await run('online-tests',['tools/run-backend-online-tests.mjs','--match','backend/online/tests/']);
 }else if(group==='database'){
  for(const name of ['guild-pve-db','guild-pve-balance-db','guild-project-rewards-db','guild-event-name-colors-db','guild-event-color-visibility-db','guild-background-db','guild-name-limit-db','profile-icons-db'])await run(name,['tools/test-'+name+'.mjs']);
  await run('billing-handler',['tools/test-play-billing.mjs']);
  await run('billing-transport',['tools/test-play-billing-transport.mjs']);
  for(const name of ['recent-migration-versions','event-release-graph','master-roster-assets','companion-art-coverage','localization-catalogs','localization-boundaries','identity-safety','social-invitations','guild-chat','chat-usability','chat-attention'])await run(name,['tools/validate-'+name+'.mjs']);
 }else if(group==='backend'){
- if(await run('backend-compile',[tsc,'-p','backend/tsconfig.json','--outDir','backend/.bot-readiness-backend'])){
- const pkg=JSON.parse(fs.readFileSync(path.join(root,'backend/package.json'),'utf8'));
- const tests=new Set();for(const cmd of Object.values(pkg.scripts))for(const m of cmd.matchAll(/node (dist\/server\/[^\s]+\.js)/g))if(!m[1].endsWith('pve-balance-cli.js'))tests.add(m[1]);
- for(const file of tests)await run(path.basename(file),[file.replace('dist/','.bot-readiness-backend/')],path.join(root,'backend'));
- }
+ await run('backend-tests',['tools/run-backend-online-tests.mjs','--match','backend/src/']);
 }else throw new Error('Unknown group');
 report.finishedAt=new Date().toISOString();report.passed=report.checks.filter(x=>x.status==='PASS').length;report.failed=report.checks.length-report.passed;save();console.log(JSON.stringify({group,passed:report.passed,failed:report.failed}));process.exitCode=report.failed?1:0;

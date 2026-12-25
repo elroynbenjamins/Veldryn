@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {accountText} from '../i18n/account';
 import {useMemo,useState} from 'react';
 import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
@@ -44,7 +45,7 @@ export function ToolRecipeInlinePanel({state,tool,blueprintDestination,onNavigat
     </View>
     {!learned&&tool.blueprint&&!blueprintHeld?<View style={s.sourcePanel}>
       <View style={s.grow}>
-        <Text style={s.itemName}>{monster?monster.name:gt("Blueprint source unavailable")}</Text>
+        <Text style={s.itemName}>{monster?contentText(language,monster.name):gt("Blueprint source unavailable")}</Text>
         {monster?<Text style={s.muted}>{monster.zone}{drop?" · "+(drop.chance*100).toFixed(drop.chance<.01?2:1)+"%":""}</Text>:null}
       </View>
       {blueprintDestination&&onNavigate?<GameButton compact tone="secondary" title={gt("Hunt source")} onPress={()=>onNavigate(blueprintDestination)}/>:null}
@@ -71,7 +72,7 @@ export function ToolRecipeInlinePanel({state,tool,blueprintDestination,onNavigat
       </View>
     </View>
     {materialId?<ResourceCodexDetailSheet embedded key={materialId} itemId={materialId} state={state} onClose={()=>setMaterialId(null)} onNavigateSource={onNavigate}/>:null}
-    {!availability.ready?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.warning}]}>{availability.reason}</Text>:null}
+    {!availability.ready?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.warning}]}>{contentText(language,availability.reason)}</Text>:null}
     <GameButton title={availability.ready?gt("Craft {name}",{name:localizedItemName(language,tool.id)}):gt("Open in Smithing")} onPress={onOpenSmithing} tone="primary"/>
   </View>;
 }

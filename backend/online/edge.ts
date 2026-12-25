@@ -6,6 +6,8 @@ import {withReleaseGate,releasePolicyLoader} from './release-gate';
 import {regionalCombatHandlerV1} from './regional-combat';
 import {guildShopReadHandler,guildShopDailyClaimHandler,guildShopPurchaseHandler,guildShopEventClaimHandler,guildConstructionDonationHandler,guildBankDepositHandler,guildShopWeeklyClaimHandler,type GuildShopReadServices} from './guild-shop-read';
 import {guildSkillsReadHandler,guildSkillsUpgradeHandler,type GuildSkillsServices} from './guild-skills-read';
+import {guildBossAttemptHandlerV1,guildBossGearReadHandlerV1} from './guild-boss-gear-v1';
+import {LIVE_MODE_ROW_KEYS_V1,liveModesLoaderV1,type TesterGateRowV1} from './tester-gate-v1';
 import {soloHuntTalentRuntimeFactoryV2} from './solo-hunt-talent-authority-v2';
 // Supabase Edge keeps the worker alive for promises passed here after the response is sent.
 declare const EdgeRuntime:{waitUntil?(work:Promise<unknown>):void}|undefined;
@@ -52,7 +54,15 @@ if(Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'&&(!Number.isSafeInteger(sol
 const soloTalentRequested=Deno.env.get('SOLO_TALENT_AUTHORITY')==='true';
 const soloTalentAuthority=soloTalentRequested&&Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'&&Number.isSafeInteger(soloTreeFrom)&&soloTreeFrom>0&&compactSkillAuthority;
 if(soloTalentRequested&&!soloTalentAuthority)console.warn('gameplay_solo_talent_authority_disabled_missing_prerequisite');
+// Menu visibility of the hidden modes travels with the game load every signed-in client already does.
+const liveModes=liveModesLoaderV1(async()=>{
+ const response=await fetch(`${url}/rest/v1/ops_remote_config?select=config_key,current_value,enabled,exposure,value_type,rollout_percent,active_from,active_until&config_key=in.(${LIVE_MODE_ROW_KEYS_V1.join(',')})`,
+  {headers:{apikey:serviceKey,Authorization:`Bearer ${serviceKey}`},signal:AbortSignal.timeout(1000)});
+ if(!response.ok)throw Error('live_modes_unavailable');
+ return await response.json() as TesterGateRowV1[];
+});
 const services:GameplayServices={
+ liveModes,
  soloStatTreeAuthorityFromMs:Deno.env.get('SOLO_STAT_TREE_AUTHORITY')==='true'?soloTreeFrom:undefined,
  soloTalentAuthority,
  soloTalentRuntimeFactory:soloHuntTalentRuntimeFactoryV2,
@@ -110,6 +120,9 @@ const guildShopWeeklyClaim=guildShopWeeklyClaimHandler(guildShopServices);
 const guildSkillsServices:GuildSkillsServices={authenticate:services.authenticate,rpc:services.rpc};
 const guildSkillsRead=guildSkillsReadHandler(guildSkillsServices);
 const guildSkillsUpgrade=guildSkillsUpgradeHandler(guildSkillsServices);
+const guildBossGearServices={authenticate:services.authenticate,rpc:services.rpc,enabled:Deno.env.get('GUILD_BOSS_GEAR_V1')==='true'};
+const guildBossAttempt=guildBossAttemptHandlerV1(guildBossGearServices);
+const guildBossGearRead=guildBossGearReadHandlerV1(guildBossGearServices);
 const supportStopAll=supportStopAllHandler(services,serviceKey,Deno.env.get('SUPPORT_ACTIVITY_RECOVERY_V1')==='true');
 const playerRoutes=withReleaseGate(async request=>{
  const route=new URL(request.url);
@@ -122,6 +135,7 @@ const playerRoutes=withReleaseGate(async request=>{
   if(route.searchParams.get('action')==='weekly-claim')return guildShopWeeklyClaim(request);
   return request.method==='POST'?guildShopClaim(request):guildShop(request);
  }
+ if(route.searchParams.get('view')==='guild-boss')return route.searchParams.get('action')==='attempt'?guildBossAttempt(request):guildBossGearRead(request);
  if(route.searchParams.get('view')==='guild-skills'){
   if(route.searchParams.get('action')==='upgrade')return guildSkillsUpgrade(request);
   return guildSkillsRead(request);

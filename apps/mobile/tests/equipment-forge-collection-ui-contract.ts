@@ -21,7 +21,7 @@ check(collection.includes('equipmentCraftQueueModel(state,Date.now()).ready>0'),
 check(collection.includes('ownedEquipmentDefinitionIds(state)'),'Ownership badges must recognize Equipment Pouch contents');
 check(collection.includes('+{displayStat(Number(value))}'),'Forge equipment stats must display whole numbers rather than raw decimals');
 const card=read('src/components/RecipeCard.tsx');
-check(card.includes('ATK {displayStat(output.attack??0)}'),'Recipe details must also show whole-number gear stats');
+check(card.includes("{unitLabel(language,'ATK')} {displayStat(output.attack??0)}"),'Recipe details must also show whole-number gear stats');
 check(!read('src/screens/SkillsScreen.tsx').includes('NoviceWorkshop'),'Only the modern workshop may be mounted');
 check(collection.includes('detailsOnly externalQuantity={craftCount}')&&card.includes('onNavigate(row.destination)')&&card.includes('sourceHelpOpen?<>{preparationRoute'),'Missing material routes must stay available in the shared compact source panel');
 check(collection.indexOf('void onCraft(recipe.id,craftCount)')>0&&collection.indexOf('void onCraft(recipe.id,craftCount)')<collection.indexOf('<RecipeCard key={recipe.id}'),'Craft CTA must remain above compact material details');

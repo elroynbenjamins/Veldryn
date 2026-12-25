@@ -80,7 +80,7 @@ console.log('guide hub navigation and current-copy contract passed');
 deepEqual(gameGuideStepAction('equipment_inventory',0,true),{destination:'Character'},'equipment step opens character');
 deepEqual(gameGuideStepAction('equipment_inventory',1,true),{destination:'Inventory'},'inventory step opens items');
 equal(gameGuideStepAction('equipment_inventory',2,true),undefined,'avoid repeated actions for the same destination');
-deepEqual(gameGuideStepAction('gathering_crafting',2,true),{destination:'Skills',skillId:'smithing'},'crafting guidance targets Smithing');
+deepEqual(gameGuideStepAction('gathering_crafting',2,true),{destination:'Skills',skillId:'forge'},'crafting guidance targets the Forge, where equipment is made');
 deepEqual(gameGuideStepAction('combat_companions',2,true),{destination:'Companions',companionSection:'Training'},'training opens the exact companion section');
 deepEqual(gameGuideStepAction('combat_companions',3,true),{destination:'Skills',skillId:'exploration'},'mission guidance opens Exploration');
 // The 2.0.2 guide rewrite points weekly objectives at the Companion hub rather

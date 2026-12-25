@@ -1,5 +1,6 @@
+import {fillGap} from './translator';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 
 /** Compact guide navigation labels; content copy still uses the existing account localization pipeline. */
@@ -266,8 +267,9 @@ const labels={
  ]
 } as const;
 export type GuideHubLabel=keyof typeof labels;
-export function guideHubText(language:Language,label:GuideHubLabel):string{
- if(language==='pt')return portuguese(labels[label][0]);
+function guideHubTextBase(language:Language,label:GuideHubLabel):string{
+ if(isPackLanguage(language))return packText(language,labels[label][0]);
  const index=SUPPORTED_LANGUAGES.indexOf(language);
  return language==='id'?idText(labels[label][0]):labels[label][index]??labels[label][0];
 }
+export function guideHubText(language:Language,label:GuideHubLabel):string{return fillGap(language,label,guideHubTextBase(language,label));}

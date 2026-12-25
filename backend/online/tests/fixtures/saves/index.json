@@ -1,0 +1,12 @@
+{
+ "2026-12-24-hunt-with-unreadable-food-queue.json": "5ba57fc717f3b48bdcc89d10f831188c93fc0ab5074949d454ee1d8ac4a18f7d",
+ "2026-12-24-hunt-frozen-by-another-version.json": "1bc2f0c205db528be50bca95c44165fcdeec1d5581c53cde6607b58d5fa52234",
+ "2026-12-24-hunt-frozen-with-unsupported-effect.json": "ef4d8600e68a0718a5660577cacda1514063016d255bfd1cadf0060c4356b990",
+ "2026-12-24-brew-paid-before-rebalance.json": "2cf282db228a6f0cd4a956436b1de751208d6a4fdac6034ec6fb8095a0917a8a",
+ "2026-12-24-meal-paid-before-firewood.json": "13c476d1eba76d9a5f669b5257afd392f1f936275ee57669acedaba4f2d843af",
+ "2026-12-24-retired-gems-in-worn-and-saved-gear.json": "1c8ddf548b6d32bfb8671faed1df278b8f77998d8cf5c33f3f89df8b2734fad0",
+ "2026-12-24-world-boss-gathering-set-worn.json": "45a0922366f94e06276cab2775e505a91bc316e577e8146b264e422e10c0ea67",
+ "2026-12-24-story-boss-with-unsupported-effect.json": "275569d8dbf8438dd234e47d8599ca9bdf9d8be3e71e271275f08722dd5479c9",
+ "2026-12-24-forge-queue-with-retired-recipe.json": "0ad61158f279ed414407e88df978245bba6873facb5b0643fa76596980c263c0",
+ "2026-12-24-scouting-with-second-character.json": "b327692f3c6765910867841869f50421b25e3e71cff74a1eb8113e217f822d21"
+}

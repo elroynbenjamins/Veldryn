@@ -43,7 +43,7 @@ ok(partyRoute.includes('mode="party"')&&recruitmentRoute.includes('mode="recruit
 ok(app.includes("partyUnlocked={earlyFeatureUnlocked(state,'party')}"),'Both Party and Recruitment must honor the account-wide Party unlock');
 
 ok(shared.includes("if(mode!=='legacy')")&&shared.includes("<PartyHubPanel dedicated"),'The live Party view must use its focused layout, not the legacy Social tabs');
-ok(shared.includes("['Overview','Contracts','Chat'] as const")&&shared.includes('view===\'Chat\'&&!canUsePartyChat'),'Party must expose only Overview, Contracts and membership-gated Chat');
+ok(shared.includes("(eventStatus?.released?['Overview','Event','Contracts','Chat']:['Overview','Contracts','Chat'])")&&shared.includes('view===\'Chat\'&&!canUsePartyChat'),'Party must expose only Overview, Contracts and membership-gated Chat, and Event only while the server opens Party Events to this account');
 ok(shared.includes('shouldShowPartyChat(social.party,social.accountId)')&&shared.includes("setPartyView('Overview')"),'Chat access must be checked against current Party membership and recover after disbanding');
 ok(shared.includes('<PartyCreateSheet')&&shared.includes('savePartyPreferences')&&shared.includes('idempotencyKey:key(\'create:\'+activityLevel+\':\'+partyLanguage+\':\'+minimumLevel+\':\'+shortName)'),'Party creation must use the activity/language/level sheet and preserve idempotent backend creation');
 const createPartySheet=read('src/components/PartyCreateSheet.tsx');

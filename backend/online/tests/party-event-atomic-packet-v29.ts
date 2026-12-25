@@ -114,8 +114,11 @@ async function test(){
  assert(ar.futureReceipt.professionSkillId==='enchanting'
   &&ar.futureReceipt.professionXpDelta===artisan.skillXp
   &&ar.futureReceipt.combatXpDelta===0
-  &&ar.futureReceipt.gemDustDelta===artisan.materials.GEM_DUST,
-  'artisan quote and verified profession target');
+  &&Object.keys(artisan.materials).length===0
+  &&ar.futureReceipt.gemDustDelta===0
+  &&ar.proposedState.inventory.stacks.length===1
+  &&ar.proposedState.inventory.stacks[0]?.quantity===12,
+  'artisan quote and verified profession target, no items');
 
  await denied(()=>plan(warrior,{requestId:'bad'}),'invalid_request_id');
  await denied(()=>plan(warrior,{receiptId:inboxId}),'invalid_identity');
@@ -126,15 +129,22 @@ async function test(){
  await denied(()=>plan(warrior,{skill:'mining'}),'unexpected_profession_target');
  await denied(()=>plan({...warrior,gold:9999}),
   'quote_model_mismatch');
+ await denied(()=>plan({...artisan,materials:{GEM_DUST:4}},{skill:'mining'}),
+  'quote_model_mismatch');
  const wrongChar=fresh();
  wrongChar.character!.id=account;
  await denied(()=>plan(warrior,{state:wrongChar}),
   'character_not_frozen');
- const badInventory=fresh();
- badInventory.inventory={stacks:[{itemId:'GEM_DUST',quantity:99998}],
+ // A Party Event reward holds no items since the Gold-and-XP change, so a full
+ // inventory can no longer cause 'inventory_full'; it must be left untouched.
+ const fullInventory=fresh();
+ fullInventory.inventory={stacks:[{itemId:'GEM_DUST',quantity:99998}],
   capacity:1};
- await denied(()=>plan(artisan,{skill:'mining',state:badInventory}),
-  'inventory_full');
+ const full=await plan(artisan,{skill:'mining',state:fullInventory});
+ assert(full.futureReceipt.gemDustDelta===0
+  &&full.proposedState.inventory.stacks.length===1
+  &&full.proposedState.inventory.stacks[0]?.quantity===99998,
+  'a full inventory does not block a reward that holds no items');
  await denied(()=>commitPrivatePartyEventAtomicPacketV29(),
   'atomic_commit_not_released');
  let tested=0;

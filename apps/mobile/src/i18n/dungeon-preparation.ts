@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {idText} from './indonesian';
 import {accountText} from './account';
 import {earlyLocaleText} from './early-locales';
@@ -51,10 +52,11 @@ const rows:Record<string,readonly [string,string,string,string,string]>={
  'non-boss rooms · final boss follows':['Räume ohne Boss · danach der Endboss','salas sin jefe · después el jefe final','kamers zonder baas · daarna de eindbaas','stanze senza boss · poi il boss finale','salles sans boss · puis le boss final'],
  'Your verified character + three eligible Echo recruits':['Dein verifizierter Charakter + drei geeignete Echo-Rekruten','Tu personaje verificado + tres reclutas Eco aptos','Je geverifieerde personage + drie geschikte Echo-rekruten','Il tuo personaggio verificato + tre reclute Eco idonee','Votre personnage vérifié + trois recrues Écho admissibles'],
 };
-export function dungeonText(language:Language,text:string){
+function dungeonTextBase(language:Language,text:string){
  const index=['de','es','nl','it','fr'].indexOf(language);
  if(language==='id')return idText(text);
  // The five legacy columns are complete. Starter RU/TR must look up their
  // own dictionary rather than silently routing through Account's fallback.
  return (index>=0?rows[text]?.[index]:dungeonPreparationEarlyText(language,text)??earlyLocaleText(language,text))??accountText(language,text);
 }
+export function dungeonText(language:Language,text:string):string{return fillGap(language,text,dungeonTextBase(language,text));}

@@ -1,5 +1,6 @@
+import {fillGap} from './translator';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 
 /** Copy for the 2.0 companion hub. English is the key; each row lists
@@ -21,13 +22,13 @@ const rows={
  '{name} reached Lv {level}':['{name} hat Stufe {level} erreicht','{name} alcanzó el nivel {level}','{name} bereikte niveau {level}','{name} ha raggiunto il liv. {level}','{name} a atteint le niv. {level}','{name} достигает ур. {level}','{name} Sv {level} oldu'],
  'Dismiss':['Schließen','Cerrar','Sluiten','Chiudi','Fermer','Закрыть','Kapat'],
  'Assisting':['Unterstützt dich','Te ayuda','Assisteert','Ti assiste','T’assiste','Помогает','Yardım ediyor'],
- 'No companion assisting':['Kein Begleiter aktiv','Ningún compañero ayuda','Geen metgezel actief','Nessun compagno attivo','Aucun compagnon actif','Нет помощника','Yardımcı yoldaş yok'],
- 'Pick one from your companions below.':['Wähle unten einen Begleiter aus.','Elige uno de tus compañeros abajo.','Kies hieronder een metgezel.','Scegline uno tra i compagni qui sotto.','Choisis-en un parmi tes compagnons ci-dessous.','Выберите спутника ниже.','Aşağıdan bir yoldaş seç.'],
+ 'No companion assisting':['Kein Gefährte aktiv','Ningún compañero ayuda','Geen metgezel actief','Nessun compagno attivo','Aucun compagnon actif','Нет помощника','Yardımcı yoldaş yok'],
+ 'Pick one from your companions below.':['Wähle unten einen Gefährten aus.','Elige uno de tus compañeros abajo.','Kies hieronder een metgezel.','Scegline uno tra i compagni qui sotto.','Choisis-en un parmi tes compagnons ci-dessous.','Выберите спутника ниже.','Aşağıdan bir yoldaş seç.'],
  'Train':['Trainieren','Entrenar','Trainen','Allena','Entraîner','Тренировать','Eğit'],
  'All':['Alle','Todos','Alle','Tutti','Tous','Все','Tümü'],
- 'Your companions':['Deine Begleiter','Tus compañeros','Je metgezellen','I tuoi compagni','Tes compagnons','Ваши спутники','Yoldaşların'],
+ 'Your companions':['Deine Gefährten','Tus compañeros','Je metgezellen','I tuoi compagni','Tes compagnons','Ваши спутники','Yoldaşların'],
  '{owned} of {total}':['{owned} von {total}','{owned} de {total}','{owned} van {total}','{owned} di {total}','{owned} sur {total}','{owned} из {total}','{owned}/{total}'],
- 'No companions match this filter.':['Kein Begleiter passt zu diesem Filter.','Ningún compañero coincide con este filtro.','Geen metgezellen voor dit filter.','Nessun compagno corrisponde al filtro.','Aucun compagnon ne correspond à ce filtre.','Нет спутников под этот фильтр.','Bu filtreye uyan yoldaş yok.'],
+ 'No companions match this filter.':['Kein Gefährte passt zu diesem Filter.','Ningún compañero coincide con este filtro.','Geen metgezellen voor dit filter.','Nessun compagno corrisponde al filtro.','Aucun compagnon ne correspond à ce filtre.','Нет спутников под этот фильтр.','Bu filtreye uyan yoldaş yok.'],
  'Ready to recruit':['Bereit zur Rekrutierung','Listo para reclutar','Klaar om te rekruteren','Pronto da reclutare','Prêt à recruter','Можно нанять','Katılmaya hazır'],
  'Recruit':['Rekrutieren','Reclutar','Rekruteren','Recluta','Recruter','Нанять','Katıl'],
  '{pct}% found':['{pct} % gefunden','{pct}% encontrado','{pct}% gevonden','{pct}% trovato','{pct} % trouvé','{pct}% найдено','%{pct} bulundu'],
@@ -48,7 +49,7 @@ const rows={
  'Codex':['Kodex','Códice','Codex','Codice','Codex','Кодекс','Kodeks'],
  'Sanctuary':['Heiligtum','Santuario','Heiligdom','Santuario','Sanctuaire','Святилище','Sığınak'],
  'Open Exploration missions':['Erkundungsmissionen öffnen','Abrir misiones de exploración','Open verkenningsmissies','Apri missioni di esplorazione','Ouvrir les missions d’exploration','Открыть разведывательные миссии','Keşif görevlerini aç'],
- 'Back to companions':['Zurück zu den Begleitern','Volver a compañeros','Terug naar metgezellen','Torna ai compagni','Retour aux compagnons','Назад к спутникам','Yoldaşlara dön'],
+ 'Back to companions':['Zurück zu den Gefährten','Volver a compañeros','Terug naar metgezellen','Torna ai compagni','Retour aux compagnons','Назад к спутникам','Yoldaşlara dön'],
  'Ascension complete':['Aufstieg abgeschlossen','Ascensión completada','Hemelvaart voltooid','Ascensione completata','Ascension terminée','Возвышение завершено','Yükseliş tamamlandı'],
  'Tier {tier}':['Rang {tier}','Rango {tier}','Rang {tier}','Grado {tier}','Rang {tier}','Ранг {tier}','Kademe {tier}'],
  'Level cap':['Stufengrenze','Nivel máximo','Niveaugrens','Livello massimo','Niveau max.','Предел уровня','Seviye sınırı'],
@@ -58,17 +59,18 @@ const rows={
  'Essence':['Essenz','Esencia','Essentie','Essenza','Essence','Эссенция','Öz'],
  'Bondstones':['Bindungssteine','Piedras de vínculo','Bandstenen','Pietre del legame','Pierres de lien','Камни связи','Bağ taşları'],
  'Gold':['Gold','Oro','Goud','Oro','Or','Золото','Altın'],
- 'Companion XP':['Begleiter-EP','EXP de compañero','Metgezel-XP','EXP compagno','EXP de compagnon','Опыт спутника','Yoldaş TP'],
+ 'Companion XP':['Gefährten-EP','EXP de compañero','Metgezel-XP','EXP compagno','EXP de compagnon','Опыт спутника','Yoldaş TP'],
 } as const;
 
 export type CompanionHubKey=keyof typeof rows;
 const order:readonly Exclude<Language,'en'>[]=['de','es','nl','it','fr','ru','tr'];
 
-export function companionHubText(language:Language,key:CompanionHubKey,values:Record<string,string|number>={}){
- const index=language==='en'||language==='pt'?-1:order.indexOf(language);
- const template:string=language==='id'?idText(key):language==='pt'?portuguese(key):index<0?key:rows[key][index]??key;
+function companionHubTextBase(language:Language,key:CompanionHubKey,values:Record<string,string|number>={}){
+ const index=language==='en'||isPackLanguage(language)?-1:order.indexOf(language);
+ const template:string=language==='id'?idText(key):isPackLanguage(language)?packText(language,key):index<0?key:rows[key][index]??key;
  return template.replace(/\{(\w+)\}/g,(match,name:string)=>values[name]===undefined?match:String(values[name]));
 }
 
 export const COMPANION_HUB_KEYS=Object.keys(rows) as CompanionHubKey[];
 export const COMPANION_HUB_ROWS=rows;
+export function companionHubText(language:Language,key:CompanionHubKey,values:Record<string,string|number>={}):string{return fillGap(language,companionHubTextBase('en',key),companionHubTextBase(language,key,values),values);}

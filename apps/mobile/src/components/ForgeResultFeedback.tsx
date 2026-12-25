@@ -22,7 +22,7 @@ const RARITY_ORDER:ItemRarity[]=['common','uncommon','rare','epic','legendary','
 /** Legendary and Mythic gear get a special reveal, whether upgraded or crafted at their base rarity. Never celebrate gear that was auto-sold on arrival. */
 export function isExceptionalForgeResult(result:ForgeCraftResult){return result.autoSold!=='incoming'&&(result.rarity==='legendary'||result.rarity==='mythic');}
 function highest(results:readonly ForgeCraftResult[]){return results.slice().sort((a,b)=>RARITY_ORDER.indexOf(b.rarity)-RARITY_ORDER.indexOf(a.rarity))[0];}
-const itemName=(language:Language,itemId:string)=>language==='en'?itemDef(itemId).name:localizedItemName(language,itemId);
+const itemName=(language:Language,itemId:string)=>language==='en'?localizedItemName(language,itemId):localizedItemName(language,itemId);
 /** "+5.0% Crit Rate": the roll value stays, the stat name is translated. */
 const bonusLine=(language:Language,line:string)=>line.replace(/^(\+[\d.]+% )(.+)$/,(_match,value:string,stat:string)=>value+textA(language,stat));
 export function forgeClaimBannerMessage(results:readonly ForgeCraftResult[],language:Language='en'){

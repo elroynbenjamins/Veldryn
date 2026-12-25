@@ -1,0 +1,64 @@
+name: Player Market for testers
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+on:
+  pull_request:
+    paths:
+      - 'backend/supabase/migrations/*market*'
+      - 'backend/supabase/migrations/20261224165000_live_mode_testers_v1.sql'
+      - 'backend/supabase/release-candidates/market_*'
+      - 'backend/supabase/tests/player_market_*'
+      - 'backend/tests/market-*'
+      - 'apps/mobile/src/online/market*'
+      - 'apps/mobile/src/screens/Market*'
+      - 'apps/mobile/src/i18n/market-text.ts'
+      - 'apps/mobile/tests/market-*'
+      - 'tools/verify-hidden-market-reservation-gates.mjs'
+      - '.github/workflows/player-market-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm --dir backend install --frozen-lockfile
+      - run: pnpm --dir apps/mobile install --frozen-lockfile
+      - name: PostgreSQL driver, outside the repository
+        run: npm install --prefix "$RUNNER_TEMP/driver" postgres@3.4.3
+      - name: Migrations, whole trades and closed doors on a disposable database
+        run: pnpm --dir backend test:market-readiness
+      - name: Access, races, gold and goods, refund on a real server
+        env:
+          WB_PG_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+          WB_PG_DRIVER: ${{ runner.temp }}/driver
+        run: pnpm --dir backend test:player-market
+      - name: Screens, texts in ten languages, and the closed gates
+        run: |
+          pnpm --dir apps/mobile test:market
+          node tools/verify-hidden-market-reservation-gates.mjs

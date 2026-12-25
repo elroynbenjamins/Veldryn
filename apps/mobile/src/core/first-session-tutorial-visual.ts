@@ -115,10 +115,10 @@ export function tutorialArmorChecklist(state:FirstSessionTutorialHost):TutorialV
  if(hasAdditionalWearableGear(state))return [{...equip,openSkill:'inventory',detail:'Equip an owned piece; withdraw it from Bank first if needed'}];
  const plan=tutorialFirstArmorPlan(state);if(!plan)return [{...equip,openSkill:'inventory'}];
  const pending=state.character?.id&&state.account?.equipmentCraftingQueue?.some(job=>job.ownerCharacterId===state.character?.id&&job.recipeId===plan.recipeId);
- if(pending)return [{id:'craft',icon:{kind:'skill',id:plan.craftSkill},label:'Collect your crafted armor',detail:'Open the Workshop and claim the finished item',openSkill:plan.craftSkill,openRecipeId:plan.recipeId},equip];
+ if(pending)return [{id:'craft',icon:{kind:'skill',id:'forge'},label:'Collect your crafted armor',detail:'Open the Forge and claim the finished item',openSkill:'forge',openRecipeId:plan.recipeId},equip];
  const goldReady=plan.gold.have>=plan.gold.need,partsReady=plan.rows.every(row=>row.done);
  const gold:TutorialVisualRow={id:'gold',icon:{kind:'gold'},label:'Own Gold',detail:goldReady?'Pays for refining and crafting':'Hunt and collect rewards to earn Gold',have:plan.gold.have,need:plan.gold.need,done:goldReady,openSkill:goldReady?undefined:'combat'};
- const craft:TutorialVisualRow={id:'craft',icon:{kind:'skill',id:plan.craftSkill},label:'Craft your armor',detail:itemDef(plan.itemId).name+' · Claim when finished',done:false,openSkill:partsReady&&goldReady?plan.craftSkill:undefined,openRecipeId:partsReady&&goldReady?plan.recipeId:undefined};
+ const craft:TutorialVisualRow={id:'craft',icon:{kind:'skill',id:'forge'},label:'Craft your armor',detail:itemDef(plan.itemId).name+' · Claim when finished',done:false,openSkill:partsReady&&goldReady?'forge':undefined,openRecipeId:partsReady&&goldReady?plan.recipeId:undefined};
  return [...plan.rows,gold,craft,equip];
 }
 export function tutorialVisual(state:FirstSessionTutorialHost,step:FirstSessionTutorialStep):TutorialVisual|undefined{

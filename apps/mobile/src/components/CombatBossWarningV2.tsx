@@ -1,16 +1,20 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {localizedNumeral} from '../i18n/gap-patterns';
+import {contentText} from '../i18n/content-text';
 import {StyleSheet,Text,View} from 'react-native';
 import {ElementPixelEffectV2} from './ElementPixelEffectV2';
 import {bossTellArtV2} from '../content/elemental-effects-v2';
 import type {projectCombatBossWarningV2} from '../content/combat-boss-warning-v2';
 /** Compact permanent warning strip. A recorded cast is not a recorded hit. */
 export function CombatBossWarningV2({warning}:{warning:ReturnType<typeof projectCombatBossWarningV2>}){
+ const language=useGameLanguage();
  const art=warning?.abilityId?bossTellArtV2(warning.abilityId):undefined;
- const timing=warning?.remainingMs!==undefined?(Math.ceil(warning.remainingMs/100)/10).toFixed(1)+'s remaining':warning?.durationMs!==undefined?(warning.durationMs/1000).toFixed(1)+'s cast':undefined;
- const meta=[warning?.interruptible===true?'Interruptible':warning?.interruptible===false?'Uninterruptible':undefined,timing,warning?.targetLabel].filter(Boolean).join(' · ');
+ const timing=warning?.remainingMs!==undefined?contentText(language,'{seconds} s remaining',{seconds:localizedNumeral(language,(Math.ceil(warning.remainingMs/100)/10).toFixed(1))}):warning?.durationMs!==undefined?contentText(language,'{seconds} s cast',{seconds:localizedNumeral(language,(warning.durationMs/1000).toFixed(1))}):undefined;
+ const meta=[warning?.interruptible===true?contentText(language,'Interruptible'):warning?.interruptible===false?contentText(language,'Uninterruptible'):undefined,timing,warning?.targetLabel].filter(Boolean).join(' · ');
  const pct=warning?.durationMs&&warning.remainingMs!==undefined?100*(1-warning.remainingMs/warning.durationMs):0;
- return <View style={[s.root,warning&&s.active]} accessible accessibilityLabel={warning?[warning.label,meta].filter(Boolean).join(', '):'No recorded boss cast'}>
+ return <View style={[s.root,warning&&s.active]} accessible accessibilityLabel={warning?[contentText(language,warning.label),meta].filter(Boolean).join(', '):contentText(language,'No recorded boss cast')}>
   <View style={s.icon}>{art?<ElementPixelEffectV2 element={art.element}/>:<Text style={[s.glyph,{color:warning?'#F5C47F':'#8190A1'}]}>{warning?'!':'—'}</Text>}</View>
-  <View style={s.copy}><Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[s.title,warning&&s.warning]}>{warning?.label??'No recorded boss cast'}</Text><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.detail}>{meta||'—'}</Text>
+  <View style={s.copy}><Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[s.title,warning&&s.warning]}>{contentText(language,warning?.label??'No recorded boss cast')}</Text><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.detail}>{meta||'—'}</Text>
    <View style={s.track}><View style={[s.fill,{width:pct+'%' as `${number}%`}]}/></View>
   </View>
  </View>;

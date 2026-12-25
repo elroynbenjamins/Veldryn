@@ -32,9 +32,11 @@ for(const difficulty of ['standard','veteran','heroic'] as const) {
     assert(offers.every(o=>o.gold>0),'all choices retain Gold baseline');
     assert(offers.find(o=>o.kind==='warrior')!.combatXp>0,'Warrior cache has combat XP');
     assert(offers.find(o=>o.kind==='artisan')!.skillXp>0,'Artisan cache has skilling XP');
-    assert(offers.find(o=>o.kind==='companion')!.companionEssence>0,
-      'Companion cache has canonical Essence economy reward');
-    assert(offers.every(o=>o.bondstones<=2),'Bondstones remain controlled');
+    const goldOnly=offers.find(o=>o.kind==='companion')!;
+    assert(goldOnly.combatXp===0&&goldOnly.skillXp===0&&goldOnly.gold>offers[0]!.gold*1.45&&goldOnly.gold<offers[0]!.gold*1.55,
+      'the third cache is gold only, about half as much again');
+    assert(offers.every(o=>o.companionEssence===0&&o.bondstones===0&&Object.keys(o.materials).length===0),
+      'a Party Event pays Gold and XP: no Gem Dust, Bondstones or Companion Essence');
     assert(offers.every(o=>o.gold<25000),'rewards cannot explode');
   }
 }
@@ -44,7 +46,7 @@ const high=partyEventRewardBundle({difficulty:'heroic',performanceBand:1,persona
 assert(high.gold>low.gold,'higher difficulty adds controlled benefits');
 assert(high.partyRenown===14&&low.partyRenown===10,'difficulty renown fixed');
 const comp=partyEventRewardBundle({difficulty:'standard',performanceBand:6,personalPoints:15,choice:'companion'});
-assert(comp.bondstones===2,'top bands earn small extra Bondstones');
+assert(comp.gold===5960&&comp.bondstones===0,'the gold-only cache at the top band');
 rejects(()=>partyEventRewardBundle({difficulty:'standard',performanceBand:2,personalPoints:14,choice:'warrior'}),
   'party_event_participation_has_no_cache');
 rejects(()=>partyEventRewardBundle({difficulty:'standard',performanceBand:2,personalPoints:15}),

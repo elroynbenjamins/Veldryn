@@ -11,7 +11,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {eventLifecycle} from '../core/live-events';
 import {liveEventVisuals} from '../ui/live-event-visuals-active';
 
-export function HomeSessionOverview({state,nowMs,onQuests,onDaily,onEvents,onWeekly,onForge,onCompanions,onNew,compact=false}:{compact?:boolean;state:GameState;nowMs:number;onQuests:()=>void;onDaily:()=>void;onEvents:()=>void;onWeekly:()=>void;onForge:()=>void;onCompanions:()=>void;onNew:()=>void}){
+export function HomeSessionOverview({state,nowMs,onQuests,onDaily,onEvents,onWeekly,onForge,onScouting,onCompanions,onNew,compact=false}:{compact?:boolean;state:GameState;nowMs:number;onQuests:()=>void;onDaily:()=>void;onEvents:()=>void;onWeekly:()=>void;onForge:()=>void;onScouting:()=>void;onCompanions:()=>void;onNew:()=>void}){
  const language=state.settings.language;
  const a=(text:string,params?:Record<string,string|number>)=>recentScreenText(language,text,params);
 
@@ -22,18 +22,20 @@ export function HomeSessionOverview({state,nowMs,onQuests,onDaily,onEvents,onWee
  const summaryMs=bucketedMs(nowMs,10_000);
  const summary=useMemo(()=>homeSessionSummary(state,summaryMs),[state,summaryMs]);
  const {width,fontScale}=useWindowDimensions(),stackCells=width<350||fontScale>=1.25,weeklyUnlocked=earlyFeatureUnlocked(state,'contracts');
- const openReady=(kind:HomeReadyKind)=>{if(kind==='quests')onQuests();else if(kind==='daily')onDaily();else if(kind==='events')onEvents();else if(kind==='weekly')onWeekly();else if(kind==='forge')onForge();else if(kind==='companions')onCompanions();};
+ const openReady=(kind:HomeReadyKind)=>{if(kind==='quests')onQuests();else if(kind==='daily')onDaily();else if(kind==='events')onEvents();else if(kind==='weekly')onWeekly();else if(kind==='forge')onForge();else if(kind==='scouting')onScouting();else if(kind==='companions')onCompanions();};
  const parts:string[]=[];
  if(summary.storyRewards)parts.push(a('{count} story',{count:summary.storyRewards}));
  if(summary.dailyReady)parts.push(a('daily claim'));
  if(summary.eventRewards)parts.push(a('{count} event',{count:summary.eventRewards}));
  if(summary.forgeReady)parts.push(a('{count} forge',{count:summary.forgeReady}));
+ if(summary.scoutingReady)parts.push(a('Scouting report ready'));
  if(summary.weeklyRewards)parts.push(a('{count} contract',{count:summary.weeklyRewards}));
  const homeReadyTotal=summary.readyTotal-summary.companionAttention;
  const visibleParts=parts.slice(0,4),hiddenPartCount=Math.max(0,parts.length-visibleParts.length),readyDisplay=homeReadyTotal>99?'99+':String(homeReadyTotal);
  const event=eventLifecycle(state,nowMs),eventBadge=summary.primaryReady?.kind==='events'&&event?liveEventVisuals(event.definition.visualKey).badgeIcon:undefined;
  const readyRows=[
   ...(summary.forgeReady?[{id:'forge',title:summary.forgeReady===1?'Forge craft ready':summary.forgeReady+' Forge crafts ready',detail:'Collect finished equipment',onPress:onForge,mark:'⚒'}]:[]),
+  ...(summary.scoutingReady?[{id:'scouting',title:summary.scoutingReady===1?'Scouting report ready':'Scouting reports ready',detail:'Collect your rewards in Exploration',onPress:onScouting,mark:'⌖'}]:[]),
   ...(summary.storyRewards?[{id:'story',title:summary.storyRewards===1?'Story reward ready':summary.storyRewards+' story rewards ready',detail:'Claim your completed chapter',onPress:onQuests,mark:'✦'}]:[]),
   ...(summary.dailyReady?[{id:'daily',title:'Daily Supplies ready',detail:'Claim today’s account-wide supplies',onPress:onDaily,mark:'☀'}]:[]),
   ...(summary.eventRewards?[{id:'event',title:summary.eventRewards+' Event reward'+(summary.eventRewards===1?'':'s')+' ready',detail:'Open the active Event',onPress:onEvents,mark:'✧'}]:[]),

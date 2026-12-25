@@ -25,7 +25,7 @@ assert.match(setup,/onPress=\{onChooseCompanion\?\?\(\(\)=>toggle\('companion'\)
 assert.match(picker,/canEquipCompanion\(role,def\.role\)/,'Same-class-role companions cannot be chosen');
 assert.match(picker,/companionTrialProgress.*activeRun.*teamCompanionIds/,'Active Trial membership is visible in the dungeon picker');
 assert.match(picker,/busy:onExpedition/,'Only Sanctuary Expeditions block dungeon companion selection');
-assert.match(commands,/if\(command\.type==='companion_equip'\)assertCompanionIdle\(state,text\(a,'id'\),\{allowActiveTrial:true\}\)/,'Server and local equip command allow active Trial companions');
+assert.match(commands,/if\(command\.type==='companion_equip'\)assertCompanionCanAssist\(state,text\(a,'id'\)\)/,'Server and local equip command allow companions in a Trial or on a scouting trip');
 assert.match(commands,/\['companion_level','companion_ascend','companion_master'\].*assertCompanionIdle/,'Other reserved companion actions keep their existing availability guard');
 assert.match(picker,/item\.inTrial\?st\('In Trial · Available'\)/,'Trial companions appear selectable in the dungeon picker');
 assert.match(picker,/companionAssignments\?\.some/,'Sanctuary Expeditions reserve companions');

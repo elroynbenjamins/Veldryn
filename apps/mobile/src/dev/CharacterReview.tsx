@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Pressable,Text,View} from 'react-native';
 import {CharacterScreen} from '../screens/CharacterScreen';
 import {SavedLoadoutsPanel} from '../components/SavedLoadoutsPanel';
+import {reviewLanguage} from './review-language';
 import {ITEMS} from '../content/items';
 import {newGame,createCharacter,equipItem,unequipItem,equipNoviceSet,equipItemFromEquipmentPouch} from '../core/game';
 import {attemptEquipmentUpgrade,socketGem,replaceGem} from '../core/equipment-enhancement';
@@ -11,12 +12,23 @@ import {GameThemeProvider,useGameTheme} from '../theme/ThemeContext';
 import {UI_THEMES,type UiThemeId} from '../theme/theme';
 import type {GameState} from '../core/types';
 
+/** `?gear=party` swaps the fixture's gear for the Party Event pieces an Ironwarden can wear. */
+const partyGear=()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('gear')==='party';
+const PARTY_GEAR=()=>ITEMS.filter(i=>i.id.startsWith('EQ2_PARTY_')&&(!i.id.includes('_WEAPON_')||i.id.endsWith('_IRONWARDEN')));
+const PARTY_WORN=['EQ2_PARTY_WEAPON_T5_IRONWARDEN','EQ2_PARTY_T4_WAYFARERS_PACT_BOOTS','EQ2_PARTY_T4_WAYFARERS_PACT_GLOVES','EQ2_PARTY_T4_WAYFARERS_PACT_CAPE','EQ2_PARTY_T4_SMUGGLERS_GUILE_RING','EQ2_PARTY_T4_SMUGGLERS_GUILE_AMULET'];
 /** Memory-only review fixture: never writes account data or connects to gameplay services. */
 function fixture():GameState{
  const now=Date.now();
  let s=createCharacter(newGame(now),'IRONWARDEN','Aster Nightfall');
+ s.settings.language=reviewLanguage();
  s.character!.level=25;s.character!.gold=4500;s.character!.profileIconId='starter:armored-sentinel';
  s.inventory.capacity=120;
+ if(partyGear()){
+  s.character!.level=60;
+  s.inventory.stacks=PARTY_GEAR().map(i=>({itemId:i.id,quantity:1}));
+  for(const id of PARTY_WORN)s=equipItem(s,id);
+  return s;
+ }
  const gear=ITEMS.filter(i=>i.equipmentSetId==='T1_001');
  s.inventory.stacks=[...gear.map(i=>({itemId:i.id,quantity:1})),{itemId:'TEMPERING_DUST',quantity:100},{itemId:'TEMPERING_CORE',quantity:100},...ITEMS.filter(i=>i.type==='gem').slice(0,12).map(i=>({itemId:i.id,quantity:3}))];
  for(const item of gear)s=equipItem(s,item.id);

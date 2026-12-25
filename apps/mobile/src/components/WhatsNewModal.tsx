@@ -1,3 +1,4 @@
+import {formatLocalizedDate} from '../i18n/translator';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {textD} from '../i18n/screen-copy-d';
 import {useMemo,useState} from 'react';
@@ -45,11 +46,11 @@ export function WhatsNewModal({mode='highlights',onModeChange,visible,currentVer
   <Text style={s.current}>{t('Installed version {version}',{version:currentVersion})}</Text>
   {onModeChange?<View style={s.modeRow}>{(['highlights','details'] as const).map(item=><Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:mode===item}} onPress={()=>onModeChange(item)} style={[s.modeButton,mode===item&&s.modeSelected]}><Text style={[s.modeText,mode===item&&s.modeTextSelected]}>{t(item==='highlights'?'Highlights':'Detailed')}</Text></Pressable>)}</View>:null}
   <ScrollView style={s.scroll} contentContainerStyle={s.content} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   {installedNotes.length?installedNotes.map(note=>{const date=formatReleaseNoteDate(note.publishedAt);return <View key={note.version} style={s.release}>
+   {installedNotes.length?installedNotes.map(note=>{const date=formatReleaseNoteDate(note.publishedAt,date=>formatLocalizedDate(language,date,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}));return <View key={note.version} style={s.release}>
     <View style={s.head}><Text style={s.title}>{note.title}</Text><View style={s.meta}><Text style={s.version}>v{note.version}</Text>{date?<Text style={s.date}>{date}</Text>:null}</View></View>
     {renderNote(note)}
    </View>}):<Text style={s.muted}>{t('Release notes will appear here when the next update is published.')}</Text>}
-   {upcomingNotes.length>0&&updateAvailable?<View style={s.release}><Text style={s.title}>{t('Available in the latest update')}</Text>{upcomingNotes.map(note=>{const date=formatReleaseNoteDate(note.publishedAt);return <View key={note.version} style={s.upcoming}><View style={s.head}><Text style={s.upcomingTitle}>{note.title}</Text><View style={s.meta}><Text style={s.version}>v{note.version}</Text>{date?<Text style={s.date}>{date}</Text>:null}</View></View>{mode==='details'?renderNote(note):note.highlights.slice(0,4).map((highlight,index)=><Text key={index} style={s.line}>• {highlight}</Text>)}</View>})}</View>:null}
+   {upcomingNotes.length>0&&updateAvailable?<View style={s.release}><Text style={s.title}>{t('Available in the latest update')}</Text>{upcomingNotes.map(note=>{const date=formatReleaseNoteDate(note.publishedAt,date=>formatLocalizedDate(language,date,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}));return <View key={note.version} style={s.upcoming}><View style={s.head}><Text style={s.upcomingTitle}>{note.title}</Text><View style={s.meta}><Text style={s.version}>v{note.version}</Text>{date?<Text style={s.date}>{date}</Text>:null}</View></View>{mode==='details'?renderNote(note):note.highlights.slice(0,4).map((highlight,index)=><Text key={index} style={s.line}>• {highlight}</Text>)}</View>})}</View>:null}
   </ScrollView>
   {updateAvailable?<View style={s.update}><Text style={s.updateTitle}>{t('Update available')}{latestVersion?' · v'+latestVersion:''}</Text><Text style={s.muted}>{t('A newer release is on Google Play. You can continue playing this version until the required minimum changes.')}</Text><GameButton title={t('Update on Google Play')} onPress={onUpdate}/></View>:null}
   <GameButton title={t('Continue playing')} tone="secondary" onPress={onClose}/>

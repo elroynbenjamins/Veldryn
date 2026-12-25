@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {withReleaseGate,releasePolicyLoader} from '../release-gate';
+import {RELEASE_POLICY_TTL_MS,withReleaseGate,releasePolicyLoader} from '../release-gate';
 async function main(){
  let calls=0,fail=false;
  const row={platform:'android',latest_version:'1.0.0',minimum_version:'0.1.0',force_after:null as string|null,maintenance_mode:false};
@@ -57,29 +57,52 @@ async function main(){
   globalThis.fetch=async(input,init)=>{assert.equal(String(input),'https://test.invalid/rest/v1/app_release_policy?select=*');assert.equal(new Headers(init?.headers).get('apikey'),'public-read-key');assert.equal(new Headers(init?.headers).get('authorization'),null,'public policy read must not use service-role authorization');return new Response(JSON.stringify([row]));};
   assert.equal((await releasePolicyLoader('https://test.invalid','public-read-key')()).length,1);
   globalThis.fetch=async()=>new Response('{}',{status:403});await assert.rejects(releasePolicyLoader('https://test.invalid','public-read-key'));
-  // One loader instance shares overlapping reads only; later requests must
-  // observe new maintenance/minimum policy, and failed reads must be retried.
-  let fetches=0,resolveRead!:(response:Response)=>void;
+  // One loader instance shares overlapping reads and keeps the last good answer for 30 seconds.
+  // Changed on purpose: every request used to read the table, about 45,000 identical reads a day.
+  let fetches=0,clock=100_000,resolveRead!:(response:Response)=>void;
   globalThis.fetch=async()=>{fetches++;return new Promise<Response>(resolve=>{resolveRead=resolve;});};
-  const loader=releasePolicyLoader('https://test.invalid','public-read-key');
+  const loader=releasePolicyLoader('https://test.invalid','public-read-key',()=>clock);
   const first=loader(),second=loader();
   assert.equal(first,second,'overlapping policy reads share one promise');
   assert.equal(fetches,1);
-  resolveRead(new Response(JSON.stringify([{...row,maintenance_mode:false}])));
+  clock+=2_000;resolveRead(new Response(JSON.stringify([{...row,maintenance_mode:false}])));
   assert.equal((await first)[0].maintenance_mode,false);
+  clock=100_000+RELEASE_POLICY_TTL_MS-1;
+  assert.equal((await loader())[0].maintenance_mode,false);
+  assert.equal(fetches,1,'a good answer is reused for 30 seconds');
+  clock=100_000+RELEASE_POLICY_TTL_MS;
   const next=loader();
-  assert.equal(fetches,2,'no completed-result cache');
+  assert.equal(fetches,2,'maintenance mode is seen at most 30 seconds after the last read started');
   resolveRead(new Response(JSON.stringify([{...row,maintenance_mode:true}])));
   assert.equal((await next)[0].maintenance_mode,true);
+  clock+=RELEASE_POLICY_TTL_MS;
   const failed=loader(),joined=loader();
   assert.equal(failed,joined);
   resolveRead(new Response('{}',{status:503}));
-  await assert.rejects(failed);
+  await assert.rejects(failed,'an expired answer is not served when the read fails');
   await assert.rejects(joined);
   const recovered=loader();
   assert.equal(fetches,4,'failed read must not poison future checks');
   resolveRead(new Response(JSON.stringify([row])));
   await recovered;
+  // An empty or malformed policy closes the gate, so it must not be remembered either.
+  for(const bad of [[],[{...row,minimum_version:'soon'}],[row,null]]){
+   clock+=RELEASE_POLICY_TTL_MS;const before:number=fetches;const read=loader();
+   resolveRead(new Response(JSON.stringify(bad)));await read;
+   const again=loader();assert.equal(fetches,before+2,'an unusable policy is read again at once');
+   resolveRead(new Response(JSON.stringify([row])));await again;
+  }
+  // A clock that jumps back never extends an old answer.
+  clock-=60_000;const jumped=loader(),beforeJump=fetches;assert.equal(beforeJump,11);
+  resolveRead(new Response(JSON.stringify([row])));await jumped;
+  // The forced update still starts on its exact second while the row itself is remembered.
+  let forceClock=5_000;const forced={...row,minimum_version:'0.1.0',force_after:new Date(6_000).toISOString(),maintenance_mode:false};
+  let forcedReads=0;globalThis.fetch=async()=>{forcedReads++;return new Response(JSON.stringify([forced]));};
+  const cached=withReleaseGate(async()=>new Response('ok'),releasePolicyLoader('https://test.invalid','public-read-key',()=>forceClock),()=>forceClock);
+  assert.equal((await cached(request('0.9.5'))).status,200);
+  forceClock=5_999;assert.equal((await cached(request('0.9.5'))).status,200);
+  forceClock=6_000;assert.equal((await cached(request('0.9.5'))).status,426);
+  assert.equal(forcedReads,1);
  }finally{globalThis.fetch=originalFetch;}
  console.log('release gate: legacy rollout, minimum, schedule, maintenance, fail-closed, preflight passed');
 }

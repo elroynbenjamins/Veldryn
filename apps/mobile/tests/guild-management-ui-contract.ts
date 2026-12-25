@@ -21,7 +21,8 @@ const onlineSocial=read('src/online/social.ts');
 const placeholders=(source:string)=>(source.match(/\{[a-zA-Z][a-zA-Z0-9_]*\}/g)??[]).sort().join('|');
 for(const [source,translated] of Object.entries(germanGuildDiscoveryRows)){
  ok(translated.trim().length>0&&placeholders(source)===placeholders(translated),'German discovery placeholder parity: '+source);
- for(const language of ['en','es','nl','it','fr','ru','tr'] as const)ok(guildDiscoveryText(language,source)===source,'Non-German discovery parity: '+language+' '+source);
+ ok(guildDiscoveryText('en',source)===source,'English discovery source: '+source);
+ for(const language of ['es','nl','it','fr','ru','tr','id','pt','zh'] as const)ok(placeholders(guildDiscoveryText(language,source))===placeholders(source),'Discovery placeholder parity: '+language+' '+source);
 }
 ok(guildDiscoveryText('de','Find a Guild')==='Gilde finden','German welcome copy');
 ok(guildDiscoveryText('de','View {name} Guild details',{name:'{count} [ABC]'})==='Gildendetails zu {count} [ABC] ansehen','Guild identity must be interpolated literally');
@@ -77,7 +78,7 @@ ok(discovery.includes('Create Guild')&&discovery.includes('guildTagAvailability'
 ok(discovery.includes('respondGuildInvitation')&&discovery.includes('Application sent'),'Invitations and pending applications must have clear states');
 ok(screen.includes('<GuildNavigation value={onlineSection}')&&navigation.includes("GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress'")&&navigation.includes('destinations.map(item=>'),'Member navigation must expose five focused destinations in GuildNavigation');
 ok(screen.includes("root:{padding:spacing.md,gap:10"),'Online Guild shell must remain compact');
-ok(discovery.includes('<GuildBoardHero title={tr("Find your people")}')&&discovery.includes('<GuildBoardHero title={tr("Found a new Guild")}')&&discovery.includes('<GuildBoardHero title={selected.name}'),
+ok(discovery.includes('<GuildBoardHero title={tr("Find your people")}')&&discovery.includes('<GuildBoardHero title={tr("Found a new Guild")}')&&!discovery.includes('<GuildBoardHero title={selected.name}'),
  'Guild onboarding, previews and creation must use the existing Guild Plaza artwork rather than unrelated placeholder images');
 ok(discovery.includes("pendingGuildApplications()")&&discovery.includes("guildDetails(row.guild_id)"),'Guild applicants must see their real pending Guild names when re-opening the screen');
 ok(discovery.includes("setRequested(rows.map(row=>row.guild_id))")&&discovery.includes('Application pending'),
@@ -114,7 +115,7 @@ ok(guildBrowser.includes('disabled={busy||full||')&&guildBrowser.includes('guild
 ok(screen.includes("onlineSection==='Home'?<GuildOnlineHome")&&screen.includes("onlineSection==='Roster'?"),'Home and Roster should remount and fetch fresh details when revisited after a Guild Skill upgrade');
 ok(management.includes('Search Guild members')&&management.includes('members.filter(member=>')&&management.includes('<GameTextInput'),
  'Guild roster search must use the shared theme-aware input and filter the authoritative roster');
-ok(management.includes("view==='Safety'&&leadership")&&management.includes("Number(leadership.inactiveDays??0)>=14"),'Succession safety must stay in the explicit Membership view and emphasize only threshold warnings');
+ok(management.includes("view==='Safety'&&leadership")&&management.includes("Number(leadership.inactiveDays??0)>=7"),'Succession safety must stay in the explicit Membership view and emphasize only threshold warnings');
 
 ok(customization.includes('appearanceDirty='),'Guild customization must track unsaved appearance changes');
 ok(customization.includes('appearanceDirty?st("UNSAVED"):st("SAVED")'),'Guild customization must surface localized saved/unsaved state');

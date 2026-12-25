@@ -4,7 +4,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject}};
 function load(file,dependencies,globals={}){
  const code=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- const sandbox={exports:{},Error,Promise,setTimeout,clearTimeout,process:{env:{}},console:{warn:()=>{}},...globals,require:name=>dependencies[name]??(name==='react'?React:name==='react/jsx-runtime'?require(name):{})};
+ const sandbox={exports:{},Error,Promise,setTimeout,clearTimeout,process:{env:{}},console:{warn:()=>{}},...globals,require:name=>dependencies[name]??(name==='react'?React:name==='react/jsx-runtime'?require(name):name==='../core/server-clock'?load('src/core/server-clock.ts',{}):{})};
  vm.runInNewContext(code,sandbox);return sandbox.exports;
 }
 const native={Pressable:'Pressable',Text:'Text',View:'View',ActivityIndicator:'ActivityIndicator',useWindowDimensions:()=>({width:390,height:844,fontScale:1}),StyleSheet:{create:styles=>styles,absoluteFillObject:{position:'absolute',top:0,bottom:0,left:0,right:0}},AppState:{currentState:'active',addEventListener:()=>({remove(){}})}};
@@ -108,8 +108,12 @@ async function socialBadgeParallelAndRecovery(){
  let renderer;
  try{
  await act(async()=>{renderer=create(React.createElement(Harness));});
- assert.deepEqual(started,['rewards','applications'],'Guild badge reads must start before either guild read or the independent friend request resolves');
- await act(async()=>{friend.resolve(2);reward.resolve(4);applications.resolve(3);});
+ // The combined snapshot carries the guild badges, so the separate guild reads now wait for it
+ // on purpose: they run only when an older server answered without them.
+ assert.deepEqual(started,[],'No separate guild read before the snapshot shows it is needed');
+ await act(async()=>{friend.resolve(2);});
+ assert.deepEqual(started,['rewards','applications'],'Both fallback guild reads start together, before either resolves');
+ await act(async()=>{reward.resolve(4);applications.resolve(3);});
  assert.equal(latest.counts.guildProjectRewards,4);
  assert.equal(latest.counts.guildApplications,3);
  assert.equal(latest.counts.guild,4);

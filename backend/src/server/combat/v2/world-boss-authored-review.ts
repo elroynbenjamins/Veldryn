@@ -40,7 +40,7 @@ function authoredCasts(boss:WorldBossReviewId,phase:WorldBossReviewPhase):Abilit
    cast('SANDBREAKER','Sandbreaker','current_target',[direct(1.3,'physical')]),
    cast('HEAT_HAZE','Heat Haze','all_enemies',[direct(.35,'fire'),dot(.13,'fire','burn')],11000,1200,true,75)];
   if(phase==='exposed')return [
-   cast('BURNING_TEMPEST','Burning Tempest','all_enemies',[direct(.80,'fire'),dot(.12,'fire','burn')],8500,1800,true),
+   cast('BURNING_TEMPEST','Burning Tempest','all_enemies',[direct(.5,'fire'),dot(.12,'fire','burn')],8500,1800,true),
    cast('SCORCH_MARK','Scorch Mark','random_enemy',[direct(.60,'fire'),debuff('damage_taken',.12)],11000,1200,true,75)];
   return [
    cast('SOLAR_COLLAPSE','Solar Collapse','all_enemies',[direct(1.15,'fire'),wound],9500,2000,true),

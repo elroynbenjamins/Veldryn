@@ -4,6 +4,7 @@ import {ScrollView,Text} from 'react-native';
 import {GuildFocusPanel} from '../components/GuildFocusPanel';
 import {createCharacter,newGame} from '../core/game';
 import {GameThemeProvider} from '../theme/ThemeContext';
+import {reviewLanguage} from './review-language';
 import {GameLanguageProvider} from '../i18n/GameLanguageProvider';
 import {resolveTheme} from '../theme/theme';
 import type {GuildTokenShopSnapshot} from '../online/guild-token-shop';
@@ -22,7 +23,7 @@ export default function GuildFocusReview(){
   bank:{balances:[{resourceId:'GUILD_REINFORCED_TIMBER',amount:30},{resourceId:'GUILD_BANNERWEAVE',amount:61},{resourceId:'gold',amount:14200}],activity:[]}} as unknown as GuildTokenShopSnapshot;
  const skills={guildId:'g',guildLevel:3,role,canUpgrade:role==='officer',totalSkillPoints:3,spentSkillPoints:1,skillPoints:2,bank:[],
   nodes:[{id:'vanguard_boss',name:'Guild Boss',branch:'Vanguard',perTier:2,maxRank:5,rank:1,released:true,costs:[{rank:2,resourceId:'gold',amount:25000},{rank:2,resourceId:'GUILD_FORGED_RIVETS',amount:60}]}]} as GuildSkillsSnapshot;
- return <SafeAreaProvider><GameThemeProvider themeId="obsidian"><GameLanguageProvider language={query.get('language')==='de'?'de':'en'}>
+ return <SafeAreaProvider><GameThemeProvider themeId="obsidian"><GameLanguageProvider language={reviewLanguage()}>
   <ScrollView style={{flex:1,backgroundColor:C.bg}} contentContainerStyle={{padding:16,gap:12,maxWidth:500,width:'100%',alignSelf:'center'}} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <Text style={{color:C.muted,fontSize:11}}>ISOLATED UI PREVIEW · SAMPLE GUILD · ?role=member for the member view</Text>
    <GuildFocusPanel scope="review" active playerState={state} preview={{state:{canManage:role==='officer',focus:{kind:'construction',targetId:'construction_forge_1',setAt:new Date().toISOString(),setByName:'Aria',setByRole:'officer'}},shop,skills}}/>

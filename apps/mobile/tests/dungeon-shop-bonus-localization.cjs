@@ -12,8 +12,12 @@ const context={
  exports:moduleStub.exports,
  require(id){
   if(id==='./account')return {accountText:(_language,source)=>source};
-  if(id==='./translator')return {interpolateTranslation:(source,params)=>source.replace(/\{(\w+)\}/g,(_,key)=>String(params[key]??''))};
+  if(id==='./translator')return {fillGap:(_language,_source,result)=>result,interpolateTranslation:(source,params)=>source.replace(/\{(\w+)\}/g,(_,key)=>String(params[key]??''))};
   if(id==='./indonesian')return {withIndonesian:record=>({...record,id:record.en}),idText:source=>source};
+  if(id==='../content/items')return {ITEMS:[]};
+  if(id==='./content-templates')return {SHOP_TEMPLATES:[]};
+  if(id==='./gap-fill')return {templateText:()=>undefined};
+  if(id==='./starter-item-names')return {localizedItemName:(_language,id)=>id};
   throw new Error('Unexpected dungeon-shop presentation dependency: '+id);
  },
 };

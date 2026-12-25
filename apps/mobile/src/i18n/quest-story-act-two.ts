@@ -42,23 +42,23 @@ const authoredChapterTwoQuestCopy={
     ],
     "description": [
       "Defeat 8 Thornlings.",
-      "Besiege 8 Thornlings.",
-      "Derrota a 8 Thornlings.",
-      "Versla 8 Thornlings.",
-      "Sconfiggi 8 Thornlings.",
-      "Vainquez 8 Thornlings.",
-      "Победите 8 Thornlings.",
-      "8 Thornlings yen."
+      "Besiege 8 Dornlinge.",
+      "Derrota a 8 espinillos.",
+      "Versla 8 doornlingen.",
+      "Sconfiggi 8 rovetti.",
+      "Vainquez 8 épineux.",
+      "Победите 8 шипунов.",
+      "8 Dikencik yen."
     ],
     "story": [
       "Thornlings are gathering around trees marked with old oath-runes. Their growth is too deliberate to be natural, as if the forest is remembering a command nobody living can hear.",
-      "Thornlings versammeln sich um Bäume, in die alte Eidrunen geritzt sind. Ihr Wachstum folgt einem unnatürlichen Muster – als erinnere sich der Wald an einen Befehl, den kein Lebender mehr vernehmen kann.",
-      "Los Thornlings se congregan alrededor de árboles marcados con antiguas runas de juramento. Crecen con un propósito demasiado evidente para ser natural, como si el bosque recordara una orden que ningún ser vivo puede oír.",
-      "Thornlings verzamelen zich rond bomen met oude eedrunen. Ze groeien te doelgericht om natuurlijk te zijn, alsof het bos zich een bevel herinnert dat niemand die nog leeft kan horen.",
-      "I Thornlings si radunano attorno ad alberi segnati da antiche rune del giuramento. La loro crescita è troppo ordinata per essere naturale, come se la foresta ricordasse un comando che nessun vivente può più udire.",
-      "Les Thornlings se rassemblent autour d'arbres marqués d'anciennes runes de serment. Leur croissance semble trop délibérée pour être naturelle, comme si la forêt se souvenait d'un ordre qu'aucun vivant n'entend plus.",
-      "Thornlings собираются вокруг деревьев с древними рунами клятвы. Их рост слишком упорядочен для обычной природы, словно лес помнит приказ, который уже никто из живых не слышит.",
-      "Thornlings, eski yemin rünleriyle işaretlenmiş ağaçların etrafında toplanıyor. Büyümeleri doğal olamayacak kadar düzenli; sanki orman, yaşayan hiç kimsenin duyamadığı bir emri hatırlıyor."
+      "Dornlinge versammeln sich um Bäume, in die alte Eidrunen geritzt sind. Ihr Wachstum folgt einem unnatürlichen Muster – als erinnere sich der Wald an einen Befehl, den kein Lebender mehr vernehmen kann.",
+      "Los espinillos se congregan alrededor de árboles marcados con antiguas runas de juramento. Crecen con un propósito demasiado evidente para ser natural, como si el bosque recordara una orden que ningún ser vivo puede oír.",
+      "Doornlingen verzamelen zich rond bomen met oude eedrunen. Ze groeien te doelgericht om natuurlijk te zijn, alsof het bos zich een bevel herinnert dat niemand die nog leeft kan horen.",
+      "I rovetti si radunano attorno ad alberi segnati da antiche rune del giuramento. La loro crescita è troppo ordinata per essere naturale, come se la foresta ricordasse un comando che nessun vivente può più udire.",
+      "Les épineux se rassemblent autour d'arbres marqués d'anciennes runes de serment. Leur croissance semble trop délibérée pour être naturelle, comme si la forêt se souvenait d'un ordre qu'aucun vivant n'entend plus.",
+      "Шипуны собираются вокруг деревьев с древними рунами клятвы. Их рост слишком упорядочен для обычной природы, словно лес помнит приказ, который уже никто из живых не слышит.",
+      "Dikencikler, eski yemin rünleriyle işaretlenmiş ağaçların etrafında toplanıyor. Büyümeleri doğal olamayacak kadar düzenli; sanki orman, yaşayan hiç kimsenin duyamadığı bir emri hatırlıyor."
     ]
   },
   "QST_007": {
@@ -74,13 +74,13 @@ const authoredChapterTwoQuestCopy={
     ],
     "description": [
       "Collect 6 River Eels.",
-      "Sammle 6 River Eels.",
-      "Recoge 6 River Eels.",
-      "Verzamel 6 River Eels.",
-      "Raccogli 6 River Eels.",
-      "Récoltez 6 River Eels.",
-      "Соберите 6 River Eels.",
-      "6 River Eels topla."
+      "Sammle 6 Flussaale.",
+      "Recoge 6 anguilas de río.",
+      "Verzamel 6 rivieralen.",
+      "Raccogli 6 anguille di fiume.",
+      "Récoltez 6 anguilles de rivière.",
+      "Соберите 6 речных угрей.",
+      "6 Nehir Yılan Balığı topla."
     ],
     "story": [
       "Silverbrook’s ferrymen report pale lights moving beneath the current at night. The village needs food, but the catch may also reveal why the river has begun carrying fragments of echo-touched debris downstream.",
@@ -106,22 +106,22 @@ const authoredChapterTwoQuestCopy={
     ],
     "description": [
       "Defeat 10 Cave Skitters.",
-      "Besiege 10 Cave Skitters.",
-      "Derrota a 10 Cave Skitters.",
-      "Versla 10 Cave Skitters.",
-      "Sconfiggi 10 Cave Skitters.",
-      "Vainquez 10 Cave Skitters.",
-      "Победите 10 Cave Skitters.",
-      "10 Cave Skitters yen."
+      "Besiege 10 Höhlenhuscher.",
+      "Derrota a 10 correcuevas.",
+      "Versla 10 grotkruipers.",
+      "Sconfiggi 10 zampettatori di grotta.",
+      "Vainquez 10 trotteuses des cavernes.",
+      "Победите 10 пещерных бегунцов.",
+      "10 Mağara Böceği yen."
     ],
     "story": [
       "A bell rings below the abandoned mine despite its rope having rotted decades ago. Skitters flood the upper shafts whenever it sounds. Clearing them is the only way to reach the sealed workings below.",
-      "Tief unter der verlassenen Mine läutet eine Glocke, obwohl ihr Seil schon vor Jahrzehnten verrottet ist. Bei jedem Läuten strömen Skitters in die oberen Schächte. Erst wenn du sie besiegst, kannst du die versiegelten Stollen darunter erreichen.",
-      "Una campana repica en las profundidades de la mina abandonada, aunque su cuerda se pudrió hace décadas. Cada vez que suena, los Skitters inundan los pozos superiores. Eliminarlos es la única forma de alcanzar las galerías selladas de abajo.",
-      "Diep in de verlaten mijn klinkt een bel, hoewel het touw al tientallen jaren verrot is. Telkens als hij luidt, stromen Skitters de bovenste schachten in. Alleen door ze te verjagen bereik je de afgesloten gangen eronder.",
-      "Sotto la miniera abbandonata suona una campana, anche se la sua corda è marcita decenni fa. Ogni rintocco richiama gli Skitters nei pozzi superiori. Eliminarli è l'unico modo per raggiungere le gallerie sigillate.",
-      "Une cloche sonne sous la mine abandonnée, bien que sa corde ait pourri depuis des décennies. À chaque tintement, les Skitters envahissent les galeries supérieures. Les éliminer est le seul moyen d'atteindre les tunnels scellés.",
-      "Под заброшенной шахтой звонит колокол, хотя его верёвка сгнила десятилетия назад. Каждый раз на звук в верхние штольни устремляются Skitters. Только избавившись от них, можно добраться до запечатанных выработок.",
+      "Tief unter der verlassenen Mine läutet eine Glocke, obwohl ihr Seil schon vor Jahrzehnten verrottet ist. Bei jedem Läuten strömen Höhlenhuscher in die oberen Schächte. Erst wenn du sie besiegst, kannst du die versiegelten Stollen darunter erreichen.",
+      "Una campana repica en las profundidades de la mina abandonada, aunque su cuerda se pudrió hace décadas. Cada vez que suena, los correcuevas inundan los pozos superiores. Eliminarlos es la única forma de alcanzar las galerías selladas de abajo.",
+      "Diep in de verlaten mijn klinkt een bel, hoewel het touw al tientallen jaren verrot is. Telkens als hij luidt, stromen grotkruipers de bovenste schachten in. Alleen door ze te verjagen bereik je de afgesloten gangen eronder.",
+      "Sotto la miniera abbandonata suona una campana, anche se la sua corda è marcita decenni fa. Ogni rintocco richiama gli zampettatori nei pozzi superiori. Eliminarli è l'unico modo per raggiungere le gallerie sigillate.",
+      "Une cloche sonne sous la mine abandonnée, bien que sa corde ait pourri depuis des décennies. À chaque tintement, les trotteuses envahissent les galeries supérieures. Les éliminer est le seul moyen d'atteindre les tunnels scellés.",
+      "Под заброшенной шахтой звонит колокол, хотя его верёвка сгнила десятилетия назад. Каждый раз на звук в верхние штольни устремляются бегунцы. Только избавившись от них, можно добраться до запечатанных выработок.",
       "Terk edilmiş madenin altında bir çan çalıyor; oysa ipi onlarca yıl önce çürüdü. Çan her çaldığında Skitters üst galerilere doluşuyor. Aşağıdaki mühürlü tünellere ulaşmanın tek yolu onları temizlemek."
     ]
   },
@@ -138,13 +138,13 @@ const authoredChapterTwoQuestCopy={
     ],
     "description": [
       "Defeat 6 Ancient Treants.",
-      "Besiege 6 Ancient Treants.",
-      "Derrota a 6 Ancient Treants.",
-      "Versla 6 Ancient Treants.",
-      "Sconfiggi 6 Ancient Treants.",
-      "Vainquez 6 Ancient Treants.",
-      "Победите 6 Ancient Treants.",
-      "6 Ancient Treants yen."
+      "Besiege 6 Uralte Baumhirten.",
+      "Derrota a 6 arbóreos ancestrales.",
+      "Versla 6 oeroude boomwachters.",
+      "Sconfiggi 6 treant antichi.",
+      "Vainquez 6 tréants anciens.",
+      "Победите 6 древних энтов.",
+      "6 Kadim Ağaç Devi yen."
     ],
     "story": [
       "The oldest treants have rooted themselves around a buried stone vault. Their bark carries the same oath-marks found deeper in Ironwood, turning a forest mystery into a trail toward something deliberately hidden.",
@@ -170,13 +170,13 @@ const authoredChapterTwoQuestCopy={
     ],
     "description": [
       "Defeat 10 Lantern Wretches.",
-      "Besiege 10 Lantern Wretches.",
-      "Derrota a 10 Lantern Wretches.",
-      "Versla 10 Lantern Wretches.",
-      "Sconfiggi 10 Lantern Wretches.",
-      "Vainquez 10 Lantern Wretches.",
-      "Победите 10 Lantern Wretches.",
-      "10 Lantern Wretches yen."
+      "Besiege 10 Laternenelende.",
+      "Derrota a 10 desdichados del farol.",
+      "Versla 10 lantaarnstakkers.",
+      "Sconfiggi 10 reietti della lanterna.",
+      "Vainquez 10 hères à la lanterne.",
+      "Победите 10 горемык с фонарями.",
+      "10 Fener Sefili yen."
     ],
     "story": [
       "Lanterns appear along the abandoned royal road after sunset. Travelers who follow them vanish. The things carrying those lights wear scraps of an army that should have died with the old oath.",

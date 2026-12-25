@@ -3,13 +3,13 @@
     "name": "Veldryn",
     "slug": "veldryn",
     "scheme": "veldryn",
-    "version": "2.0.6",
+    "version": "2.0.7",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "icon": "./assets/app-icon-v1/icon-1024.png",
     "android": {
       "package": "com.elroybenjamins.veldryn",
-      "versionCode": 63,
+      "versionCode": 64,
       "adaptiveIcon": {
         "foregroundImage": "./assets/app-icon-v1/android-foreground-1024.png",
         "backgroundColor": "#101C2C",

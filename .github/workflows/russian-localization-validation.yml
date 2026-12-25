@@ -8,22 +8,30 @@ concurrency:
 on:
   pull_request:
     paths:
-      - 'apps/mobile/src/i18n/**'
+      - 'apps/mobile/src/**'
+      - 'apps/mobile/App.tsx'
+      - 'backend/src/shared/**'
       - 'apps/mobile/tests/russian-focus-localization.cjs'
       - 'apps/mobile/tests/german-expedition-shop-localization.cjs'
       - 'apps/mobile/tests/localization-social.mjs'
       - 'apps/mobile/tests/companions-localization.cjs'
       - 'tools/run-mobile-localization-tests.mjs'
+      - 'tools/validate-localization-*.mjs'
+      - 'tools/localization-coverage-allowlist.mjs'
       - '.github/workflows/russian-localization-validation.yml'
   push:
     branches: [main]
     paths:
-      - 'apps/mobile/src/i18n/**'
+      - 'apps/mobile/src/**'
+      - 'apps/mobile/App.tsx'
+      - 'backend/src/shared/**'
       - 'apps/mobile/tests/russian-focus-localization.cjs'
       - 'apps/mobile/tests/german-expedition-shop-localization.cjs'
       - 'apps/mobile/tests/localization-social.mjs'
       - 'apps/mobile/tests/companions-localization.cjs'
       - 'tools/run-mobile-localization-tests.mjs'
+      - 'tools/validate-localization-*.mjs'
+      - 'tools/localization-coverage-allowlist.mjs'
       - '.github/workflows/russian-localization-validation.yml'
   workflow_dispatch:
 

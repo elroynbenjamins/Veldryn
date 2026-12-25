@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
-const {PGlite}=await import(pathToFileURL(resolve('backend/node_modules/@electric-sql/pglite/dist/index.js')).href);
+const {PGlite}=await import(new URL('../backend/node_modules/@electric-sql/pglite/dist/index.js',import.meta.url).href);
 const db=new PGlite();
 const ids=['00000000-0000-0000-0000-000000000101','00000000-0000-0000-0000-000000000102'],guild='00000000-0000-0000-0000-000000000201';
 const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];

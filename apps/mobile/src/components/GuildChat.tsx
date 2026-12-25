@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {gameAlert} from '../core/game-alerts';
 import {useChatViewportStyle} from './ChatViewport';
 import {useSocialText} from '../i18n/social';
@@ -72,7 +73,7 @@ export function GuildChat({playerState,language,currentPlayerName,unlockedEmoteI
   const request=pending.current;
   sending.current=true;setBusy(true);setError('');
   try{await sendGuildChat(clean,request.key);if(currentScope.current!==scope||pending.current!==request)return;setBody(previous=>previous.trim()===clean?'':previous);pending.current=null;await load();}
-  catch(reason){if(currentScope.current===scope&&pending.current===request)setError(reason instanceof Error?reason.message:st("Message failed. Try again."))}
+  catch(reason){if(currentScope.current===scope&&pending.current===request)setError(gameErrorText(language,reason,"Message failed. Try again."))}
   finally{sending.current=false;setBusy(false)}
  };
 
@@ -95,7 +96,7 @@ export function GuildChatView({header,embedded=false,active=true,channelKey,lang
  return <View style={[s.root,embedded&&s.expandedRoot,viewportStyle]}>
   {!embedded&&<View style={s.header}><View style={s.grow}><Text style={s.eyebrow}>{st("GUILD CHANNEL")}</Text>{guild?<GuildTaggedPlayerName name={guild.name} guildTag={guild.tag} tagColorId={guild.tagColorId} style={s.title}/>:<Text numberOfLines={1} style={s.title}>{ot(language,'chat.guild')}</Text>}</View><View style={s.securePill}><Text style={s.secure}>{st("MEMBERS ONLY")}</Text></View></View>}
   {header}
-  <ChatLog expanded={embedded} active={active} channelKey={channelKey??guild?.id??'guild:none'} items={safeMessages} firstUnreadMessageId={firstUnreadMessageId} emptyText={st("No Guild messages yet. Start the conversation.")} onCaughtUp={onCaughtUp} renderItem={message=>message.is_system?<View style={s.heraldRow}><Text style={s.heraldText}>✦ {message.body}</Text>{message.created_at?<Text style={s.heraldTime}>{new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</Text>:null}</View>:<ChatRowErrorBoundary name={message.sender_name} body={message.body}><ChatMessageRow accountId={message.account_id} name={message.sender_name} body={message.body} createdAt={message.created_at} guildTag={message.guild_tag} tagColorId={message.guild_tag_color_id} nameStyle={message.player_name_style} badges={message.player_badges} role={message.guild_role} mentionName={currentPlayerName} onPress={()=>onSelectMessage?.(message)} reduceMotion={reduceMotion} compact={embedded} messageId={message.id}/></ChatRowErrorBoundary>} />
+  <ChatLog expanded={embedded} active={active} channelKey={channelKey??guild?.id??'guild:none'} items={safeMessages} firstUnreadMessageId={firstUnreadMessageId} emptyText={st("No Guild messages yet. Start the conversation.")} onCaughtUp={onCaughtUp} renderItem={message=>message.is_system?<View style={s.heraldRow}><Text style={s.heraldText}>✦ {message.body}</Text>{message.created_at?<Text style={s.heraldTime}>{new Date(message.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</Text>:null}</View>:<ChatRowErrorBoundary name={message.sender_name} body={message.body}><ChatMessageRow accountId={message.account_id} name={message.sender_name} body={message.body} createdAt={message.created_at} guildTag={message.guild_tag} tagColorId={message.guild_tag_color_id} nameStyle={message.player_name_style} badges={message.player_badges} role={message.guild_role} mentionName={currentPlayerName} onPress={()=>onSelectMessage?.(message)} reduceMotion={reduceMotion} compact={embedded}/></ChatRowErrorBoundary>} />
   {!!error&&<View accessibilityRole="alert" style={s.errorCard}><Text style={s.errorLabel}>{st("GUILD CHAT UNAVAILABLE")}</Text><Text style={s.error}>{error}</Text><GameButton compact title={st("Retry")} tone="secondary" disabled={busy} onPress={onRetry}/></View>}
   <ChatMentionSuggestions value={body} names={mentionNames} currentName={currentPlayerName} onChange={onBodyChange}/>
   <ChatComposer accessibilityLabel={st("Guild message")} value={body} onChangeText={onBodyChange} onSend={onSend} placeholder={st("Guild message")} busy={busy} disabled={!guild} emotes={{unlockedIds:unlockedEmoteIds,trayIds,bodyPresentation,onTrayChange,onManageEmotes,onPick:token=>onBodyChange((body+token).slice(0,300))}}/>

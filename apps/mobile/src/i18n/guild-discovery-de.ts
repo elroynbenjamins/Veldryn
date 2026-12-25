@@ -1,5 +1,7 @@
+import {GUILD_TEMPLATES} from './content-templates';
+import {gapText,templateText} from './gap-fill';
 import type {Language} from './languages';
-import {interpolateTranslation} from './translator';
+import {fillGap,interpolateTranslation} from './translator';
 
 export const germanGuildDiscoveryRows:Readonly<Record<string,string>>={
   "INVITATIONS": "EINLADUNGEN",
@@ -124,13 +126,13 @@ export const germanGuildDiscoveryRows:Readonly<Record<string,string>>={
   "That name is not allowed.": "Dieser Name ist nicht zulässig.",
   "Use Latin letters, single spaces, apostrophes, or hyphens for Guild names.": "Verwende lateinische Buchstaben, einzelne Leerzeichen, Apostrophe oder Bindestriche für Gildennamen."
 };
-export function guildDiscoveryText(language:Language,source:string,params:Record<string,string|number>={}):string{
+function guildDiscoveryTextBase(language:Language,source:string,params:Record<string,string|number>={}):string{
  const copy=language==='de'&&Object.prototype.hasOwnProperty.call(germanGuildDiscoveryRows,source)?germanGuildDiscoveryRows[source]:source;
  return interpolateTranslation(copy,params);
 }
 /** Only known, authored messages are translated; unknown server text is preserved. */
 export function germanGuildDiscoveryMessage(language:Language,source:string):string{
- if(language!=='de')return source;
+ if(language!=='de')return gapText(language,source)??templateText(language,GUILD_TEMPLATES,source,name=>name)??source;
  let m:RegExpMatchArray|null;
  if((m=source.match(/^Reach Level (\d+) to join( or create a Guild| this Guild)\.$/)))return 'Erreiche Stufe '+m[1]+(m[2]===' or create a Guild'?', um einer Gilde beizutreten oder eine zu gründen.':', um dieser Gilde beizutreten.');
  if((m=source.match(/^Your account meets the Level (\d+) requirement\.$/)))return 'Dein Konto erfüllt die Voraussetzung: Stufe '+m[1]+'.';
@@ -140,5 +142,6 @@ export function germanGuildDiscoveryMessage(language:Language,source:string):str
  if((m=source.match(/^([A-Z]{3}) is available$/)))return m[1]+' ist verfügbar';
  if((m=source.match(/^Use at least (\d+) characters\.$/)))return 'Verwende mindestens '+m[1]+' Zeichen.';
  if((m=source.match(/^Use no more than (\d+) characters\.$/)))return 'Verwende höchstens '+m[1]+' Zeichen.';
- return Object.prototype.hasOwnProperty.call(germanGuildDiscoveryRows,source)?germanGuildDiscoveryRows[source]:source;
+ return Object.prototype.hasOwnProperty.call(germanGuildDiscoveryRows,source)?germanGuildDiscoveryRows[source]:gapText(language,source)??source;
 }
+export function guildDiscoveryText(language:Language,source:string,params:Record<string,string|number>={}):string{return fillGap(language,source,guildDiscoveryTextBase(language,source,params),params);}

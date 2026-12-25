@@ -161,7 +161,7 @@ export async function loadOnlineGuildRewardAttention():Promise<number|null>{
  if(!session)throw Error('Sign in to view Guild rewards.');
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
  try{
-  const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop&section=attention-v1`,{method:'GET',signal:controller.signal,headers:{Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey}});
+  const response=await fetch(`${supabasePublicEndpoint}/functions/v1/gameplay?view=guild-shop&section=attention-v1`,{method:'GET',signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:supabasePublicKey}});
   if(response.status===403)return null;
   const value=await response.json();if(!response.ok)throw Error('Guild reward attention unavailable.');
   const current=(await supabase.auth.getSession()).data.session;

@@ -2,7 +2,7 @@
  * gathering and manual gear presets retain their original identities and slots.
  * This is a migration plan only, not a grant or an equipment operation. */
 import {lockedChoiceCharacterV2,type LockedChoiceGameV2,type ChoiceLoadoutScopeV2} from '../src/server/combat/v2/choice-loadout-sql-review';
-import {resolveActivityLoadoutRoute,type ActivityLoadoutBinding} from '../../apps/mobile/src/core/activity-loadout-routing';
+import {ACTIVITY_LOADOUT_ROUTE_CATEGORIES,resolveActivityLoadoutRoute,type ActivityLoadoutBinding} from '../../apps/mobile/src/core/activity-loadout-routing';
 const fail=():never=>{throw Error('choice_activity_mapping_invalid');};
 const obj=(x:unknown):x is Record<string,unknown>=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 export function planExistingCombatActivityMappingV2(game:LockedChoiceGameV2,scope:ChoiceLoadoutScopeV2,slotCount:number){
@@ -10,8 +10,8 @@ export function planExistingCombatActivityMappingV2(game:LockedChoiceGameV2,scop
  const raw=selected.savedLoadouts===undefined?[]:selected.savedLoadouts;
  const bindings=selected.activityLoadoutBindings===undefined?[]:selected.activityLoadoutBindings;
  // Saved presets remain capped at five legacy slots; bindings are capped by the
- // eight released activity categories and may legitimately share a preset.
- if(!Array.isArray(raw)||!Array.isArray(bindings)||raw.length>5||bindings.length>8)return fail();
+ // released activity categories (one each) and may legitimately share a preset.
+ if(!Array.isArray(raw)||!Array.isArray(bindings)||raw.length>5||bindings.length>ACTIVITY_LOADOUT_ROUTE_CATEGORIES.length)return fail();
  const presets=raw.map((p,i)=>{
   if(!obj(p)||typeof p.id!=='string'||p.classId!==scope.classId)return fail();
   return {id:p.id,slotIndex:p.slotIndex===undefined?i:p.slotIndex as number};

@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {gameAlert} from '../core/game-alerts';
 import {SectionHeadingV2} from './GameUiV2';
 import {useSocialText} from '../i18n/social';
@@ -26,10 +27,10 @@ export function OnlineGuildNoticeBoardPanel({compact=false}:{compact?:boolean}={
  const st=useSocialText(),ui=useGuildHallUiText(),language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [board,setBoard]=useState<GuildNoticeBoardState|null>(null),[draft,setDraft]=useState(''),[editing,setEditing]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const load=async()=>{setLoading(true);setError('');try{const next=await guildNoticeBoardState();setBoard(next);setDraft(next?.body??'');setEditing(false)}catch(reason){setError(reason instanceof Error?reason.message:st("Unable to load the Guild Notice Board."))}finally{setLoading(false)}};
+ const load=async()=>{setLoading(true);setError('');try{const next=await guildNoticeBoardState();setBoard(next);setDraft(next?.body??'');setEditing(false)}catch(reason){setError(gameErrorText(language,reason,"Unable to load the Guild Notice Board."))}finally{setLoading(false)}};
  useEffect(()=>{void load()},[]);
  const clean=normalized(draft),dirty=clean!==(board?.body??'');
- const save=async()=>{if(!board?.canEdit||busy||!dirty)return;setBusy(true);setError('');try{const next=await updateGuildNoticeBoard(clean);setBoard(next);setDraft(next.body);setEditing(false)}catch(reason){const message=reason instanceof Error?reason.message:st("Unable to update the Guild Notice Board.");setError(message);gameAlert.alert(st("Guild Notice Board"),message)}finally{setBusy(false)}};
+ const save=async()=>{if(!board?.canEdit||busy||!dirty)return;setBusy(true);setError('');try{const next=await updateGuildNoticeBoard(clean);setBoard(next);setDraft(next.body);setEditing(false)}catch(reason){const message=gameErrorText(language,reason,"Unable to update the Guild Notice Board.");setError(message);gameAlert.alert(st("Guild Notice Board"),message)}finally{setBusy(false)}};
 
  if(loading&&!board)return <LoadingState label={st("Loading Guild Notice Board…")} detail={st("Syncing the private member bulletin.")} compact/>;
  if(!board)return <Panel><SectionHeadingV2 domain="social">{st("Guild Notice Board")}</SectionHeadingV2><Text style={s.copy}>{error||ui('Join a Guild to view its member-only Notice Board.')}</Text><GameButton compact title={st("Retry")} tone="secondary" onPress={()=>load()}/></Panel>;

@@ -4,7 +4,10 @@ import {draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
 import {createCharacter,effectiveStats,newGame} from '../src/core/game';
 import {activeEquipmentBuildStats,activeEquipmentSetRuntime,equipmentSetBonusCoverage,isLiveSixPieceBonus,equipmentSetCombatModifiers,equipmentSetStaticStatsForCount,parseEquipmentSetStaticBonus} from '../src/core/equipment-set-runtime';
 import {itemInspectModel} from '../src/core/item-inspect';
-import type {GameState} from '../src/core/types';
+import {equipmentBonusConfig,equipmentBonusRange,type EquipmentBonusRollVersion} from '../src/core/equipment-bonus-rolls';
+import {weaponBonusConfig,weaponBonusRange,type WeaponBonusRollVersion} from '../src/core/weapon-bonus-rolls';
+import {EQ2_SHARED_OFFHAND_CANDIDATES} from '../src/content/equipment-v2-shared-offhand-contract';
+import type {CraftedGearInstance,GameState} from '../src/core/types';
 
 function ok(value:unknown,message:string){if(!value)throw new Error(message)}
 function close(actual:number,expected:number,message:string){if(Math.abs(actual-expected)>0.000001)throw new Error(message+' · expected '+expected+', got '+actual)}
@@ -120,6 +123,70 @@ close(rolledCombat.stats.evasion,rolledStats.evasion,'Random Evasion must reach 
  const base=createCharacter(newGame(0),'BASTION','Retired Item');
  const retired:GameState={...base,character:{...base.character!,equipment:{...base.character!.equipment,ring:'RETIRED_RING_ID'}}};
  ok(Array.isArray(activeEquipmentSetRuntime(retired).activeSets),'Unknown equipped item ids must not break set runtime');
+}
+
+// Ability Power is one stat on both axes. v11 retired healingPower from the mint pool,
+// so an Ability Power roll that only raised damage would heal for nothing; and a v10
+// Healing Power receipt now reads "Ability Power", so it must raise damage too. Both
+// directions, every receipt version, weapons included, exactly as Haste/Evasion -> Speed.
+{
+ const AP=['abilityDamage','healingPower','potency'] as const;
+ /** A receipt that really normalizes: cfg.count rolls, each at the low end of its own range. */
+ const equip=(itemId:string,version:EquipmentBonusRollVersion,target:'abilityDamage'|'healingPower')=>{
+  const item=itemDef(itemId),slot=item.slot!;
+  const weapon=slot==='weapon';
+  const cfg=weapon?weaponBonusConfig(itemId,'common',version as WeaponBonusRollVersion):equipmentBonusConfig(itemId,'common',version);
+  if(!cfg)throw new Error('No v'+version+' bonus config for '+itemId);
+  const range=(stat:typeof cfg.pool[number])=>weapon
+   ?weaponBonusRange(cfg.tier,stat,version as WeaponBonusRollVersion,'common')
+   :equipmentBonusRange(cfg.tier,stat,slot,'common',version);
+  // The target leads, which is also what a v8 shared-offhand receipt requires of its preferred stat.
+  const stats=[target,...cfg.pool.filter(stat=>stat!==target&&!AP.includes(stat as typeof AP[number]))].slice(0,cfg.count);
+  if(stats.length!==cfg.count)throw new Error('Cannot fill '+cfg.count+' rolls for '+itemId);
+  const rolls=stats.map(stat=>{const r=range(stat);if(!r)throw new Error('No range for '+stat);return {stat,basisPoints:r[0]}});
+  const value=rolls[0].basisPoints/10_000;
+  const base=createCharacter(newGame(0),'DAWNKEEPER','Ability Power');
+  const character={...base.character!,equipment:{...base.character!.equipment,[slot]:itemId}};
+  const receipt:CraftedGearInstance={id:'ap-receipt',itemId,ownerCharacterId:character.id,rarity:'common',createdAtMs:1,locked:false,
+   acquireSource:'craft',sourceReceiptKey:'ap-receipt',enhancement:{rank:0,failures:0,gemIds:[]},
+   ...(weapon?{weaponBonuses:rolls,weaponBonusRollVersion:version as WeaponBonusRollVersion}:{equipmentBonuses:rolls,equipmentBonusRollVersion:version})};
+  const without:GameState={...base,character};
+  const with_:GameState={...base,character:{...character,equipmentInstanceIds:{[slot]:receipt.id}},
+   account:{...base.account,craftedGearInstances:[receipt]}};
+  return {value,without,with_};
+ };
+ const grantsBoth=(itemId:string,version:EquipmentBonusRollVersion,target:'abilityDamage'|'healingPower',label:string)=>{
+  const {value,without,with_}=equip(itemId,version,target);
+  const before=activeEquipmentBuildStats(without),after=activeEquipmentBuildStats(with_);
+  close(after.abilityDamage-before.abilityDamage,value,label+' must grant Ability Power to skill damage');
+  close(after.healingPower-before.healingPower,value,label+' must grant Ability Power to healing and shielding');
+  const combat=equipmentSetCombatModifiers(with_);
+  close(combat.abilityDamageMultiplier,1+after.abilityDamage,label+' must reach the combat damage multiplier');
+  close(combat.healingPowerMultiplier,1+after.healingPower,label+' must reach the combat healing multiplier');
+ };
+
+ // Equipment: the live v11 mint, and a v10 receipt whose Healing Power roll now reads Ability Power.
+ const apChest=EQUIPMENT_SETS.flatMap(set=>set.itemIds).find(id=>{
+  const item=itemDef(id);
+  return item.type==='gear'&&item.slot==='chest'&&!!equipmentBonusConfig(id,'common',11);
+ });
+ ok(apChest,'Expected a chest piece that mints v11 bonus rolls');
+ grantsBoth(apChest!,11,'abilityDamage','A v11 equipment Ability Power roll');
+ grantsBoth(apChest!,10,'healingPower','A v10 equipment Healing Power roll');
+
+ // Weapons had no Ability Power healing at all before the merge was moved into addRolledBonus.
+ const apWeapon=EQUIPMENT_SETS.flatMap(set=>set.itemIds).find(id=>{
+  const item=itemDef(id);
+  return item.type==='gear'&&item.slot==='weapon'&&!!weaponBonusConfig(id,'common',11);
+ });
+ ok(apWeapon,'Expected a weapon that mints v11 bonus rolls');
+ grantsBoth(apWeapon!,11,'abilityDamage','A v11 weapon Ability Power roll');
+
+ // The v8 shared offhand used to take its healing from a special case at the call site.
+ // Unified in addRolledBonus, the healer's relic must be granted it once, not twice.
+ const relic=EQ2_SHARED_OFFHAND_CANDIDATES.find(piece=>piece.preferredStat==='abilityDamage');
+ ok(relic,'Expected a shared offhand whose preferred stat is Ability Power');
+ grantsBoth(relic!.id,8,'abilityDamage','A v8 shared-offhand Ability Power roll');
 }
 
 console.log('PASS: set bonuses reach combat, T5 fixed slot affixes are absent, and T5+ 6pc stays pending');

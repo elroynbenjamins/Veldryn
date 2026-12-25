@@ -5,9 +5,15 @@ import {EXPEDITIONS} from '../../expeditions/content/launch-content';
 import {initialPersistentRunState,resolveCoopNode} from '../../expeditions/node-resolution';
 import {generateCoopRouteGraph} from '../../expeditions/route-generation';
 
-const prefixes:Record<string,readonly string[]>={EXP_001:['ROOT_','LANTERN_'],EXP_002:['LANTERN_'],EXP_003:['SUN_OBS_','SUN_MIRAGE_'],EXP_004:['SUN_MIRAGE_'],EXP_005:['FROST_LAKE_'],EXP_006:['FROST_CHOIR_'],EXP_007:['ASH_FEN_'],EXP_008:['ASH_CRUCIBLE_']};
+const prefixes:Record<string,readonly string[]>={EXP_001:['ROOT_','LANTERN_'],EXP_002:['LANTERN_'],EXP_003:['SUN_OBS_','SUN_MIRAGE_'],EXP_004:['SUN_MIRAGE_'],EXP_005:['FROST_LAKE_','FROST_CHOIR_'],EXP_006:['FROST_CHOIR_'],EXP_007:['ASH_FEN_','ASH_CRUCIBLE_'],EXP_008:['ASH_CRUCIBLE_']};
+// The Ashlands dungeons are written but not released: no route may be generated for them.
+const CLOSED=new Set(['EXP_007','EXP_008']);
 for(const [expeditionId,allowed] of Object.entries(prefixes)){
-  assert.equal(EXPEDITIONS[expeditionId].coopImplemented,true);
+  assert.equal(EXPEDITIONS[expeditionId].coopImplemented,!CLOSED.has(expeditionId),expeditionId);
+  if(CLOSED.has(expeditionId)){
+    assert.throws(()=>generateCoopRouteGraph('regional-route',expeditionId,expeditionId,'content-v2','regional-v1'),/expedition_not_implemented/);
+    continue;
+  }
   for(let seed=0;seed<100;seed++){
     const graph=generateCoopRouteGraph('regional-route',expeditionId,`${expeditionId}-${seed}`,'content-v2','regional-v1');
     assert.equal(graph.preBossNodeCount,5);
@@ -15,8 +21,6 @@ for(const [expeditionId,allowed] of Object.entries(prefixes)){
     for(const node of graph.nodes.filter(node=>node.kind==='battle'||node.kind==='elite'||node.kind==='boss'))assert.ok(EXPEDITION_ENCOUNTERS[node.contentId],`${expeditionId} has unresolved combat ${node.contentId}`);
   }
 }
-
-for(const expeditionId of ['EXP_005','EXP_006','EXP_007','EXP_008'])assert.equal(EXPEDITIONS[expeditionId].coopImplemented,true);
 
 const results:Record<string,{clears:number;samples:number;averageCombatSeconds:number}>={};
 for(const expeditionId of ['EXP_003','EXP_004']){

@@ -80,7 +80,7 @@ const compiledSocialName=ts.transpileModule(socialNameSource,{compilerOptions:{m
 const socialModule={exports:{}};
 vm.runInNewContext(compiledSocialName,{
  module:socialModule,exports:socialModule.exports,
- require:(name)=>{if(name==='./supabase')return {supabase:null};throw new Error('Unexpected Social Name import: '+name)},
+ require:(name)=>{if(name==='./supabase')return {supabase:null};if(name==='../core/chat-name-cache')return {chatNameCache:{clear(){}}};throw new Error('Unexpected Social Name import: '+name)},
 });
 const socialError=socialModule.exports.socialNameError;
 assert.equal(socialError({message:'SOCIAL_NAME_TAKEN',code:'P0001'}),'This name is already used by another player.','Plain PostgREST error preserves name collision guidance');
@@ -93,7 +93,7 @@ const compiledSocialLocale=ts.transpileModule(socialLocaleSource,{compilerOption
 const socialLocaleModule={exports:{}};
 vm.runInNewContext(compiledSocialLocale,{
  module:socialLocaleModule,exports:socialLocaleModule.exports,
- require:(name)=>{if(name==='./languages')return {SUPPORTED_LANGUAGES:['en','de','es','nl','it','fr','ru','tr']};if(name==='./indonesian')return {idText:source=>source};if(name==='./pt-br')return require('../src/i18n/pt-br.ts');throw new Error('Unexpected translation import: '+name)},
+ require:(name)=>{if(name==='./languages')return {SUPPORTED_LANGUAGES:['en','de','es','nl','it','fr','ru','tr']};if(name==='./indonesian')return {idText:source=>source};if(name==='./keyed-pack')return {isPackLanguage:language=>language==='pt'||language==='zh',packText:(language,source)=>source};throw new Error('Unexpected translation import: '+name)},
 });
 const socialT=socialLocaleModule.exports.socialIdentityT;
 for(const key of ['This name is already used by another player.','You can change your social name once every 30 days.','Choose a different social name.','Complete account setup before choosing a social name.','Could not update your social name. Please try again.']){
@@ -129,7 +129,7 @@ assert.ok(!auth.includes('AuthModeChip'),'Legacy pill-style auth control was rem
 assert.ok(account.includes("classEmblemIconArtwork[character.classId]")&&account.includes("character.name")&&account.includes("character.level"),'Account hero shows actual character identity');
 assert.ok(account.includes("accountStatus==='pending'")&&account.includes("accountStatus==='guest'"),'Guest and incomplete secure-account states are distinguished');
 assert.ok(account.includes("onPress={()=>onNavigate('Settings')}"),'Account security action opens existing account settings');
-assert.ok(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests','Events']")&&account.includes("items:['Bestiary','ResourceCodex','SkillGuide','Store']"),'Adventure and Knowledge modules retain real routes');
+assert.ok(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests','Events']")&&account.includes("items:['Bestiary','ResourceCodex','ClassCodex','SkillGuide','Store']"),'Adventure and Knowledge modules retain real routes');
 assert.ok(account.includes("accessibilityLabel={t(language,'more.settings')} onPress={()=>onNavigate('Settings')}")&&account.includes('s.settingsShortcut'),'Settings remains a dedicated accessible account shortcut');
 assert.ok(account.includes("case 'Dungeon':return {title:a('Dungeons')"),'Dedicated Dungeon destination remains available in Account');
 assert.ok(account.includes('accessibilityState={{expanded}}')&&account.includes('expanded&&<View style={s.moduleBody}>')&&account.includes('expandedModules.has(section.id)'),'Modules collapse and expand accessibly');
@@ -146,9 +146,9 @@ console.log('PASS Account and sign-in refinement: focused email/Google/guest flo
 const moduleRows=[...account.matchAll(/\{id:'([^']+)',label:'[^']+',icon:'[^']+',domain:'[^']+',items:\[([^\]]+)\]\}/g)];
 assert.equal(moduleRows.length,5,'Five stable account modules');
 const destinations=moduleRows.flatMap(row=>[...row[2].matchAll(/'([^']+)'/g)].map(m=>m[1]));
-assert.equal(destinations.length,23,'All existing module destinations including gated Rankings, with Settings moved to its dedicated shortcut');
+assert.equal(destinations.length,24,'All existing module destinations including gated Rankings, with Settings moved to its dedicated shortcut');
 assert.ok(!destinations.includes('Settings'),'Settings is not duplicated inside the modules');
-assert.equal(new Set([...destinations,'Settings']).size,24,'All original destinations remain accessible');
+assert.equal(new Set([...destinations,'Settings']).size,25,'All original destinations remain accessible');
 assert.equal(new Set(destinations).size,destinations.length,'No duplicate destinations in modules');
 assert.ok(!destinations.includes('Arena')&&!destinations.includes('WorldMilestones'),'Hidden features remain absent');
 assert.ok(account.includes("new Set<AccountModuleId>(['adventure'])")&&account.includes('rememberedModules=next')&&account.includes('useState(rememberedModules)'),'First entry opens Adventure and navigation preserves expanded modules');

@@ -1,3 +1,6 @@
+import {countText} from '../i18n/context-text';
+import {matchesName} from '../i18n/name-search';
+import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {visibleCombatCompanions} from '../content/combat-companions';
@@ -61,7 +64,7 @@ export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,on
    if(tab==='event'&&group!=='event')return false;
    if(role!=='all'&&def.role!==role)return false;
    // Never expose the identity of an undiscovered prestige companion through search.
-   if(q&&!(hidden?'Unknown Prestige Companion':def.name).toLocaleLowerCase(language).includes(q))return false;
+   if(q&&!matchesName(language,hidden?'Unknown Prestige Companion':def.name,q))return false;
    return true;
   }).sort((a,b)=>{
    const aOwned=ownedIds.has(a.id),bOwned=ownedIds.has(b.id);
@@ -76,7 +79,7 @@ export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,on
     const ap=companionUnlockCompletion(state,a),bp=companionUnlockCompletion(state,b);
     if(ap.ratio!==bp.ratio)return bp.ratio-ap.ratio;
    }
-   return a.name.localeCompare(b.name);
+   return contentText(language,a.name).localeCompare(contentText(language,b.name),language);
   });
  },[state,now,tab,role,query,hiddenIds,language]);
  const candidate=companionNextUnlockTargets(state,roster.length)
@@ -100,12 +103,12 @@ export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,on
     <Text numberOfLines={2} style={[s.tabLabel,tab===item.id&&s.tabLabelActive]}>{item.title}</Text>
    </Pressable>)}
   </View>
-  {tab==='unlock'&&role==='all'&&!query.trim()&&candidate?<Pressable accessibilityRole="button" accessibilityLabel={t('Next unlock: {value0}',{value0:candidate.def.name})} onPress={()=>onOpen(candidate.def.id)} style={({pressed})=>[s.nextUnlock,pressed&&s.pressed]}>
+  {tab==='unlock'&&role==='all'&&!query.trim()&&candidate?<Pressable accessibilityRole="button" accessibilityLabel={t('Next unlock: {value0}',{value0:contentText(language,candidate.def.name)})} onPress={()=>onOpen(candidate.def.id)} style={({pressed})=>[s.nextUnlock,pressed&&s.pressed]}>
     <View style={s.nextPortrait}>{candidateArt?<Image source={candidateArt} resizeMode="contain" style={s.nextArt}/>:<UiIcon name="companions" size={32}/>}</View>
     <View style={s.nextCopy}>
      <Text style={s.overline}>{t('NEXT TO UNLOCK')}</Text>
-     <Text numberOfLines={1} style={s.nextName}>{candidate.def.name}</Text>
-     <Text style={s.nextProgress}>{candidate.progress.completeCount}/{candidate.progress.totalCount} {t('requirements')}</Text>
+     <Text numberOfLines={1} style={s.nextName}>{contentText(language,candidate.def.name)}</Text>
+     <Text style={s.nextProgress}>{countText(language,`${candidate.progress.completeCount}/${candidate.progress.totalCount}`,t('requirements'))}</Text>
     </View>
     <Text style={s.nextArrow}>›</Text>
    </Pressable>:null}
@@ -149,7 +152,7 @@ export function CompanionIndex({state,now=Date.now(),hiddenIds,onOpen,onTrain,on
    const guildShopEntry=def.origin.id==='GUILD_TOKEN_SHOP'?GUILD_SHOP_CATALOGUE.find(entry=>entry.category==='companion'&&entry.id==='guild_companion_'+def.id.slice(-2)):undefined;
    const achievement=!owned&&!hidden&&def.origin.type!=='event'&&def.origin.id!=='GUILD_TOKEN_SHOP'?companionUnlockCompletion(state,def):undefined;
    const percent=achievement?Math.round(achievement.ratio*100):0;
-   const label=hidden?t('Unknown Prestige Companion'):def.name,art=hidden?undefined:companionArtSource(def.id);
+   const label=hidden?t('Unknown Prestige Companion'):contentText(language,def.name),art=hidden?undefined:companionArtSource(def.id);
    /** One state word per tile. Rarity, role, requirements and costs all live in the detail sheet. */
    const stateWord=equipped?t('EQUIPPED'):bondRewardReady?t('Reward ready'):owned?t('Lv. {value0}',{value0:progress?.level??1}):hidden?t('Undiscovered'):def.origin.type==='event'?t('Event reward'):guildShopEntry?t('Guild Token Shop'):achievement&&percent>0?t('{value0}% unlocked',{value0:percent}):t('Locked');
    const stateStyle=equipped?s.tileStateEquipped:bondRewardReady?s.tileStateReady:owned?s.tileStateOwned:hidden?s.tileStateHidden:s.tileStateLocked;

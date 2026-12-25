@@ -125,12 +125,13 @@ export async function partySocialIdentity(){const c=client();const {data:{sessio
 }
 /** Independent read-only projections may overlap only after verifying the
  * expected signed-in account. Wait for both to settle before allowing another
- * provider refresh, even if one read failed. Never publish across a session change. */
-export async function partySocialProjection(expectedAccountId:string){
+ * provider refresh, even if one read failed. Never publish across a session change.
+ * A caller that already knows the active character saves the profile read. */
+export async function partySocialProjection(expectedAccountId:string,knownCharacterId?:string|null){
  const c=client();
  const verify=async()=>{const {data:{session},error}=await c.auth.getSession();if(error)throw error;if(!expectedAccountId||session?.user.id!==expectedAccountId)throw new Error('Account session changed while refreshing social details.');};
  await verify();
- const [identity,snapshot]=await Promise.allSettled([partyIdentityForVerifiedAccount(c,expectedAccountId),partySocialSnapshot()]);
+ const [identity,snapshot]=await Promise.allSettled([knownCharacterId?{accountId:expectedAccountId,characterId:knownCharacterId}:partyIdentityForVerifiedAccount(c,expectedAccountId),partySocialSnapshot()]);
  await verify();
  if(identity.status==='rejected')throw identity.reason;
  if(snapshot.status==='rejected')throw snapshot.reason;

@@ -20,10 +20,10 @@ test('Rewards Inbox shows a compact, actionable ledger instead of a tall bulk ba
 
 test('Reward details and claim controls have context and safe tap targets',()=>{
  assert.match(inbox,/accessibilityState=\{\{expanded\}\}/);
- assert.match(inbox,/accessibilityLabel=\{a\('Reward details'\)\+': '\+row\.title\}/);
- assert.match(inbox,/accessibilityLabel=\{a\('Claim reward'\)\+': '\+row\.title\}/);
+ assert.match(inbox,/accessibilityLabel=\{a\('Reward details'\)\+': '\+contentText\(language,row\.title\)\}/);
+ assert.match(inbox,/accessibilityLabel=\{a\('Claim reward'\)\+': '\+contentText\(language,row\.title\)\}/);
  assert.match(socialAction,/accessibilityLabel=\{accessibilityLabel\?\?label\}/);
- assert.match(inbox,/accessibilityLabel=\{attachment\.name\+' ×'\+attachment\.quantity\.toLocaleString\(language\)\}/);
+ assert.match(inbox,/accessibilityLabel=\{contentText\(language,attachment\.name\)\+' ×'\+attachment\.quantity\.toLocaleString\(language\)\}/);
  assert.match(inbox,/accessibilityRole="alert"/);
 });
 
@@ -38,7 +38,9 @@ test('Claim business logic and safety remain unchanged',()=>{
  for(const term of ['claimInboxReward(id)','claimAllInboxRewards()','onEventClaim(id.slice(6))','for(const row of eventRows)','await onRefresh();await load();','blockedClaims[row.id]','Make room in your inventory.','Items needing inventory space remain safe in your inbox.']){
   assert.ok(inbox.includes(term),'Missing preserved reward behavior: '+term);
  }
- assert.match(inbox,/MARKET_AUTHENTICATED_SERVICE_READY/);
+ assert.match(inbox,/marketOpen=false/,'the Market tab is off unless the app passes the answer of the server');
+ assert.match(inbox,/\{marketOpen\?<Pressable/);
+ assert.match(inbox,/marketOpen&&marketTab\?<MarketInboxPanel/);
  assert.match(inbox,/MarketInboxPanel state=\{state\} online=\{online\}/);
  assert.match(inbox,/if\(!marketTab&&!changed\)return/);
  assert.match(inbox,/if\(marketTab&&!changed\)void load\(\)/);

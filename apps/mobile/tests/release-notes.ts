@@ -1,4 +1,4 @@
-import {compareReleaseVersions,firstInstalledReleaseVersion,formatReleaseNoteDate,parseReleaseNoteRow,shouldAutoAnnounceReleaseNotes,shouldAutoShowReleaseNotes} from '../src/core/release-notes';
+import {compareReleaseVersions,firstInstalledReleaseVersion,formatReleaseNoteDate,parseReleaseNoteRow,visiblePatchReleases,shouldAutoAnnounceReleaseNotes,shouldAutoShowReleaseNotes} from '../src/core/release-notes';
 
 function assert(condition:unknown,message:string){if(!condition)throw new Error(message)}
 assert(compareReleaseVersions('0.9.10','0.9.9')===1,'Version comparison must be numeric');
@@ -52,3 +52,14 @@ const malformed=parseReleaseNoteRow({version:'1.0.14',title:'Balance',highlights
 assert(malformed?.details?.length===0,'Malformed details must not prevent highlights from displaying');
 const duplicate=parseReleaseNoteRow({version:'1.0.14',title:'Balance',highlights:['Fix',{kind:'detailed-patch-notes-v1',sections:[]},{kind:'detailed-patch-notes-v1',sections:[]}]});
 assert(duplicate?.details?.length===0,'Ambiguous details envelopes must be ignored');
+
+const historic=parseReleaseNoteRow({version:'2.0.6',title:'Talents',highlights:[...Array.from({length:13},(_,i)=>'Original highlight '+i),{kind:'detailed-patch-notes-v1',sections:[{category:'Combat & Stat Tree',entries:['Historical combat detail']},{category:'Gems 2.0',entries:['Historical gem detail']},{category:'Skill & Loadout Saving',entries:['Historical loadout detail']},{category:'Unknown',entries:['Ignore unknown']}]}]});
+assert(historic?.highlights.length===13,'All historical published strings must remain readable');
+assert(historic?.details?.length===2,'Legacy detailed category labels must map into the current headings');
+assert(historic?.details?.find(s=>s.category==='Combat & Skills')?.entries.length===2,'Alias sections retain their original entries');
+const releases=Array.from({length:9},(_,i)=>({version:'2.0.'+i,title:'Release '+i,highlights:['Fix'],publishedAt:''}));
+const history=visiblePatchReleases([...releases,releases[3]],'2.0.7');
+assert(history.length===8&&history[0].version==='2.0.7'&&history[7].version==='2.0.0','Newest eight installed releases remain visible in numeric order');
+assert(!history.some(n=>n.version==='2.0.8'),'Future releases remain hidden until an update is available');
+assert(visiblePatchReleases(releases,'2.0.6','2.0.7',true)[0].version==='2.0.7','Exact available update can show its published notes');
+console.log('PASS: historical note entries, aliases, and eight-release visibility');

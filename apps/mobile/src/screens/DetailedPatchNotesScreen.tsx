@@ -4,7 +4,7 @@ import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from '../components/GameButton';
 import {NavigationLinework,navigationLinework} from '../components/NavigationLinework';
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
-import {compareReleaseVersions,formatReleaseNoteDate,releaseNoteCategories,type ReleaseNote,type ReleaseNoteCategory} from '../core/release-notes';
+import {compareReleaseVersions,formatReleaseNoteDate,releaseNoteCategories,visiblePatchReleases,type ReleaseNote,type ReleaseNoteCategory} from '../core/release-notes';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,type ThemeColors} from '../theme/theme';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -71,12 +71,7 @@ export function patchNoteSections(note:ReleaseNote):DisplaySection[]{
   });
 }
 
-export function visiblePatchReleases(notes:readonly ReleaseNote[],currentVersion:string,latestVersion?:string,updateAvailable=false):ReleaseNote[]{
-  const visible=notes.filter(note=>compareReleaseVersions(note.version,currentVersion)<=0
-    ||(updateAvailable&&!!latestVersion&&compareReleaseVersions(note.version,latestVersion)===0));
-  const sorted=[...visible].sort((a,b)=>compareReleaseVersions(b.version,a.version));
-  return sorted.filter((note,index)=>sorted.findIndex(other=>other.version===note.version)===index).slice(0,5);
-}
+export {visiblePatchReleases} from '../core/release-notes';
 
 export function DetailedPatchNotesScreen({
   currentVersion,notes,latestVersion,updateAvailable=false,onUpdate,onBack,
@@ -103,7 +98,7 @@ export function DetailedPatchNotesScreen({
     </View>
     <View style={s.hero}>
       <Text accessibilityRole="header" style={s.heading}>{textC(language,'Detailed Patch Notes')}</Text>
-      <Text style={s.subtitle}>{textC(language,'Changes from the latest five versions.')}</Text>
+      <Text style={s.subtitle}>{textC(language,'Changes from the latest eight versions.')}</Text>
     </View>
     {releases.length?<View style={s.versionBlock}>
       <Text style={s.sectionLabel}>{textC(language,'RELEASES')}</Text>
@@ -202,7 +197,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   sectionLabel:{fontSize:10,fontWeight:'800',letterSpacing:.8,color:C.muted},
   versionBlock:{gap:6},
   versionRow:{flexDirection:'row',flexWrap:'wrap',gap:3,padding:3,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
-  versionTab:{flexGrow:1,flexBasis:'18%',minWidth:53,minHeight:44,alignItems:'center',justifyContent:'center',paddingHorizontal:3,paddingVertical:9,borderRadius:5,borderWidth:1,borderColor:'transparent'},
+  versionTab:{flexGrow:1,flexBasis:'22%',minWidth:53,minHeight:44,alignItems:'center',justifyContent:'center',paddingHorizontal:3,paddingVertical:9,borderRadius:5,borderWidth:1,borderColor:'transparent'},
   versionSelected:{backgroundColor:C.selection,borderColor:C.selectionLine},
   versionText:{fontSize:11,fontWeight:'700',color:C.muted,textAlign:'center',fontVariant:['tabular-nums']},
   versionTextSelected:{color:C.text},

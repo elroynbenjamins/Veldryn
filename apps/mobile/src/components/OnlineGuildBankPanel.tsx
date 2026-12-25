@@ -50,8 +50,8 @@ function projectNeeds(snapshot:GuildTokenShopSnapshot,skillSnapshot:GuildSkillsS
  }
  return needed;
 }
-export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourceId,onFocusHandled,onOpenConstruction}:{
- snapshot:GuildTokenShopSnapshot;playerState?:GameState;onReload:()=>Promise<unknown>;
+export function OnlineGuildBankPanel({snapshot,playerState,onReload,onRefreshInventory,focusResourceId,onFocusHandled,onOpenConstruction}:{
+ snapshot:GuildTokenShopSnapshot;playerState?:GameState;onReload:()=>Promise<unknown>;onRefreshInventory?:()=>void|Promise<unknown>;
  focusResourceId?:string|null;onFocusHandled?:()=>void;onOpenConstruction?:()=>void;
 }){
  const ui=useGuildBankUiText(),language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{height:windowHeight,width:windowWidth,fontScale}=useWindowDimensions();
@@ -148,7 +148,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,focusResourc
    setLocalDeductions(previous=>({...previous,[input.resourceId]:(previous[input.resourceId]??0)+input.amount}));
    setNotice(response.alreadyProcessed?ui('Saved deposit confirmed. No additional resources were deducted.'):
     ui('{amount} {resource} deposited into the Guild Bank.',{amount:input.amount.toLocaleString(language),resource:resourceTitle(input.resourceId)}));
-   try{await onReload();if(mounted.current)setSkillRefresh(x=>x+1)}catch{if(mounted.current)setNotice(ui('Deposit confirmed. Bank refresh is unavailable; reopen the Bank to update balances.'));}
+   try{await Promise.all([onReload(),Promise.resolve().then(()=>onRefreshInventory?.())]);if(mounted.current)setSkillRefresh(x=>x+1)}catch{if(mounted.current)setNotice(ui('Deposit confirmed. Bank refresh is unavailable; reopen the Bank to update balances.'));}
   }catch(reason){
    if(!mounted.current)return;
    setConfirming(false);setSelection(null);

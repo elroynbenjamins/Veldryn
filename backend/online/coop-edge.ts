@@ -31,6 +31,7 @@ if(keystoneRequested&&!keystoneAuthority)console.warn('coop_keystone_authority_d
 // A subsequent request still verifies with Auth; never cache successful identity.
 const authReads=new RequestSingleflight<string|null>();
 Deno.serve(withReleaseGate(coopHandler({
+ achievementReceiptsEnabled:Deno.env.get('ACHIEVEMENTS_RECEIPTS_ENABLED')==='true',
  statTreeAuthorityFromMs:treeAuthority?treeFrom:undefined,
  coopSkillTreeAuthorityFromMs:skillAuthority?treeFrom:undefined,
  coopKeystoneAuthorityFromMs:keystoneAuthority?treeFrom:undefined,

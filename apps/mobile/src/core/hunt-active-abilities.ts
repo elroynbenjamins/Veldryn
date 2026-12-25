@@ -127,24 +127,42 @@ export function huntActiveDamageEvents(events:readonly HuntHit[],input:{
  return result;
 }
 
-/** A restorative companion can cast only on a genuinely resolved heal tick
- * after its cooldown pulse. This tags a real healing opportunity; the actual
- * restored HP is checked and attributed by the settlement loop. */
+/** Only explicitly restorative active utility identities qualify. Generic
+ * utility, interrupt, damage and regeneration-passives do not cast healing. */
+const RESTORATIVE_HUNT_UTILITY=new Set(['EVT_UNIT_002','EVT_UNIT_010','EVT_UNIT_011']);
+/** A modest active heal on the first living, real incoming hit after a
+ * session-clock pulse. Keep it separate from baseline and class recovery:
+ * the settlement loop awards only actual missing HP after other healing.
+ * A cast can offset hostile pressure, never the existing fatigue floor.
+ */
 export function huntSupportHealEvents(events:readonly HuntHit[],input:{
- combatStartedAtMs:number;encounterStartedAtMs:number;cycleSeconds:number;
- companion?:{id:string;name:string;abilityId:string;abilityName:string;role:'damage'|'tank'|'support';activeKind:string;cooldownSeconds:number;healingPctPerHour:number};
+ combatStartedAtMs:number;encounterStartedAtMs:number;cycleSeconds:number;maxHp:number;
+ companion?:{id:string;name:string;abilityId:string;abilityName:string;role:'damage'|'tank'|'support';activeKind:string;cooldownSeconds:number;activeValue:number};
 }):HuntHit[]{
  const result=events.map(hit=>({...hit}));
  const c=input.companion;
- if(!c||c.role!=='support'||c.activeKind!=='heal'||c.healingPctPerHour<=0)return result;
+ if(!c||c.role!=='support'||(c.activeKind!=='heal'&&!(c.activeKind==='utility'&&RESTORATIVE_HUNT_UTILITY.has(c.id)))||!Number.isFinite(c.activeValue)||c.activeValue<=0||!Number.isFinite(input.maxHp)||input.maxHp<=0)return result;
  const pulse=huntCooldownPulseAt({...input,cooldownSeconds:c.cooldownSeconds});
  if(pulse===undefined)return result;
- const first=result.find(hit=>(hit.actor==='enemy'||hit.actor==='fatigue')&&hit.healing>0&&timeOf(hit,input.encounterStartedAtMs,input.cycleSeconds)>=pulse-1e-3);
- if(first)first.supportAbility={source:'companion',id:c.abilityId,name:c.name+': '+c.abilityName,kind:'heal',amount:0};
+ const landed=result.filter(hit=>hit.actor==='enemy'&&!hit.missed&&hit.damage>0);
+ const first=landed.find(hit=>timeOf(hit,input.encounterStartedAtMs,input.cycleSeconds)>=pulse-1e-3);
+ if(!first)return result;
+ // Preserve existing recovery and reserve the full fatigue floor. At most
+ // one small pulse, capped by authored scaling and real damage.
+ const headroom=Math.max(0,landed.reduce((n,hit)=>n+hit.damage,0)-result.reduce((n,hit)=>n+Math.max(0,hit.healing),0));
+ const budget=Math.min(input.maxHp*.006,input.maxHp*c.activeValue*.12,first.damage*.35,headroom);
+ if(budget>1e-6)first.supportAbility={source:'companion',id:c.abilityId,name:c.name+': '+c.abilityName,kind:'heal',amount:budget};
  return result;
 }
 
-/** Tank companion combat guard. The companion's passive damage reduction has
+/** Separate actual-HP resolution, intentionally bypassing native class/gem/
+ * talent heal hooks. Do not recover a defeated character or exceed max HP. */
+export function resolveHuntCompanionHeal(hit:HuntHit,hp:number,maxHp:number):number{
+ if(!hit.supportAbility||!Number.isFinite(hp)||hp<=1||!Number.isFinite(maxHp)||maxHp<=hp)return 0;
+ return Math.min(Math.max(0,hit.supportAbility.amount),maxHp-hp);
+}
+
+/** Tank/support companion combat guard. The companion's passive damage reduction has
  * already been applied by combatEncounterDamage; this *active* guard prevents
  * a further, tightly capped portion of a real incoming monster strike.
  *
@@ -169,10 +187,10 @@ export function huntTankGuardEvents(events:readonly HuntHit[],input:{
 }):HuntHit[]{
  const result=events.map(hit=>({...hit}));
  const unit=input.companion;
- if(!unit||unit.role!=='tank'||(unit.activeKind!=='shield'&&unit.activeKind!=='damage_reduction'))return result;
+ if(!unit||(unit.role!=='tank'&&unit.role!=='support')||(unit.activeKind!=='shield'&&unit.activeKind!=='damage_reduction'))return result;
  const pulseAt=huntCooldownPulseAt({...input,cooldownSeconds:unit.cooldownSeconds});
  if(pulseAt===undefined)return result;
- const first=result.find(hit=>hit.actor==='enemy'&&hit.damage>0&&timeOf(hit,input.encounterStartedAtMs,input.cycleSeconds)>=pulseAt-1e-3);
+ const first=result.find(hit=>hit.actor==='enemy'&&!hit.missed&&hit.damage>0&&timeOf(hit,input.encounterStartedAtMs,input.cycleSeconds)>=pulseAt-1e-3);
  if(!first)return result;
  const passiveMitigation=Math.max(0,1-Math.min(1,unit.incomingDamageMultiplier));
  // No defensive contribution means no active guard or false shield number.

@@ -46782,7 +46782,7 @@ function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg || !Array.isArray(raw2) || raw2.length !== cfg.count) return void 0;
   if (version === 8 && raw2[0]?.stat !== sharedOffhandBonusConfig(itemId, rarity)?.preferred) return void 0;
-  const seen = /* @__PURE__ */ new Set(), result = [];
+  const seen = /* @__PURE__ */ new Set(), result2 = [];
   for (const entry2 of raw2) {
     if (!entry2 || typeof entry2 !== "object") return void 0;
     const { stat, basisPoints } = entry2;
@@ -46790,9 +46790,9 @@ function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
     const range = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity, version);
     if (!range || typeof basisPoints !== "number" || !Number.isInteger(basisPoints) || basisPoints < range[0] || basisPoints > range[1] || (basisPoints - range[0]) % STEP_BPS3 !== 0) return void 0;
     seen.add(stat);
-    result.push({ stat, basisPoints });
+    result2.push({ stat, basisPoints });
   }
-  return result;
+  return result2;
 }
 
 // ../apps/mobile/src/core/gathering-tool-rolls.ts
@@ -47701,27 +47701,27 @@ function collectibleTargetMultipliers(target2, appliedBps) {
   return out;
 }
 function characterPermanentMultipliers(state, nowMs = Date.now()) {
-  let result = { ...BASE };
+  let result2 = { ...BASE };
   const c = state.character;
-  if (!c) return result;
+  if (!c) return result2;
   const explorationLevel = explorationGatheringLevel(state);
-  result = merge(result, { ...BASE, gatheringSpeedMultiplier: 1 + explorationGatheringSpeedBonus(explorationLevel) });
+  result2 = merge(result2, { ...BASE, gatheringSpeedMultiplier: 1 + explorationGatheringSpeedBonus(explorationLevel) });
   for (const blessing of selectedFaithBlessings(state)) {
-    if (blessing.family === "attack") result = merge(result, { ...BASE, attackMultiplier: 1 + blessing.bonus, combatPowerMultiplier: 1 + blessing.bonus });
-    if (blessing.family === "combatSpeed") result = merge(result, { ...BASE, combatSpeedMultiplier: 1 + blessing.bonus });
-    if (blessing.family === "defense") result = merge(result, { ...BASE, incomingDamageMultiplier: 1 - blessing.bonus });
-    if (blessing.family === "gathering") result = merge(result, { ...BASE, gatheringSpeedMultiplier: 1 + blessing.bonus });
-    if (blessing.family === "production") result = merge(result, { ...BASE, craftingSpeedMultiplier: 1 + blessing.bonus });
-    if (blessing.family === "xp") result = merge(result, { ...BASE, skillXpMultiplier: 1 + blessing.bonus, characterXpMultiplier: 1 + blessing.bonus });
+    if (blessing.family === "attack") result2 = merge(result2, { ...BASE, attackMultiplier: 1 + blessing.bonus, combatPowerMultiplier: 1 + blessing.bonus });
+    if (blessing.family === "combatSpeed") result2 = merge(result2, { ...BASE, combatSpeedMultiplier: 1 + blessing.bonus });
+    if (blessing.family === "defense") result2 = merge(result2, { ...BASE, incomingDamageMultiplier: 1 - blessing.bonus });
+    if (blessing.family === "gathering") result2 = merge(result2, { ...BASE, gatheringSpeedMultiplier: 1 + blessing.bonus });
+    if (blessing.family === "production") result2 = merge(result2, { ...BASE, craftingSpeedMultiplier: 1 + blessing.bonus });
+    if (blessing.family === "xp") result2 = merge(result2, { ...BASE, skillXpMultiplier: 1 + blessing.bonus, characterXpMultiplier: 1 + blessing.bonus });
   }
   for (const row of collectionBonusBreakdown(state)) {
-    if (row.appliedBps > 0) result = merge(result, collectibleTargetMultipliers(row.target, row.appliedBps));
+    if (row.appliedBps > 0) result2 = merge(result2, collectibleTargetMultipliers(row.target, row.appliedBps));
   }
   for (const boostId of new Set(c.ownedBoostIds ?? [])) {
-    if (BUYABLE_PERMANENT_BOOSTS[boostId]) result = merge(result, readMultipliers(boostId, BUYABLE_PERMANENT_BOOSTS));
+    if (BUYABLE_PERMANENT_BOOSTS[boostId]) result2 = merge(result2, readMultipliers(boostId, BUYABLE_PERMANENT_BOOSTS));
   }
   const entitlements = accountEntitlementBenefits(state);
-  result = merge(result, {
+  result2 = merge(result2, {
     ...BASE,
     gatheringSpeedMultiplier: entitlements.gatheringSpeedMultiplier,
     characterXpMultiplier: entitlements.combatXpMultiplier,
@@ -47731,22 +47731,22 @@ function characterPermanentMultipliers(state, nowMs = Date.now()) {
   const meal = activeMealBonus(c);
   if (meal) {
     const boost = 1 + meal.percent / 100;
-    if (meal.kind === "gathering_speed" || meal.kind === "noncombat_speed") result.gatheringSpeedMultiplier *= boost;
-    if (meal.kind === "crafting_speed" || meal.kind === "noncombat_speed") result.craftingSpeedMultiplier *= boost;
-    if (meal.kind === "combat_xp") result.characterXpMultiplier *= boost;
+    if (meal.kind === "gathering_speed" || meal.kind === "noncombat_speed") result2.gatheringSpeedMultiplier *= boost;
+    if (meal.kind === "crafting_speed" || meal.kind === "noncombat_speed") result2.craftingSpeedMultiplier *= boost;
+    if (meal.kind === "combat_xp") result2.characterXpMultiplier *= boost;
   }
   const dungeonCandy = activeDungeonCandyBonus(c, nowMs);
   if (dungeonCandy) {
     const boost = 1 + dungeonCandy.percent / 100;
-    if (dungeonCandy.buffTarget === "gathering_speed") result.gatheringSpeedMultiplier *= boost;
-    if (dungeonCandy.buffTarget === "skill_xp") result.skillXpMultiplier *= boost;
-    if (dungeonCandy.buffTarget === "combat_xp") result.characterXpMultiplier *= boost;
+    if (dungeonCandy.buffTarget === "gathering_speed") result2.gatheringSpeedMultiplier *= boost;
+    if (dungeonCandy.buffTarget === "skill_xp") result2.skillXpMultiplier *= boost;
+    if (dungeonCandy.buffTarget === "combat_xp") result2.characterXpMultiplier *= boost;
   }
   if (state.guildSkillEffects) {
     const g = guildSkillProfessionMultipliers(state.guildSkillEffects);
-    result = merge(result, { ...BASE, gatheringSpeedMultiplier: g.gatheringSpeedMultiplier, craftingSpeedMultiplier: g.craftingSpeedMultiplier, skillXpMultiplier: g.skillXpMultiplier });
+    result2 = merge(result2, { ...BASE, gatheringSpeedMultiplier: g.gatheringSpeedMultiplier, craftingSpeedMultiplier: g.craftingSpeedMultiplier, skillXpMultiplier: g.skillXpMultiplier });
   }
-  return result;
+  return result2;
 }
 
 // ../apps/mobile/src/core/profession-action-pace.ts
@@ -49269,19 +49269,19 @@ function gemConsumeSupportChargeV1(now, source) {
   if (has2(source, "gem:battle_support_ready", now, source.definition.id)) clear(source, "gem:battle_support_ready", source.definition.id);
 }
 function gemOnDirectHealV1(now, source, target2, attempted, actual) {
-  const result = { mercyBarrier: 0, renewalTotal: 0, renewalDuration: 0, renewalMax: 1 };
+  const result2 = { mercyBarrier: 0, renewalTotal: 0, renewalDuration: 0, renewalMax: 1 };
   const mercy = gem(source, "effect_mercy");
   if (mercy && attempted > actual) {
     const cap = target2.definition.stats.maxHp * (mercy.resonance >= 2 ? 0.04 : 0.03), room = Math.max(0, cap - target2.shield);
-    result.mercyBarrier = Math.min(room, (attempted - actual) * mercy.totalValue);
+    result2.mercyBarrier = Math.min(room, (attempted - actual) * mercy.totalValue);
   }
   const renewal = gem(source, "effect_renewal");
   if (renewal && actual > 0) {
-    result.renewalDuration = renewal.resonance >= 2 ? 6e3 : 4e3;
-    result.renewalTotal = actual * renewal.totalValue * (renewal.resonance >= 2 ? 1.2 : 1);
-    result.renewalMax = renewal.resonance >= 3 ? 2 : 1;
+    result2.renewalDuration = renewal.resonance >= 2 ? 6e3 : 4e3;
+    result2.renewalTotal = actual * renewal.totalValue * (renewal.resonance >= 2 ? 1.2 : 1);
+    result2.renewalMax = renewal.resonance >= 3 ? 2 : 1;
   }
-  return result;
+  return result2;
 }
 function gemOnShieldAppliedV1(now, source, target2) {
   const guardian = gem(source, "effect_guardians_gift");
@@ -50707,10 +50707,10 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   };
   runCapstone = (actor, kind, now, target2, ctx = {}) => {
     if (!v2Encounter || !actor.alive || !actor.combatV2) return;
-    const result = triggerCapstoneV2(actor, kind, now, ctx);
-    if (!result.event && !result.actions.length) return;
-    if (result.event) events.push(result.event);
-    for (const action of result.actions) {
+    const result2 = triggerCapstoneV2(actor, kind, now, ctx);
+    if (!result2.event && !result2.actions.length) return;
+    if (result2.event) events.push(result2.event);
+    for (const action of result2.actions) {
       let targets = [];
       switch (action.target) {
         case "self":
@@ -51046,12 +51046,12 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   events.push({ atMs: maxMs, type: "combat_end", detail: "timeout" });
   return { victory: false, durationMs: maxMs, reason: "timeout", events, players, enemies };
 }
-function persistentPlayerState(result) {
-  return Object.fromEntries(result.players.map((player2) => [player2.definition.id, {
+function persistentPlayerState(result2) {
+  return Object.fromEntries(result2.players.map((player2) => [player2.definition.id, {
     hp: player2.hp,
     downed: player2.downed,
-    cooldownRemainingMs: Object.fromEntries(Object.entries(player2.cooldownReadyAt).map(([abilityId, readyAt]) => [abilityId, Math.max(0, readyAt - result.durationMs)])),
-    basicAttackRemainingMs: Math.max(0, player2.nextBasicAt - result.durationMs)
+    cooldownRemainingMs: Object.fromEntries(Object.entries(player2.cooldownReadyAt).map(([abilityId, readyAt]) => [abilityId, Math.max(0, readyAt - result2.durationMs)])),
+    basicAttackRemainingMs: Math.max(0, player2.nextBasicAt - result2.durationMs)
   }]));
 }
 
@@ -51838,14 +51838,21 @@ function auditCraftedGearOwnership(state) {
   audit.consistent = audit.problems.length === 0 && audit.unlocatedInstanceIds.length === 0 && audit.unmarkedPhysicalCopies === 0 && audit.unknownItemCopies.length === 0;
   return audit;
 }
-function resolveTracked(state, instanceId) {
+function trackedGearResolver(state) {
   const audit = auditCraftedGearOwnership(state);
   if (audit.problems.length) throw new Error("Equipment identity conflict; do not modify items until resolved");
-  const record3 = craftedGearInstances(state).find((row) => row.id === instanceId);
-  if (!record3) throw new Error("Unknown equipment instance");
-  const locations = audit.linked.filter((row) => row.instanceId === instanceId);
-  if (locations.length !== 1) throw new Error("Equipment location is not verified; inspect legacy ownership first");
-  return { record: record3, location: locations[0] };
+  const records = craftedGearInstances(state), byId2 = new Map(records.map((row) => [row.id, row]));
+  const locations = new Map(audit.linked.map((row) => [row.instanceId, row]));
+  return { records, resolve(instanceId) {
+    const record3 = byId2.get(instanceId);
+    if (!record3) throw new Error("Unknown equipment instance");
+    const location = locations.get(instanceId);
+    if (!location) throw new Error("Equipment location is not verified; inspect legacy ownership first");
+    return { record: record3, location };
+  } };
+}
+function resolveTracked(state, instanceId) {
+  return trackedGearResolver(state).resolve(instanceId);
 }
 function withoutInstance(stacks, instanceId) {
   const index = stacks.findIndex((row) => row.instanceId === instanceId);
@@ -52327,6 +52334,57 @@ function isReleasedEquipmentItemId(itemId) {
   return !match || Number(match[1]) <= MAX_RELEASED_EQUIPMENT_TIER;
 }
 
+// ../apps/mobile/src/core/bounded-storage.ts
+function itemStackCap(itemId) {
+  const d = itemDef(itemId);
+  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
+}
+function addBounded(stacks, capacity, incoming) {
+  const next = stacks.map((s2) => ({ ...s2 })), overflow = [];
+  let used = next.filter((s2) => s2.quantity > 0).length;
+  const ids2 = new Set(next.filter((s2) => s2.instanceId !== void 0).map((s2) => s2.instanceId));
+  const byItem = /* @__PURE__ */ new Map();
+  for (const stack of next) if (stack.instanceId === void 0) {
+    const rows3 = byItem.get(stack.itemId);
+    if (rows3) rows3.push(stack);
+    else byItem.set(stack.itemId, [stack]);
+  }
+  for (const inc of incoming) {
+    if (inc.instanceId !== void 0) {
+      if (inc.quantity !== 1 || !inc.instanceId || ids2.has(inc.instanceId)) throw new Error("Duplicate or invalid unique equipment copy");
+      if (used < capacity) {
+        next.push({ ...inc });
+        ids2.add(inc.instanceId);
+        used++;
+      } else overflow.push({ ...inc });
+      continue;
+    }
+    let remaining = inc.quantity;
+    const cap = itemStackCap(inc.itemId);
+    const existing = byItem.get(inc.itemId) ?? [];
+    for (const stack of existing) {
+      if (remaining <= 0) break;
+      if (stack.quantity <= 0 && used >= capacity) continue;
+      const add2 = Math.min(Math.max(0, cap - stack.quantity), remaining);
+      if (add2 <= 0) continue;
+      if (stack.quantity <= 0 && stack.quantity + add2 > 0) used++;
+      stack.quantity += add2;
+      remaining -= add2;
+    }
+    while (remaining > 0 && used < capacity) {
+      const add2 = Math.min(cap, remaining), stack = { itemId: inc.itemId, quantity: add2 };
+      next.push(stack);
+      existing.push(stack);
+      used++;
+      remaining -= add2;
+      if (cap === 1) break;
+    }
+    byItem.set(inc.itemId, existing);
+    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
+  }
+  return { stacks: next, overflow };
+}
+
 // ../apps/mobile/src/content/quests.ts
 init_progression();
 var QUESTS = [
@@ -52551,19 +52609,19 @@ function applyCharacterLoadoutFullWithReport(state, id2) {
   if (!next.character) return report2;
   const preset = normalizeCharacterLoadouts(next.character.savedLoadouts, next.character.classId, characterLoadoutSlotCount(next)).find((entry2) => entry2.id === id2);
   if (!preset) return report2;
-  let result = next;
+  let result2 = next;
   if (preset.petId !== void 0) {
     try {
-      result = selectCollectible(result, "pet", preset.petId ?? void 0);
+      result2 = selectCollectible(result2, "pet", preset.petId ?? void 0);
     } catch {
     }
   }
   if (preset.faithSelections) {
-    const faith = activeFaithPreferences(result);
-    result = { ...result, character: { ...result.character, faith: { ...faith, selectedBlessingIds: { ...preset.faithSelections }, selectedBlessingId: Object.values(preset.faithSelections)[0] } } };
+    const faith = activeFaithPreferences(result2);
+    result2 = { ...result2, character: { ...result2.character, faith: { ...faith, selectedBlessingIds: { ...preset.faithSelections }, selectedBlessingId: Object.values(preset.faithSelections)[0] } } };
   }
-  result.character.currentHp = Math.min(result.character.currentHp, effectiveStats(result).hp);
-  return { ...report2, state: result };
+  result2.character.currentHp = Math.min(result2.character.currentHp, effectiveStats(result2).hp);
+  return { ...report2, state: result2 };
 }
 
 // ../apps/mobile/src/core/activity-loadout-routing.ts
@@ -52584,18 +52642,18 @@ function resolveActivityLoadoutRoute(input) {
       throw Error("activity_loadout_invalid_binding");
     seenCategories.add(binding2.category);
   }
-  const result = (decision, presetId = null) => ({
+  const result2 = (decision, presetId = null) => ({
     decision,
     presetId,
     mayEquip: false,
     releaseReady: false
   });
-  if (!input.autoSwitch || !ACTIVITY_LOADOUT_ROUTE_CATEGORIES.includes(input.activity)) return result("manual");
+  if (!input.autoSwitch || !ACTIVITY_LOADOUT_ROUTE_CATEGORIES.includes(input.activity)) return result2("manual");
   const binding = input.bindings.find((b) => b.category === input.activity);
-  if (!binding) return result("unassigned");
-  if (binding.slotIndex >= input.slotCount) return result("locked");
-  if (validPresets.get(binding.slotIndex) !== binding.presetId) return result("missing");
-  return result("candidate", binding.presetId);
+  if (!binding) return result2("unassigned");
+  if (binding.slotIndex >= input.slotCount) return result2("locked");
+  if (validPresets.get(binding.slotIndex) !== binding.presetId) return result2("missing");
+  return result2("candidate", binding.presetId);
 }
 
 // ../apps/mobile/src/core/activity-queue.ts
@@ -52880,8 +52938,8 @@ function legacyGemBonusValue(gemId, rollPercent) {
   return base * (normalizeGemRollPercentV1(rollPercent) ?? 100) / 100;
 }
 function equippedGemBonuses(state) {
-  const result = { attack: 0, defense: 0, hp: 0 };
-  if (!state.character) return result;
+  const result2 = { attack: 0, defense: 0, hp: 0 };
+  if (!state.character) return result2;
   for (const itemId of Object.values(state.character.equipment)) {
     if (!itemId) continue;
     const gemId = gearEnhancement(state, itemId).statGemId;
@@ -52893,9 +52951,9 @@ function equippedGemBonuses(state) {
     } catch {
       continue;
     }
-    if (gem2.type === "gem" && gem2.gemStat) result[gem2.gemStat] += legacyGemBonusValue(gemId, gearEnhancement(state, itemId).statGemRollPercent);
+    if (gem2.type === "gem" && gem2.gemStat) result2[gem2.gemStat] += legacyGemBonusValue(gemId, gearEnhancement(state, itemId).statGemRollPercent);
   }
-  return result;
+  return result2;
 }
 
 // ../apps/mobile/src/content/class-icon-colors.ts
@@ -53185,25 +53243,25 @@ function equippedEquipmentBonusStats(state) {
   return stats6;
 }
 function parseEquipmentSetStaticBonus(text4) {
-  const result = {};
+  const result2 = {};
   for (const match of String(text4 ?? "").matchAll(STATIC_BONUS_RE)) {
     if (/^(?:ability power|potency)$/i.test(match[2])) {
       const value2 = Number(match[1]) / 100;
-      if (Number.isFinite(value2)) addAbilityPower(result, value2);
+      if (Number.isFinite(value2)) addAbilityPower(result2, value2);
       continue;
     }
     if (match[2].toLowerCase() === "speed") {
       const value2 = Number(match[1]) / 100;
       if (Number.isFinite(value2)) {
-        result.haste = (result.haste ?? 0) + value2;
-        result.evasion = (result.evasion ?? 0) + value2 * 0.25;
+        result2.haste = (result2.haste ?? 0) + value2;
+        result2.evasion = (result2.evasion ?? 0) + value2 * 0.25;
       }
       continue;
     }
     const key = STAT_KEY_BY_LABEL[match[2].toLowerCase()], value = Number(match[1]) / 100;
-    if (key && Number.isFinite(value)) result[key] = (result[key] ?? 0) + value;
+    if (key && Number.isFinite(value)) result2[key] = (result2[key] ?? 0) + value;
   }
-  return result;
+  return result2;
 }
 function addStats(target2, source) {
   for (const key of Object.keys(EMPTY_STATS)) target2[key] += source[key] ?? 0;
@@ -53413,6 +53471,8 @@ var JOURNAL_TITLES_V42 = [
 ];
 var title = (id2) => JOURNAL_TITLES_V42.find((row) => row.id === id2);
 var JOURNAL_ACHIEVEMENTS_V42 = [
+  // A named story clear is persisted by the trusted boss settlement. No new reward entitlement.
+  { id: "fallen_knight_first_clear", category: "combat", tier: "adventurer", title: "Fallen Knight Defeated", description: "Defeat the Fallen Knight on any character.", metricKey: "boss.fallen_knight_defeated", target: 1 },
   ...ladder("combat", "combatant", "Combatant", "combat.total_kills", [100, 1e3, 5e3, 25e3, 1e5], ["Defeat 100 enemies.", "Defeat 1,000 enemies.", "Defeat 5,000 enemies.", "Defeat 25,000 enemies.", "Defeat 100,000 enemies."], title("the_unbroken")),
   ...ladder("skills", "well_rounded", "Well-Rounded", "account.combined_skill_levels", [250, 500, 950, 1600, 2500], ["Reach 250 combined account skill levels.", "Reach 500 combined account skill levels.", "Reach 950 combined account skill levels.", "Reach 1,600 combined account skill levels.", "Reach 2,500 combined account skill levels."], title("master_of_many")),
   ...ladder("professions", "artisan", "Artisan", "profession.actions_completed", [250, 2500, 15e3, 75e3, 25e4], ["Complete 250 profession actions.", "Complete 2,500 profession actions.", "Complete 15,000 profession actions.", "Complete 75,000 profession actions.", "Complete 250,000 profession actions."], title("grandmaster_artisan")),
@@ -53807,43 +53867,6 @@ function stackItems(existing, incoming) {
     } else quantities.set(row.itemId, (quantities.get(row.itemId) ?? 0) + row.quantity);
   }
   return [...quantities.entries()].filter(([, q2]) => q2 > 0).map(([itemId, quantity]) => ({ itemId, quantity })).concat(individual);
-}
-function usedSlots(stacks) {
-  return stacks.filter((s2) => s2.quantity > 0).length;
-}
-function itemStackCap(itemId) {
-  const d = itemDef(itemId);
-  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
-}
-function addBounded(stacks, capacity, incoming) {
-  let next = stacks.map((s2) => ({ ...s2 }));
-  const overflow = [];
-  for (const inc of incoming) {
-    if (inc.instanceId !== void 0) {
-      if (inc.quantity !== 1 || !inc.instanceId || next.some((s2) => s2.instanceId === inc.instanceId))
-        throw new Error("Duplicate or invalid unique equipment copy");
-      if (usedSlots(next) < capacity) next.push({ ...inc });
-      else overflow.push({ ...inc });
-      continue;
-    }
-    let remaining = inc.quantity;
-    const cap = itemStackCap(inc.itemId);
-    let existing = next.find((s2) => s2.itemId === inc.itemId && s2.instanceId === void 0);
-    if (existing) {
-      const room = Math.max(0, cap - existing.quantity);
-      const add2 = Math.min(room, remaining);
-      existing.quantity += add2;
-      remaining -= add2;
-    }
-    while (remaining > 0 && usedSlots(next) < capacity) {
-      const add2 = Math.min(cap, remaining);
-      next.push({ itemId: inc.itemId, quantity: add2 });
-      remaining -= add2;
-      if (cap === 1) break;
-    }
-    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
-  }
-  return { stacks: next, overflow };
 }
 function consume(stacks, itemId, quantity) {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("Invalid item quantity");
@@ -55827,13 +55850,13 @@ function compileGameplayTreeV2(classId, level, nodes) {
   const tree = statTreeV2(classId);
   if (new Set(nodes).size !== nodes.length || nodes.some((id2) => typeof id2 !== "string" || !tree.byId.has(id2))) return fail("node_identity");
   if (statTreeSanitizeV2(tree, nodes, level).length !== nodes.length) return fail("disconnected_nodes");
-  const result = /* @__PURE__ */ Object.create(null);
+  const result2 = /* @__PURE__ */ Object.create(null);
   for (const { stat, amount } of statTreeTotalsV2(tree, nodes)) {
     if (!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2, stat) || !Number.isSafeInteger(amount)) return fail("invalid_stat");
-    result[stat] = Math.min(GAMEPLAY_TREE_CAPS_V2[stat], amount);
+    result2[stat] = Math.min(GAMEPLAY_TREE_CAPS_V2[stat], amount);
   }
-  projectConfirmedTreeEffectsV2(result);
-  return Object.freeze(result);
+  projectConfirmedTreeEffectsV2(result2);
+  return Object.freeze(result2);
 }
 function compileGameplayTreeFamiliesV2(classId, level, nodes) {
   compileGameplayTreeV2(classId, level, nodes);
@@ -56030,12 +56053,12 @@ function summarizeMixedEffectSocketsV2(sockets) {
   return { groups: [...groups.values()].map((g) => ({ ...g, totalValue: round3(g.totalValue), resonance: g.copies })), successorCopies };
 }
 function validateMixedEffectWornSetV2(sockets) {
-  const result = summarizeMixedEffectSocketsV2(sockets);
-  for (const group of result.groups) {
-    if (group.native && (result.successorCopies[group.successor] ?? 0) > 3)
+  const result2 = summarizeMixedEffectSocketsV2(sockets);
+  for (const group of result2.groups) {
+    if (group.native && (result2.successorCopies[group.successor] ?? 0) > 3)
       throw Error("mixed_effect_successor_cap");
   }
-  return result;
+  return result2;
 }
 
 // src/server/equipment/gems/native-effect-channel-math-v2.ts
@@ -56070,7 +56093,7 @@ function calculateNativeEffectChannelsV2(copies, wornIds) {
     groups.set(m[1], rows3);
     seen.add(copy.instanceId);
   }
-  const result = [];
+  const result2 = [];
   for (const [familyId, rows3] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     const def = findEffectGemV2(familyId), keys2 = channels2[familyId], primary = findEffectGem(keys2[0]);
     const resonance = rows3.length;
@@ -56082,10 +56105,10 @@ function calculateNativeEffectChannelsV2(copies, wornIds) {
         const value = index === 0 ? base : legacy.values[row.grade] * Math.min(1, base / primary.values[row.grade]);
         return sum + round4(value * row.rollPercent / 100);
       }, 0));
-      result.push({ familyId: key, nativeFamilyId: familyId, copies: resonance, resonance, totalValue, runtimeEnabled: false });
+      result2.push({ familyId: key, nativeFamilyId: familyId, copies: resonance, resonance, totalValue, runtimeEnabled: false });
     }
   }
-  return { groups: result, copyCount: copies.length };
+  return { groups: result2, copyCount: copies.length };
 }
 function calculateMixedEffectChannelsV2(copies, wornIds) {
   if (!Array.isArray(copies) || !Array.isArray(wornIds) || wornIds.length > 10 || new Set(wornIds).size !== wornIds.length || wornIds.some((id2) => typeof id2 !== "string" || !id2) || copies.length > wornIds.length) throw Error("mixed_effect_scope");
@@ -56113,10 +56136,10 @@ function calculateMixedEffectChannelsV2(copies, wornIds) {
     });
     contributions.set(legacy.familyId, { legacyCopies: legacy.copies, nativeCopies: current?.copies ?? 0, legacyValue: legacy.totalValue, nativeValue: current?.totalValue ?? 0 });
   }
-  const result = [...groups.values()].sort((a, b) => a.familyId.localeCompare(b.familyId));
+  const result2 = [...groups.values()].sort((a, b) => a.familyId.localeCompare(b.familyId));
   return {
-    groups: result,
-    contributions: result.map((g) => ({ familyId: g.familyId, ...contributions.get(g.familyId) })),
+    groups: result2,
+    contributions: result2.map((g) => ({ familyId: g.familyId, ...contributions.get(g.familyId) })),
     copyCount: copies.length,
     nativeCopyCount: native.length
   };
@@ -57135,21 +57158,21 @@ function possibleDungeonCompanionCounters(dungeonId) {
   if (!route || !dungeon) return [];
   const variants = dungeonBossVariantsFor(dungeonId);
   const bossIds = variants.length ? variants.map((variant) => variant.bossId) : [dungeon.bossId];
-  const result = /* @__PURE__ */ new Set();
+  const result2 = /* @__PURE__ */ new Set();
   for (const id2 of [...route.battle, ...route.elite, ...bossIds]) {
     const encounter2 = EXPEDITION_ENCOUNTERS[id2]?.();
     if (!encounter2) continue;
-    for (const counter of dungeonCompanionCounterOptions(encounter2)) result.add(counter);
+    for (const counter of dungeonCompanionCounterOptions(encounter2)) result2.add(counter);
   }
-  return [...result];
+  return [...result2];
 }
 
 // online/frostfall-preview-practice.ts
 var FROSTFALL_PRACTICE_EVENT_ID = "EVT_ANNUAL_012_2026";
 async function readFrostfallPracticeEventId(services, accountId) {
   try {
-    const result = await services.rpc("frostfall_prelaunch_practice_event_server_v1", { p_account_id: accountId });
-    return result === FROSTFALL_PRACTICE_EVENT_ID ? FROSTFALL_PRACTICE_EVENT_ID : void 0;
+    const result2 = await services.rpc("frostfall_prelaunch_practice_event_server_v1", { p_account_id: accountId });
+    return result2 === FROSTFALL_PRACTICE_EVENT_ID ? FROSTFALL_PRACTICE_EVENT_ID : void 0;
   } catch {
     return void 0;
   }
@@ -57381,13 +57404,13 @@ function makeDungeonShopController(services) {
         })
       };
     },
-    async purchase(accountId, offerId, requestId) {
+    async purchase(accountId, offerId, requestId2) {
       if (!dungeonShopPurchasesEnabledV1()) throw new GameplayError("dungeon_shop_unreleased", 403);
-      if (!/^dshop_[a-z0-9_]{1,80}$/.test(offerId) || !DUNGEON_SHOP_CATALOG_V1.some((v) => v.id === offerId) || !/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError("invalid_dungeon_shop_request");
+      if (!/^dshop_[a-z0-9_]{1,80}$/.test(offerId) || !DUNGEON_SHOP_CATALOG_V1.some((v) => v.id === offerId) || !/^[A-Za-z0-9_-]{8,128}$/.test(requestId2)) throw new GameplayError("invalid_dungeon_shop_request");
       const offer = DUNGEON_SHOP_CATALOG_V1.find((v) => v.id === offerId);
-      if (offer?.grant.kind === "regional_chest") return services.rpc("regional_chest_purchase_server_v2", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId });
-      if (offer?.grant.kind === "timed_consumable") return services.rpc("dungeon_candy_purchase_server_v1", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId });
-      return services.rpc("dungeon_shop_purchase_server_v1", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId });
+      if (offer?.grant.kind === "regional_chest") return services.rpc("regional_chest_purchase_server_v2", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId2 });
+      if (offer?.grant.kind === "timed_consumable") return services.rpc("dungeon_candy_purchase_server_v1", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId2 });
+      return services.rpc("dungeon_shop_purchase_server_v1", { p_account_id: accountId, p_item_id: offerId, p_request_id: requestId2 });
     }
   };
 }
@@ -57420,12 +57443,12 @@ function makeDungeonWeeklyQuestController(services) {
       const raw2 = await services.rpc("coop_dungeon_weekly_quest_snapshot_server_v1", { p_account_id: accountId });
       return validateDungeonWeeklyQuestSnapshot(raw2);
     },
-    async claim(accountId, weekKey, requestId) {
-      if (!/^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$/.test(weekKey) || !/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError("invalid_dungeon_weekly_request");
+    async claim(accountId, weekKey, requestId2) {
+      if (!/^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$/.test(weekKey) || !/^[A-Za-z0-9_-]{8,128}$/.test(requestId2)) throw new GameplayError("invalid_dungeon_weekly_request");
       const raw2 = await services.rpc("coop_dungeon_weekly_quest_claim_server_v1", {
         p_account_id: accountId,
         p_week_key: weekKey,
-        p_request_id: requestId
+        p_request_id: requestId2
       });
       return validateDungeonWeeklyQuestSnapshot(raw2);
     }
@@ -57663,11 +57686,11 @@ function chestAllowance(region, earned, purchased) {
 var REGIONS = ["Asterfall", "Sunscar", "Frostmarch", "EffectGem"];
 var chestPool = (region) => region === "EffectGem" ? EFFECT_GEM_CHEST : CHESTS[region];
 async function fetchAccountClasses(services, accountId) {
-  const result = await services.rpc(
+  const result2 = await services.rpc(
     "regional_chest_account_classes_v1",
     { p_account_id: accountId }
   );
-  return Array.isArray(result.classes) ? result.classes : [];
+  return Array.isArray(result2.classes) ? result2.classes : [];
 }
 function sanitizeSnapshot(raw2) {
   if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new GameplayError("invalid_chest_snapshot");
@@ -57676,20 +57699,20 @@ function sanitizeSnapshot(raw2) {
     throw new GameplayError("invalid_chest_snapshot");
   const ledger = s2.ledger;
   const inventory = s2.inventory;
-  const result = { weekKey: s2.weekKey, ledger: {}, inventory: {} };
+  const result2 = { weekKey: s2.weekKey, ledger: {}, inventory: {} };
   for (const [key, value] of Object.entries(ledger)) {
     if (!REGIONS.includes(key)) throw new GameplayError("invalid_chest_snapshot");
     const entry2 = value;
     if (!Number.isSafeInteger(entry2.earned) || !Number.isSafeInteger(entry2.purchased))
       throw new GameplayError("invalid_chest_snapshot");
-    result.ledger[key] = { earned: entry2.earned, purchased: entry2.purchased };
+    result2.ledger[key] = { earned: entry2.earned, purchased: entry2.purchased };
   }
   for (const [key, value] of Object.entries(inventory)) {
     if (!REGIONS.includes(key) || !Number.isSafeInteger(value) || value < 0)
       throw new GameplayError("invalid_chest_snapshot");
-    result.inventory[key] = value;
+    result2.inventory[key] = value;
   }
-  return result;
+  return result2;
 }
 function makeRegionalChestController(services) {
   return {
@@ -57741,19 +57764,19 @@ function makeRegionalChestController(services) {
     },
     /** Buys one chest with Expedition Marks. The DB owns the price, the
      * weekly limit, the region gate and the shop release switch. */
-    async purchaseChest(accountId, region, requestId) {
+    async purchaseChest(accountId, region, requestId2) {
       if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError("regional_chests_disabled", 403);
       if (!REGIONS.includes(region)) throw new GameplayError("invalid_chest_region");
-      if (!/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError("invalid_chest_request");
+      if (!/^[A-Za-z0-9_-]{8,128}$/.test(requestId2)) throw new GameplayError("invalid_chest_request");
       return services.rpc(
         "regional_chest_purchase_server_v2",
-        { p_account_id: accountId, p_item_id: region === "EffectGem" ? "dshop_effect_gem_chest" : "dshop_" + region.toLowerCase() + "_chest", p_request_id: requestId }
+        { p_account_id: accountId, p_item_id: region === "EffectGem" ? "dshop_effect_gem_chest" : "dshop_" + region.toLowerCase() + "_chest", p_request_id: requestId2 }
       );
     },
-    async openChest(accountId, region, requestId) {
+    async openChest(accountId, region, requestId2) {
       if (!REGIONAL_CHESTS_ENABLED) throw new GameplayError("regional_chests_disabled", 403);
       if (!REGIONS.includes(region)) throw new GameplayError("invalid_chest_region");
-      if (!/^[A-Za-z0-9_-]{8,128}$/.test(requestId)) throw new GameplayError("invalid_chest_request");
+      if (!/^[A-Za-z0-9_-]{8,128}$/.test(requestId2)) throw new GameplayError("invalid_chest_request");
       const rng = (max2) => {
         const limit = Math.floor(4294967296 / max2) * max2;
         const bytes = new Uint32Array(1);
@@ -57764,18 +57787,18 @@ function makeRegionalChestController(services) {
       };
       const accountClasses = await fetchAccountClasses(services, accountId);
       const rolls = rollRegionalChest(region, rng, accountClasses);
-      const result = await services.rpc(
+      const result2 = await services.rpc(
         "regional_chest_open_server_v2",
-        { p_account_id: accountId, p_region: region, p_rolls: rolls, p_request_id: requestId }
+        { p_account_id: accountId, p_region: region, p_rolls: rolls, p_request_id: requestId2 }
       );
-      const settled = typeof result.rolls === "string" ? JSON.parse(result.rolls) : result.rolls;
+      const settled = typeof result2.rolls === "string" ? JSON.parse(result2.rolls) : result2.rolls;
       if (!Array.isArray(settled) || settled.some((roll) => !roll || typeof roll.id !== "string" || typeof roll.kind !== "string" || !Number.isSafeInteger(roll.quantity) || roll.quantity < 1))
         throw new GameplayError("invalid_chest_receipt");
       return {
-        status: result.status,
+        status: result2.status,
         region,
         rolls: settled.map((roll) => ({ kind: roll.kind, id: roll.id, quantity: roll.quantity })),
-        requestId: result.requestId
+        requestId: result2.requestId
       };
     },
     /** Opens up to ten chests. Each chest settles on its own, so a failure
@@ -57931,11 +57954,11 @@ function add(record3, key, value) {
 function directTarget(rule) {
   return rule !== void 0 && !["all_enemies", "all_allies", "self"].includes(rule);
 }
-function buildPveSimulationTelemetry(result, encounterId) {
-  const playerIds = new Set(result.players.map((player2) => player2.definition.id));
-  const enemyIds = new Set(result.enemies.map((enemy4) => enemy4.definition.id));
-  const bosses = result.enemies.filter((enemy4) => enemy4.definition.boss), boss4 = bosses[0], bossIds = new Set(bosses.map((row) => row.definition.id));
-  const enemyById = new Map(result.enemies.map((enemy4) => [enemy4.definition.id, enemy4.definition]));
+function buildPveSimulationTelemetry(result2, encounterId) {
+  const playerIds = new Set(result2.players.map((player2) => player2.definition.id));
+  const enemyIds = new Set(result2.enemies.map((enemy4) => enemy4.definition.id));
+  const bosses = result2.enemies.filter((enemy4) => enemy4.definition.boss), boss4 = bosses[0], bossIds = new Set(bosses.map((row) => row.definition.id));
+  const enemyById = new Map(result2.enemies.map((enemy4) => [enemy4.definition.id, enemy4.definition]));
   const casts = /* @__PURE__ */ new Map(), enemyCasts = /* @__PURE__ */ new Map(), bossPhases = [];
   const incomingDamageByAbility = {}, partyDamageByAbility = {}, partyHealingByAbility = {}, partyShieldingByAbility = {}, enemyHealingByAbility = {}, enemyShieldingByAbility = {}, statusApplicationsToParty = {}, enemyStatusApplicationsToEnemies = {}, bossFocusTargets = {}, enemyFocusTargets = {}, downsByAbility = {};
   let barrierAbsorbedByParty = 0, partyDowns = 0, firstPartyDownAtMs;
@@ -57954,7 +57977,7 @@ function buildPveSimulationTelemetry(result, encounterId) {
     enemyCasts.set(key, created);
     return created;
   };
-  for (const event of result.events) {
+  for (const event of result2.events) {
     if (event.type === "phase" && event.actorId && bossIds.has(event.actorId) && event.abilityId) bossPhases.push({ phaseId: event.abilityId, atMs: event.atMs });
     if (event.type === "cast_start" && event.actorId && enemyIds.has(event.actorId) && event.abilityId) {
       const definition = enemyById.get(event.actorId), ability3 = definition?.abilities.find((item) => item.id === event.abilityId);
@@ -57996,7 +58019,7 @@ function buildPveSimulationTelemetry(result, encounterId) {
       add(downsByAbility, event.abilityId ?? "UNKNOWN", 1);
     }
   }
-  const players = result.players.map((player2) => ({
+  const players = result2.players.map((player2) => ({
     id: player2.definition.id,
     ...player2.definition.classId ? { classId: player2.definition.classId } : {},
     role: player2.definition.role,
@@ -58008,18 +58031,18 @@ function buildPveSimulationTelemetry(result, encounterId) {
     downed: player2.downed
   }));
   const avg = players.length ? players.reduce((sum, row) => sum + row.endHpPct, 0) / players.length : 0;
-  const enemyHpAvg = result.enemies.length ? result.enemies.reduce((sum, row) => sum + row.hp / Math.max(1, row.definition.stats.maxHp), 0) / result.enemies.length : 0;
-  const encounterArchetypes = [...new Set(result.enemies.flatMap((enemy4) => (enemy4.definition.tags ?? []).filter((tag) => tag.startsWith("pve:archetype:")).map((tag) => tag.slice("pve:archetype:".length))))].sort();
-  const encounterMechanics = [...new Set(result.enemies.flatMap((enemy4) => (enemy4.definition.tags ?? []).filter((tag) => tag.startsWith("pve:mechanic:")).map((tag) => tag.slice("pve:mechanic:".length))))].sort();
+  const enemyHpAvg = result2.enemies.length ? result2.enemies.reduce((sum, row) => sum + row.hp / Math.max(1, row.definition.stats.maxHp), 0) / result2.enemies.length : 0;
+  const encounterArchetypes = [...new Set(result2.enemies.flatMap((enemy4) => (enemy4.definition.tags ?? []).filter((tag) => tag.startsWith("pve:archetype:")).map((tag) => tag.slice("pve:archetype:".length))))].sort();
+  const encounterMechanics = [...new Set(result2.enemies.flatMap((enemy4) => (enemy4.definition.tags ?? []).filter((tag) => tag.startsWith("pve:mechanic:")).map((tag) => tag.slice("pve:mechanic:".length))))].sort();
   const sortedRecord = (record3) => Object.fromEntries(Object.entries(record3).sort(([a], [b]) => a.localeCompare(b)));
   return {
     schemaVersion: 2,
     encounterId,
-    reason: result.reason,
-    victory: result.victory,
-    durationMs: result.durationMs,
+    reason: result2.reason,
+    victory: result2.victory,
+    durationMs: result2.durationMs,
     partyDowns,
-    partySurvivors: result.players.filter((player2) => player2.alive).length,
+    partySurvivors: result2.players.filter((player2) => player2.alive).length,
     partyEndHpPctAvg: rounded(avg),
     ...firstPartyDownAtMs !== void 0 ? { firstPartyDownAtMs } : {},
     enemyEndHpPctAvg: rounded(enemyHpAvg),
@@ -58138,10 +58161,10 @@ function buildExpeditionEncounter(input) {
     return withScaledBossShields(applyCoopRoomModifier({ ...base, abilities, phases }, input.roomModifierId, index, input.roomModifierElite), shieldScale);
   });
 }
-function publicReplay(result, initialPlayerState) {
-  const definitions2 = [...result.players, ...result.enemies].map((state) => state.definition);
+function publicReplay(result2, initialPlayerState) {
+  const definitions2 = [...result2.players, ...result2.enemies].map((state) => state.definition);
   const byId2 = new Map(definitions2.map((definition) => [definition.id, definition]));
-  const playerIds = new Set(result.players.map((player2) => player2.definition.id));
+  const playerIds = new Set(result2.players.map((player2) => player2.definition.id));
   const combatants = definitions2.map((definition) => {
     const carried = playerIds.has(definition.id) ? initialPlayerState?.[definition.id] : void 0;
     const startHp = Math.max(0, Math.min(definition.stats.maxHp, carried?.hp ?? definition.stats.maxHp));
@@ -58171,7 +58194,7 @@ function publicReplay(result, initialPlayerState) {
       state.shield = Math.max(0, state.shield + amount);
     }
   };
-  const abilityNames = /* @__PURE__ */ new Map(), castDurations = /* @__PURE__ */ new Map(), companionAbilities = /* @__PURE__ */ new Set(), bossIds = new Set(result.enemies.filter((enemy4) => enemy4.definition.boss).map((enemy4) => enemy4.definition.id));
+  const abilityNames = /* @__PURE__ */ new Map(), castDurations = /* @__PURE__ */ new Map(), companionAbilities = /* @__PURE__ */ new Set(), bossIds = new Set(result2.enemies.filter((enemy4) => enemy4.definition.boss).map((enemy4) => enemy4.definition.id));
   for (const definition of definitions2) {
     for (const ability3 of definition.abilities) {
       abilityNames.set(ability3.id, ability3.name);
@@ -58181,7 +58204,7 @@ function publicReplay(result, initialPlayerState) {
     for (const phase2 of definition.phases ?? []) abilityNames.set(phase2.id, phase2.name?.trim() || phase2.id.replace(/_/g, " "));
   }
   const humanize = (value) => value.replace(/^gem:/, "").replace(/[_:-]+/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
-  const statuses = result.events.filter((event) => event.type === "status_apply" && event.targetId && event.statusKind && event.expiresAtMs !== void 0 && event.expiresAtMs > event.atMs).map((event) => ({
+  const statuses = result2.events.filter((event) => event.type === "status_apply" && event.targetId && event.statusKind && event.expiresAtMs !== void 0 && event.expiresAtMs > event.atMs).map((event) => ({
     targetId: event.targetId,
     sourceId: event.actorId,
     kind: event.statusKind,
@@ -58191,7 +58214,7 @@ function publicReplay(result, initialPlayerState) {
     startsAtMs: event.atMs,
     expiresAtMs: event.expiresAtMs
   }));
-  const gemStates = result.events.filter((event) => event.type === "gem_state" && Array.isArray(event.gemStates)).map((event) => ({
+  const gemStates = result2.events.filter((event) => event.type === "gem_state" && Array.isArray(event.gemStates)).map((event) => ({
     atMs: event.atMs,
     states: (event.gemStates ?? []).map((state) => ({ targetId: state.targetId, tag: state.tag, expiriesAtMs: [...state.expiriesAtMs] }))
   }));
@@ -58199,7 +58222,7 @@ function publicReplay(result, initialPlayerState) {
   let lastBasicBeatAt = -Infinity;
   const names = (id2) => id2 ? byId2.get(id2)?.name : void 0;
   const push = (cue2) => cues.push({ ...cue2, states: snapshot() });
-  for (const event of result.events) {
+  for (const event of result2.events) {
     applyEventState(event);
     if (event.type === "phase" && event.actorId && bossIds.has(event.actorId)) {
       push({ atMs: event.atMs, type: "phase", actorId: event.actorId, actorName: names(event.actorId), abilityId: event.abilityId, abilityName: event.abilityId ? abilityNames.get(event.abilityId) : void 0 });
@@ -58222,7 +58245,7 @@ function publicReplay(result, initialPlayerState) {
       push({ atMs: event.atMs, type: "interrupt", actorId: event.actorId, actorName: names(event.actorId), targetId: event.targetId, targetName: names(event.targetId), abilityId: event.abilityId, abilityName: event.abilityId ? abilityNames.get(event.abilityId) : void 0 });
       continue;
     }
-    if (event.type === "down" && event.targetId && result.players.some((player2) => player2.definition.id === event.targetId)) {
+    if (event.type === "down" && event.targetId && result2.players.some((player2) => player2.definition.id === event.targetId)) {
       push({ atMs: event.atMs, type: "down", actorId: event.actorId, actorName: names(event.actorId), targetId: event.targetId, targetName: names(event.targetId) });
       continue;
     }
@@ -58236,7 +58259,7 @@ function publicReplay(result, initialPlayerState) {
       }
       continue;
     }
-    if (event.type === "combat_end") push({ atMs: event.atMs, type: result.reason });
+    if (event.type === "combat_end") push({ atMs: event.atMs, type: result2.reason });
   }
   if (cues.length <= 48) return { combatants, statuses, gemStates, cues };
   const terminal = cues[cues.length - 1], source = cues.slice(0, -1);
@@ -58272,15 +58295,15 @@ function resolveExpeditionCombat(input, includeDebugTrace = false) {
   const matched = applyDungeonCompanionCounters(players, enemies, safetyAiIds);
   const combatInput = { seed: `${input.serverSeed}:${input.runId}:${input.nodeIndex}:${input.encounterId}`, players: matched.players, enemies, initialPlayerState: input.initialPlayerState, maxDurationMs: input.maxDurationMs ?? 18e4, enemyDamageProfile: input.enemyDamageProfile };
   const keystones = expeditionKeystoneGrantV2(combatInput, input.statTreeGrants);
-  const result = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);
-  const eventDigest = createHash2("sha256").update(JSON.stringify(result.events)).digest().toString("hex");
+  const result2 = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);
+  const eventDigest = createHash2("sha256").update(JSON.stringify(result2.events)).digest().toString("hex");
   const rec = (xs, pick) => Object.fromEntries(xs.map((x) => [x.definition.id, Number(pick(x).toFixed(2))]));
-  const bossIds = new Set(result.enemies.filter((enemy4) => enemy4.definition.boss).map((enemy4) => enemy4.definition.id));
+  const bossIds = new Set(result2.enemies.filter((enemy4) => enemy4.definition.boss).map((enemy4) => enemy4.definition.id));
   const unique = (values) => [...new Set(values.filter((value) => Boolean(value)))];
-  const bossPhaseIds = unique(result.events.filter((event) => event.type === "phase" && event.actorId && bossIds.has(event.actorId)).map((event) => event.abilityId));
-  const bossCastAbilityIds = unique(result.events.filter((event) => event.type === "cast_start" && event.actorId && bossIds.has(event.actorId)).map((event) => event.abilityId));
-  const replay = publicReplay(result, input.initialPlayerState), encounterIdentity2 = pveEncounterPreview(enemies), pveTelemetry = buildPveSimulationTelemetry(result, input.encounterId);
-  return { success: result.victory, resultJson: { reason: result.reason, durationMs: result.durationMs, downs: result.players.filter((p) => p.downed).map((p) => p.definition.id), playerHp: rec(result.players, (x) => x.hp), enemyHp: rec(result.enemies, (x) => x.hp), damage: rec(result.players, (x) => x.damageDone), healing: rec(result.players, (x) => x.healingDone), damageTaken: rec(result.players, (x) => x.damageTaken), interrupts: rec(result.players, (x) => x.interrupts), eventDigest, eventCount: result.events.length, bossPhaseIds, bossCastAbilityIds, ...safetyAiIds.size ? { safetyAiPlayerIds: [...safetyAiIds], safetyAiPolicy: { outputMultiplier: 0.7, allowedActions: ["basic_attack", "basic_defensive"] } } : {}, ...encounterIdentity2 ? { encounterIdentity: encounterIdentity2 } : {}, ...matched.matchups.length ? { companionCounters: matched.matchups } : {}, pveTelemetry, replayCombatants: replay.combatants, replayStatuses: replay.statuses, replayGemStates: replay.gemStates, replayCues: replay.cues }, endingPlayerState: persistentPlayerState(result), ...includeDebugTrace ? { debugEvents: result.events } : {} };
+  const bossPhaseIds = unique(result2.events.filter((event) => event.type === "phase" && event.actorId && bossIds.has(event.actorId)).map((event) => event.abilityId));
+  const bossCastAbilityIds = unique(result2.events.filter((event) => event.type === "cast_start" && event.actorId && bossIds.has(event.actorId)).map((event) => event.abilityId));
+  const replay = publicReplay(result2, input.initialPlayerState), encounterIdentity2 = pveEncounterPreview(enemies), pveTelemetry = buildPveSimulationTelemetry(result2, input.encounterId);
+  return { success: result2.victory, resultJson: { reason: result2.reason, durationMs: result2.durationMs, downs: result2.players.filter((p) => p.downed).map((p) => p.definition.id), playerHp: rec(result2.players, (x) => x.hp), enemyHp: rec(result2.enemies, (x) => x.hp), damage: rec(result2.players, (x) => x.damageDone), healing: rec(result2.players, (x) => x.healingDone), damageTaken: rec(result2.players, (x) => x.damageTaken), interrupts: rec(result2.players, (x) => x.interrupts), eventDigest, eventCount: result2.events.length, bossPhaseIds, bossCastAbilityIds, ...safetyAiIds.size ? { safetyAiPlayerIds: [...safetyAiIds], safetyAiPolicy: { outputMultiplier: 0.7, allowedActions: ["basic_attack", "basic_defensive"] } } : {}, ...encounterIdentity2 ? { encounterIdentity: encounterIdentity2 } : {}, ...matched.matchups.length ? { companionCounters: matched.matchups } : {}, pveTelemetry, replayCombatants: replay.combatants, replayStatuses: replay.statuses, replayGemStates: replay.gemStates, replayCues: replay.cues }, endingPlayerState: persistentPlayerState(result2), ...includeDebugTrace ? { debugEvents: result2.events } : {} };
 }
 
 // src/server/expeditions/tier-balance.ts
@@ -59088,8 +59111,8 @@ var MemoryQModeRunRepository = class {
     const run = this.runs.get(runId);
     return run ? structuredClone(run) : void 0;
   }
-  getByRequest(accountId, requestId) {
-    const id2 = this.requests.get(`${accountId}:${requestId}`);
+  getByRequest(accountId, requestId2) {
+    const id2 = this.requests.get(`${accountId}:${requestId2}`);
     return id2 ? this.get(id2) : void 0;
   }
   save(run) {
@@ -59188,11 +59211,11 @@ var QModeService = class {
     const depth = dungeonEncounterDepthMultipliers(encounterDepth, run.enduranceRouteVersion === 1, selected2.kind === "boss", run.bossEnduranceVersion, run.depthPressureVersion);
     const maxDurationMs = dungeonBossTimeLimitMs(selected2.depth, run.enduranceRouteVersion === 1, selected2.kind === "boss", run.bossEnduranceVersion);
     const bossTuning = run.regionalBalanceVersion === 1 && run.tier === 1 && selected2.contentId === "BOSS_EXP_SOLAR" ? { profileId: "sunscar-regional-solar-ward-cadence-v1", abilityCooldownMultipliers: { BOSS_EXP_SOLAR_WARD: 3 } } : void 0;
-    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: isCombat ? preparedCoopCombatants(run.players, run.persistentState.preparedAlchemyPotionIdsByActor) : run.players, statTreeGrants: run.statTreeGrants, state: run.persistentState, tier: run.tierScalingVersion === 2 ? run.tier : void 0, enemyAttackMultiplier: (run.qmodePressureVersion === 1 ? 1.005 : 1) * (regional2?.attack ?? 1) * depth.attack, enemyHpMultiplier: (regional2?.hp ?? 1) * depth.hp, enemyDefenseMultiplier: (regional2?.defense ?? 1) * depth.defense, enemyLevel: regional2?.enemyLevel, enemyDamageProfile: run.qmodePressureVersion === 1 ? "qmode-v1" : void 0, enduranceLootVersion: run.enduranceRouteVersion, campfireBalanceVersion: run.graph.generatorVersion?.endsWith("-endurance-v2") ? 2 : void 0, deferArtifactChoice: run.enduranceRouteVersion === 1 && run.qmodePressureVersion === 1, bossTuning, maxDurationMs, safetyAiPlayerIds: input.safetyAiPlayerIds });
-    run.lastResolution = { nodeId: selected2.nodeId, result: structuredClone(result) };
-    run.persistentState = result.state;
+    const result2 = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: isCombat ? preparedCoopCombatants(run.players, run.persistentState.preparedAlchemyPotionIdsByActor) : run.players, statTreeGrants: run.statTreeGrants, state: run.persistentState, tier: run.tierScalingVersion === 2 ? run.tier : void 0, enemyAttackMultiplier: (run.qmodePressureVersion === 1 ? 1.005 : 1) * (regional2?.attack ?? 1) * depth.attack, enemyHpMultiplier: (regional2?.hp ?? 1) * depth.hp, enemyDefenseMultiplier: (regional2?.defense ?? 1) * depth.defense, enemyLevel: regional2?.enemyLevel, enemyDamageProfile: run.qmodePressureVersion === 1 ? "qmode-v1" : void 0, enduranceLootVersion: run.enduranceRouteVersion, campfireBalanceVersion: run.graph.generatorVersion?.endsWith("-endurance-v2") ? 2 : void 0, deferArtifactChoice: run.enduranceRouteVersion === 1 && run.qmodePressureVersion === 1, bossTuning, maxDurationMs, safetyAiPlayerIds: input.safetyAiPlayerIds });
+    run.lastResolution = { nodeId: selected2.nodeId, result: structuredClone(result2) };
+    run.persistentState = result2.state;
     run.currentNodeId = selected2.nodeId;
-    if (!result.success) run.phase = "failed";
+    if (!result2.success) run.phase = "failed";
     else if (selected2.kind === "boss") {
       run.phase = "completed";
       run.rewardMarks = marksForRun(frozenRunBaseMarks(run), run.tier, { cleared: true, routeProgress: 1, reachedFinalBoss: true });
@@ -59205,9 +59228,9 @@ var QModeService = class {
     if (run.phase !== "awaiting_choice") throw new Error("run_not_awaiting_choice");
     const node = run.graph.nodes.find((item) => item.nodeId === run.currentNodeId);
     if (!node) throw new Error("run_node_not_found");
-    const result = purchaseMerchantOffer({ runId: run.id, node, actorId: input.actorId, offerId: input.offerId, state: run.persistentState, players: run.players });
-    run.lastResolution = { nodeId: node.nodeId, result: structuredClone(result) };
-    run.persistentState = result.state;
+    const result2 = purchaseMerchantOffer({ runId: run.id, node, actorId: input.actorId, offerId: input.offerId, state: run.persistentState, players: run.players });
+    run.lastResolution = { nodeId: node.nodeId, result: structuredClone(result2) };
+    run.persistentState = result2.state;
     this.repository.save(run);
     return structuredClone(run);
   }
@@ -59480,16 +59503,16 @@ function enhancedDungeonMarks(run) {
 // ../apps/mobile/src/core/coop-social-echoes.ts
 function validateSocialEchoCandidates(value) {
   if (!Array.isArray(value) || value.length > 128) throw new Error("invalid_social_echo_candidates");
-  const ids2 = /* @__PURE__ */ new Set(), result = [];
+  const ids2 = /* @__PURE__ */ new Set(), result2 = [];
   const uuid2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   for (const raw2 of value) {
     if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new Error("invalid_social_echo_candidates");
     const c = raw2;
     if (typeof c.characterId !== "string" || !uuid2.test(c.characterId) || ids2.has(c.characterId) || typeof c.accountId !== "string" || typeof c.name !== "string" || c.name.length < 1 || c.name.length > 80 || typeof c.classId !== "string" || !["tank", "damage", "support"].includes(String(c.role)) || !Number.isSafeInteger(c.level) || Number(c.level) < 1 || Number(c.level) > 100 || !Number.isFinite(c.combatPower) || Number(c.combatPower) < 0 || !["friend", "guild", "both"].includes(String(c.relationship))) throw new Error("invalid_social_echo_candidates");
     ids2.add(c.characterId);
-    result.push(c);
+    result2.push(c);
   }
-  return result;
+  return result2;
 }
 function validateSelectedSocialEchoCharacterIds(ids2, candidates, hostClassId, hostRole) {
   if (ids2.length > 3 || new Set(ids2).size !== ids2.length) throw new Error("invalid_echo_selection");
@@ -59566,8 +59589,8 @@ var OnlineQModeRuntime = class {
     this.services = services;
   }
   services;
-  async receipt(accountId, operation, resource, requestId, hash) {
-    const prior = await this.services.rpc("read_online_coop_receipt_server_v1", { p_account_id: accountId, p_operation: operation, p_resource_id: resource, p_request_id: requestId });
+  async receipt(accountId, operation, resource, requestId2, hash) {
+    const prior = await this.services.rpc("read_online_coop_receipt_server_v1", { p_account_id: accountId, p_operation: operation, p_resource_id: resource, p_request_id: requestId2 });
     if (prior && prior.requestHash !== hash) throw new GameplayError("idempotency_key_conflict", 409);
     return prior;
   }
@@ -59942,8 +59965,8 @@ var OnlineLiveQueue = class {
     await new OnlineLiveReady(this.services).match(accountId);
     return this.services.rpc("online_live_queue_state_server_v1", { p_account_id: accountId });
   }
-  command(accountId, ticketId, action, requestId) {
-    return this.services.rpc("command_online_live_queue_server_v1", { p_account_id: accountId, p_ticket_id: ticketId, p_action: action, p_request_id: requestId });
+  command(accountId, ticketId, action, requestId2) {
+    return this.services.rpc("command_online_live_queue_server_v1", { p_account_id: accountId, p_ticket_id: ticketId, p_action: action, p_request_id: requestId2 });
   }
 };
 
@@ -60063,8 +60086,8 @@ var OnlineLiveRuntime = class {
     }(), seed);
     const run = domain.createLive({ requestId: `live-${checkId}`, runId: id2, controllerAccountId: source.frozenRoster[0].accountId, expeditionId: source.dungeonId, tier: source.tier, contentVersion: ONLINE_COOP_BALANCE_VERSION, balanceVersion: REGIONAL_DUNGEON_BALANCE_VERSION, snapshots: source.frozenRoster });
     const members = source.frozenRoster.map((snapshot) => ({ snapshot, sourceHash: onlineCoopLoadoutHash({ accountId: snapshot.accountId, characterId: snapshot.characterId, classId: snapshot.classId, loadoutId: snapshot.loadoutId, revision: snapshot.revision, characterLevel: snapshot.normalized.before.level, dungeonUnlocked: true, legalEquipment: true, stats: snapshot.normalized.snapshot, abilities: snapshot.normalized.abilities, capabilities: [] }), profileId: null }));
-    const result = await this.services.rpc("start_online_live_server_v1", { p_account_id: accountId, p_check_id: checkId, p_run_id: id2, p_seed_hash: digest2(seed), p_private_state: { run, seed }, p_client_projection: projection2(run, 1), p_members: members });
-    return result.runId;
+    const result2 = await this.services.rpc("start_online_live_server_v1", { p_account_id: accountId, p_check_id: checkId, p_run_id: id2, p_seed_hash: digest2(seed), p_private_state: { run, seed }, p_client_projection: projection2(run, 1), p_members: members });
+    return result2.runId;
   }
   async load(accountId, runId) {
     const loaded = await this.services.rpc("load_coop_runtime_server_v1", { p_run_id: runId, p_actor_account_id: accountId });
@@ -60138,13 +60161,13 @@ var OnlineLiveRuntime = class {
     const presence = await this.touch(accountId, runId, loaded);
     const decision = await this.ensureDecision(accountId, loaded);
     if (!decision || decision.decisionId !== request.decisionId || decision.revision !== request.decisionRevision) throw new GameplayError("stale_decision", 409);
-    const result = await this.services.rpc("record_online_live_vote_server_v1", { p_run_id: runId, p_account_id: accountId, p_decision_id: request.decisionId, p_revision: request.decisionRevision, p_option_id: request.optionId, p_request_id: request.requestId, p_request_hash: hash });
-    if (result.status !== "resolved") return this.withPresence(this.decorate(loaded.clientProjection, result), presence);
-    if (!result.selectedOptionId) throw new GameplayError("decision_missing_selection", 409);
-    return this.queueSelected(accountId, runId, request, loaded, result.selectedOptionId, hash, presence.safetyAiCharacterIds);
+    const result2 = await this.services.rpc("record_online_live_vote_server_v1", { p_run_id: runId, p_account_id: accountId, p_decision_id: request.decisionId, p_revision: request.decisionRevision, p_option_id: request.optionId, p_request_id: request.requestId, p_request_hash: hash });
+    if (result2.status !== "resolved") return this.withPresence(this.decorate(loaded.clientProjection, result2), presence);
+    if (!result2.selectedOptionId) throw new GameplayError("decision_missing_selection", 409);
+    return this.queueSelected(accountId, runId, request, loaded, result2.selectedOptionId, hash, presence.safetyAiCharacterIds);
   }
-  async chat(accountId, runId, requestId, body) {
-    return this.services.rpc("online_live_party_chat_server_v1", { p_run_id: runId, p_account_id: accountId, p_request_id: body === void 0 ? null : requestId, p_body: body === void 0 ? null : body });
+  async chat(accountId, runId, requestId2, body) {
+    return this.services.rpc("online_live_party_chat_server_v1", { p_run_id: runId, p_account_id: accountId, p_request_id: body === void 0 ? null : requestId2, p_body: body === void 0 ? null : body });
   }
 };
 
@@ -60429,8 +60452,8 @@ var MemoryEventRunRepository = class {
     const run = this.runs.get(id2);
     return run ? structuredClone(run) : void 0;
   }
-  getByRequest(accountId, requestId) {
-    const id2 = this.requests.get(`${accountId}:${requestId}`);
+  getByRequest(accountId, requestId2) {
+    const id2 = this.requests.get(`${accountId}:${requestId2}`);
     return id2 ? this.get(id2) : void 0;
   }
   save(run) {
@@ -60653,9 +60676,9 @@ function graph(eventId, runId, serverSecret) {
     }
   }
   nodes.push({ nodeId: "boss", depth: count2 + 1, kind: "boss", contentId: boss4, modifierId: "final", risk: 1.25, rewardTag: "boss", nextNodeIds: [], title: definition.finalBoss, mechanicDelta: 0, objectiveDelta: 0 });
-  const result = { schemaVersion: 1, generatorVersion: "event-route-v5", runId, expeditionId: eventId, contentVersion: "event-v5", balanceVersion: "event-balance-v5", preBossNodeCount: count2, entryNodeId: "entry", bossNodeId: "boss", nodes };
-  validateCoopRouteGraph(result, { preBossNodeMin: 5, preBossNodeMax: 7 });
-  return result;
+  const result2 = { schemaVersion: 1, generatorVersion: "event-route-v5", runId, expeditionId: eventId, contentVersion: "event-v5", balanceVersion: "event-balance-v5", preBossNodeCount: count2, entryNodeId: "entry", bossNodeId: "boss", nodes };
+  validateCoopRouteGraph(result2, { preBossNodeMin: 5, preBossNodeMax: 7 });
+  return result2;
 }
 var EVENT_EXPEDITION_DAILY_REWARDED_CLEARS = 2;
 var EventExpeditionService = class {
@@ -60707,11 +60730,11 @@ var EventExpeditionService = class {
     const eventBossShieldMultiplier = selected2.kind === "boss" && (run.graph.balanceVersion === FROSTFALL_ENDURANCE_BALANCE_V3 || isFrostfallV4(run.graph)) && isFrostfallEndurance ? Math.min(1, seasonalPacing.hp * Math.max(0.25, (run.syncLevel ?? 35) / 35)) : void 0;
     let startingState = run.persistentState;
     if (selected2.kind === "boss" && beforeObjective.preBossHealPct > 0) startingState = healBeforeBoss(startingState, run.players, beforeObjective.preBossHealPct);
-    const result = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, statTreeGrants: run.statTreeGrants, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: seasonalPacing.attack * depthAttack * (isFrostfallV4(run.graph) && (run.tier ?? 1) === 1 && selected2.kind === "boss" ? 0.9 / 0.95 : 1) * (selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1), enemyHpMultiplier: seasonalPacing.hp * depthHp * (selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1), enemyDefenseMultiplier: seasonalPacing.defense * depthDefense * (selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1), enemyShieldMultiplier: eventBossShieldMultiplier, bossTuning: bossMechanic?.tuning, ...isFrostfallEndurance ? { enduranceLootVersion: 1, campfireBalanceVersion: 2 } : {} });
-    run.lastResolution = { nodeId: selected2.nodeId, result: structuredClone(result) };
-    run.persistentState = result.state;
+    const result2 = resolveCoopNode({ runId: run.id, serverSecret: this.serverSecret, node: selected2, players: run.players, statTreeGrants: run.statTreeGrants, state: startingState, enemyLevel: run.syncLevel, enemyAttackMultiplier: seasonalPacing.attack * depthAttack * (isFrostfallV4(run.graph) && (run.tier ?? 1) === 1 && selected2.kind === "boss" ? 0.9 / 0.95 : 1) * (selected2.kind === "boss" ? beforeMechanic.bossAttackMultiplier * beforeObjective.bossAttackMultiplier : selected2.encounterAttackMultiplier ?? 1), enemyHpMultiplier: seasonalPacing.hp * depthHp * (selected2.kind === "boss" ? beforeObjective.bossHpMultiplier : 1), enemyDefenseMultiplier: seasonalPacing.defense * depthDefense * (selected2.kind === "boss" ? beforeObjective.bossDefenseMultiplier : 1), enemyShieldMultiplier: eventBossShieldMultiplier, bossTuning: bossMechanic?.tuning, ...isFrostfallEndurance ? { enduranceLootVersion: 1, campfireBalanceVersion: 2 } : {} });
+    run.lastResolution = { nodeId: selected2.nodeId, result: structuredClone(result2) };
+    run.persistentState = result2.state;
     run.currentNodeId = selected2.nodeId;
-    if (result.success && selected2.kind !== "boss") {
+    if (result2.success && selected2.kind !== "boss") {
       const definition = definitionFor(run.eventId);
       if (selected2.mechanicDelta) {
         const currentValue = run.mechanic?.value ?? definition.mechanic.startValue;
@@ -60722,8 +60745,8 @@ var EventExpeditionService = class {
         run.objective = { id: definition.objective.id, count: clamp7(currentCount + selected2.objectiveDelta, 0, definition.objective.maxCount) };
       }
     }
-    if (!result.success) run.phase = "failed";
-    if (selected2.kind === "boss" && result.success) {
+    if (!result2.success) run.phase = "failed";
+    if (selected2.kind === "boss" && result2.success) {
       run.phase = "completed";
       const definition = definitionFor(run.eventId), mechanic = eventMechanicProjection(run), objective = eventObjectiveProjection(run);
       const tierBase = eventTierRewardMarks(definition, run.tier ?? 1), depthMultiplier = isFrostfallEndurance ? frostfallRewardMultiplierForBoss(run.graph, baseSelected) : 1;
@@ -60748,9 +60771,9 @@ var EventExpeditionService = class {
     this.dailyClears.set(dailyKey, used + 1);
     run.settlement = "claimed";
     this.repository.save(run);
-    const result = { marks: run.rewardMarks, idempotentReplay: false };
-    this.claims.set(key, { marks: result.marks });
-    return result;
+    const result2 = { marks: run.rewardMarks, idempotentReplay: false };
+    this.claims.set(key, { marks: result2.marks });
+    return result2;
   }
 };
 
@@ -60811,8 +60834,8 @@ var OnlineEventExpeditionRuntime = class {
     this.services = services;
   }
   services;
-  async receipt(accountId, operation, resource, requestId, hash) {
-    const prior = await this.services.rpc("read_online_coop_receipt_server_v1", { p_account_id: accountId, p_operation: operation, p_resource_id: resource, p_request_id: requestId });
+  async receipt(accountId, operation, resource, requestId2, hash) {
+    const prior = await this.services.rpc("read_online_coop_receipt_server_v1", { p_account_id: accountId, p_operation: operation, p_resource_id: resource, p_request_id: requestId2 });
     if (prior && prior.requestHash !== hash) throw new GameplayError("idempotency_key_conflict", 409);
     return prior;
   }
@@ -60929,23 +60952,23 @@ var OnlineEventExpeditionRuntime = class {
     const domain = new EventExpeditionService(repository, loaded.privateState.seed);
     const run = domain.choose({ runId, accountId, optionNodeId: request.optionId, requestId: request.requestId });
     if (run.phase === "completed" && before.phase !== "completed" && !run.practiceOnly && run.rewardMarks !== void 0) run.rewardMarks = promotedEventCurrency(loaded.privateState.liveEventId, run.rewardMarks, loaded.serverNow);
-    const result = run.lastResolution;
-    if (!result) throw new GameplayError("event_resolution_missing");
+    const result2 = run.lastResolution;
+    if (!result2) throw new GameplayError("event_resolution_missing");
     const projection3 = projectOnlineEventRun(run, loaded.stateVersion + 1, loaded.privateState.liveEventId, loaded.serverNow);
-    return this.services.rpc("advance_online_event_expedition_server_v1", { p_account_id: accountId, p_run_id: runId, p_expected_version: loaded.stateVersion, p_request_id: request.requestId, p_request_hash: hash, p_private_state: { run, seed: loaded.privateState.seed, liveEventId: loaded.privateState.liveEventId }, p_client_projection: projection3, p_node_id: result.nodeId, p_result: result.result, p_start_state_hash: digest3(before.persistentState) });
+    return this.services.rpc("advance_online_event_expedition_server_v1", { p_account_id: accountId, p_run_id: runId, p_expected_version: loaded.stateVersion, p_request_id: request.requestId, p_request_hash: hash, p_private_state: { run, seed: loaded.privateState.seed, liveEventId: loaded.privateState.liveEventId }, p_client_projection: projection3, p_node_id: result2.nodeId, p_result: result2.result, p_start_state_hash: digest3(before.persistentState) });
   }
-  async claim(accountId, runId, requestId) {
-    const request = { requestId }, hash = digest3(request), prior = await this.receipt(accountId, "event_claim_v1", runId, requestId, hash);
+  async claim(accountId, runId, requestId2) {
+    const request = { requestId: requestId2 }, hash = digest3(request), prior = await this.receipt(accountId, "event_claim_v1", runId, requestId2, hash);
     if (prior) return prior.response;
     const loaded = await this.services.rpc("load_online_event_expedition_server_v1", { p_account_id: accountId, p_run_id: runId });
     if (loaded.privateState.run.practiceOnly || loaded.privateState.run.prelaunchPractice) throw new GameplayError("event_practice_not_claimable");
     const repository = new MemoryEventRunRepository();
     repository.save(loaded.privateState.run);
-    const domain = new EventExpeditionService(repository, loaded.privateState.seed), reward4 = domain.claimReward({ runId, accountId, requestId, nowMs: loaded.serverNow });
+    const domain = new EventExpeditionService(repository, loaded.privateState.seed), reward4 = domain.claimReward({ runId, accountId, requestId: requestId2, nowMs: loaded.serverNow });
     const run = repository.get(runId);
     if (!run) throw new GameplayError("event_run_not_found");
     const projection3 = projectOnlineEventRun(run, loaded.stateVersion + 1, loaded.privateState.liveEventId, loaded.serverNow);
-    return this.services.rpc("claim_online_event_expedition_server_v1", { p_account_id: accountId, p_run_id: runId, p_expected_version: loaded.stateVersion, p_request_id: requestId, p_request_hash: hash, p_marks: reward4.marks, p_private_state: { run, seed: loaded.privateState.seed, liveEventId: loaded.privateState.liveEventId }, p_client_projection: projection3 });
+    return this.services.rpc("claim_online_event_expedition_server_v1", { p_account_id: accountId, p_run_id: runId, p_expected_version: loaded.stateVersion, p_request_id: requestId2, p_request_hash: hash, p_marks: reward4.marks, p_private_state: { run, seed: loaded.privateState.seed, liveEventId: loaded.privateState.liveEventId }, p_client_projection: projection3 });
   }
 };
 
@@ -61881,25 +61904,25 @@ function resolvePartyEventPathEncounter(input) {
   const enemy4 = partyEventPathEnemy(input.family, input.elite, players.length, partyEventRosterMedianLevel(players.map((actor) => actor.level)), tier, input.difficulty);
   const combatInput = { seed: input.eventId + ":" + input.seed + ":path:" + input.day, players, enemies: [enemy4], maxDurationMs: PARTY_EVENT_BOSS_MAX_FIGHT_MS };
   const keystones = expeditionKeystoneGrantV2(combatInput, keystoneGrantsFromSnapshots(input.frozen));
-  const result = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);
-  const remaining = Math.max(0, result.enemies[0]?.hp ?? enemy4.stats.maxHp);
+  const result2 = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);
+  const remaining = Math.max(0, result2.enemies[0]?.hp ?? enemy4.stats.maxHp);
   const accounts = new Map(input.frozen.map((x) => [x.characterId, x.accountId]));
   return {
     fought: true,
-    won: result.victory,
+    won: result2.victory,
     tier,
-    durationMs: result.durationMs,
+    durationMs: result2.durationMs,
     bossLeft: Math.round(remaining / enemy4.stats.maxHp * 1e3),
     replay: buildPartyFinaleReplayTier({
       tier,
-      cleared: result.victory,
-      reason: result.reason,
-      durationMs: result.durationMs,
+      cleared: result2.victory,
+      reason: result2.reason,
+      durationMs: result2.durationMs,
       clockMs: PARTY_EVENT_BOSS_MAX_FIGHT_MS,
       bossId: enemy4.id,
       bossMaxHp: enemy4.stats.maxHp,
       members: accounts,
-      events: result.events,
+      events: result2.events,
       partyWideAbilityIds: new Set(enemy4.abilities.filter((ability3) => ability3.target === "all_enemies").map((ability3) => ability3.id)),
       party: players.map((player2) => ({ characterId: player2.id, accountId: accounts.get(player2.id), ...player2.classId ? { classId: player2.classId } : {}, maxHp: player2.stats.maxHp })),
       maxBeats: PARTY_FINALE_REPLAY_MAX_BEATS
@@ -61953,30 +61976,30 @@ function resolvePartyEventDayEightBoss(input) {
       maxDurationMs: clockMs
     };
     const keystones = expeditionKeystoneGrantV2(combatInput, keystoneGrants);
-    const result = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);
-    const remaining = Math.max(0, result.enemies[0]?.hp ?? enemy4.stats.maxHp);
+    const result2 = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);
+    const remaining = Math.max(0, result2.enemies[0]?.hp ?? enemy4.stats.maxHp);
     const damage2 = Math.min(enemy4.stats.maxHp, Math.max(0, enemy4.stats.maxHp - remaining));
     totalBossDamage += damage2;
     totalPossibleBossHp += enemy4.stats.maxHp;
     tiers2.push({
       tier,
-      cleared: result.victory,
+      cleared: result2.victory,
       bossMaxHp: enemy4.stats.maxHp,
       bossRemainingHp: remaining,
       partyDamage: damage2,
-      durationMs: result.durationMs,
-      reason: result.reason
+      durationMs: result2.durationMs,
+      reason: result2.reason
     });
     const recorded = {
       tier,
-      cleared: result.victory,
-      reason: result.reason,
-      durationMs: result.durationMs,
+      cleared: result2.victory,
+      reason: result2.reason,
+      durationMs: result2.durationMs,
       clockMs,
       bossId: enemy4.id,
       bossMaxHp: enemy4.stats.maxHp,
       members: memberAccounts,
-      events: result.events,
+      events: result2.events,
       partyWideAbilityIds: new Set(enemy4.abilities.filter((ability3) => ability3.target === "all_enemies").map((ability3) => ability3.id)),
       party: players.map((player2) => ({
         characterId: player2.id,
@@ -61989,14 +62012,14 @@ function resolvePartyEventDayEightBoss(input) {
       full: buildPartyFinaleReplayTier({ ...recorded, maxBeats: PARTY_FINALE_REPLAY_MAX_BEATS }),
       brief: buildPartyFinaleReplayTier({ ...recorded, maxBeats: PARTY_FINALE_REPLAY_EARLY_BEATS })
     });
-    for (const player2 of result.players) {
+    for (const player2 of result2.players) {
       const row = aggregate.get(player2.definition.id);
       row.damage += Math.max(0, player2.damageDone);
       row.healing += Math.max(0, player2.healingDone);
       row.damageTaken += Math.max(0, player2.damageTaken);
       row.interrupts += Math.max(0, player2.interrupts);
     }
-    for (const event of result.events) {
+    for (const event of result2.events) {
       if (event.type === "shield" && event.actorId && event.amount && event.amount > 0) {
         const caster = aggregate.get(event.actorId);
         if (caster) caster.shielding += event.amount;
@@ -62006,7 +62029,7 @@ function resolvePartyEventDayEightBoss(input) {
         if (row) row.absorbedDamage += event.absorbed;
       }
     }
-    if (!result.victory) break;
+    if (!result2.victory) break;
     tiersCleared++;
   }
   const contributions = [...aggregate.values()].map((c) => ({
@@ -62238,7 +62261,7 @@ function makePartyEventController(services) {
     if (typeof value !== "string" || !UUID.test(value)) throw new GameplayError(code);
     return value;
   };
-  const requestId = (value) => {
+  const requestId2 = (value) => {
     if (typeof value !== "string" || !REQUEST.test(value)) throw new GameplayError("invalid_party_event_request");
     return value;
   };
@@ -62384,7 +62407,7 @@ function makePartyEventController(services) {
         p_account_id: accountId,
         p_order_id: uuid2(orderId, "invalid_party_event_donation"),
         p_quantity: quantity,
-        p_request_key: requestId(request)
+        p_request_key: requestId2(request)
       });
     },
     /** A member's vote on today's fork of the party path. The server decides what the path hides. */
@@ -62533,13 +62556,13 @@ var SupabaseRankingRepository = class {
   v3Enabled;
   async board(accountId, board, limit, offset, _nowMs, scope) {
     if (scope !== void 0 && !this.v3Enabled) throw new Error("rankings_scope_unsupported");
-    const result = await this.client.rpc(
+    const result2 = await this.client.rpc(
       this.v3Enabled ? "rankings_board_server_v3" : "rankings_board_server_v2",
       scope === void 0 ? { p_requester: accountId, p_board: board, p_limit: limit, p_offset: offset } : { p_requester: accountId, p_board: board, p_limit: limit, p_offset: offset, p_scope: scope }
     );
-    if (result.error) throw new Error(`rankings_persistence:${result.error.code ?? "unknown"}:${result.error.message}`);
-    if (!result.data) throw new Error("rankings_empty_response");
-    return structuredClone(result.data);
+    if (result2.error) throw new Error(`rankings_persistence:${result2.error.code ?? "unknown"}:${result2.error.message}`);
+    if (!result2.data) throw new Error("rankings_empty_response");
+    return structuredClone(result2.data);
   }
 };
 
@@ -62634,6 +62657,144 @@ function rankingsHandler(services) {
   };
 }
 
+// src/server/achievements/achievement-application.ts
+var AchievementApplicationService = class {
+  constructor(repository) {
+    this.repository = repository;
+  }
+  repository;
+  snapshot(accountId) {
+    if (!accountId?.trim()) throw new Error("AUTH_REQUIRED");
+    return this.repository.snapshot(accountId.trim());
+  }
+  claim(accountId, achievementId, requestId2, nowMs) {
+    if (!accountId?.trim()) throw new Error("AUTH_REQUIRED");
+    if (!achievementId?.trim()) throw new Error("ACHIEVEMENT_ID_REQUIRED");
+    if (requestId2.length < 8 || requestId2.length > 128) throw new Error("INVALID_REQUEST_ID");
+    if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("INVALID_TIME");
+    return this.repository.claim(accountId.trim(), achievementId.trim(), requestId2, nowMs);
+  }
+  setShowcase(accountId, ids2, requestId2, nowMs) {
+    if (!accountId?.trim()) throw new Error("AUTH_REQUIRED");
+    if (requestId2.length < 8 || requestId2.length > 128) throw new Error("INVALID_REQUEST_ID");
+    if (new Set(ids2).size !== ids2.length || ids2.length > 3) throw new Error("ACHIEVEMENT_SHOWCASE_INVALID");
+    if (!Number.isFinite(nowMs) || nowMs < 0) throw new Error("INVALID_TIME");
+    return this.repository.setShowcase(accountId.trim(), ids2, requestId2, nowMs);
+  }
+};
+
+// src/server/achievements/achievement-api-contracts.ts
+function object2(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("INVALID_REQUEST");
+  return input;
+}
+function requestId(value) {
+  if (typeof value !== "string" || value.trim().length < 8 || value.trim().length > 128) throw new Error("INVALID_REQUEST_ID");
+  return value.trim();
+}
+function parseAchievementClaimBody(input) {
+  const row = object2(input);
+  return { requestId: requestId(row.requestId) };
+}
+function parseAchievementShowcaseBody(input) {
+  const row = object2(input), ids2 = Array.isArray(row.achievementIds) ? row.achievementIds.map((value) => typeof value === "string" ? value.trim() : "") : [];
+  if (ids2.length > 3 || new Set(ids2).size !== ids2.length || ids2.some((id2) => !id2)) throw new Error("ACHIEVEMENT_SHOWCASE_INVALID");
+  return { requestId: requestId(row.requestId), achievementIds: ids2 };
+}
+
+// src/server/achievements/achievement-http-application.ts
+var AchievementHttpApplication = class {
+  constructor(service, now = () => Date.now()) {
+    this.service = service;
+    this.now = now;
+  }
+  service;
+  now;
+  get(accountId) {
+    return this.service.snapshot(accountId);
+  }
+  claim(accountId, achievementId, body) {
+    if (!achievementId) throw new Error("ACHIEVEMENT_ID_REQUIRED");
+    const parsed = parseAchievementClaimBody(body);
+    return this.service.claim(accountId, achievementId, parsed.requestId, this.now());
+  }
+  showcase(accountId, body) {
+    const parsed = parseAchievementShowcaseBody(body);
+    return this.service.setShowcase(accountId, parsed.achievementIds, parsed.requestId, this.now());
+  }
+};
+
+// src/server/achievements/supabase-achievement-repository.ts
+function result(response) {
+  if (response.error) throw new Error(`achievement_persistence:${response.error.code ?? "unknown"}:${response.error.message}`);
+  if (!response.data) throw new Error("achievement_empty_response");
+  return structuredClone(response.data);
+}
+var SupabaseAchievementRepository = class {
+  constructor(client, scoutingReview = false) {
+    this.client = client;
+    this.scoutingReview = scoutingReview;
+  }
+  client;
+  scoutingReview;
+  async snapshot(accountId) {
+    return result(await this.client.rpc("achievement_snapshot_receipts_v2", { p_account_id: accountId }));
+  }
+  async claim(accountId, achievementId, requestId2, nowMs) {
+    const receipt = achievementId.startsWith("receipt_");
+    if (!receipt) await this.snapshot(accountId);
+    const claimed = result(await this.client.rpc(receipt ? "achievement_claim_receipt_v2" : this.scoutingReview ? "scouting_achievement_claim_review_v1" : "achievement_claim_server_v1", { p_account_id: accountId, p_achievement_id: achievementId, p_request_id: requestId2, ...this.scoutingReview && !receipt ? {} : { p_now: new Date(nowMs).toISOString() } }));
+    return receipt ? claimed : { ...claimed, snapshot: await this.snapshot(accountId) };
+  }
+  async setShowcase(accountId, achievementIds, requestId2, nowMs) {
+    return result(await this.client.rpc("achievement_showcase_receipts_v2", { p_account_id: accountId, p_achievement_ids: achievementIds, p_request_id: requestId2, p_now: new Date(nowMs).toISOString() }));
+  }
+};
+
+// online/achievement-routes.ts
+function achievementRoutePath(path) {
+  const match = /^(?:\/functions\/v1)?\/coop\/achievements(?:\/(showcase|([A-Za-z0-9_-]{1,120})\/claim))?$/.exec(path);
+  if (!match) return null;
+  return match[1] === "showcase" ? { kind: "showcase" } : match[2] ? { kind: "claim", id: match[2] } : { kind: "snapshot" };
+}
+function makeAchievementRoutes(services) {
+  const client = { async rpc(name, args) {
+    try {
+      return { data: await services.rpc(name, args), error: null };
+    } catch (error) {
+      return { data: null, error: { message: error instanceof GameplayError ? error.message : "database_unavailable" } };
+    }
+  } };
+  const app = new AchievementHttpApplication(new AchievementApplicationService(new SupabaseAchievementRepository(client)));
+  const headers4 = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
+  const json5 = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: headers4 });
+  return async (request, accountId) => {
+    const url2 = new URL(request.url), route = achievementRoutePath(url2.pathname);
+    if (!route) return null;
+    if (services.achievementReceiptsEnabled !== true) return json5({ error: "ACHIEVEMENTS_UNAVAILABLE" }, 404);
+    if (!accountId) return json5({ error: "AUTH_REQUIRED" }, 401);
+    if (url2.searchParams.size) return json5({ error: "INVALID_REQUEST" }, 400);
+    if (request.method !== (route.kind === "snapshot" ? "GET" : "POST")) return json5({ error: "METHOD_NOT_ALLOWED" }, 405);
+    try {
+      if (route.kind === "snapshot") return json5(await app.get(accountId));
+      const text4 = await request.text();
+      if (text4.length > 4096) return json5({ error: "INVALID_REQUEST" }, 400);
+      const body = JSON.parse(text4);
+      if (!body || typeof body !== "object" || Array.isArray(body)) return json5({ error: "INVALID_REQUEST" }, 400);
+      const allowed2 = route.kind === "claim" ? ["requestId"] : ["requestId", "achievementIds"];
+      if (Object.keys(body).some((k) => !allowed2.includes(k))) return json5({ error: "INVALID_REQUEST" }, 400);
+      if (route.kind === "showcase" && !Array.isArray(body.achievementIds)) return json5({ error: "INVALID_REQUEST" }, 400);
+      return route.kind === "claim" ? json5(await app.claim(accountId, route.id, body)) : json5(await app.showcase(accountId, body));
+    } catch (error) {
+      const code = (error instanceof Error ? error.message : "").split(":").pop() ?? "";
+      if (["LINK_ACCOUNT_REQUIRED", "AUTH_REQUIRED"].includes(code)) return json5({ error: code }, 403);
+      if (["INVALID_REQUEST", "INVALID_REQUEST_ID", "INVALID_ACHIEVEMENT_REQUEST", "ACHIEVEMENT_SHOWCASE_INVALID"].includes(code) || error instanceof SyntaxError) return json5({ error: "INVALID_REQUEST" }, 400);
+      if (["ACHIEVEMENT_INCOMPLETE", "ACHIEVEMENT_ALREADY_CLAIMED", "ACHIEVEMENT_NONCE_CONFLICT", "ACHIEVEMENT_NOT_CLAIMED"].includes(code)) return json5({ error: code }, 409);
+      return json5({ error: "ACHIEVEMENTS_UNAVAILABLE" }, 503);
+    }
+  };
+}
+
 // online/coop.ts
 var headers3 = { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info", "Access-Control-Allow-Methods": "GET,POST,OPTIONS" };
 var json3 = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: headers3 });
@@ -62644,6 +62805,7 @@ function coopHandler(services) {
   const weeklyDungeonQuest = makeDungeonWeeklyQuestController(services);
   const regionalChests = makeRegionalChestController(services);
   const rankings = rankingsHandler(services);
+  const achievementRoutes = makeAchievementRoutes(services);
   const entry2 = coopEntryHandler(services), runtime = new OnlineQModeRuntime(services), liveRuntime = new OnlineLiveRuntime(services), eventRuntime = new OnlineEventExpeditionRuntime(services), queue = new OnlineLiveQueue(services), lfg = new OnlineCoopLfg(services);
   const knownQModeRuns = /* @__PURE__ */ new Map();
   const rememberQMode = (key) => {
@@ -62664,6 +62826,8 @@ function coopHandler(services) {
       if (!bearer) return json3({ error: "auth_required" }, 401);
       const accountId = await services.authenticate(bearer);
       if (!accountId) return json3({ error: "invalid_session" }, 401);
+      const achievementResponse = await achievementRoutes(request, accountId);
+      if (achievementResponse) return achievementResponse;
       if (path.endsWith("/coop/echo-allies")) {
         if (request.method !== "GET") return json3({ error: "method_not_allowed" }, 405);
         const params = new URL(request.url).searchParams;
@@ -63058,6 +63222,7 @@ var keystoneAuthority = keystoneRequested && treeAuthority && skillAuthority && 
 if (keystoneRequested && !keystoneAuthority) console.warn("coop_keystone_authority_disabled_missing_prerequisite");
 var authReads = new RequestSingleflight();
 Deno.serve(withReleaseGate(coopHandler({
+  achievementReceiptsEnabled: Deno.env.get("ACHIEVEMENTS_RECEIPTS_ENABLED") === "true",
   statTreeAuthorityFromMs: treeAuthority ? treeFrom : void 0,
   coopSkillTreeAuthorityFromMs: skillAuthority ? treeFrom : void 0,
   coopKeystoneAuthorityFromMs: keystoneAuthority ? treeFrom : void 0,

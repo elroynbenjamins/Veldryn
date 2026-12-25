@@ -20,7 +20,7 @@ assert.match(slider,/onAccessibilityAction/,'hardware accessibility increments s
 assert.match(slider,/accessibilityLabel=\{gt\('Maximum craftable quantity'\)/,'MAX button has a specific accessibility label');
 assert.match(slider,/Math\.round\(ratio\*\(upper-1\)\)/,'slider rightmost maps to live maximum');
 assert.match(slider,/keyboardType="number-pad"/,'quantity can be directly entered');
-assert.match(smithing,/forgeCraftBatchLimit\(state,recipe,now\)/,'forge max respects actual queue capacity');
+assert.match(smithing,/forgeCraftBatchLimit\(state,recipe,now,queue\)/,'forge max respects actual queue capacity');
 assert.match(smithing,/onCraft\(recipe\.id,craftCount\)/,'forge button forwards selected count');
 assert.match(consumables,/onStart\(id,batches\)/,'cooking and alchemy forward chosen batches');
 assert.match(consumables,/quantity:input\.quantity\*Math\.max\(1,chosen\(recipe\)\)/,'ingredient totals reflect requested batches');

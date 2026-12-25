@@ -228,7 +228,7 @@ ok(queue.includes('backgroundColor:C.warningSurface'),'Queue warnings must remai
 ok(queue.includes('backgroundColor:C.goodSurface'),'Queue handoff success must remain theme-safe');
 ok(queue.includes('activityQueueCapacity(state)')&&queue.includes('queue.length}/{capacity}'),'Action Queue panel must display and normalize against entitlement-aware capacity');
 ok(!queue.includes('MAX_ACTIVITY_QUEUE'),'Action Queue UI must not regress to the old fixed three-slot display constant');
-ok(queue.includes('useWindowDimensions')&&/stackRows=width<(?:360|480)\|\|fontScale>=1\.25/.test(queue),"Action Queue must detect narrow or large-font layouts instead of forcing wide controls");
+ok(queue.includes('useWindowDimensions')&&/stackRows=width<(?:360|480)\|\|Math\.max\(fontScale,state\.settings\.textScale\?\?1\)>=1\.25/.test(queue),"Action Queue must detect narrow or large-font layouts instead of forcing wide controls");
 ok(queue.includes('rowStack')&&queue.includes('controlsStack')&&queue.includes('removeStack'),'Action Queue controls must stack without clipping on narrow layouts');
 const idleRulesEditor=read('src/components/IdleRulesEditorV40.tsx');
 ok(idleRulesEditor.includes('MAX_IDLE_RULE_SETS')&&idleRulesEditor.includes('upsertIdleRuleSet'),'Advanced Idle Rules UI must use the safe core rule-limit helper');
@@ -418,7 +418,7 @@ ok(quests.includes('onOpenWeeklyBoss')&&questApp.includes("monsterId:'FALLEN_KNI
 
 
 const settings=read('src/screens/SettingsScreen.tsx');
-ok(settings.includes('themeChoice:{flex:1,minWidth:0,minHeight:78'),'Theme preview cards must stay compact enough to compare all themes');
+ok(settings.includes("themeChoice:{flexGrow:1,flexBasis:'47%',minWidth:0,minHeight:60")&&read('src/components/SettingsDashboard.tsx').includes('minHeight:56'),'Theme previews and category cards use compact two-column layouts');
 ok(settings.includes('<GameButton compact title={a("Restore gameplay defaults")} tone="secondary" onPress={()=>setConfirmDefaults(true)}')&&settings.includes('onConfirm={()=>{setConfirmDefaults(false);restoreDefaults();}}'),"Settings reset-defaults action must remain secondary and compact");
 
 
@@ -456,8 +456,8 @@ const combatPolish=read('src/screens/CombatScreen.tsx');
 ok(combatPolish.includes('<GameButton compact title={gt("Change")} tone="secondary" onPress={onChangeRegion}'),"Combat region change must stay a compact secondary action");
 ok(combatPolish.includes('<ZoneSceneArtwork regionId={zone.id}/>')&&combatPolish.indexOf('style={s.combatHero}')<combatPolish.indexOf('style={s.xpRow}')&&combatPolish.indexOf('style={s.xpRow}')<combatPolish.indexOf('<HuntingPreview')&&!combatPolish.includes('style={s.areaPicker}'),'Combat region and XP share the scenic header above the hunting preview');
 ok(compactSkillDetails.includes('compactRegion&&s.skillHeroTopWrap')&&compactCharacterHero.includes("identityStack:{flexDirection:'column',alignItems:'stretch'}"),'Gathering and character headers must reflow with enlarged text');
-const compactGuild=read('src/screens/GuildScreen.tsx'),compactGuildIdentity=read('src/components/GuildMemberIdentity.tsx');
-ok(compactGuild.includes('<GuildOnlineHome eventAction=')&&compactGuild.includes("setOnlineSection('Events')")&&compactGuild.includes('{eventAction}')&&compactGuildIdentity.includes('{stackActions?actions:null}')&&compactGuildIdentity.includes('{eventAction}</Panel>'),'Guild event access belongs inside the identity banner, with a narrow and loading/error fallback');
+const compactGuild=read('src/screens/GuildScreen.tsx'),compactGuildHome=read('src/components/GuildHomeActions.tsx');
+ok(compactGuild.includes('<GuildOnlineHome eventAction=')&&compactGuild.includes("setOnlineSection('Events')")&&compactGuildHome.includes('{eventAction}')&&compactGuildHome.includes("title={guildNavigationText(language,'Guild Events')}")&&compactGuildHome.includes("onPress={onEvents}")&&compactGuild.includes("onEvents={()=>goTo('Events')}"),'Guild seasonal event access remains prominent in Hub and accessible from Activities');
 const compactCompanions=read('src/screens/CompanionsScreen.tsx'),companionHub=read('src/components/CompanionHubV2.tsx');
 ok(compactCompanions.includes('<CompanionHubV2 state={state}')&&companionHub.includes('companionSectionGuideForScouting(guideSection,SCOUTING_2_UI_CUTOVER_RELEASED||!!onOpenScouting||!!accountExplorationProgress(state))')&&companionHub.includes('<SectionGuide scope={guideScope} area="companions" section={guideSection}')&&companionHub.includes("guideSection=page??'Collection'")&&companionHub.includes('sectionGuide(<Text accessibilityRole="header"'),'Mounted companion hub retains scoped guide access on roster and subpages');
 ok(companionHub.includes("accessibilityLabel={tile.label+' · '+tile.text}")&&companionHub.includes("ready.items.map(item=>item.command)")&&companionHub.includes('accessibilityRole="tablist" style={s.filters}')&&companionHub.includes("onPress={()=>setPage('Sanctuary')}")&&companionHub.includes("onPress={()=>setPage('Codex')}")&&companionHub.includes('onPress={()=>setTrainId(equipped.def.id)}')&&companionHub.includes('challengesOnly={{onClose:()=>setChallenges(false)}}')&&companionHub.includes('onOpenScouting();'),'Mounted companion hub retains full reward labels, collect actions, roster filters and existing destinations');
@@ -482,7 +482,7 @@ ok(runningActivityBar.includes('compactRoot:{minHeight:44,')&&runningActivityBar
 ok(runningActivityBar.includes('recoverButton:{minHeight:44')&&runningActivityBar.includes('numberOfLines={largeText?undefined:1}'),'Recovery control and enlarged activity labels remain readable');
 ok(characterPolish.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&characterPolish.includes('stackItem=width<360||effectiveTextScale>=1.3'),'Character grid and action layout honor both text-scale settings');
 ok(compactInventory.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&compactInventory.includes('stackStorageActions=width<380||effectiveTextScale>=1.25')&&compactInventory.includes('stackInspectorActions=width<345||effectiveTextScale>=1.25'),'Storage actions adapt to both text-scale settings');
-ok(polishInspector.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&polishInspector.includes('scrollWholeSheet=width<345||height<650||effectiveTextScale>=1.25'),'Equipment inspection scrolls all controls on short, narrow or enlarged displays');
+ok(polishInspector.includes('effectiveTextScale=Math.max(fontScale,state.settings.textScale??1)')&&polishInspector.includes('compactNonGearScroll=width<345||height<650||effectiveTextScale>=1.25')&&polishInspector.includes('scrollWholeSheet=fullHeightGear?equipmentModalActionsNeedScroll('),'Equipment inspection scrolls all controls on short, narrow or enlarged displays');
 ok(worldPolish.includes('stackZone=width<350||Math.max(fontScale,state.settings.textScale??1)>=1.25')&&worldPolish.includes('stackZone&&s.zoneHereActionsStack')&&worldPolish.includes("zoneStack:{flexDirection:'column'")&&worldPolish.includes('stackZone&&s.destBtnStack'),'World travel controls reflow without replacing the existing artwork');
 ok(polishQuest.includes('style={[styles.rowSubtitle,{color:C.muted}]}')&&!polishQuest.includes('numberOfLines={1} style={[styles.rewardHint'),'Quest requirements and rewards can wrap');
 ok(polishFood.includes('foodHead:{minHeight:44')&&polishFood.includes('safetyRow:{minHeight:44'),'Food selection and automatic-healing controls retain 44dp touch targets');

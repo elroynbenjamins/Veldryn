@@ -17,6 +17,7 @@ import {prepareSocialEchoCandidates} from './coop-social-echoes';
 import {parseCoopRunRequest,parseCoopDecisionCommand,parseCoopReadyCommand} from '../src/server/coop/api-contracts';
 import {makePartyEventController,routePartyEvent} from './party-events';
 import {rankingsHandler} from './rankings';
+import {makeAchievementRoutes} from './achievement-routes';
 
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
@@ -28,6 +29,7 @@ export function coopHandler(services:GameplayServices){
   const weeklyDungeonQuest=makeDungeonWeeklyQuestController(services);
  const regionalChests=makeRegionalChestController(services);
  const rankings=rankingsHandler(services);
+ const achievementRoutes=makeAchievementRoutes(services);
  const entry=coopEntryHandler(services),runtime=new OnlineQModeRuntime(services),liveRuntime=new OnlineLiveRuntime(services),eventRuntime=new OnlineEventExpeditionRuntime(services),queue=new OnlineLiveQueue(services),lfg=new OnlineCoopLfg(services);
  // Routing hints only: never cache snapshots, permissions, or mutation results.
  // Q-mode's own SQL loader still checks the controller and active membership
@@ -46,6 +48,8 @@ export function coopHandler(services:GameplayServices){
    const bearer=request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
    if(!bearer)return json({error:'auth_required'},401);
    const accountId=await services.authenticate(bearer);if(!accountId)return json({error:'invalid_session'},401);
+
+   const achievementResponse=await achievementRoutes(request,accountId);if(achievementResponse)return achievementResponse;
 
    if(path.endsWith('/coop/echo-allies')){
      if(request.method!=='GET')return json({error:'method_not_allowed'},405);

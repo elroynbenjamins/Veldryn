@@ -14,6 +14,7 @@
  * Every write happens inside the command's own transaction and bumps the save
  * revision, so a concurrent gameplay command retries instead of overwriting.
  */
+import {readWorldBossPublicBoardV114} from '../src/server/combat/v2/world-boss-public-rankings-v114';
 import {itemDef} from '../../apps/mobile/src/content/items';
 import {unlockCollectible} from '../../apps/mobile/src/core/collectibles';
 import type {GameState,ItemStack} from '../../apps/mobile/src/core/types';
@@ -23,7 +24,7 @@ import {WORLD_SIGIL_EMOTE_IDS_V108} from '../src/server/combat/v2/world-boss-sig
 import {WORLD_BOSS_TEST_OVER_V112,createWorldBossRuntimeV110,type WorldBossRuntimeV110} from '../src/server/combat/v2/world-boss-runtime-v110';
 import type {WorldBossCampLevelsV109,WorldBossCampTrackV109,WorldBossGrantV109} from '../src/server/combat/v2/world-boss-service-v109';
 import type {WorldBossDeliveryPortV112,WorldBossEnterPortV112,WorldBossPgV110,WorldBossSqlV110,WorldBossSuppliesPortV110} from '../src/server/combat/v2/world-boss-store-pg-v110';
-import {createWorldBossLiveRosterSourceV112,loadWorldBossSaveV112,spendWorldBossTonicPortV112,worldBossPartyIdsV112,
+import {createWorldBossLiveRosterSourceV112,loadWorldBossSaveV112,spendWorldBossTonicPortV112,reserveWorldBossPersonalPortV113,worldBossPartyIdsV112,
  worldBossBusyCharacterIdsV112,worldBossPreparationV112,writeWorldBossSaveV112} from './world-boss-live-v112';
 import {WORLD_BOSS_V27_RECIPES} from './world-boss-war-camp-service-v27';
 
@@ -184,12 +185,15 @@ export function createWorldBossLiveRuntimeV112(deps:{pg:WorldBossPgV110;chestSec
    const loaded=await loadWorldBossSaveV112(pg,accountId);
    const ev=await pg.query<{boss_id:BossId;camp_bundles:unknown;camp_goals:unknown}>('select boss_id,camp_bundles,camp_goals from world_boss_v110.events where event_id=$1',[eventId]);
    const prepared=worldBossPreparationV112(accountId,loaded,wanted),busy=await worldBossBusyCharacterIdsV112(pg,accountId);
+   const scout=await pg.query<{id:string}>("select distinct unnest(companion_ids) as id from public.scouting_assignments_v1 where account_id=$1::uuid and status in ('active','completed')",[accountId]);
+   const scouting=new Set(scout.rows.map(row=>row.id));
    // `busy` marks a party member that is in a live dungeon run: the attack is refused until it is out.
-   return {...prepared,party:prepared.party.map(member=>({...member,busy:busy.has(member.characterId.toLowerCase())})),saveRevision:loaded.revision,
+   return {...prepared,personalCompanions:prepared.personalCompanions?.map(c=>({...c,scouting:c.scouting||scouting.has(c.id)})),party:prepared.party.map(member=>({...member,busy:busy.has(member.characterId.toLowerCase())})),saveRevision:loaded.revision,
     supplies:ev.rows.length===1?worldBossSupplyBundlesV112(loaded.state,ev.rows[0].boss_id):[],
     campBundles:ev.rows[0]?.camp_bundles??null,campGoals:ev.rows[0]?.camp_goals??null};
   },
-  supplies:worldBossSuppliesPortV112,spendTonic:spendWorldBossTonicPortV112,deliver:deliverWorldBossGrantPortV112,enter:enterWorldBossPortV112,
+  supplies:worldBossSuppliesPortV112,spendTonic:spendWorldBossTonicPortV112,reservePersonal:reserveWorldBossPersonalPortV113,deliver:deliverWorldBossGrantPortV112,enter:enterWorldBossPortV112,
+  publicRankings:(accountId,board)=>readWorldBossPublicBoardV114(pg,accountId,board),
   displayName:async accountId=>{
    const name=(await loadWorldBossSaveV112(pg,accountId)).state.character?.name;
    return (typeof name==='string'&&name.trim()?name.trim():'Adventurer').slice(0,24);

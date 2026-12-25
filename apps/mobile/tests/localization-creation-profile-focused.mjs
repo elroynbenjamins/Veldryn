@@ -51,6 +51,11 @@ for(const c of CLASSES){
 }
 for(const step of firstSessionTutorialSteps())for(const field of ['eyebrow','title','body','hint','actionLabel'])hasCreation(step[field]);
 for(const key of ['Prepare for Ironwood','Gather wood','Catch fish','Prepare food','Ironwood access','Character level','Objective progress','Continue tutorial','Close tutorial','Woodcutting','Fishing','Cooking']){hasCreation(key);for(const language of SUPPORTED_LANGUAGES)assert.ok(creation.creationText(language,key).trim());}
+// These labels describe private historical data only; the copy must never imply public eligibility.
+for(const key of ['Longest credited settlement','Largest historical settlement count','Search cosmetics','Search showcase','Show pinned only','Show all earned']){
+  hasProfile(key);
+  for(const language of SUPPORTED_LANGUAGES.filter(l=>l!=='en'))assert.notEqual(profile.profileText(language,key),key,language+' untranslated profile copy: '+key);
+}
 for(const record of PERSONAL_RECORDS_V43)hasProfile(record.label);
 for(const title of JOURNAL_TITLES_V42)hasProfile(title.description);
 for(const guide of EQUIPMENT_LOADOUT_GUIDES)for(const field of ['useCase','weaponProfile','foodProfile'])hasProfile(guide[field]);

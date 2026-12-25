@@ -27,6 +27,8 @@
     "backend/tests/market-v24-access-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/market-v24-concurrency-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/market-v24-refund-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
+    "backend/tests/market-v28-sort-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
+    "backend/tests/market-v27-tax-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/market-v26-orders-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/release-207-database-pg.mjs": "Needs an installed PostgreSQL server to start a throwaway cluster; runs in live-mode-testers.yml.",
     "backend/tests/market-v24-pg-harness.mjs": "Shared database setup for the four Market PostgreSQL tests; it checks nothing itself.",

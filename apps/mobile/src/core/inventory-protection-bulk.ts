@@ -1,6 +1,6 @@
 import {itemDef} from '../content/items';
 import {craftedGearInstances} from './crafted-gear-instances';
-import {setCraftedGearInstanceLock} from './crafted-gear-ownership';
+import {setCraftedGearInstanceLocks} from './crafted-gear-ownership';
 import {inventoryBulkSelectionId} from './inventory-bulk';
 import type {GameState,ItemStack} from './types';
 
@@ -46,6 +46,5 @@ export function applyBulkInventoryProtection(
   for(const id of itemIds)if(enabled)nextIds.add(id);else nextIds.delete(id);
   if(nextIds.size>100)throw new Error('Inventory protection limit reached (100 item types)');
   let next:GameState={...state,settings:{...state.settings,[key]:[...nextIds]}};
-  for(const instanceId of copyIds)next=setCraftedGearInstanceLock(next,instanceId,enabled);
-  return next;
+  return setCraftedGearInstanceLocks(next,[...copyIds],enabled);
 }

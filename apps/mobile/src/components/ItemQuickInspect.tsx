@@ -14,8 +14,9 @@ import {useEffect,useMemo,useState} from 'react';
 import type {ReactNode} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameModalSurface} from './GameModalSurface';
+import {equipmentModalActionsNeedScroll} from './equipment-modal-presentation';
 import {StatHelpDisclosure,type StatHelpEntry} from './StatHelpDisclosure';
-import {germanPercentSpacing,weaponBonusStatText} from '../i18n/weapon-bonus-ux';
+
 import {GameState} from '../core/types';
 import {itemInspectModel} from '../core/item-inspect';
 import {companionMaterialUseLabels,resourceCodexEntryById} from '../core/resource-codex';
@@ -23,11 +24,10 @@ import {ResourceCodexDetailSheet} from '../screens/ResourceCodexScreen';
 import {equipmentPouch} from '../core/equipment-pouch';
 import {prioritizeItemSources,prioritizeItemUses} from '../core/item-source-display';
 import {rarityMeta,rarityNameColor} from '../core/item-rarity';
-import {rollLuckLabel,rollMultiplierLabel,rollOutcomeRibbon} from '../core/equipment-roll-outcome';
+
 import {craftedGearInstances} from '../core/crafted-gear-instances';
-import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange} from '../core/equipment-bonus-rolls';
-import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange} from '../core/weapon-bonus-rolls';
-import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
+import {exactEquipmentRollDetails} from '../core/equipment-inspection-detail';
+import {EquipmentQualityMeter,EquipmentInnateTrait,EquipmentRandomBonusDetails,EquipmentBaseStatStrip} from './EquipmentInspectionDetails';
 import {StatIcon} from './StatIcon';
 import {EquipmentSetStripes} from './EquipmentSetStripes';
 import {gameplayAccentV2,identityTintV2} from '../theme/gameplay-identity-v2';
@@ -74,24 +74,14 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
  const compactGermanTitle=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
   // Very narrow screens stack the footer even at normal font scale. Keep
   // the entire inspector reachable instead of reserving an oversized footer.
-  const scrollWholeSheet=width<345||height<650||effectiveTextScale>=1.25;
-  const [sourceDisclosure,setSourceDisclosure]=useState<Record<string,boolean>>({}),[craftingDisclosure,setCraftingDisclosure]=useState<Record<string,boolean>>({}),[useLimits,setUseLimits]=useState<Record<string,number>>({}),[detailsOpen,setDetailsOpen]=useState(false),[disposalOpen,setDisposalOpen]=useState(false),[codexOpen,setCodexOpen]=useState(false);
-  useEffect(()=>{setDetailsOpen(false);setDisposalOpen(false);setCodexOpen(false)},[itemId,instanceId,source]);
+  const compactNonGearScroll=width<345||height<650||effectiveTextScale>=1.25;
+  const [headerHeight,setHeaderHeight]=useState<number|null>(null),[actionsHeight,setActionsHeight]=useState<number|null>(null);
+  const [sourceDisclosure,setSourceDisclosure]=useState<Record<string,boolean>>({}),[craftingDisclosure,setCraftingDisclosure]=useState<Record<string,boolean>>({}),[useLimits,setUseLimits]=useState<Record<string,number>>({}),[detailsOpen,setDetailsOpen]=useState(false),[disposalOpen,setDisposalOpen]=useState(false),[codexOpen,setCodexOpen]=useState(false),[showRollRanges,setShowRollRanges]=useState(false),[showSetDetails,setShowSetDetails]=useState(false);
+  useEffect(()=>{setDetailsOpen(false);setDisposalOpen(false);setCodexOpen(false);setShowRollRanges(false);setShowSetDetails(false)},[itemId,instanceId,source]);
   const model=useMemo(()=>itemId?itemInspectModel(state,itemId,instanceId,source):undefined,[state,itemId,instanceId,source]);
   const craftPath=useMemo(()=>itemId&&model?.item.type==='gear'?equipmentCraftingPath(state,itemId):undefined,[state,itemId,model?.item.type]);
-  // Where this exact copy landed among every roll its recipe can produce. Only a forged
-  // copy with a recorded quality has a place there; see craftedCopyRoll for what has none.
-  // Declared before the `!model` early return below: a hook that runs only once the
-  // sheet has an item changes the hook count between renders and crashes React.
-  const rollRibbon=useMemo(()=>{
-    const roll=model?.copyRoll;
-    if(!model||!roll||roll.luck===undefined)return undefined;
-    const ribbon=rollOutcomeRibbon(model.item.id);
-    return {lanes:ribbon.lanes,rarity:roll.rarity,total:roll.multiplier,
-      pin:(ribbon.position(roll.multiplier)*100)+'%' as `${number}%`,luck:roll.luck};
-  },[model]);
   if(!itemId||!model)return null;
-  const item=model.item,rarity=model.rarity,upgrade=model.upgrade,sockets=model.sockets,gearDecision=model.gearDecision,nameColor=rarityNameColor(model.rarityId,C.dark,C.text);
+  const item=model.item,fullHeightGear=item.type==='gear',scrollWholeSheet=fullHeightGear?equipmentModalActionsNeedScroll({height,width,textScale:effectiveTextScale,headerHeight,actionsHeight:quickActions||disposalActions?actionsHeight:0}):compactNonGearScroll,rarity=model.rarity,upgrade=model.upgrade,sockets=model.sockets,gearDecision=model.gearDecision,nameColor=rarityNameColor(model.rarityId,C.dark,C.text);
   // Never show a speculative loadout delta for a nonspecific forged copy.
   // itemInspectModel verifies an exact receipt and runs the same equip projection
   // used by Compare & Swap; bank copies cannot be equipped directly.
@@ -114,17 +104,7 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   const isBonusRoll=(line:string)=>line.startsWith('Equipment roll · ')||line.startsWith('Weapon roll · ');
   const selectedCopy=item.type==='gear'&&instanceId?craftedGearInstances(state).find(copy=>copy.id===instanceId&&copy.itemId===item.id):undefined;
   const forgedCopy=!!selectedCopy;
-  const equipmentVersion=selectedCopy?.equipmentBonusRollVersion,weaponVersion=selectedCopy?.weaponBonusRollVersion;
-  const armorConfig=selectedCopy&&equipmentVersion!==undefined?equipmentBonusConfig(item.id,selectedCopy.rarity,equipmentVersion):undefined;
-  const weaponConfig=selectedCopy&&weaponVersion!==undefined?weaponBonusConfig(item.id,selectedCopy.rarity,weaponVersion):undefined;
-  const bonusRows=[
-    ...(selectedCopy?.equipmentBonuses??[]).map(roll=>({line:equipmentBonusCompactLine(roll),stat:roll.stat,basisPoints:roll.basisPoints,range:armorConfig&&selectedCopy&&equipmentVersion!==undefined?equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion):undefined})),
-    ...(selectedCopy?.weaponBonuses??[]).map(roll=>({line:weaponBonusCompactLine(roll),stat:roll.stat,basisPoints:roll.basisPoints,range:weaponConfig&&selectedCopy&&weaponVersion!==undefined?weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity):undefined})),
-  ].map(({line,stat,range,basisPoints},id)=>{
-    const match=/^([+-]\d+(?:\.\d+)?%)\s+(.+)$/.exec(line);
-    const rollQuality=bonusRollQualityRarity(basisPoints,range);
-    return {id,label:match?.[2]??line,stat,value:match?.[1]??'',basisPoints,range:rollQuality?range:undefined,rollQuality};
-  });
+  const rollDetails=exactEquipmentRollDetails(selectedCopy);
   const toolHelpEntries:StatHelpEntry[]=[
     {id:'gatheringSpeed',label:gt('Gathering Speed')},
     ...(detailToolCopies.some(copy=>copy.bonus.stat==='rarity')?[{id:'gatheringRarity' as const,label:gt('Gathering Rarity Chance')}]:[]),
@@ -142,45 +122,40 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   // Quality is an exact-copy property, independent of rarity. Never invent
   // a quality for a template or a stack without a selected copy.
   const gearQuality=item.type==='gear'&&model.selectedQuality!==undefined&&Number.isFinite(model.selectedQuality)?Math.max(0,Math.min(100,model.selectedQuality)):undefined;
-  const qualityColor=gearQuality===undefined?C.muted:gearQuality>=75?C.good:gearQuality>=40?C.info:C.warning;
   const gearAccent=gameplayAccentV2(C,'inventory'),gemAccent=gameplayAccentV2(C,'magic'),craftAccent=gameplayAccentV2(C,'crafting');
  const stackSockets=width<360||effectiveTextScale>1.2;
- // contentText returns the rarity word lowercased, which reads as a typo beside the
- // sheet's own "Rare · Q83". Capitalise the localised word rather than the key.
- const rarityWord=(label:string)=>{const text=contentText(language,label);
-  return text?text.charAt(0).toLocaleUpperCase(language)+text.slice(1):text;};
   const gearTier=item.type==='gear'?Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0):0;
-  const header=<View style={[s.hero,compactHeader&&s.heroCompact]}>
+  const header=<View style={[s.hero,compactHeader&&s.heroCompact]} onLayout={fullHeightGear?event=>{const measured=event.nativeEvent.layout.height;setHeaderHeight(previous=>Math.abs((previous??0)-measured)>1?measured:previous)}:undefined}>
           <View style={[s.artBox,{borderColor:rarity.color,backgroundColor:rarity.surface},item.type==='gear'&&{width:64,height:64,borderWidth:rarity.borderWidth}]}><InspectArt itemId={itemId} model={model}/></View>
           <View style={[s.heroCopy,compactHeader&&s.heroCopyCompact]}>
             {item.type==='gear'?<View style={s.gearIdentityMeta}>
               <Text style={[s.rarity,{color:rarityNameColor(model.rarityId,C.dark,C.muted)}]}>{rarity.symbol+' '+contentText(language,rarity.label)}</Text>
               {gearTier>=1&&gearTier<=9?<View style={s.tierTag}><Text style={s.tierTagText}>T{gearTier}</Text></View>:null}
             </View>:<Text style={[s.rarity,{color:rarity.color}]}>{rarity.symbol+' '+contentText(language,rarity.label).toLocaleUpperCase(language)+(model.selectedQuality!==undefined?' · Q'+model.selectedQuality:'')+' · '+contentText(language,item.type).toLocaleUpperCase(language)}</Text>}
-            <Text numberOfLines={language==='de'?undefined:2} style={[s.name,compactGermanTitle&&s.compactGermanTitle,{color:nameColor}]}>{localizedItemName(language,item.id)+(upgrade?.rank?' +'+upgrade.rank:'')}</Text>
+            <Text numberOfLines={fullHeightGear||language==='de'?undefined:2} style={[s.name,compactGermanTitle&&s.compactGermanTitle,{color:nameColor}]}>{localizedItemName(language,item.id)+(upgrade?.rank?' +'+upgrade.rank:'')}</Text>
             <Text numberOfLines={2} style={s.owned}>{item.type==='gear'?(source==='bank'?gt('Bank'):gl('Gear'))+' '+formatGameNumber(source==='bank'?model.bankQuantity:source==='equipment_pouch'?storedGearCount:model.inventoryQuantity,state.settings.numberMode,language)+' · '+(state.character?.name??gl('Character')):gl('Carried')+' '+formatGameNumber(model.inventoryQuantity,state.settings.numberMode,language)+' · '+gt('Bank')+' '+formatGameNumber(model.bankQuantity,state.settings.numberMode,language)}</Text>
-            {gearQuality!==undefined?<View style={s.qualityRow} accessible={true} accessibilityRole="progressbar" accessibilityLabel={gl('Quality')} accessibilityValue={{min:0,max:100,now:gearQuality}}>
-              <Text style={s.qualityLabel}>{gl('Quality')}</Text>
-              <View style={s.qualityTrack}><View style={[s.qualityFill,{width:`${gearQuality}%`,backgroundColor:qualityColor}]}/></View>
-              <Text style={[s.qualityNumber,{color:qualityColor}]}>{gearQuality}/100</Text>
-            </View>:null}
+            <EquipmentQualityMeter quality={gearQuality}/>
             {isExactEquippedGear?<View style={s.equippedPill}><Text style={s.equippedPillText}>{gt('Equipped').toLocaleUpperCase(language)}</Text></View>:null}
           </View>
           <View style={[s.heroControls,compactHeader&&s.heroControlsCompact]}><InventoryItemHeaderControls favorite={favorite} locked={locked} onFavorite={onToggleFavorite} onLock={onToggleLock} onClose={onClose}/></View>
         </View>;
-  const footer=(quickActions||disposalActions)?<View style={s.quickFooter}>
+  const footer=(quickActions||disposalActions)?<View style={s.quickFooter} onLayout={fullHeightGear?event=>{const measured=event.nativeEvent.layout.height;setActionsHeight(previous=>Math.abs((previous??0)-measured)>1?measured:previous)}:undefined}>
     <View style={s.footerActionRow}>
       <View style={s.flex}>{quickActions}</View>
       {disposalActions&&item.type==='gear'?<Pressable accessibilityRole="button" accessibilityLabel={gl('Sell copy')+' / '+gl('Salvage copy')} accessibilityState={{expanded:disposalOpen}} onPress={()=>setDisposalOpen(value=>!value)} style={({pressed})=>[s.overflowButton,disposalOpen&&{borderColor:C.accent},pressed&&s.pressed]}><Text style={s.overflowMark}>{disposalOpen?'×':'⋯'}</Text></Pressable>:null}
     </View>
     {disposalActions&&(item.type!=='gear'||disposalOpen)?<View style={s.footerDisposal}>{disposalActions}</View>:null}
   </View>:null;
-  return <GameModalSurface visible={true} reduceMotion={state.settings.reduceMotion} onClose={onClose}
-    backdropLabel={gt("Close item quick inspect")} surfaceStyle={s.sheet}>
+  return <GameModalSurface visible={true} fillSafeArea={fullHeightGear} reduceMotion={state.settings.reduceMotion} onClose={onClose}
+    backdropLabel={gt("Close item quick inspect")} surfaceStyle={[s.sheet,fullHeightGear&&s.fullHeightGearSheet]}>
         {!scrollWholeSheet?header:null}
-        <ScrollView style={[s.scroll,scrollWholeSheet&&s.wholeScroll]} keyboardShouldPersistTaps="handled" contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+        <ScrollView style={[s.scroll,scrollWholeSheet&&s.wholeScroll,fullHeightGear&&s.fullHeightGearScroll]} keyboardShouldPersistTaps="handled" contentContainerStyle={s.scrollContent} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
           {scrollWholeSheet?header:null}
           <View style={s.content}>
+          {item.type==='gear'&&model.stats&&(model.stats.attack!==0||model.stats.defense!==0||model.stats.hp!==0)?<View style={s.statGroup}>
+            <Text style={s.statHeading}>{gt("BASE STATS")}</Text>
+            <EquipmentBaseStatStrip rows={([['attack',model.stats.attack],['defense',model.stats.defense],['health',model.stats.hp]] as const).filter(([,value])=>value!==0).map(([kind,value])=>({kind,value:displayStatPrecise(value)}))}/>
+          </View>:null}
           {canPreviewGear&&gearDecision?<View style={s.gearSummary} accessibilityLabel={ui("EQUIPMENT IMPACT")}>
             <View style={s.gearSummaryHead}>
               <Text style={s.statHeading}>{ui("EQUIPMENT IMPACT")}</Text>
@@ -192,64 +167,8 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
             {visibleStatDeltas.map(([label,delta,icon])=><View key={label} style={s.impactStat}><StatIcon kind={icon} size={16}/><Text style={s.bonusLabel}>{gl(label==='ATK'?'Attack':label==='DEF'?'Defense':'Max HP')}</Text><Text style={[s.bonusValue,{color:delta>0?C.good:C.bad}]}>{signedPreviewStat(delta)}</Text></View>)}
             {gearDecision.alreadyEquipped?<Text style={s.gearSummaryNote}>{gt('Currently equipped · loadout change is zero.')}</Text>:null}
           </View>:null}
-          {item.type==='gear'&&(!canPreviewGear||gearDecision?.alreadyEquipped)&&model.stats&&(model.stats.attack!==0||model.stats.defense!==0||model.stats.hp!==0)?<View style={s.statGroup}>
-            <Text style={s.statHeading}>{gt("BASE STATS")}</Text>
-            <View style={s.basePanel} accessibilityLabel={gt("Equipment base stats")}>
-              {model.stats.attack!==0?<Stat label="ATK" value={model.stats.attack}/>:null}
-              {model.stats.defense!==0?<Stat label="DEF" value={model.stats.defense}/>:null}
-              {model.stats.hp!==0?<Stat label="HP" value={model.stats.hp}/>:null}
-            </View>
-          </View>:null}
-          {rollRibbon?<View style={s.statGroup} accessibilityLabel={ui('WHERE THIS ROLL LANDED')}>
-            <Text style={s.statHeading}>{ui('WHERE THIS ROLL LANDED')}</Text>
-            <View style={s.ribbonPanel}>
-              {rollRibbon.lanes.map(lane=>{
-                const mine=lane.rarity===rollRibbon.rarity;
-                const laneTone=lane.rarity==='common'?C.muted:C.dark?lane.color:rarityMeta(lane.rarity).lightTextColor;
-                return <View key={lane.rarity} style={s.ribbonLane}>
-                  <View style={s.ribbonName}>
-                    <Text numberOfLines={1} style={[s.ribbonLabel,{color:laneTone,fontWeight:mine?'800':'600'}]}>{rarityWord(lane.label)}</Text>
-                    {mine?<Text style={[s.ribbonYours,{color:C.bg,backgroundColor:laneTone}]}>{ui('Yours').toLocaleUpperCase(language)}</Text>:null}
-                  </View>
-                  <View style={s.ribbonRail}>
-                    <View style={[s.ribbonBase,{backgroundColor:C.line}]}/>
-                    {/* Each lane is what that rarity can roll, Q0 to Q100, on one shared scale. */}
-                    <View style={[s.ribbonWindow,{left:(lane.start*100)+'%' as `${number}%`,width:(Math.max(.02,lane.end-lane.start)*100)+'%' as `${number}%`,
-                      backgroundColor:laneTone,opacity:mine?1:.42}]}/>
-                    {mine?<View style={[s.ribbonPin,{left:rollRibbon.pin,backgroundColor:C.text,borderColor:C.panel2}]}/>:null}
-                  </View>
-                </View>;
-              })}
-            </View>
-            <Text style={s.note}>{ui('{multiplier} of base',{multiplier:germanPercentSpacing(language,rollMultiplierLabel(rollRibbon.total))})} · {ui('Better than {percent} of {rarity} crafts',{percent:germanPercentSpacing(language,rollLuckLabel(rollRibbon.luck)),rarity:rarityWord(rarityMeta(rollRibbon.rarity).label)})}</Text>
-            <Text style={s.note}>{ui('Rarity picks the lane. Quality picks the place along it.')}</Text>
-          </View>:null}
-          {traitLine?<View style={s.statGroup}>
-            <Text style={s.statHeading}>{item.type==='gear'?ui('INNATE TRAIT'):gt("TRAIT")}</Text>
-            <View style={s.traitPanel}><Text style={s.traitText}>{contentText(language,traitLine)}</Text></View>
-          </View>:null}
-          {item.type==='gear'&&bonusRows.length>0?<View style={s.statGroup}>
-            <Text style={s.statHeading}>{ui('RANDOM BONUS ROLLS')}</Text>
-            <View style={s.bonusPanel}>
-              {bonusRows.map(roll=><View key={roll.id} style={s.rollGroup}>
-                <View style={s.bonusRow}>
-                  <Text style={s.bonusLabel}>{weaponBonusStatText(language,roll.stat)}</Text>
-                  <Text style={[s.bonusValue,{color:roll.rollQuality?rarityNameColor(roll.rollQuality,C.dark,C.muted):C.text}]}>{germanPercentSpacing(language,roll.value)}</Text>
-                </View>
-                {roll.range&&roll.rollQuality?<><View style={s.rollTrack} accessible={false}><View style={[s.qualityFill,{width:`${roll.range[0]===roll.range[1]?100:(roll.basisPoints-roll.range[0])/(roll.range[1]-roll.range[0])*100}%`,backgroundColor:rarityMeta(roll.rollQuality).color}]}/></View><Text style={s.note}>{gt('Bonus range')}: {germanPercentSpacing(language,'+'+(roll.range[0]/100).toFixed(1)+'%–+'+(roll.range[1]/100).toFixed(1)+'%')} · {contentText(language,rarityMeta(roll.rollQuality).label)}</Text></>:null}
-              </View>)}
-            </View>
-          </View>:null}
-          {gearDecision?.set?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,gearAccent,.08),borderColor:identityTintV2(C.line,gearAccent,.4)}]}>
-            <View style={s.gearSummaryHead}><Text style={[s.setName,{color:gearAccent}]}>{contentText(language,gearDecision.set.name)}</Text><Text style={s.setCount}>{(canPreviewGear?gearDecision.set.currentPieces+' → '+gearDecision.set.previewPieces:gearDecision.set.currentPieces)+' / '+gearDecision.set.required}</Text></View>
-            <EquipmentSetStripes count={canPreviewGear?gearDecision.set.previewPieces:gearDecision.set.currentPieces} total={gearDecision.set.required} next={gearDecision.set.next?.pieces} accent={gearAccent} marker={gameplayAccentV2(C,'quests')} empty={C.lineStrong} label={contentText(language,gearDecision.set.name)}/>
-            {gearDecision.set.active.map(row=><View key={row.pieces} style={s.setRuntimeRow}><Text style={[s.setRuntimePill,row.runtime==='live'?s.setRuntimeLive:s.setRuntimePending]}>{row.runtime==='live'?gt("LIVE"):it('HOOK')}</Text><Text style={[s.note,{flex:1}]}>{it('{pieces} pieces · {bonus}',{pieces:row.pieces,bonus:equipmentSetBonusText(language,displaySetBonusText(row.bonus),gl)})}</Text></View>)}
-            {gearDecision.set.next?<Text style={s.setNext}>{it('Next · {pieces} pieces · {bonus}',{pieces:gearDecision.set.next.pieces,bonus:equipmentSetBonusText(language,displaySetBonusText(gearDecision.set.next.bonus),gl)})}</Text>:null}
-          </View>:null}
-          {gearDecision&&!gearDecision.compatible?<Text style={s.warningText}>{(state.character&&state.character.level<(item.requiredLevel??1)?gl('Requires level')+' '+(item.requiredLevel??1):gt("This item belongs to another class, so loadout impact cannot be previewed on this character."))}</Text>:null}
-          {item.type==='gear'&&source==='bank'?<Text style={s.gearSummaryNote}>{ui('Withdraw to compare & equip.')}</Text>:item.type==='gear'&&model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}>{gt('Choose a specific equipment copy to compare')}</Text>:null}
-          {upgrade&&upgrade.rank>0?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,craftAccent,.09),borderColor:identityTintV2(C.line,craftAccent,.4)}]}><View style={s.gearSummaryHead}><Text style={[s.statHeading,{color:craftAccent}]}>{gt("UPGRADE")}</Text><Text style={s.bodyStrong}>{it('Current +{rank}',{rank:upgrade.rank})}{upgrade.maxed?' · '+gt("MAXED"):''}</Text></View></View>:null}
-
+          {item.type==='gear'?<EquipmentRandomBonusDetails details={rollDetails} showRanges={showRollRanges} onToggleRanges={()=>setShowRollRanges(value=>!value)}/>:null}
+          <EquipmentInnateTrait trait={traitLine}/>
           {sockets&&sockets.capacity>0&&<Section title={gt("SOCKETS")} accent={gemAccent}>
             <Text style={s.note}>{it('{filled}/{capacity} filled · 1 Stat + 1 Effect',{filled:sockets.filled,capacity:sockets.capacity})}</Text>
             {/* The same rows the Character screen shows, so a socket reads the same
@@ -262,6 +181,16 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
               })}/>
           </Section>}
 
+          {upgrade&&upgrade.rank>0?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,craftAccent,.09),borderColor:identityTintV2(C.line,craftAccent,.4)}]}><View style={s.gearSummaryHead}><Text style={[s.statHeading,{color:craftAccent}]}>{gt("UPGRADE")}</Text><Text style={s.bodyStrong}>{it('Current +{rank}',{rank:upgrade.rank})}{upgrade.maxed?' · '+gt("MAXED"):''}</Text></View></View>:null}
+
+          {gearDecision?.set?<View style={[s.setDecision,{backgroundColor:identityTintV2(C.panel2,gearAccent,.08),borderColor:identityTintV2(C.line,gearAccent,.4)}]}>
+            <Pressable accessibilityRole="button" accessibilityState={{expanded:showSetDetails}} onPress={()=>setShowSetDetails(value=>!value)} style={[s.gearSummaryHead,{minHeight:44}]}><View style={s.heroCopy}><Text style={[s.setName,{color:gearAccent}]}>{contentText(language,gearDecision.set.name)}</Text><Text style={s.note}>{gearDecision.set.active.length} {gl('Active')}</Text></View><Text style={s.setCount}>{(canPreviewGear?gearDecision.set.currentPieces+' → '+gearDecision.set.previewPieces:gearDecision.set.currentPieces)+' / '+gearDecision.set.required} {showSetDetails?'⌃':'›'}</Text></Pressable>
+            <EquipmentSetStripes count={canPreviewGear?gearDecision.set.previewPieces:gearDecision.set.currentPieces} total={gearDecision.set.required} next={gearDecision.set.next?.pieces} accent={gearAccent} marker={gameplayAccentV2(C,'quests')} empty={C.lineStrong} label={contentText(language,gearDecision.set.name)}/>
+            {showSetDetails?gearDecision.set.active.map(row=><View key={row.pieces} style={s.setRuntimeRow}><Text style={[s.setRuntimePill,row.runtime==='live'?s.setRuntimeLive:s.setRuntimePending]}>{row.runtime==='live'?gt("LIVE"):it('HOOK')}</Text><Text style={[s.note,{flex:1}]}>{it('{pieces} pieces · {bonus}',{pieces:row.pieces,bonus:equipmentSetBonusText(language,displaySetBonusText(row.bonus),gl)})}</Text></View>):null}
+            {gearDecision.set.next?<Text style={s.setNext}>{it('Next · {pieces} pieces · {bonus}',{pieces:gearDecision.set.next.pieces,bonus:equipmentSetBonusText(language,displaySetBonusText(gearDecision.set.next.bonus),gl)})}</Text>:null}
+          </View>:null}
+          {gearDecision&&!gearDecision.compatible?<Text style={s.warningText}>{(state.character&&state.character.level<(item.requiredLevel??1)?gl('Requires level')+' '+(item.requiredLevel??1):gt("This item belongs to another class, so loadout impact cannot be previewed on this character."))}</Text>:null}
+          {item.type==='gear'&&source==='bank'?<Text style={s.gearSummaryNote}>{ui('Withdraw to compare & equip.')}</Text>:item.type==='gear'&&model.craftedCopies>0&&!instanceId?<Text style={s.gearSummaryHint}>{gt('Choose a specific equipment copy to compare')}</Text>:null}
           <View style={s.footerRow}><Text style={s.sell}>{it('Sell value · {gold} gold each',{gold:formatGameNumber(itemVendorSellGold(item),state.settings.numberMode,language)})}</Text>{item.classRestriction&&<Text style={s.classText}>{contentText(language,item.classRestriction.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,letter=>letter.toUpperCase()))}</Text>}</View>
           {item.type==='tool'&&actions?<View style={s.foodActions}>{actions}</View>:null}
           {/* A forged copy has no collapsed details, so what only its lines say (gathering rolls, level, salvage) is shown here. */}
@@ -335,7 +264,6 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
    </GameModalSurface>;
 }
 function Section({title,children,accent}:{title:string;children:ReactNode;accent?:string}){const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);return <View style={s.section}><Text style={[s.sectionTitle,accent?{color:accent}:undefined]}>{title}</Text>{children}</View>}
-function Stat({label,value}:{label:'ATK'|'DEF'|'HP';value:number}){const {gl}=useGameplayText();const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);const kind=label==='ATK'?'attack':label==='DEF'?'defense':'health';return <View accessible accessibilityLabel={gl(label==='ATK'?'Attack':label==='DEF'?'Defense':'Max HP')+' '+displayStatPrecise(value)} style={s.baseIconStat}><StatIcon kind={kind} size={20}/><Text style={s.baseValue}>{displayStatPrecise(value)}</Text></View>}
 function SourceRow({source,primary=false,onNavigate}:{source:ReturnType<typeof itemInspectModel>['sources'][number];primary?:boolean;onNavigate?:(destination:WorkingTowardDestination)=>void}){
  const {gt,gl,language}=useGameplayText();
  const it=(key:keyof typeof itemDetailRows,params?:Record<string,string|number>)=>itemDetailText(language,key,params);
@@ -365,6 +293,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
   qualityNumber:{...typography.caption,fontWeight:'900',fontVariant:['tabular-nums']},
   compactGermanTitle:{fontSize:18,lineHeight:24},
   close:{width:44,height:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.panel2},closeText:{fontSize:24,lineHeight:27,color:C.text,fontWeight:'700'},
+  fullHeightGearSheet:{maxHeight:'100%'},fullHeightGearScroll:{flex:1,maxHeight:'100%',minHeight:0},
   scroll:{maxHeight:520,flexShrink:1,minHeight:0},wholeScroll:{maxHeight:'100%'},scrollContent:{flexGrow:0},content:{padding:spacing.sm,gap:spacing.sm,paddingBottom:spacing.md},
    foodActions:{gap:spacing.xs},
    footerActionRow:{flexDirection:'row',alignItems:'flex-end',gap:6},

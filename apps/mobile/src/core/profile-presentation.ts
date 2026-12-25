@@ -1,7 +1,8 @@
 import type {GameState} from './types';
 import type {ProfileCollectionRefV43,PublicPlayerProfileV43} from '../online/profile-extension-v43';
+import {normalizeClaimedProfileAchievements} from './profile-achievement-options';
 import {JOURNAL_ACHIEVEMENTS_V42} from './adventurers-journal-v42';
-import {personalRecordDefinition} from './personal-records-v43';
+import {personalRecordDefinition,isProfileRecordEligible} from './personal-records-v43';
 import {COMBAT_COMPANIONS} from '../content/combat-companions';
 import {ITEMS} from '../content/items';
 import {COLLECTIBLES} from '../content/collectibles';
@@ -29,7 +30,7 @@ export function profileCollectionLabel(ref:ProfileCollectionRefV43){
  return words(ref.id);
 }
 
-export function profileAchievementLabel(id:string){return JOURNAL_ACHIEVEMENTS_V42.find(row=>row.id===id)?.title??words(id)}
+export function profileAchievementLabel(id:string,claimedEntries?:unknown){return JOURNAL_ACHIEVEMENTS_V42.find(row=>row.id===id)?.title??normalizeClaimedProfileAchievements(claimedEntries).find(row=>row.id===id)?.name??words(id)}
 export function profileRecordLabel(id:string){return personalRecordDefinition(id)?.label??words(id)}
 
 export function localProfileSummary(state:GameState){
@@ -48,7 +49,7 @@ export function localProfileSummary(state:GameState){
   bossesDefeated:state.defeatedBossIds.length,
   totalKills,
   recentAchievementIds:achievements.slice(0,3).map(([id])=>id),
-  recentRecordIds:records.slice(0,3).map(([id])=>id),
+  recentRecordIds:records.filter(([id,entry])=>isProfileRecordEligible(id)&&entry.characterId===state.character?.id).slice(0,3).map(([id])=>id),
  };
 }
 
@@ -58,7 +59,7 @@ export function profileAchievementShowcase(state:GameState,profile?:PublicPlayer
 }
 
 export function profileRecordShowcase(state:GameState,profile?:PublicPlayerProfileV43|null){
- if(profile)return profile.recordShowcaseIds;
+ if(profile)return profile.recordShowcaseIds.filter(id=>isProfileRecordEligible(id)&&!!profile.recordEntries?.[id]);
  return localProfileSummary(state).recentRecordIds;
 }
 

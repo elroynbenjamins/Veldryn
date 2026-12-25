@@ -17,7 +17,7 @@ import {MarketGearScreen} from './MarketGearScreen';
 import {MarketInboxPanel} from './MarketInboxPanel';
 
 /** Which counter the player walked up to. */
-export type MarketCounter='resources'|'equipment'|'components'|'gems'|'deliveries';
+export type MarketCounter='resources'|'equipment'|'components'|'gems'|'deliveries'|'trades';
 
 interface Counter{
  id:MarketCounter;
@@ -99,11 +99,12 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
 
  const back=useCallback(()=>{setCounter(null);void refresh();},[refresh]);
 
+ if(counter==='trades')return <MarketScreen state={state} online={online&&!preview} onRefresh={onRefresh} onBack={back} initialStatus={status} onOpenDeliveries={()=>setCounter('deliveries')} initialTab="mine" tradesOnly preview={preview?.depth?{status:preview.status,depth:preview.depth,material:preview.material}:undefined}/>;
  if(counter==='resources')return <MarketScreen state={state} online={online}
   onRefresh={onRefresh} onBack={back} initialStatus={status}
   preview={preview?.depth?{status:preview.status,depth:preview.depth,material:preview.material}:undefined}/>;
  if(counter==='equipment')return <MarketGearScreen state={state} online={online}
-  tradableGearIds={status.tradableEquipmentIds??[]} onBack={back}
+  tradableGearIds={status.tradableEquipmentIds??[]} tradeTaxVersion={status.tradeTaxVersion} onBack={back}
   preview={preview?.gear} onRefresh={async()=>{await onRefresh();}}/>;
  if(counter==='deliveries')return <ScrollView contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
@@ -173,6 +174,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
    </Pressable>)}
   </View>
 
+  <Pressable accessibilityRole="button" accessibilityLabel={a('My trades')} onPress={()=>setCounter('trades')} style={({pressed})=>[s.quiet,pressed&&s.pressed]}><UiIcon name="inventory" size={18}/><Text style={s.quietLabel}>{a('My trades')}{listed?' · '+n(listed):''}</Text><UiIcon name="next" size={16} muted/></Pressable>
   {!pending?<Pressable accessibilityRole="button"
    accessibilityLabel={a('Deliveries')} onPress={()=>setCounter('deliveries')}
    style={({pressed})=>[s.quiet,pressed&&s.pressed]}>

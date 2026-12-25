@@ -57,11 +57,12 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  const [previewOpen,setPreviewOpen]=useState(false);
  const [expanded,toggleExpanded]=useProfileStagePreference();
  const [chip,setChip]=useState<ChipKind>('icon');
+ const [pickerOpen,setPickerOpen]=useState(false),[dashboardExpanded,setDashboardExpanded]=useState(false);
  const [choice,setChoice]=useState<ProfilePreviewChoice|null>(null);
  const [notice,setNotice]=useState<ProfileEquipNotice|null>(null),[headerHeight,setHeaderHeight]=useState(0);
  const scrollRef=useRef<ScrollViewInstance>(null);
  const positions=useRef<Record<string,number>>({});
- const viewKey=tab==='Look'?tab+':'+chip:tab;
+ const viewKey=tab==='Look'&&pickerOpen?tab+':'+chip:tab;
  const restoreFrame=useRef<number|null>(null);
  const restorePosition=(key:string)=>{
   if(restoreFrame.current!==null)cancelAnimationFrame(restoreFrame.current);
@@ -70,8 +71,8 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
   });
  };
  useEffect(()=>()=>{if(restoreFrame.current!==null)cancelAnimationFrame(restoreFrame.current)},[]);
- const openTab=(next:Tab)=>{if(next===tab)return;setTab(next);restorePosition(next==='Look'?next+':'+chip:next)};
- const openCategory=(next:ChipKind)=>{if(next===chip)return;setChip(next);setChoice(null);restorePosition('Look:'+next)};
+ const openTab=(next:Tab)=>{if(next===tab)return;setTab(next);restorePosition(next==='Look'&&pickerOpen?next+':'+chip:next)};
+ const openCategory=(next:ChipKind)=>{setPickerOpen(true);setChip(next);setChoice(null);restorePosition('Look:'+next)};
 
  const draft=useProfileExtensionDraft(state.character?.id);
  const identityDraft=useMemo(()=>draft.value?{...draft.value,bio:draft.bio}:null,[draft.value,draft.bio]);
@@ -102,7 +103,9 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
  useEffect(()=>{if(chip!=='badge'&&chip!=='set'&&!categories.some(row=>row.kind===chip)){setChip('icon');setChoice(null)}},[categories,chip]);
 
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(null),NOTICE_MS);return()=>clearTimeout(timer)},[notice]);
- const collapsed=!expanded;
+ const stageExpanded=tab==='Look'&&!pickerOpen?dashboardExpanded:expanded;
+ const toggleStage=tab==='Look'&&!pickerOpen?()=>setDashboardExpanded(value=>!value):toggleExpanded;
+ const collapsed=!stageExpanded;
 
  // Keep the decorative stage outside the native sticky-header transform.
  return <>
@@ -114,19 +117,21 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
     </View>
     <View style={s.headActions}>
      <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,"Preview as others see me")} onPress={()=>setPreviewOpen(true)} style={({pressed})=>[s.previewAction,pressed&&s.pressed]}><Text style={s.previewText}>{labelCaseV2(profileT(language,"PREVIEW"),language)}</Text></Pressable>
-     <Text accessible={false} style={s.actionDot}>·</Text>
-     <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,expanded?"Collapse the profile stage":"Expand the profile stage")} accessibilityState={{expanded}} onPress={toggleExpanded} style={({pressed})=>[s.previewAction,pressed&&s.pressed]}><Text style={s.previewText}>{profileT(language,expanded?"Collapse":"Expand")}</Text></Pressable>
+     {tab!=='Showcase'?<><Text accessible={false} style={s.actionDot}>·</Text>
+     <Pressable accessibilityRole="button" accessibilityLabel={profileT(language,stageExpanded?"Collapse the profile stage":"Expand the profile stage")} accessibilityState={{expanded:stageExpanded}} onPress={toggleStage} style={({pressed})=>[s.previewAction,pressed&&s.pressed]}><Text style={s.previewText}>{profileT(language,stageExpanded?"Collapse":"Expand")}</Text></Pressable></>:null}
     </View>
    </View>
-   <ProfileStage managedPrivateName={onEquipUltraLuxe?{style:verifiedNames.style}:undefined} state={previewState} collapsed={collapsed} active={!previewOpen} onToggle={toggleExpanded}/>
+   {tab!=='Showcase'?<ProfileStage managedPrivateName={onEquipUltraLuxe?{style:verifiedNames.style}:undefined} state={previewState} collapsed={collapsed} active={!previewOpen} onToggle={toggleStage}/>:null}
    <TabsV2 domain="social" active={tab} onChange={openTab} options={TABS.map(value=>({id:value,label:profileText(language,value==='Look'?'Appearance':value)}))}/>
-   {tab==='Look'?<ProfileWardrobeChips categories={categories} chip={chip} onChange={openCategory} reduceMotion={state.settings.reduceMotion}/>:null}
+
   </View>
 
   <ScrollView ref={scrollRef} style={s.scroll} contentContainerStyle={s.root} scrollEventThrottle={32} onScroll={({nativeEvent:{contentOffset}})=>{if(restoreFrame.current===null)positions.current[viewKey]=Math.max(0,contentOffset.y)}}
    keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-  <View style={tab==='Look'?s.sectionShown:s.sectionHidden} pointerEvents={tab==='Look'?'auto':'none'}>
-   <ProfileLookPanel verifiedCollections={verifiedCollections} categories={categories} fullSetEnabled={!!onEquipUltraLuxe||!!fullSetPort} fullSetPort={combinedPort} state={state} chip={chip} onChange={onChange} onSaveNameStyle={applyNameStyle} active={tab==='Look'} onNavigateSource={onNavigateSource}
+  {tab==='Look'&&!pickerOpen?<ProfileWardrobeChips categories={categories} chip={chip} onChange={openCategory} wornTitle={state.character?.profileTitle}/>:null}
+  {tab==='Look'&&pickerOpen?<Pressable accessibilityRole="button" onPress={()=>{setPickerOpen(false);setChoice(null);restorePosition('Look')}} style={s.previewAction}><Text style={s.previewText}>‹ {profileT(language,"Appearance")}</Text></Pressable>:null}
+  <View style={tab==='Look'&&pickerOpen?s.sectionShown:s.sectionHidden} pointerEvents={tab==='Look'&&pickerOpen?'auto':'none'}>
+   <ProfileLookPanel verifiedCollections={verifiedCollections} categories={categories} fullSetEnabled={!!onEquipUltraLuxe||!!fullSetPort} fullSetPort={combinedPort} state={state} chip={chip} onChange={onChange} onSaveNameStyle={applyNameStyle} active={tab==='Look'&&pickerOpen} onNavigateSource={onNavigateSource}
     onDirtyChange={setAppearanceDirty} onPreviewStateChange={setAppearancePreview} onNotice={setNotice} onPreviewChoice={setChoice}/>
   </View>
   <View style={tab==='Identity'?s.sectionShown:s.sectionHidden} pointerEvents={tab==='Identity'?'auto':'none'}>
@@ -139,7 +144,11 @@ export function ProfileCustomizeScreen({state,onChange,onSaveNameStyle,onNavigat
 
 
  </ScrollView>
- {tab==='Look'&&choice?<View style={s.choiceBar}>
+ {tab==='Identity'&&draft.online&&draft.value?<View style={s.choiceBar}>
+  <GameButton compact title={profileT(language,"Revert")} tone="secondary" disabled={!draft.identityDirty||draft.busy} onPress={draft.revertIdentity}/>
+  <View style={s.choiceCopy}><GameButton compact title={profileT(language,draft.busy?"Saving…":draft.identityDirty?"Save profile":"Profile saved")} loading={draft.busy} disabled={draft.guest||draft.busy||!draft.identityDirty} onPress={()=>void draft.saveIdentity()}/></View>
+ </View>:null}
+ {tab==='Look'&&pickerOpen&&choice?<View style={s.choiceBar}>
   <View style={s.choiceCopy}><Text numberOfLines={2} style={s.choiceName}>{contentText(language,choice.name)}</Text><Text style={s.choiceMeta}>{profileT(language,choice.equipped?"Equipped":choice.unlocked?"Trying on":"Locked")}</Text></View>
   <Pressable accessibilityRole="button" onPress={choice.cancel} style={s.previewAction}><Text style={s.previewText}>{profileT(language,"Cancel")}</Text></Pressable>
   <GameButton compact title={profileT(language,choice.equipped?"Equipped":choice.unlocked?"Equip":"Locked")} disabled={!choice.unlocked||choice.equipped} onPress={choice.equip}/>
@@ -163,7 +172,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  headRow:{flexDirection:'row',alignItems:'center',gap:8},
  headCopy:{flex:1,minWidth:0},heading:{...typography.title,color:C.text},
  headActions:{flexDirection:'row',alignItems:'center',flexShrink:0},actionDot:{...typography.caption,color:C.muted},
- previewAction:{minHeight:44,minWidth:44,alignItems:'center',justifyContent:'center',paddingHorizontal:6},previewText:{...typography.caption,color:C.accent,fontWeight:'800'},
+ previewAction:{minHeight:48,minWidth:48,alignItems:'center',justifyContent:'center',paddingHorizontal:6},previewText:{...typography.caption,color:C.accent,fontWeight:'800'},
  pressed:{opacity:.72},
  sectionShown:{display:'flex'},
  sectionHidden:{display:'none'},

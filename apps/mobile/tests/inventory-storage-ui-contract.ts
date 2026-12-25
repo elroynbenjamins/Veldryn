@@ -11,6 +11,8 @@ const normalization=fs.readFileSync('src/core/save-normalization.ts','utf8');
 const commands=fs.readFileSync('src/core/game-commands.ts','utf8');
 const bulk=fs.readFileSync('src/core/inventory-bulk.ts','utf8');
 const inspect=fs.readFileSync('src/components/ItemQuickInspect.tsx','utf8');
+const detailModel=fs.readFileSync('src/core/equipment-inspection-detail.ts','utf8');
+const detailView=fs.readFileSync('src/components/EquipmentInspectionDetails.tsx','utf8');
 const gearPreview=fs.readFileSync('src/components/EquipmentPreview.tsx','utf8');
 const inspectModel=fs.readFileSync('src/core/item-inspect.ts','utf8');
 
@@ -124,10 +126,10 @@ for(const label of ['Compare & Equip','To Inventory','To Bank','Sell copy','Salv
 }
 ok(inspect.includes("const isBonusRoll=(line:string)=>line.startsWith('Equipment roll · ')")
    &&inspect.includes("line.startsWith('Weapon roll · ')")
-   &&inspect.includes("(selectedCopy?.equipmentBonuses??[]).map(roll=>")
+   &&inspect.includes("exactEquipmentRollDetails(selectedCopy)")&&detailModel.includes("(selectedCopy?.equipmentBonuses??[]).map(roll=>")
    &&inspect.includes("source==='bank'?gt('Bank'):gl('Gear')"),
    'Shared Inspect must derive new and legacy bonus stats from exact item-inspection receipts in Gear Storage');
-ok(!inspect.includes("gt('BONUS STATS')")&&inspect.includes("bonusRows.map(roll=>")
+ok(!inspect.includes("gt('BONUS STATS')")&&inspect.includes("<EquipmentRandomBonusDetails details={rollDetails} showRanges={showRollRanges}")&&detailView.includes("bonusRows.map(roll=>")
    &&inspect.includes("otherEffectLines=model.effectLines.filter(line=>!isBonusRoll(line)&&(!traitLine||line!==traitLine)")
    &&inspect.includes('const traitLine=item.type===\'gear\'?item.passive?.trim():undefined'),
    'Bonus stats must be prominent, compact, and not duplicated under expanded equipment details');

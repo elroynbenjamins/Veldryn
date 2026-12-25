@@ -1,6 +1,9 @@
 /** English source text to translation, read after gap-rows/id.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Pusat",
+ "Choose a Guild activity to learn more.":"Pilih aktivitas guild untuk mengetahui lebih lanjut.",
+ "Use Members to return here.":"Gunakan Anggota untuk kembali ke sini.",
  "A tonic is already prepared for this dungeon.":"Tonik untuk dungeon ini sudah disiapkan.",
  "Accept this contract first.":"Terima kontrak ini dulu.",
  "Active Supporter is required.":"Perlu Supporter aktif.",

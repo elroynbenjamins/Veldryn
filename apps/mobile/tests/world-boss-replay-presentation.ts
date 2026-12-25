@@ -1,5 +1,5 @@
 import {assert} from './test-assert';
-import {WORLD_BOSS_REPLAY_POLICY,worldBossReplayCues,type WorldBossReplayInput} from '../src/core/world-boss-replay-presentation';
+import {WORLD_BOSS_REPLAY_POLICY,worldBossReplayCues,worldBossReplayFormation,worldBossReplayStats,worldBossReplayVisuals,type WorldBossReplayInput} from '../src/core/world-boss-replay-presentation';
 
 const policy=WORLD_BOSS_REPLAY_POLICY;
 assert.equal(policy.skippable,false);assert.equal(policy.speedControls,false);
@@ -7,6 +7,10 @@ assert.equal(policy.showsDuration,false);assert.equal(policy.showsRoundCount,fal
 assert.equal(policy.resultsAfterFinale,true);
 
 const party=[{characterId:'c1',name:'Aldric',classId:'IRONWARDEN'},{characterId:'c2',name:'Mira',classId:'DAWNKEEPER'}];
+const damage={characterId:'c3',classId:'WAYFINDER',name:'Wren'};
+assert.deepEqual(worldBossReplayFormation([damage,party[1],party[0]]).map(row=>row.map(m=>m.characterId)),[['c1'],['c3','c2']]);
+assert.deepEqual(worldBossReplayFormation([party[1],party[0]]).map(row=>row.map(m=>m.characterId)),[['c1'],['c2']]);
+assert.deepEqual(worldBossReplayFormation([damage,party[1]]).map(row=>row.map(m=>m.characterId)),[['c3','c2']]);
 const base:WorldBossReplayInput={bossId:'hollowroot',phase:'exposed',party,tonicItemId:'OATH_VIGOR_TONIC',
  world:{maxHp:1000,hpBefore:720,creditedHp:40},reduceMotion:false,events:[
  {round:1,type:'strike',abilityId:'RUNE_STRIKE',actorId:'c1',targetId:'HOLLOWROOT',amount:30,detail:'crit'},
@@ -78,4 +82,31 @@ assert.ok(honors.kind==='results');
 assert.deepEqual(honors.kind==='results'?honors.honors.map(h=>h.honor+':'+h.name+':'+h.value):[],
  ['vanguard:Aldric:900','bulwark:Aldric:37','lifebinder:Mira:150','spellbreaker:Aldric:1','purifier:Mira:24'],
  'Honors go to the top real contributor; ties go to roster order; non-party rows are ignored');
+// Caster and target IDs remain stable when formation changes; identical names never drive effect placement.
+const visualInput:WorldBossReplayInput={...base,party:[damage,party[1],party[0]],events:[
+ {round:1,type:'strike',abilityId:'ARROW',actorId:'c3',targetId:'HOLLOWROOT',amount:42},
+ {round:1,type:'strike',abilityId:'ROOT_SLAM',actorId:'HOLLOWROOT',targetId:'c1',amount:30},
+ {round:2,type:'shield',abilityId:'WARD',actorId:'c2',targetId:'c1',amount:20},
+ {round:2,type:'heal',abilityId:'MEND',actorId:'c2',targetId:'c1',amount:12},
+ {round:3,type:'status_tick',abilityId:'SPOREBURST',actorId:'HOLLOWROOT',targetId:'c3',amount:7},
+],ledger:[
+ {characterId:'c1',bossHpDamage:0,effectiveHealing:0,shieldConsumed:0,tankProtection:999,cleansePrevented:0,interrupts:0,survived:true,damageDone:0,damageTaken:31,shieldGranted:0},
+ {characterId:'c2',bossHpDamage:0,effectiveHealing:12,shieldConsumed:8,tankProtection:0,cleansePrevented:0,interrupts:0,survived:true,damageDone:0,damageTaken:0,shieldGranted:20},
+]};
+const visualCues=worldBossReplayCues(visualInput);
+const strike=visualCues.find(x=>x.beat.kind==='party_action'&&x.beat.action==='strike')!.beat;
+assert.equal(worldBossReplayVisuals(strike).casterId,'c3');assert.equal(worldBossReplayVisuals(strike).boss,'damage');
+const shield=visualCues.find(x=>x.beat.kind==='party_action'&&x.beat.action==='shield')!.beat;
+assert.equal(worldBossReplayVisuals(shield).casterId,'c2');assert.deepEqual([...worldBossReplayVisuals(shield).targets],[['c1','shield']]);
+const heal=visualCues.find(x=>x.beat.kind==='party_action'&&x.beat.action==='heal')!.beat;
+assert.deepEqual([...worldBossReplayVisuals(heal).targets],[['c1','heal']]);
+const dot=visualCues.find(x=>x.beat.kind==='boss_state'&&x.beat.hpLoss)!;
+assert.deepEqual([...worldBossReplayVisuals(dot.beat).targets],[['c3','damage']]);
+const logged=worldBossReplayStats(visualInput,visualCues,visualCues.indexOf(dot));
+assert.deepEqual(logged.get('c1'),{damageTaken:30});assert.deepEqual(logged.get('c2'),{shieldGranted:20,healing:12});
+assert.deepEqual(logged.get('c3'),{damage:42,damageTaken:7});
+const final=worldBossReplayStats(visualInput,visualCues,visualCues.length-1);
+assert.equal(final.get('c1')?.damageTaken,31,'engine total replaces grouped log, not ambiguous tankProtection');
+assert.equal(final.get('c2')?.shieldAbsorbed,8);assert.equal(final.get('c2')?.shieldGranted,20);
+assert.equal(final.get('c3')?.healing,undefined,'missing old metadata is not manufactured as zero');
 console.log('PASS: World Boss replay is an unskippable, untimed set-piece with real-event beats, acts, tonic and world finale');

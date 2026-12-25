@@ -80,8 +80,8 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  const [undoToken,setUndoToken]=useState<LuxeUndoToken|null>(null);
  const fullSetInFlight=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
- const [gridWidth,setGridWidth]=useState(0),[showAll,setShowAll]=useState(false);
- useEffect(()=>{setTryOn(null);setSheet(null)},[chip,active]);
+ const [gridWidth,setGridWidth]=useState(0),[filter,setFilter]=useState<'Owned'|'All'|'Locked'>('Owned'),[query,setQuery]=useState('');
+ useEffect(()=>{setTryOn(null);setSheet(null);setQuery('');setFilter('Owned')},[chip,active]);
  const saved=useMemo(()=>wardrobeEquipped(state),[state]);
  const [selection,setSelection]=useState<WardrobeEquipped>(saved);
  const [customTitle,setCustomTitle]=useState(saved.title);
@@ -144,7 +144,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
    if(timerRef.current){clearTimeout(timerRef.current);timerRef.current=null;}
    pendingRef.current=null;sentRef.current=null;
    const next=JSON.parse(savedKey) as WardrobeEquipped;
-   selectionRef.current=next;setSelection(next);setCustomTitle(next.title);setTryOn(null);setSheet(null);setShowAll(false);setFullSetStatus('');setUndoToken(null);
+   selectionRef.current=next;setSelection(next);setCustomTitle(next.title);setTryOn(null);setSheet(null);setFilter('Owned');setFullSetStatus('');setUndoToken(null);
    return;
   }
   if(pendingRef.current)return;
@@ -289,7 +289,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  },[pickedKey,pickedName,pickedUnlocked,pickedEquipped,onPreviewChoice]);
  useEffect(()=>()=>onPreviewChoice?.(null),[onPreviewChoice]);
  if(!character)return null;
- const visibleRows=wardrobeRowsOnOffer(category?.rows??[],live).filter(row=>showAll||row.unlocked).sort((a,b)=>Number(b.equipped)-Number(a.equipped)||Number(b.unlocked)-Number(a.unlocked));
+ const visibleRows=wardrobeRowsOnOffer(category?.rows??[],live).filter(row=>filter==='All'||row.unlocked===(filter==='Owned')).filter(row=>!query.trim()||[contentText(language,row.name),profileSourceText(language,row.sourceLabel??'')].some(value=>value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))).sort((a,b)=>Number(b.equipped)-Number(a.equipped)||Number(b.unlocked)-Number(a.unlocked));
  const sections=wardrobeVisualSections(visibleRows);
  const selectRow=(row:WardrobeRow)=>{
   if(fullSetInFlight.current)return;
@@ -342,9 +342,9 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
    </View>:category?<>
    <View style={s.filterRow}>
     <Text style={[s.rowName,s.flex]}>{profileText(language,category.label)}</Text>
-    <Pressable accessibilityRole="button" accessibilityState={{selected:!showAll}} onPress={()=>{setShowAll(false);setTryOn(null)}} style={[s.filter,!showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileT(language,"Owned")}</Text></Pressable>
-    <Pressable accessibilityRole="button" accessibilityState={{selected:showAll}} onPress={()=>{setShowAll(true);setTryOn(null)}} style={[s.filter,showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileT(language,"All")}</Text></Pressable>
+    {(['Owned','All','Locked'] as const).map(mode=><Pressable key={mode} accessibilityRole="button" accessibilityState={{selected:filter===mode}} onPress={()=>{setFilter(mode);setTryOn(null)}} style={[s.filter,filter===mode&&s.tileOn]}><Text style={s.rowMeta}>{profileT(language,mode)}</Text></Pressable>)}
    </View>
+   <GameTextInput accessibilityLabel={profileText(language,'Search cosmetics')} placeholder={profileText(language,'Search cosmetics')} value={query} onChangeText={setQuery}/>
    {visibleRows.length===0?<Text style={s.rowMeta}>{profileT(language,"No entries unlocked for this showcase yet.")}</Text>:null}
    {chip==='effect'&&luxeSignatureEffect(live.scene,live.frame)?<Text style={s.rowMeta}>{profileText(language,'A matching Luxe scene and frame bring their own effect. To show no effect, change the scene or the frame.')}</Text>:null}
    {chip==='icon'?<Text style={s.label}>{profileText(language,'Account-wide')}</Text>:null}
@@ -433,7 +433,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  quickChoices:{flexDirection:'row',flexWrap:'wrap',gap:6},
  quickChoice:{flexGrow:1,minWidth:100,minHeight:44,padding:7,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,justifyContent:'center',alignItems:'center',gap:3},
  quickChoiceName:{fontSize:11,lineHeight:15,color:C.text,fontWeight:'700',textAlign:'center'},
- filterRow:{flexDirection:'row',alignItems:'center',gap:6},filter:{minHeight:44,paddingHorizontal:9,justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.line},
+ filterRow:{flexDirection:'row',alignItems:'center',gap:6},filter:{minHeight:48,paddingHorizontal:9,justifyContent:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.line},
  root:{gap:8},flex:{flex:1,minWidth:0},pressed:{opacity:.74},
  wardrobeSections:{gap:8},
  sectionDivider:{flexDirection:'row',alignItems:'center',gap:8,paddingTop:3},

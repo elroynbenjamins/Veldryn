@@ -90,13 +90,13 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
  };
  const refundTest=()=>{if(!appleSandboxRefundTestEnabled||busy)return;void requestAppleSandboxRefund('vip').then(()=>setNotice('Sandbox refund requested. Refresh after the notification is processed.'),()=>setError('The sandbox refund request could not be started.'))};
  const manage=()=>{void Linking.openURL('https://apps.apple.com/account/subscriptions').catch(()=>setError('Could not open subscription management.'))};
- const s=useMemo(()=>StyleSheet.create({root:{gap:10,minWidth:0},title:{fontSize:14,lineHeight:20,fontWeight:'800',color:C.text},copy:{fontSize:12,lineHeight:18,color:C.muted},error:{fontSize:12,lineHeight:18,color:C.bad},notice:{fontSize:12,lineHeight:18,color:C.good},actions:{gap:8}}),[C]);
+ const s=useMemo(()=>StyleSheet.create({root:{gap:10,minWidth:0},title:{fontSize:14,lineHeight:20,fontWeight:'800',color:C.text},copy:{fontSize:12,lineHeight:18,color:C.muted},error:{fontSize:12,lineHeight:18,color:C.bad},notice:{fontSize:12,lineHeight:18,color:C.good},actions:{gap:6},managementRow:{flexDirection:'row',flexWrap:'wrap',gap:6},managementAction:{flexGrow:1,flexBasis:145,minHeight:48},managementTarget:{minHeight:48}}),[C]);
  return <View style={s.root}>
   {!port?<Panel><Text style={s.title}>{a('Memberships')}</Text><Text style={s.copy}>{a('New purchases are not available in this iOS test build. Your existing account benefits remain active.')}</Text></Panel>:null}
   {!accountId?<Text style={s.copy}>{a('Secure your account or sign in before purchasing.')}</Text>:null}
   {!!error&&<Text accessibilityRole="alert" style={s.error}>{a(error)}</Text>}
   {!!notice&&<Text accessibilityLiveRegion="polite" style={s.notice}>{a(notice)}</Text>}
-  <CommerceCatalog billingStore="apple" language={language} owned={owned} checking={checking} signedIn={!!accountId} reduceMotion={state.settings.reduceMotion}
+  <CommerceCatalog billingStore="apple" language={language} owned={owned} checking={checking} signedIn={!!accountId} reduceMotion={state.settings.reduceMotion} textScale={state.settings.textScale}
    ready={ready} price={id=>port?.prices[appleCommerceProduct(id).productId]??a('Unavailable')}
    supporterPlanPrice={plan=>port?.prices[APPLE_SUPPORTER_PLAN_PRODUCTS[plan]]??a('Unavailable')}
    supporterPlanAvailable={supporterPlanAvailable}
@@ -105,10 +105,12 @@ export function AppleCommercePanel({state,online=false,onRefreshCommerce,runtime
    <View style={s.actions}>
     <Text style={s.title}>{a('App Store purchases')}</Text>
     <Text style={s.copy}>{a('Owned and active benefits include redeemed codes.')}</Text>
-    <GameButton compact title={a('Restore purchases')} tone="secondary" disabled={!port?.restoreAvailable||!accountId||busy||checking} onPress={restore}/>
-    <GameButton compact title={a('Manage App Store subscriptions')} tone="secondary" onPress={manage}/>
+    <View style={s.managementRow}>
+     <GameButton compact style={s.managementAction} title={a('Restore purchases')} tone="secondary" disabled={!port?.restoreAvailable||!accountId||busy||checking} onPress={restore}/>
+     <GameButton compact style={s.managementAction} title={a(checking?'Checking purchases…':'Refresh purchases')} tone="secondary" loading={checking} disabled={!accountId||busy||checking} onPress={()=>{if(accountId&&APPLE_NATIVE_PURCHASES_RELEASED)appRuntime.reconnect();void refresh();}}/>
+    </View>
+    <GameButton compact style={s.managementTarget} title={a('Manage App Store subscriptions')} tone="secondary" onPress={manage}/>
     {appleSandboxRefundTestEnabled?<GameButton compact title="Staging test: request VIP refund" tone="secondary" disabled={!accountId||busy} onPress={refundTest}/>:null}
-    <GameButton compact title={a(checking?'Checking purchases…':'Refresh purchases')} tone="secondary" loading={checking} disabled={!accountId||busy||checking} onPress={()=>{if(accountId&&APPLE_NATIVE_PURCHASES_RELEASED)appRuntime.reconnect();void refresh();}}/>
    </View>
   </Panel>
  </View>;

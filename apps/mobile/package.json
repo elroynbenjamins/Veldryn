@@ -9,7 +9,7 @@
     "test:chat-self-profile": "node tests/chat-self-active-profile.cjs",
     "test:character-roster": "node tests/character-roster-compact-ui.cjs",
     "test:rewards-inbox-ledger": "node tests/rewards-inbox-ledger-ui.cjs",
-    "test:world-boss-v108": "node -e \"require('fs').rmSync('.core-build',{recursive:true,force:true})\" && tsc -p tsconfig.core.json --outDir .core-build && node .core-build/apps/mobile/tests/world-boss-season-preview-v108.js && node .core-build/apps/mobile/tests/world-boss-item-catalog-v109.js && node .core-build/apps/mobile/tests/world-boss-reward-items-v112.js && node .core-build/apps/mobile/tests/world-boss-event-i18n-v109.js && node .core-build/apps/mobile/tests/world-boss-names-i18n.js",
+    "test:world-boss-v108": "node -e \"require('fs').rmSync('.core-build',{recursive:true,force:true})\" && tsc -p tsconfig.core.json --outDir .core-build && node .core-build/apps/mobile/tests/world-boss-season-preview-v108.js && node .core-build/apps/mobile/tests/world-boss-item-catalog-v109.js && node .core-build/apps/mobile/tests/world-boss-reward-items-v112.js && node .core-build/apps/mobile/tests/world-boss-event-i18n-v109.js && node .core-build/apps/mobile/tests/world-boss-names-i18n.js && node .core-build/apps/mobile/tests/world-boss-live-client-v112.js && node .core-build/apps/mobile/tests/world-boss-replay-presentation.js && node .core-build/apps/mobile/tests/world-boss-screen-copy-v112.js && node tests/world-boss-battle-stage-ui.cjs && node tests/world-boss-personal-setup-ui.cjs",
     "test:market": "node --test tests/market-screen-ui.cjs tests/market-gear-screen-ui.cjs tests/market-hub-ui.cjs tests/market-text.cjs tests/market-client.cjs tests/market-buy-flow.cjs",
     "test:feature-hubs": "node tests/feature-hub-preview-ui.cjs && node tests/world-boss-readonly-snapshot.cjs && node tests/party-event-readonly-snapshot.cjs && node tests/party-event-reward-readonly-v62.cjs && node tests/market-preview-quote.cjs && node tests/market-preview-filter.cjs",
     "test:dungeon-guide": "node tests/dungeon-home-guide-ui.cjs && node tests/dungeon-potion-room-unlock-ui.cjs",
@@ -36,7 +36,7 @@
     "test:companion-stage-picks": "node tests/companion-stage-picks.cjs",
     "test:master-roster": "node ../../tools/validate-master-roster-assets.mjs && node ../../tools/validate-companion-art-coverage.mjs && node tests/frostfall-companion-art.cjs",
     "test:guild-shop-art": "node ../../tools/validate-guild-token-shop-assets.mjs",
-    "test:guild-ui": "node tests/guild-pve-combat-visuals.cjs && node tests/guild-token-shop-interactions.cjs && node tests/guild-roster-interactions.cjs && node ../../tools/run-mobile-tests.mjs guild-construction-benefits guild-construction-commissions guild-management-ui-contract guild-chat-projects-ui-contract guild-notice-board-ui-contract guild-muster-ui-contract v44-guild-hall",
+    "test:guild-ui": "node tests/guild-contribution-sheet.cjs && node tests/guild-skill-redesign.cjs && node tests/guild-construction-ux.cjs && node tests/guild-pve-combat-visuals.cjs && node tests/guild-token-shop-interactions.cjs && node tests/guild-roster-interactions.cjs && node ../../tools/run-mobile-tests.mjs guild-construction-benefits guild-construction-commissions guild-management-ui-contract guild-chat-projects-ui-contract guild-notice-board-ui-contract guild-muster-ui-contract v44-guild-hall",
     "test:guild-pve-visuals": "node tests/guild-pve-combat-visuals.cjs",
     "test:event-release-graph": "node ../../tools/validate-event-release-graph.mjs",
     "test:release-bundle": "expo export --platform android --source-maps external --output-dir .release-bundle-audit && node ../../tools/validate-mobile-export-budget.mjs .release-bundle-audit",
@@ -60,7 +60,7 @@
     "test:skill-icon-art": "node ../../tools/generate-skill-icon-art-registry.mjs && node ../../tools/validate-skill-icon-art.mjs && node ../../tools/run-mobile-tests.mjs skill-icon-glyphs-v2",
     "test:dungeon-weekly-ui": "node tests/dungeon-weekly-quest-ui.cjs",
     "test:dungeon-social-echo-ui": "node tests/dungeon-social-echo-picker-ui.cjs",
-    "test:audio-settings": "node tests/audio-settings-polish.cjs"
+    "test:audio-settings": "node tests/audio-settings-polish.cjs && node tests/settings-dashboard-interactions.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",

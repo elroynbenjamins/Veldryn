@@ -1,42 +1,52 @@
 import {Pressable,StyleSheet,Text,View} from 'react-native';
 import {useGameTheme} from '../theme/ThemeContext';
-import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {useSocialText} from '../i18n/social';
-import {ThemedIcon} from './ThemedNavigationIcon';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {textC} from '../i18n/screen-copy-c';
+import {guildNavigationText} from '../i18n/guild-navigation-ui';
 
-export type GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress';
+/** Keep the stable route IDs for the application, guide and deep links; only
+ * four destinations appear in the visible primary strip. */
+export type GuildPrimarySection='Home'|'Hall'|'Activities'|'Roster';
 const destinations=[
- {id:'Home',label:'Home',icon:'home'},
- {id:'PvE',label:'The Raid Gate',icon:'dungeon'},
- {id:'Activities',label:'Activities',icon:'quests'},
- {id:'Hall',label:'Hall',icon:'guild'},
- {id:'Progress',label:'Progress',icon:'skills'},
+ {id:'Home',label:'Hub'},
+ {id:'Hall',label:'Progression'},
+ {id:'Activities',label:'Activities'},
+ {id:'Roster',label:'Members'},
 ] as const;
 
-/** 2.0 guild tabs: one social accent, a 3px underline on the open tab and no box. */
-export function GuildNavigation({value,onChange,voteReminder=false}:{value:string;onChange:(next:GuildPrimarySection)=>void;voteReminder?:boolean}){
- const language=useGameLanguage();
- const C=useGameTheme(),st=useSocialText(),accent=gameplayAccentV2(C,'social');
- // Roster, member management and other secondary pages are not Home.
- // Leave the primary tabs unselected rather than misleading the player.
- const active=destinations.some(item=>item.id===value)?value:null;
- return <View accessibilityRole="tablist" accessibilityLabel={textC(language,'Guild sections')} style={[s.tabs,{backgroundColor:C.panel,borderBottomColor:C.line}]}>
-  {destinations.map(item=>{const selected=active===item.id,tint=selected?accent:C.muted;return <Pressable
+/** A nested activity or management route keeps its actual parent selected. */
+export function guildPrimarySection(value:string,progressTab?:'Projects'|'Skills'):GuildPrimarySection|null{
+ switch(value){
+  case 'Home':return 'Home';
+  case 'Hall':case 'Skills':case 'Bank':return 'Hall';
+  case 'Progress':return progressTab==='Skills'?'Hall':'Activities';
+  case 'Activities':case 'PvE':case 'Events':return 'Activities';
+  case 'Roster':case 'Manage':case 'Appearance':case 'Chat':return 'Roster';
+  default:return null;
+ }
+}
+
+/** Persistent four-way navigation. Wrap long translated text rather than
+ * shrinking or clipping labels and preserve a 44dp minimum touch target. */
+export function GuildNavigation({value,progressTab,onChange,voteReminder=false,chatUnread=0}:{value:string;progressTab?:'Projects'|'Skills';onChange:(next:GuildPrimarySection)=>void;voteReminder?:boolean;chatUnread?:number}){
+ const language=useGameLanguage(),st=useSocialText(),C=useGameTheme();
+ const active=guildPrimarySection(value,progressTab);
+ return <View accessibilityRole="tablist" accessibilityLabel={textC(language,'Guild sections')} style={[s.tabs,{backgroundColor:C.bg}]}>
+  {destinations.map(item=>{const selected=active===item.id,vote=item.id==='Activities'&&voteReminder,unread=item.id==='Roster'&&chatUnread>0,label=guildNavigationText(language,item.label);return <Pressable
    key={item.id}
    accessibilityRole="tab"
-   accessibilityLabel={st(item.label)+(item.id==='Progress'&&voteReminder?' · '+st('Vote open'):'')}
+   accessibilityLabel={label+(vote?' · '+st('Vote open'):unread?' · '+st('{count} unread',{count:chatUnread}):'')}
    accessibilityState={{selected}}
    onPress={()=>onChange(item.id)}
-   style={({pressed})=>[s.tab,{borderBottomColor:selected?accent:'transparent'},pressed&&s.pressed]}
-  ><View><ThemedIcon name={item.icon} size={19} tint={tint}/>{item.id==='Progress'&&voteReminder?<View accessible={false} style={[s.voteDot,{backgroundColor:C.notification,borderColor:C.panel}]}/>:null}</View><Text numberOfLines={1} style={[s.label,{color:tint},selected&&s.labelSelected]}>{item.id==='PvE'?st('Raid'):st(item.label)}</Text></Pressable>})}
+   style={({pressed})=>[s.tab,{backgroundColor:selected?C.selection:C.panel,borderColor:selected?C.selectionLine:C.line},pressed&&s.pressed]}
+  ><Text style={[s.label,{color:selected?C.selectionLine:C.text},selected&&s.labelSelected]}>{label}</Text>{vote||unread?<View accessible={false} style={[s.attention,{backgroundColor:C.notification,borderColor:C.panel}]}/>:null}</Pressable>})}
  </View>;
 }
 const s=StyleSheet.create({
- tabs:{flexDirection:'row',borderBottomWidth:StyleSheet.hairlineWidth},
- tab:{flex:1,minWidth:0,minHeight:54,alignItems:'center',justifyContent:'center',gap:3,borderBottomWidth:3,paddingTop:3},
- label:{fontSize:12,lineHeight:16,fontWeight:'600'},labelSelected:{fontWeight:'800'},
- voteDot:{position:'absolute',right:-6,top:-3,width:9,height:9,borderRadius:5,borderWidth:1.5},
- pressed:{opacity:.7},
+ tabs:{flexDirection:'row',paddingHorizontal:12,paddingVertical:6,gap:4,alignItems:'stretch'},
+ tab:{flex:1,minWidth:0,minHeight:44,alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:8,paddingHorizontal:3,paddingVertical:7},
+ label:{fontSize:12,lineHeight:17,fontWeight:'600',textAlign:'center'},labelSelected:{fontWeight:'800'},
+ attention:{position:'absolute',right:4,top:4,width:9,height:9,borderRadius:5,borderWidth:1.5},
+ pressed:{opacity:.72},
 });

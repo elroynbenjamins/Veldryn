@@ -29,7 +29,7 @@ function load(file,deps){
 class Value{constructor(v){this.v=v;}setValue(v){this.v=v;}interpolate(){return this;}stopAnimation(){}}
 const anim={start(){},stop(){}};
 let appStateListener;
-const native={useWindowDimensions:()=>({width:390,height:844,fontScale:1,scale:1}),Platform:{OS:'android',select:o=>o.android??o.default},View:'View',Text:'Text',Image:'Image',Modal:'Modal',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',
+const native={useWindowDimensions:()=>({width:390,height:844,fontScale:1,scale:1}),Platform:{OS:'android',select:o=>o.android??o.default},View:'View',Text:'Text',Image:'Image',ScrollView:'ScrollView',Modal:'Modal',Pressable:'Pressable',ActivityIndicator:'ActivityIndicator',
  StyleSheet:{create:x=>x,absoluteFill:{}},Easing:{out:()=>0,cubic:0,inOut:()=>0,sin:0,back:()=>0},
  Animated:{View:'AnimatedView',Value,timing:()=>anim,sequence:()=>anim,loop:()=>anim},
  AppState:{currentState:'active',addEventListener:(_e,fn)=>{appStateListener=fn;return {remove(){appStateListener=undefined;}};}}};
@@ -41,7 +41,8 @@ const deps={
  '../theme/ThemeContext':{useGameTheme:()=>({text:'#fff',muted:'#aaa',accent:'#fc0',panelRaised:'#111',lineStrong:'#333',primaryButtonText:'#fff',bg:'#000',good:'#0f0'})},
  '../theme/pixel-scene-assets':{SCENE_BACKGROUNDS:{forest:{asterfall:1,sunscar:2,frostmarch:3}}},
  '../theme/class-emblem-assets':{classEmblemIconArtwork:new Proxy({},{get:()=>4})},
- './CombatImpactBurst':{CombatImpactBurst:()=>null},
+ '../theme/companion-art':{companionArtSource:()=>5},
+ './CombatImpactBurst':{CombatImpactBurst:props=>React.createElement('Impact',props)},
  './GameButton':{GameButton:({title,onPress})=>React.createElement('Pressable',{onPress,accessibilityRole:'button'},React.createElement('Text',null,title))},
 };
 const {WorldBossBattleStage}=load('src/components/WorldBossBattleStage.tsx',deps);
@@ -51,6 +52,7 @@ async function main(){
  let closed=0,renderer;
  await act(async()=>{renderer=create(React.createElement(WorldBossBattleStage,{input:WORLD_BOSS_REPLAY_FIXTURE,language:'en',reduceMotion:false,onClose:()=>closed++}));});
  const modal=()=>renderer.root.findByType('Modal');
+ assert.ok(!renderer.root.findAllByType('Image').some(n=>[1,2,3].includes(n.props.source)),'pixelated scene background is no longer rendered');
  assert.ok(texts(renderer).includes('Hollowroot'),'Entrance names the boss');
  assert.equal(timers.length,1,'Exactly one beat timer runs');
  // Back gesture mid-fight does nothing: there is no skip.
@@ -60,12 +62,14 @@ async function main(){
  assert.equal(timers.length,0,'Backgrounded fight holds its beat');
  await act(async()=>{appStateListener('active');});
  assert.equal(timers.length,1,'Fight resumes in the foreground');
- const seen=new Set();let steps=0;
+ const seen=new Set(),targeted=[];let steps=0;
  while(timers.length&&steps<1000){
   const t=timers.shift();await act(async()=>{t.fn();});steps++;
   for(const line of texts(renderer))seen.add(line);
+  for(const impact of renderer.root.findAllByType('Impact'))if(impact.props.eventId.startsWith('p'))targeted.push(impact.props.kind);
   assert.equal(renderer.root.findAll(n=>n.props&&n.props.accessibilityRole==='button').length===0||texts(renderer).includes('Continue'),true,'No buttons appear before the results');
  }
+ assert.ok(targeted.includes('shield')&&targeted.includes('damage'),'Shield and incoming hit effects render on party member cards');
  assert.ok(steps>20,'The whole recorded fight plays beat by beat ('+steps+')');
  const all=[...seen].join(' | ');
  for(const forbidden of [/skip/i,/\b2x\b|2×/i,/speed/i,/round\s*\d/i,/\d+\s*s\b/,/\d:\d\d/])
@@ -84,6 +88,15 @@ async function main(){
  timers=[];let de;
  await act(async()=>{de=create(React.createElement(WorldBossBattleStage,{input:WORLD_BOSS_REPLAY_FIXTURE,language:'de',reduceMotion:true,onClose(){}}));});
  assert.ok(texts(de).includes('WELT-LP'),'Localized world HP label');
+ // New summary-only companion attribution for two fighters. Old replay has no field, so no fabricated zero.
+ timers=[];let two;
+ const input={...WORLD_BOSS_REPLAY_FIXTURE,party:WORLD_BOSS_REPLAY_FIXTURE.party.slice(0,2).map((m,i)=>({...m,companionId:'UNIT_00'+(i+1)})),events:[{round:1,type:'battle_end',abilityId:'END'}],ledger:WORLD_BOSS_REPLAY_FIXTURE.ledger.slice(0,2).map((r,i)=>({...r,...(i===0?{damageDone:100,damageTaken:11,shieldGranted:4,companionContribution:{damage:15,healing:0,shieldGranted:4}}:{})}))};
+ await act(async()=>{two=create(React.createElement(WorldBossBattleStage,{input,language:'en',reduceMotion:true,onClose(){}}));});
+ assert.ok(!texts(two).includes('Companion contribution'),'no companion statistic clutter during battle');
+ while(timers.length){const t=timers.shift();await act(async()=>{t.fn();});}
+ assert.ok(texts(two).includes('Companion contribution'),'companion stats shown in end summary');
+ assert.ok(texts(two).includes('Companion contribution was not separately recorded for this replay.'),'legacy missing attribution stays explicitly unavailable');
+ assert.ok(texts(two).includes('15'),'recorded contribution, not simulated estimate');
  console.log('PASS: World Boss fight stage plays the real recorded fight unskippably, untimed, paused in background, with role moments, haptics and Party Honors ('+steps+' beats)');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

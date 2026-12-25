@@ -32,6 +32,8 @@ import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-
 import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/gem-progression-v1';
 
 export interface GameplayServices{
+ /** Default-off achievement receipt routes; enable only after schema/auth validation. */
+ achievementReceiptsEnabled?:boolean;
  /** Hidden modes this account may see in its menu. Presentation only: each mode's own function checks its gate again. */
  liveModes?:(accountId:string)=>Promise<readonly string[]|null>;
  authenticate(token:string):Promise<string|null>;
@@ -149,7 +151,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   const knownWireToken=compactWire?request.headers.get(COMPACT_WIRE_TOKEN_HEADER_V1):null;
   // Private, explicitly requested read. Never include a Chronicle in normal
   // gameplay snapshots, command receipts, or public calendar responses.
-  const remembranceRead=new URL(request.url).searchParams.get('view');
+  const requestUrl=new URL(request.url);
+  const remembranceRead=requestUrl.searchParams.get('view');
   if(remembranceRead==='remembrance'||remembranceRead==='remembrance-archive'){
    if(request.method!=='GET')return json({error:'method_not_allowed'},405);
    if(!services.remembranceAuthority||!services.remembranceChronicleRepository||adminQa)return json({accountId,view:null});
@@ -214,6 +217,15 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    request.method==='GET'?recordActivity('foreground'):undefined,
    request.method==='GET'&&services.liveModes?services.liveModes(accountId).catch(()=>null):Promise.resolve<readonly string[]|null>([]),
   ]);
+  // Modern clients explicitly opt into a small stale rejection followed by
+  // their ordinary authoritative GET. Legacy clients keep the full snapshot.
+  // Recheck the receipt after loading the revision: another writer could have
+  // committed this same request key between the two RPCs.
+  if(body&&command&&!adminQa&&!internalSupportStopAll&&requestUrl.searchParams.get('conflict')==='lean-v1'&&body.expectedVersion!==loaded.version){
+   const committed=await services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId});
+   if(committed){if(committed.requestHash===requestHash){await recordOutcome('replayed');return json(committed.response);}await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}
+   await recordOutcome('conflict');return json({error:'stale_state',version:loaded.version,serverNow:loaded.serverNow,accountId},409);
+  }
   // A stored legacy claim must be frozen using trusted server data BEFORE the
   // old account projection is migrated to the currently active character.
   if(privateGrants&&!Array.isArray(loaded.ultraLuxeCollectionIds))throw new Error('ultra_luxe_grant_projection_missing');

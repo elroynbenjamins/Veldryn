@@ -41,9 +41,9 @@ export function ProfileUnlockSheet({row,artwork,reduceMotion,tryingOn,onTryOn,on
 }
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- sheet:{paddingHorizontal:spacing.lg,backgroundColor:C.bg,borderColor:C.warning,gap:10},
+ sheet:{flexGrow:0,paddingHorizontal:spacing.lg,backgroundColor:C.bg,borderColor:C.warning,gap:10},
  head:{flexDirection:'row',alignItems:'center',gap:12},
- art:{width:78,height:78,borderRadius:radii.md,overflow:'hidden',borderWidth:1,borderColor:C.warning,backgroundColor:C.stage},
+ art:{width:56,height:56,borderRadius:radii.md,overflow:'hidden',borderWidth:1,borderColor:C.warning,backgroundColor:C.stage},
  copy:{flex:1,minWidth:0,gap:3},
  label:{...typography.bodyStrong,color:C.warning},
  detail:{...typography.caption,color:C.muted,lineHeight:17},

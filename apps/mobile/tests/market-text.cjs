@@ -40,7 +40,7 @@ test('every Market text and every server answer is translated',()=>{
 });
 test('each row has nine translations with the same values in them, and none is left in English',()=>{
  // Words that are the same in that language.
- const same={'1 gem':['id'],Amulet:['nl','id'],Ring:['de','nl'],Cape:['nl','fr'],Rare:['fr'],Gold:['de','id'],Total:['es','fr','id','pt'],Simple:['es','fr'],'{gold} Gold':['de','id'],'{label}, {reason}':LANGUAGES};
+ const same={Slot:['nl','it','id'],'1 gem':['id'],Amulet:['nl','id'],Ring:['de','nl'],Cape:['nl','fr'],Rare:['fr'],Gold:['de','id'],Total:['es','fr','id','pt'],Simple:['es','fr'],'{gold} Gold':['de','id'],'{label}, {reason}':LANGUAGES};
  for(const [source,row] of Object.entries(rows)){
   assert.equal(row.length,LANGUAGES.length,source);
   row.forEach((text,index)=>{
@@ -55,4 +55,18 @@ test('a text is filled in, falls back to the shared catalogs, and stays English 
  assert.equal(marketText('ru','Chest'),'Нагрудник');
  assert.equal(marketText('en','Chest'),'Chest');
  assert.equal(marketText('fr','Purchased'),'shared:Purchased');
+ assert.equal(marketText('en','Sort'),'Sort');
+ assert.equal(marketText('nl','Sort'),'Sorteren');
+ assert.equal(marketText('zh','Slot'),'栏位');
+ assert.equal(marketText('zh','Class'),'职业');
+});
+
+test('Market V27 quote amounts and V28 sort labels use typed localization coverage',()=>{
+ for(const screen of [screens[2],screens[4]])assert.doesNotMatch(screen,/\{n\([^{}\n]+\)\}\s+Gold\b/);
+ const central={exports:{}};
+ new Function('module','exports',ts.transpileModule(read('src/i18n/zh/rows-6.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(central,central.exports);
+ for(const key of ['Highest price','Highest rarity','Newest listings','Oldest listings','Update the app to trade with the current Market fees.']){
+  assert.notEqual(marketText('zh',key),key);
+  assert.equal(central.exports.ZH_ROWS_6[key],marketText('zh',key));
+ }
 });

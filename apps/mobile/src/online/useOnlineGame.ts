@@ -10,7 +10,7 @@ import {fetchActiveEventRuntime} from './live-events';
 import {requestPlayerBadgeRefresh} from './badge-refresh-signal';
 import {eventScheduleRefreshNeededV2} from '../core/event-schedule-refresh-v2';
 import type {GameCommand} from '../core/game-commands';
-import {shouldObserveLiveStatTreeV2,type OnlineSnapshot} from '../core/online-game-repository';
+import {shouldObserveLiveStatTreeV2,type OnlineSnapshot,type OnlineCommandPrecondition} from '../core/online-game-repository';
 import type {ConfirmedChoiceWriteV2} from '../core/choice-loadout-repository-v2';
 import {saveAndRefreshPlayerNameStyle} from '../core/player-name-style-save';
 import type {PlayerNameStylePreference} from '../core/player-name-style';
@@ -97,7 +97,7 @@ export function useOnlineGame(){
   const sub=AppState.addEventListener('change',next=>{if(next==='active')start();else stop();});
   return()=>{disposed=true;stop();sub.remove();};
  },[repo,refresh]);
- const execute=async(command?:GameCommand,returnClaim=false)=>{if(!repo)throw new Error('Sign in before playing online.');if(nameStyleSaving.current===repo)throw new Error('Your name style is still saving. Please wait.');if(commandSaving.current===repo)throw new Error('A gameplay action is already being saved.');// Reserve the per-account command slot synchronously; the repository serializes and safely replays durable actions.
+ const execute=async(command?:GameCommand,returnClaim=false,precondition?:OnlineCommandPrecondition)=>{if(!repo)throw new Error('Sign in before playing online.');if(nameStyleSaving.current===repo)throw new Error('Your name style is still saving. Please wait.');if(commandSaving.current===repo)throw new Error('A gameplay action is already being saved.');// Reserve the per-account command slot synchronously; the repository serializes and safely replays durable actions.
  commandSaving.current=repo;setBusy(true);setError('');
  // Preview only a validated equipment swap while a hunt is running. This is NOT
  // written to the repository, pending-command store or server; a failed
@@ -105,7 +105,7 @@ export function useOnlineGame(){
  const authoritative=repo.snapshot;
  const projected=command&&!pending&&authoritative?.state?previewCombatEquipmentCommand(authoritative.state,command):null;
  if(projected&&authoritative&&active.current===repo)setSnapshot({...authoritative,state:projected,reward:undefined,optimisticEquipmentSource:authoritative});
- try{const next=await repo.execute(command,returnClaim);if(active.current!==repo)throw new Error('Account changed while saving.');rememberOnlineSnapshot(next);setSnapshot(next);setPending(false);return next;}catch(e){if(active.current===repo){setPending(await repo.hasPending());if(repo.snapshot)setSnapshot(repo.snapshot);setError(e instanceof Error?e.message:'Unable to save. Retry the pending action.');}throw e;}finally{if(commandSaving.current===repo)commandSaving.current=null;if(active.current===repo)setBusy(false);}};
+ try{const next=await repo.execute(command,returnClaim,precondition);if(active.current!==repo)throw new Error('Account changed while saving.');rememberOnlineSnapshot(next);setSnapshot(next);setPending(false);return next;}catch(e){if(active.current===repo){setPending(await repo.hasPending());if(repo.snapshot)setSnapshot(repo.snapshot);setError(e instanceof Error?e.message:'Unable to save. Retry the pending action.');}throw e;}finally{if(commandSaving.current===repo)commandSaving.current=null;if(active.current===repo)setBusy(false);}};
  const saveNameStyle=async(style:PlayerNameStylePreference)=>{
   if(!repo||active.current!==repo)throw new Error('Sign in before changing your name style.');
   if(busy||commandSaving.current===repo||nameStyleSaving.current===repo)throw new Error('Another change is still saving. Please wait.');

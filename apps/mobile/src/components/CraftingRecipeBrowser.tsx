@@ -9,7 +9,7 @@ import {recipeAvailability} from '../core/playability';
 import {alchemyAvailability} from '../core/alchemy';
 import {isTimedProcessingRecipe,processingAvailability} from '../core/processing';
 import {isWinterHearthLightRecipe,winterHearthContentVisible} from '../core/winter-hearth-2026';
-import {equipmentCraftAvailability,timedEquipmentRecipe} from '../core/equipment-crafting-queue';
+import {equipmentCraftAvailability,equipmentCraftQueueModel,timedEquipmentRecipe} from '../core/equipment-crafting-queue';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {RecipeCard} from './RecipeCard';
 import type {CraftActionFeedback} from './useCraftActionFeedback';
@@ -66,17 +66,19 @@ export function CraftingRecipeBrowser({state,skillId,initialQuery='',preferredRe
    return group.recipes.some(recipe=>recipeMatchesLocalizedSearch(language,recipe,q));
   }catch(error){console.warn('[CraftingRecipeBrowser] Invalid recipe output',group.key,error);return false;}
  }),[variantGroups,category,q,guildMaterialsOnly,language]);
- const matching:GroupedRows[]=useMemo(()=>visibleGroups.map(group=>({key:group.key,rows:group.recipes.map(recipe=>{
+ const matching:GroupedRows[]=useMemo(()=>{
+ const now=Date.now();let queue:ReturnType<typeof equipmentCraftQueueModel>|undefined;
+ return visibleGroups.map(group=>({key:group.key,rows:group.recipes.map(recipe=>{
   try{
    if(recipe.level>skillLevel||(recipe.characterLevel??1)>characterLevel)return {recipe,status:{ready:false,reason:recipe.level>skillLevel?gt('Requires {skill} level {level}.',{skill:gl(recipe.skillId),level:recipe.level}):gt('Requires character level {level}.',{level:recipe.characterLevel??1}),inputs:recipe.inputs.map(input=>({...input,inventory:stored.inventory.get(input.itemId)??0,bank:stored.bank.get(input.itemId)??0}))}};
    const processing=isTimedProcessingRecipe(recipe.id),timedEquipment=Boolean(timedEquipmentRecipe(recipe.id));
-   const status=skillId==='alchemy'?alchemyAvailability(state,recipe.id):processing?processingAvailability(state,recipe.id,undefined,true):timedEquipment?equipmentCraftAvailability(state,recipe.id):recipeAvailability(state,recipe.id);
+   const status=skillId==='alchemy'?alchemyAvailability(state,recipe.id):processing?processingAvailability(state,recipe.id,undefined,true):timedEquipment?equipmentCraftAvailability(state,recipe.id,now,()=>queue??=equipmentCraftQueueModel(state,now)):recipeAvailability(state,recipe.id);
    return {recipe,status};
   }catch(error){
    console.warn('[CraftingRecipeBrowser] Recipe unavailable:',recipe.id,error);
    return {recipe,status:{ready:false,reason:gt("Recipe temporarily unavailable."),inputs:[]}};
   }
- })})),[visibleGroups,state,skillId,skillLevel,characterLevel,stored,gt,gl]);
+ })}));},[visibleGroups,state,skillId,skillLevel,characterLevel,stored,gt,gl]);
  // A craftable stays under READY NOW when either source is craftable.
  const {ready,locked,needs}=useMemo(()=>{
   const ready:GroupedRows[]=[],locked:GroupedRows[]=[],needs:GroupedRows[]=[];

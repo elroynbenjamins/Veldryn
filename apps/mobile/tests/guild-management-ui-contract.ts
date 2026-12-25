@@ -76,7 +76,7 @@ ok(screen.includes('myGuild()')&&screen.includes("guildMembership==='loading'"),
 ok(discovery.includes("searchOnlineGuilds(search,filter)")&&discovery.includes('Search Guild name or TAG'),'Discovery must search server-side by name or TAG');
 ok(discovery.includes('Create Guild')&&discovery.includes('guildTagAvailability')&&discovery.includes('requestGuildMembership'),'Discovery must support live guild creation and recruitment');
 ok(discovery.includes('respondGuildInvitation')&&discovery.includes('Application sent'),'Invitations and pending applications must have clear states');
-ok(screen.includes('<GuildNavigation value={onlineSection}')&&navigation.includes("GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress'")&&navigation.includes('destinations.map(item=>'),'Member navigation must expose five focused destinations in GuildNavigation');
+ok(screen.includes('<GuildNavigation value={onlineSection}')&&navigation.includes("GuildPrimarySection='Home'|'Hall'|'Activities'|'Roster'")&&navigation.includes('destinations.map(item=>'),'Member navigation must expose four focused destinations in GuildNavigation');
 ok(screen.includes("root:{padding:spacing.md,gap:10"),'Online Guild shell must remain compact');
 ok(discovery.includes('<GuildBoardHero title={tr("Find your people")}')&&discovery.includes('<GuildBoardHero title={tr("Found a new Guild")}')&&!discovery.includes('<GuildBoardHero title={selected.name}'),
  'Guild onboarding, previews and creation must use the existing Guild Plaza artwork rather than unrelated placeholder images');
@@ -94,7 +94,7 @@ ok(memberIdentity.includes('myGuild,guildDetails,ownGuildMemberCount')&&memberId
  'Member home must show real Guild identity, membership count and crest');
 ok(memberIdentity.includes('useGameTheme')&&memberIdentity.includes('C.panelRaised')&&memberIdentity.includes('C.accentSurface')===false,
  'Member identity must use shared theme surfaces and color tokens');
-ok(screen.includes('<GuildMemberIdentity onRoster=')&&screen.includes('<GuildHomeActions summary=')&&homeActions.includes('onPress={onRoster}')&&homeActions.includes("{title:'Token Shop',action:onShop}"),
+ok(screen.includes('<GuildIdentityHeader guildId=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('onRoster={()=>goMembers()}')&&homeActions.includes("title:st('Token Shop'),action:onShop"),
  'Guild Home must prioritize the real Guild identity, preserve Roster access and move Shop to secondary actions');
 ok(read('src/components/GuildWeekBoard.tsx').includes("goalGrid:{flexDirection:'row',flexWrap:'wrap',gap:8}")&&read('src/components/GuildWeekBoard.tsx').includes("goal:{flexGrow:1,flexBasis:'45%',minWidth:140"),
  'Guild weekly cards must remain a readable, responsive two-column mobile layout');
@@ -112,7 +112,7 @@ ok(memberIdentity.includes('details.member_count??await ownGuildMemberCount'),'H
 ok(discovery.includes('invite.memberCount>=invite.memberCap')&&discovery.includes("guildPolicy(selected)==='FULL'"),'Full Guild invitations and joins must not offer an active accept action');
 ok(management.includes('accept&&members.length>=guild.member_cap')&&management.includes('disabled={busy||members.length>=guild.member_cap}'),'Full Guilds must reject application approval in both the handler and UI');
 ok(guildBrowser.includes('disabled={busy||full||')&&guildBrowser.includes('guild.member_count>=guild.member_cap'),'Legacy directory must block joining full Guilds');
-ok(screen.includes("onlineSection==='Home'?<GuildOnlineHome")&&screen.includes("onlineSection==='Roster'?"),'Home and Roster should remount and fetch fresh details when revisited after a Guild Skill upgrade');
+ok(screen.includes("onlineSection==='Home'?<GuildOnlineHome")&&screen.includes("onlineSection==='Roster'?"),'Hub and Roster remain separate scoped destinations while the guild identity stays persistent');
 ok(management.includes('Search Guild members')&&management.includes('members.filter(member=>')&&management.includes('<GameTextInput'),
  'Guild roster search must use the shared theme-aware input and filter the authoritative roster');
 ok(management.includes("view==='Safety'&&leadership")&&management.includes("Number(leadership.inactiveDays??0)>=7"),'Succession safety must stay in the explicit Membership view and emphasize only threshold warnings');

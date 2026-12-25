@@ -14,8 +14,8 @@ ok(app.includes("import {OnlineGuildNoticeBoardPanel}"),'App must import the onl
 ok(app.includes('onlineBoard={<OnlineGuildNoticeBoardPanel/>}'),'App must wire the Notice Board into the Guild screen');
 
 ok(screen.includes("'Home'"),'Consolidated online Guild sections must include Home');
-ok(screen.includes('<GuildMemberIdentity onRoster=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('board={onlineBoard}'),'Guild Home must place the private notice with authoritative member identity');
-ok(screen.indexOf('<GuildMemberIdentity onRoster=')<screen.indexOf('<GuildHomeActions summary='),'Guild identity must precede the private Notice Board');
+ok(screen.includes('<GuildIdentityHeader guildId=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('board={onlineBoard}'),'Guild Home must place the private notice with authoritative member identity');
+ok(screen.indexOf('<GuildIdentityHeader guildId=')<screen.indexOf('<GuildHomeActions summary='),'Guild identity must precede the private Notice Board');
 ok(screen.includes('<GuildHomeActions summary=')&&screen.includes('<GuildActivitySummaryPanel compact/>'),'Guild Home must provide Notice Board and daily-participation context');
 
 ok(board.includes('MEMBER NOTICE BOARD'),'Notice Board must have clear Guild-member context');

@@ -14,6 +14,8 @@ import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 import {ResourceArtwork} from './ResourceArtwork';
 import {GoldIcon} from './GoldIcon';
 import {progressRingRotations} from '../core/progress-ring';
+import {useGuildBankUiText} from '../i18n/guild-bank-ui';
+import {guildRedesignText} from '../i18n/guild-redesign';
 import {guildFocusProgress,guildFocusTargets,type GuildFocusState,type GuildFocusTarget} from '../core/guild-focus';
 import {clearGuildFocus,loadGuildFocus,setGuildFocus} from '../online/guild-focus';
 import {loadOnlineGuildTokenShop,type GuildTokenShopSnapshot} from '../online/guild-token-shop';
@@ -41,10 +43,11 @@ function ProgressRing({percent,size=36,strokeWidth=3,color,trackColor}:{percent:
  * Skill rank or Construction is pinned; counters come from the Guild Bank reads, so
  * the card shows exactly what the Bank and Construction screens would.
  */
-export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,preview}:{scope:string;active:boolean;playerState?:GameState;reduceMotion?:boolean;
+export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,preview,onRefreshInventory,onOpenFocus}:{scope:string;active:boolean;playerState?:GameState;reduceMotion?:boolean;
+ onRefreshInventory?:()=>void|Promise<unknown>;onOpenFocus?:(kind:'skill'|'construction',targetId:string)=>void;
  /** Browser review only: fixed data, no network. */
  preview?:{state:GuildFocusState;shop:GuildTokenShopSnapshot|null;skills:GuildSkillsSnapshot|null}}){
- const st=useSocialText(),language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{height}=useWindowDimensions();
+ const st=useSocialText(),bankUi=useGuildBankUiText(),language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]),{height}=useWindowDimensions();
  const failure=(reason:unknown,fallback:string)=>{const raw=reason instanceof Error?reason.message:String(reason??'');
   return raw.includes('guild_focus_officer_required')?st('Only leaders and officers can change the guild focus.'):raw.includes('guild_focus_target_unknown')?st('That upgrade is no longer available. Refresh and try again.'):gameErrorText(language,reason,fallback);};
  const [focusState,setFocusState]=useState<GuildFocusState|null>(preview?.state??null);
@@ -125,7 +128,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
    setGiven(previous=>({...previous,[current.resourceId]:(previous[current.resourceId]??0)+give}));
    setNotice(receipt?.alreadyProcessed?st('Saved donation confirmed. Nothing extra was taken.'):st('You donated {amount} {resource}',{amount:give.toLocaleString(language),resource:resourceTitle(current.resourceId)}));
    setDonateOpen(false);setAmountIndex(0);
-   if(!preview)await refresh(false);
+   if(!preview){const updated=await Promise.allSettled([refresh(false),Promise.resolve().then(()=>onRefreshInventory?.())]);if(updated.some(result=>result.status==='rejected'))setError(bankUi('Deposit confirmed. Bank refresh is unavailable; reopen the Bank to update balances.'));}
   }catch(reason){setError(failure(reason,'Donation failed. Try again.'));}
   finally{setBusy(false);}
  };
@@ -179,7 +182,9 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
     </View>
     {notice?<Text accessibilityLiveRegion="polite" style={[s.meta,{color:C.good}]}>{notice}</Text>:null}
     {!progress.funded?<GameButton title={st('Donate materials')} disabled={busy||!open.length} onPress={()=>{setSelected(open[0]?.resourceId??null);setAmountIndex(0);setDonateOpen(true);}}/>
-     :<Text style={[s.meta,{color:C.good}]}>{st(progress.finished?'Completed. An officer can pin the next focus.':'Fully funded. An officer can now upgrade it.')}</Text>}
+     :<Text style={[s.meta,{color:C.good}]}>{progress.finished?st('Completed. An officer can pin the next focus.'):guildRedesignText(language,'Bank ready')}</Text>}
+    {onOpenFocus&&!progress.finished?<GameButton compact tone="secondary" title={guildRedesignText(language,'View requirements')} onPress={()=>onOpenFocus(focus.kind,focus.targetId)}/>:null}
+    <Text style={s.meta}>{guildRedesignText(language,'Bank supplies are shared, not reserved.')}</Text>
     {canManage?<View style={s.manage}>
      <GameButton compact tone="secondary" title={st(focus?'Change focus':'Post a guild focus')} disabled={busy} onPress={openPicker} style={s.manageBtn}/>
      {focus?<GameButton compact tone="secondary" title={st('Unpin')} loading={busy} disabled={busy} onPress={()=>void unpin()} style={s.manageBtn}/>:null}
@@ -195,6 +200,7 @@ export function GuildFocusPanel({scope,active,playerState,reduceMotion=false,pre
    <GameModalHeader domain="social" eyebrow={st('GUILD BANK · DONATE')} title={progress?title(progress):st('Guild focus')} closeDisabled={busy} onClose={()=>setDonateOpen(false)}/>
    <ScrollView contentContainerStyle={s.sheet} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <Text style={s.meta}>{st('Only what is still needed is shown.')}</Text>
+    <Text style={s.meta}>{bankUi('This donation is permanent and cannot be withdrawn. Guild Construction or Guild Skills can spend it separately.')}</Text>
     {open.map(row=>{const on=row.resourceId===current?.resourceId;return <Pressable key={row.resourceId} accessibilityRole="radio" accessibilityState={{checked:on}} onPress={()=>{setSelected(row.resourceId);setAmountIndex(0);}} style={[s.option,on&&{borderColor:C.accent}]}>
      <View style={s.art}>{row.resourceId==='gold'?<GoldIcon size={28}/>:<ResourceArtwork itemId={row.resourceId} size={28} framed={false}/>}</View>
      <View style={s.flex}><Text style={s.rowName}>{resourceTitle(row.resourceId)}</Text><Text style={s.meta}>{st('You own {owned} · {needed} still needed',{owned:owned(row.resourceId).toLocaleString(language),needed:(row.need-row.have).toLocaleString(language)})}</Text></View>

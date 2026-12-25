@@ -63,3 +63,74 @@ test('the board is one request, and its search never reaches the server',async()
  assert.equal((await market.loadMarketDepth()).entries.length,1);
  assert.deepEqual(calls.map(call=>call.args),[{p_search:null,p_limit:60,p_offset:0}]);
 });
+
+test('restricted equipment paging sends actual IDs and empty restriction never broadens',async()=>{
+ answer=()=>({data:{entries:[],total:70,offset:30,limit:30,hasMore:true},error:null});
+ assert.equal((await market.loadMarketGear({itemIds:[],offset:30,limit:30})).total,0);
+ assert.equal(calls.length,0);
+ await market.loadMarketGear({itemIds:['A','B'],offset:30,limit:30});
+ assert.equal(calls[0].fn,'market_equipment_browse_v28');
+ assert.deepEqual(calls[0].args.p_item_ids,['A','B']);assert.equal(calls[0].args.p_offset,30);
+});
+const taxQuote={taxVersion:27,quoteHash:'a'.repeat(64),grossGold:100,buyerFeeGold:5,sellerFeeGold:5,buyerTotalGold:105,sellerNetGold:95,units:2,requested:2,short:false};
+test('V27 quote is authoritative and exact, never sends client fee totals',async()=>{
+ answer=()=>({data:taxQuote,error:null});
+ const quote=await market.quoteMarketUnitsV27({itemId:'COPPER_ORE',units:2,maxUnitGold:50});
+ assert.deepEqual(quote,taxQuote);
+ assert.deepEqual(calls[0],{fn:'market_quote_units_v27',args:{p_item_id:'COPPER_ORE',p_quantity:2,p_max_unit_price:50}});
+ const buy=()=>market.buyMarketUnitsV27({itemId:'COPPER_ORE',units:2,maxUnitGold:50,quote});
+ answer=fails('timeout');await assert.rejects(buy());await assert.rejects(buy());
+ assert.equal(calls[1].fn,'market_buy_units_v27');assert.equal(calls[1].args.p_quote_hash,quote.quoteHash);
+ assert.equal(calls[1].args.p_request_key,calls[2].args.p_request_key);
+ assert.ok(!('p_total_gold' in calls[1].args));
+ answer=fails('market_fill_price_changed');await assert.rejects(buy());await assert.rejects(buy());
+ assert.notEqual(calls[3].args.p_request_key,calls[4].args.p_request_key);
+});
+test('V27 rejects inconsistent totals and short plans before confirmation, and wrong gear identity before buy',async()=>{
+ for(const data of [{...taxQuote,buyerTotalGold:100},{...taxQuote,short:true},{...taxQuote,units:1},{...taxQuote,short:undefined},{...taxQuote,quoteHash:'not-server-hash'}]){
+  answer=()=>({data,error:null});
+  await assert.rejects(market.quoteMarketUnitsV27({itemId:'COPPER_ORE',units:2}));
+ }
+ const gear={...taxQuote,offerId:'copy1',quantity:1};
+ answer=()=>({data:gear,error:null});
+ assert.deepEqual(await market.quoteMarketGearV27('copy1'),gear);
+ await assert.rejects(market.buyMarketGearV27('copy2',gear));
+ await market.buyMarketGearV27('copy1',gear);
+ assert.equal(calls.at(-1).fn,'market_buy_equipment_v27');
+ assert.equal(calls.at(-1).args.p_quote_hash,gear.quoteHash);
+});
+
+test('V27 accepts exact zero incremental fee on a later partial fill; no client rounding',async()=>{
+ const data={...taxQuote,quoteHash:'b'.repeat(64),grossGold:1,buyerFeeGold:0,sellerFeeGold:0,buyerTotalGold:1,sellerNetGold:1,units:1,requested:1};
+ answer=()=>({data,error:null});
+ const quote=await market.quoteMarketUnitsV27({itemId:'COPPER_ORE',units:1});
+ assert.deepEqual(quote,data);
+ await market.buyMarketUnitsV27({itemId:'COPPER_ORE',units:1,quote});
+ assert.equal(calls.at(-1).args.p_quote_hash,data.quoteHash);
+});
+test('inactive V27 refusal is definite and never silently falls back to legacy buy',async()=>{
+ answer=fails('market_tax_upgrade_required');
+ assert.equal(market.marketRefused(new Error('market_tax_upgrade_required')),true);
+ await assert.rejects(market.quoteMarketUnitsV27({itemId:'COPPER_ORE',units:2}));
+ assert.deepEqual(calls.map(c=>c.fn),['market_quote_units_v27']);
+});
+
+test('V28 sort and paging are sent authoritatively, never re-sorted locally',async()=>{
+ answer=()=>({data:{entries:[],total:70,offset:30,limit:30},error:null});
+ for(const sort of ['price_asc','price_desc','rarity_desc','newest','oldest']){
+  await market.loadMarketGear({itemIds:['A'],sort,limit:30,offset:30});
+  assert.deepEqual(calls.at(-1),{fn:'market_equipment_browse_v28',args:{p_item_ids:['A'],p_sort:sort,p_limit:30,p_offset:30}});
+ }
+});
+test('only a missing V28 RPC may use supported V23 sorts, gate refusals never fall back',async()=>{
+ answer=(fn)=>fn.endsWith('v28')?{data:null,error:{message:'missing RPC',code:'PGRST202'}}:{data:{entries:[],total:0,offset:0,limit:30},error:null};
+ await market.loadMarketGear({sort:'newest',itemIds:['A']});
+ assert.deepEqual(calls.map(c=>c.fn),['market_equipment_browse_v28','market_equipment_browse_v23']);
+ assert.deepEqual(calls[0].args,calls[1].args);
+ for(const sort of ['oldest','rarity_desc'])await assert.rejects(market.loadMarketGear({sort}));
+ assert.deepEqual(calls.slice(2).map(c=>c.fn),['market_equipment_browse_v28','market_equipment_browse_v28']);
+ answer=()=>({data:null,error:{message:'market_disabled',code:'P0001'}});
+ await assert.rejects(market.loadMarketGear({sort:'price_asc'}));
+ assert.equal(calls.at(-1).fn,'market_equipment_browse_v28');
+ assert.equal(calls.length,5);
+});

@@ -11,13 +11,21 @@ function load(file,dependencies={}){const sandbox={exports:{},require:name=>depe
  const fixture={accountId:'player',character:{name:'Aster'},masteryShowcaseActionIds:[]};
  let profileResult=fixture,tag='BLM',lookupCount=0,fail=false,gone=false;
  const {RequestSingleflight}=load('core/request-singleflight.ts');
+ const achievementOptions=load('core/profile-achievement-options.ts');
  const profiles=load('online/profile-extension-v43.ts',{
   '../core/request-singleflight':{RequestSingleflight},
+  '../core/profile-achievement-options':achievementOptions,
   '../core/profile-equipped-gear':{normalizeProfileGear:()=>[]},
   './supabase':{supabase:{auth:{getSession:async()=>({data:{session:{user:{id:'viewer'}}},error:null})},rpc:async()=>({data:profileResult,error:null})}},
   './social':{guildIdentities:async()=>new Map([['player',{guild_tag:tag,guild_tag_color_id:'tag_emerald'}]]),profileGuildByTag:async()=>{lookupCount++;if(fail)throw Error('offline');return gone?null:guild}},
  });
- assert.equal((await profiles.publicPlayerProfileV43('player')).guild.name,'The Bloomwardens');
+ const legacy=await profiles.publicPlayerProfileV43('player');
+ assert.equal(legacy.guild.name,'The Bloomwardens');
+ assert.equal(legacy.claimedAchievementEntries.length,0,'legacy profile payload has no claimed metadata');
+ profileResult={...fixture,achievementShowcaseIds:['receipt_delver_1'],claimedAchievementEntries:[{id:'receipt_delver_1',name:'First Delve',category:'Expeditions',points:10,requestId:'private'},{id:'receipt_delver_5',name:'Dungeon Adventurer',category:'Expeditions',points:15}]};
+ const pinned=await profiles.publicPlayerProfileV43('player');
+ assert.equal(JSON.stringify(pinned.claimedAchievementEntries),JSON.stringify([{id:'receipt_delver_1',name:'First Delve',category:'Expeditions',points:10}]),'only selected claimed metadata and public fields survive guild enrichment');
+ profileResult=fixture;
  fail=true;const fallback=await profiles.publicPlayerProfileV43('player');assert.equal(fallback.guild.tag,'BLM');assert.equal(fallback.guild.bannerId,undefined,'failed lookup must not invent heraldry');
  fail=false;gone=true;assert.equal((await profiles.publicPlayerProfileV43('player')).guild,null);
  tag=null;lookupCount=0;assert.equal((await profiles.publicPlayerProfileV43('player')).guild,null);assert.equal(lookupCount,0);

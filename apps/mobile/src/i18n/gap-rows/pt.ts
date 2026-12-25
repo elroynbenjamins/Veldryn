@@ -1,6 +1,13 @@
 /** English source text to translation, used when a screen's own catalog has none. See ../gap-fill.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const PT_GAP_ROWS:Readonly<Record<string,string>>={
+ "Longest credited settlement":"Apuração creditada mais longa",
+ "Largest historical settlement count":"Maior contagem histórica de uma apuração",
+ "Historical credited duration of a single settlement, not uninterrupted activity.":"Duração histórica creditada de uma única apuração, não de uma atividade ininterrupta.",
+ "Historical reward counter, which can count combat kills or non-combat actions.":"Contador histórico de recompensas que pode contar inimigos derrotados ou ações fora de combate.",
+ "Fallen Knight Defeated":"Cavaleiro Caído derrotado",
+ "Defeat the Fallen Knight on any character.":"Derrote o Cavaleiro Caído com qualquer personagem.",
+
  "Events":"Eventos",
  "{name} is ready in the Gem Pouch.":"{name} já está pronta na Bolsa de gemas.",
  "Calculating offline rewards…":"Calculando recompensas offline…",

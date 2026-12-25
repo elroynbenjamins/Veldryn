@@ -272,6 +272,27 @@ export async function guildDetails(guildId:string):Promise<OnlineGuild>{
  if(!data||data.id!==guildId)throw new Error('Guild details unavailable.');
  return data as unknown as OnlineGuild;
 }
+/** Read-only header projection for the verified own guild. Existing public
+ * guild-browse RLS permits this narrow column read; no write or RPC migration.
+ * An unavailable or inconsistent XP read never becomes a made-up zero. */
+export async function loadOwnGuildIdentity(guildId:string):Promise<{guild:OnlineGuild;xp:number|null;members:number|null}|null>{
+ const client=requireClient(),mine=await myGuild(true);
+ if(!mine||mine.guild_id!==guildId)return null;
+ const {data:{session},error:sessionError}=await client.auth.getSession();
+ if(sessionError)throw sessionError;
+ if(!session||session.user.id!==mine.account_id)return null;
+ const query=client.from('guilds').select('id,level,xp').eq('id',guildId);
+ if(session.access_token)query.setHeader('Authorization','Bearer '+session.access_token);
+ const [guild,xpRead]=await Promise.all([guildDetails(guildId),Promise.resolve(query.maybeSingle()).catch(()=>null)]);
+ const count=typeof guild.member_count==='number'?guild.member_count:await ownGuildMemberCount(guildId).catch(()=>null);
+ const {data:{session:current}}=await client.auth.getSession();
+ if(!current||current.user.id!==mine.account_id)return null;
+ const row=xpRead&&!xpRead.error?xpRead.data:null;
+ const rawXp=row?.xp;
+ const numeric=typeof rawXp==='number'?rawXp:typeof rawXp==='string'&&/^\d+$/.test(rawXp)?Number(rawXp):NaN;
+ const xp=row?.id===guild.id&&row.level===guild.level&&Number.isSafeInteger(numeric)&&numeric>=0?numeric:null;
+ return {guild,xp,members:count};
+}
 export async function updateGuildCustomization(input:{bannerId:GuildBannerId;profileFrameId:GuildFrameId;nameplateId:GuildNameplateId;motto:string}){const client=requireClient();const {data,error}=await client.rpc('update_guild_customization',{p_banner_id:input.bannerId,p_profile_frame_id:input.profileFrameId,p_nameplate_id:input.nameplateId,p_motto:input.motto});if(error)throw error;return (data?.[0]??null) as {guild_id:string;banner_id:GuildBannerId;profile_frame_id:GuildFrameId;nameplate_id:GuildNameplateId;motto:string}|null;}
 export async function guildAppearanceEntitlements(){
  const client=requireClient();

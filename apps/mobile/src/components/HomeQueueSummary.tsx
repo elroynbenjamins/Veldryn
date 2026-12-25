@@ -25,8 +25,8 @@ export function HomeQueueSummary({state,nowMs,onOpen}:{state:GameState;nowMs:num
   return {key:`${index}:${entry.kind}:${entry.targetId}`,label,duration,status,problem:readiness.blocker?gl(readiness.blocker):undefined,legacy:!duration,ready:readiness.ready};
  });
  const goal=active&&(queue.length>0||active.queueManaged)?progress?gl(progress):handoff.sourceLabel?gl(handoff.sourceLabel):undefined:undefined;
- const status=queue.length?(active?.queueGoalCompletedAtMs!==undefined?undefined:active?handoff.armed?gl('Handoff armed · starts after the current goal'):gt('The queue waits until the current activity stops.'):state.character?.classTraining?gl('Class drills'):handoff.nextReady?gl('Ready to start'):gl('Needs attention')):undefined;
- const pause=paused?(queue.length&&handoff.nextReady&&canStartNext?gt('The blocker has cleared. You can start the next queued action.'):gl(paused)):undefined;
+ const status=queue.length?(active?.queueGoalCompletedAtMs!==undefined?undefined:active?handoff.armed?(handoff.nextReady?gl('Handoff armed · starts after the current goal'):queueUiText(language,'Handoff armed · next job blocked')):gt('The queue waits until the current activity stops.'):state.character?.classTraining?gl('Class drills'):handoff.nextReady?gl('Ready to start'):gl('Needs attention')):undefined;
+ const pause=paused?(queue.length&&handoff.nextReady&&canStartNext?gt('The blocker has cleared. You can start the next queued action.'):rows.some(row=>row.problem===gl(paused))?undefined:gl(paused)):undefined;
  const empty=queue.length===0?(active?.queueManaged?gl('Open the queue to review your active goal.'):queueUiText(language,'Plan your next hunt or gathering activity.')):undefined;
  const count=recentScreenText(language,'{count} / {capacity} queued',{count:queue.length,capacity});
  const recheck=queue.length?queueUiText(language,'Readiness rechecked at handoff'):undefined;

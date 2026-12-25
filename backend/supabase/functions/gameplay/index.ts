@@ -56326,17 +56326,12 @@ function eventPrestigeReward(source, reward3) {
   return source === "boss" ? Math.max(0, Math.floor(reward3)) : 0;
 }
 function eventCandyWindow(state, kind = "skill") {
-  const runtime = state.account.liveEvent;
   const raw2 = state.account.activeEventCandies?.[kind] ?? (state.account.activeEventCandies === void 0 ? state.character?.activeEventCandies?.[kind] ?? (kind === "skill" ? state.character?.activeEventCandy : void 0) : void 0);
   if (!raw2 || !Number.isSafeInteger(raw2.lastUpdatedAtMs) || !Number.isFinite(raw2.remainingSeconds) || raw2.remainingSeconds <= 0) return void 0;
-  const carryover = frostfallChristmasTimedKind(kind) && raw2.itemId === raw2.eventId + ":candy:" + kind;
-  const definition = carryover ? liveEventDef(raw2.eventId) : runtime?.enabled ? liveEventDef(runtime.eventId) : void 0;
+  const definition = liveEventDef(raw2.eventId);
   const candy = definition ? eventCandies(definition, raw2.lastUpdatedAtMs).find((entry2) => entry2.kind === kind) : void 0;
   if (!definition || !candy || raw2.eventId !== definition.id || raw2.itemId !== candy.id) return void 0;
-  if (!carryover && (!runtime || runtime.eventId !== definition.id)) return void 0;
-  const startsAtMs = carryover ? raw2.lastUpdatedAtMs : Math.max(runtime.startsAtMs, raw2.lastUpdatedAtMs);
-  const finish = raw2.lastUpdatedAtMs + Math.max(0, Math.min(candy.maxSeconds, raw2.remainingSeconds)) * 1e3;
-  const endsAtMs = carryover ? finish : Math.min(runtime.endsAtMs, finish);
+  const startsAtMs = raw2.lastUpdatedAtMs, endsAtMs = startsAtMs + Math.max(0, Math.min(candy.maxSeconds, raw2.remainingSeconds)) * 1e3;
   return endsAtMs > startsAtMs ? { startsAtMs, endsAtMs, candy } : void 0;
 }
 function migrateAccountEventCandies(state) {
@@ -56369,21 +56364,21 @@ function eventCandyStatus(state, nowMs = Date.now(), kind = "skill") {
   const candy = remaining > 0 ? window?.candy : event ? eventCandies(event.definition, nowMs).find((row) => row.kind === kind) : window?.candy;
   return { active: remaining > 0, remainingSeconds: remaining, candy };
 }
-function eventCandyCanActivate(state, kind, nowMs) {
-  const event = claimableLiveEvent(state, nowMs);
-  if (!event || !state.character) return false;
-  const christmas = frostfallChristmasTimedKind(kind) && frostfallChristmasTime(event.definition.id, nowMs);
-  if (event.phase !== "active" && !christmas) return false;
-  const current = eventCandyStatus(state, nowMs, kind);
-  return !current.active || current.candy?.id === event.definition.id + ":candy:" + kind;
+function candyChargeKeys(state, kind, nowMs = Date.now()) {
+  const suffix = ":candy:" + kind, live = claimableLiveEvent(state, nowMs)?.definition.id + suffix;
+  return Object.entries(state.account.eventCandyChargesById ?? {}).filter(([key2, amount]) => key2.endsWith(suffix) && Number.isSafeInteger(amount) && amount > 0 && !!liveEventDef(key2.slice(0, -suffix.length))).map(([key2]) => key2).sort((a, b) => Number(b === live) - Number(a === live) || a.localeCompare(b));
 }
-function frostfallCandyActivationMaximum(state, kind, nowMs) {
-  const event = claimableLiveEvent(state, nowMs);
-  if (!event || !frostfallChristmasTimedKind(kind) || !eventCandyCanActivate(state, kind, nowMs)) return 0;
-  const candy = eventCandies(event.definition, nowMs).find((row) => row.kind === kind);
-  const owned = state.account.eventCandyChargesById?.[candy.id] ?? 0;
-  if (!Number.isSafeInteger(owned) || owned < 1) return 0;
-  return Math.max(0, Math.min(owned, Math.floor((candy.maxSeconds - eventCandyStatus(state, nowMs, kind).remainingSeconds) / candy.secondsPerUse)));
+function candyChargeCount(state, kind, nowMs = Date.now()) {
+  return candyChargeKeys(state, kind, nowMs).reduce((total, key2) => total + (state.account.eventCandyChargesById?.[key2] ?? 0), 0);
+}
+function candySourceEventId(state, kind, nowMs = Date.now()) {
+  return candyChargeKeys(state, kind, nowMs)[0]?.slice(0, -(":candy:" + kind).length);
+}
+function candyActivationMaximum(state, kind, nowMs) {
+  const sourceId = candySourceEventId(state, kind, nowMs);
+  if (!sourceId || !state.character || !frostfallChristmasTimedKind(kind)) return 0;
+  const candy = eventCandies(liveEventDef(sourceId), nowMs).find((row) => row.kind === kind);
+  return Math.max(0, Math.min(candyChargeCount(state, kind, nowMs), Math.floor((candy.maxSeconds - eventCandyStatus(state, nowMs, kind).remainingSeconds) / candy.secondsPerUse)));
 }
 function eventCandyUtilityMultiplier(state, nowMs = Date.now(), kind = "skill") {
   return eventCandyStatus(state, nowMs, kind).active ? kind === "pet" ? 2 : 1.1 : 1;
@@ -56396,23 +56391,28 @@ function eventBondCandyMaterialUses(state, eventId, companionId) {
 }
 function consumeEventCandy(state, nowMs = Date.now(), kind = "skill", companionId, quantity2 = 1) {
   state = migrateAccountEventCandies(state);
-  const active2 = claimableLiveEvent(state, nowMs);
-  if (!active2 || !state.character || active2.phase !== "active" && !(frostfallChristmasTimedKind(kind) && frostfallChristmasTime(active2.definition.id, nowMs))) throw new Error("This event is not active.");
-  if (!eventCandyCanActivate(state, kind, nowMs)) throw new Error("Another seasonal boost is active.");
-  const candy = eventCandies(active2.definition, nowMs).find((entry2) => entry2.kind === kind);
-  if (!candy) throw new Error("Unknown event candy.");
+  if (!state.character) throw new Error("Character required.");
   const bulk = frostfallChristmasTimedKind(kind);
   if (!Number.isSafeInteger(quantity2) || quantity2 < 1 || !bulk && quantity2 !== 1) throw new Error("Invalid candy quantity.");
-  const charges = state.account.eventCandyChargesById?.[candy.id] ?? 0;
-  if (charges < quantity2) throw new Error("Earn candy from festival gifts or the event guild boss first.");
-  if (bulk && quantity2 > frostfallCandyActivationMaximum(state, kind, nowMs)) throw new Error("Not enough room for the full candy duration.");
+  const keys2 = candyChargeKeys(state, kind, nowMs), sourceId = candySourceEventId(state, kind, nowMs);
+  if (!sourceId || candyChargeCount(state, kind, nowMs) < quantity2) throw new Error("Earn candy from festival gifts or the event guild boss first.");
+  const candy = eventCandies(liveEventDef(sourceId), nowMs).find((entry2) => entry2.kind === kind);
+  if (bulk && quantity2 > candyActivationMaximum(state, kind, nowMs)) throw new Error("Not enough room for the full candy duration.");
   if (kind === "pet" && eventCandyStatus(state, nowMs, kind).remainingSeconds + candy.secondsPerUse > candy.maxSeconds) throw new Error("Not enough room for the full candy duration.");
-  state = { ...state, account: { ...state.account, eventCandyChargesById: { ...state.account.eventCandyChargesById ?? {}, [candy.id]: charges - quantity2 } } };
+  const charges = { ...state.account.eventCandyChargesById ?? {} };
+  let due = quantity2;
+  for (const key2 of keys2) {
+    const spent = Math.min(due, charges[key2]);
+    charges[key2] -= spent;
+    due -= spent;
+    if (!due) break;
+  }
+  state = { ...state, account: { ...state.account, eventCandyChargesById: charges } };
   if (!state.character) throw new Error("Character required.");
   if (kind === "companion") {
     const targetId = companionId ?? state.character.equippedCombatCompanionId;
     if (!targetId || (state.account.unlockedCombatCompanionIds ?? []).includes(targetId) === false) throw new Error("Select a companion you own.");
-    const materialKey = `${active2.definition.id}:candy:companion_material:${targetId}`, materialUses = eventBondCandyMaterialUses(state, active2.definition.id, targetId);
+    const materialKey = `${sourceId}:candy:companion_material:${targetId}`, materialUses = eventBondCandyMaterialUses(state, sourceId, targetId);
     const awarded = awardCompanionCandyXp(state, targetId, 75, nowMs);
     if (materialUses >= EVENT_BOND_CANDY_MATERIAL_CAP) return awarded;
     const materials = { ...awarded.account.companionMaterials ?? {} };
@@ -56422,44 +56422,8 @@ function consumeEventCandy(state, nowMs = Date.now(), kind = "skill", companionI
   const current = eventCandyStatus(state, nowMs, kind);
   if (current.active && current.remainingSeconds >= candy.maxSeconds) throw new Error("Event candy duration is already full.");
   const next = Math.min(candy.maxSeconds, current.remainingSeconds + candy.secondsPerUse * quantity2);
-  const timers = { ...state.account.activeEventCandies ?? {}, [kind]: { eventId: active2.definition.id, itemId: candy.id, remainingSeconds: next, lastUpdatedAtMs: nowMs } };
+  const timers = { ...state.account.activeEventCandies ?? {}, [kind]: { eventId: sourceId, itemId: candy.id, remainingSeconds: next, lastUpdatedAtMs: nowMs } };
   return { ...state, account: { ...state.account, activeEventCandies: timers } };
-}
-var EXPIRED_EVENT_CANDY_ESSENCE = 10;
-function settleExpiredEventCandies(state, nowMs) {
-  const runtime = state.account.liveEvent;
-  if (!runtime?.enabled || nowMs < runtime.startsAtMs) return state;
-  const charges = state.account.eventCandyChargesById ?? {}, receipts = state.account.eventShopPurchaseCounts ?? {};
-  const grouped2 = /* @__PURE__ */ new Map();
-  for (const [key2, amount] of Object.entries(charges)) {
-    if (!Number.isSafeInteger(amount) || amount <= 0) continue;
-    const boundary = key2.lastIndexOf(":candy:");
-    if (boundary < 1) continue;
-    const id2 = key2.slice(0, boundary), kind = key2.slice(boundary + 7);
-    if (!["skill", "combat", "companion", "pet"].includes(kind) || !liveEventDef(id2)) continue;
-    const ownEvent = id2 === runtime.eventId, definition = liveEventDef(id2);
-    const claimEnd = runtime.graceEndsAtMs ?? runtime.endsAtMs + definition.claimGraceDays * 864e5;
-    if (ownEvent ? nowMs < claimEnd : nowMs < runtime.startsAtMs) continue;
-    const receiptKey = `${id2}:candy:expired_to_essence_v1`;
-    if (receipts[receiptKey]) continue;
-    grouped2.set(id2, [...grouped2.get(id2) ?? [], key2]);
-  }
-  if (!grouped2.size) return state;
-  const nextCharges = { ...charges }, nextReceipts = { ...receipts };
-  let essence = 0;
-  for (const [id2, keys2] of grouped2) {
-    const receiptKey = `${id2}:candy:expired_to_essence_v1`;
-    let quantity2 = 0;
-    for (const key2 of keys2) {
-      quantity2 += nextCharges[key2];
-      nextCharges[key2] = 0;
-    }
-    if (quantity2 <= 0) continue;
-    essence += quantity2 * EXPIRED_EVENT_CANDY_ESSENCE;
-    nextReceipts[receiptKey] = 1;
-  }
-  if (!essence) return state;
-  return { ...state, account: { ...state.account, eventCandyChargesById: nextCharges, eventShopPurchaseCounts: nextReceipts, companionEssence: (state.account.companionEssence ?? 0) + essence } };
 }
 function eventRewardClaimed(state, eventId, rewardId) {
   return (state.account.eventRewardClaimIds ?? []).includes(`${eventId}:${rewardId}`);
@@ -69867,7 +69831,6 @@ function executeGameCommand(previous, value, now, options = {}) {
     else settle();
   }
   state = reconcileAccountCollections(refreshCompanions(state, now));
-  state = settleExpiredEventCandies(state, now);
   const earlyStarterAction = options.earlyStarterChoice === true && starterCompanionMilestoneReached(state, true) && (command.type === "companion_starter" || (command.type === "companion_equip" || command.type === "companion_unequip") && !!state.account.starterCombatCompanionId);
   if (command.type.startsWith("companion_") && !earlyFeatureUnlocked(state, "companions") && !earlyStarterAction) throw new Error("companion_system_locked");
   if ((command.type === "daily_supplies_claim" || command.type === "daily_supplies_activate") && !earlyFeatureUnlocked(state, "dailySupplies")) throw new Error("daily_supplies_locked");

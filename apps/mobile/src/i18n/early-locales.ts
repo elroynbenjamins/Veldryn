@@ -20,15 +20,15 @@ import {TURKISH_GAP_ROWS} from './turkish-gap-rows';
 // Extended RU/TR copy; missing phrases deliberately fall back to English.
 export const EARLY_LOCALE_ROWS={
   // Event Hub redesign, Festival pouch and the equipment comparison sheet.
-  "Festival pouch": ["Праздничный мешочек","Festival kesesi"],
   "Festival shop": ["Праздничная лавка","Festival dükkânı"],
   "Back to the festival": ["Назад к празднику","Festivale dön"],
-  "Charges held": ["Зарядов в наличии","Mevcut kullanım"],
-  "No slots used": ["Ячейки не заняты","Yuva kullanılmıyor"],
-  "Shared by every character on this account. Festival candy takes no inventory or bank slots.": ["Общий для всех персонажей этого аккаунта. Праздничные сладости не занимают ячейки инвентаря и банка.","Bu hesaptaki tüm karakterler tarafından paylaşılır. Festival şekerleri envanter veya banka yuvası kaplamaz."],
-  "Between festivals": ["Между праздниками","Festivaller arasında"],
-  "Held candy waits here until its festival returns. Boosts already running keep their remaining time.": ["Сохранённые сладости ждут здесь возвращения своего праздника. Уже активные бонусы сохраняют оставшееся время.","Saklanan şekerler festivali dönene kadar burada bekler. Çalışan güçlendirmeler kalan sürelerini korur."],
-  "Using festival candy…": ["Используется праздничная сладость…","Festival şekeri kullanılıyor…"],
+  "Skill Candy": ["Конфета умений","Yetenek Şekeri"],
+  "Battle Candy": ["Боевая конфета","Savaş Şekeri"],
+  "Bond Candy": ["Конфета уз","Bağ Şekeri"],
+  "Pet Luck Candy": ["Конфета удачи питомцев","Evcil Şansı Şekeri"],
+  "Candy never expires. Use it whenever you like; started boosts run in real time, including offline.": ["Сладости не портятся. Используйте их когда угодно; запущенные бонусы идут в реальном времени, даже офлайн.","Şekerlerin süresi dolmaz. İstediğin zaman kullan; başlayan güçlendirmeler çevrimdışıyken bile gerçek zamanlı işler."],
+  "Candy you earn at festivals is kept here.": ["Здесь хранятся сладости, заработанные на праздниках.","Festivallerde kazandığın şekerler burada saklanır."],
+  "Using candy…": ["Используется конфета…","Şeker kullanılıyor…"],
   "How to earn": ["Как получить","Nasıl kazanılır"],
   "Festival": ["Праздник","Festival"],
   "per": ["за","başına"],

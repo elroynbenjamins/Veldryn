@@ -33,19 +33,13 @@ export const EVENT_COMMUNITY_MIN_CONTRIBUTION=100;
 export function eventPrestigeReward(source:EventActivitySource,reward:number){return source==='boss'?Math.max(0,Math.floor(reward)):0;}
 /** The earned interval is retained after expiry so offline settlement can split it. */
 export function eventCandyWindow(state:GameState,kind:EventCandyKind='skill'){
- const runtime=state.account.liveEvent;
  const raw=state.account.activeEventCandies?.[kind]??(state.account.activeEventCandies===undefined?(state.character?.activeEventCandies?.[kind]??(kind==='skill'?state.character?.activeEventCandy:undefined)):undefined);
  if(!raw||!Number.isSafeInteger(raw.lastUpdatedAtMs)||!Number.isFinite(raw.remainingSeconds)||raw.remainingSeconds<=0)return undefined;
- // Skill and Battle candy retain their earned interval after event rollover.
- // Pet Luck still uses the event fence.
- const carryover=frostfallChristmasTimedKind(kind)&&raw.itemId===raw.eventId+':candy:'+kind;
- const definition=carryover?liveEventDef(raw.eventId):runtime?.enabled?liveEventDef(runtime.eventId):undefined;
+ // A started boost runs for its full duration, whatever the festival calendar does.
+ const definition=liveEventDef(raw.eventId);
  const candy=definition?eventCandies(definition,raw.lastUpdatedAtMs).find(entry=>entry.kind===kind):undefined;
  if(!definition||!candy||raw.eventId!==definition.id||raw.itemId!==candy.id)return undefined;
- if(!carryover&&(!runtime||runtime.eventId!==definition.id))return undefined;
- const startsAtMs=carryover?raw.lastUpdatedAtMs:Math.max(runtime!.startsAtMs,raw.lastUpdatedAtMs);
- const finish=raw.lastUpdatedAtMs+Math.max(0,Math.min(candy.maxSeconds,raw.remainingSeconds))*1000;
- const endsAtMs=carryover?finish:Math.min(runtime!.endsAtMs,finish);
+ const startsAtMs=raw.lastUpdatedAtMs,endsAtMs=startsAtMs+Math.max(0,Math.min(candy.maxSeconds,raw.remainingSeconds))*1000;
  return endsAtMs>startsAtMs?{startsAtMs,endsAtMs,candy}:undefined;
 }
 /** Migrate once across the full roster; choose the latest valid expiry for a kind
@@ -76,22 +70,28 @@ export function eventCandyStatus(state:GameState,nowMs=Date.now(),kind:EventCand
  const candy=remaining>0?window?.candy:event?eventCandies(event.definition,nowMs).find(row=>row.kind===kind):window?.candy;
  return {active:remaining>0,remainingSeconds:remaining,candy};
 }
-export function eventCandyCanActivate(state:GameState,kind:EventCandyKind,nowMs:number){
- const event=claimableLiveEvent(state,nowMs);
- if(!event||!state.character)return false;
- const christmas=frostfallChristmasTimedKind(kind)&&frostfallChristmasTime(event.definition.id,nowMs);
- if(event.phase!=='active'&&!christmas)return false;
- const current=eventCandyStatus(state,nowMs,kind);
- return !current.active||current.candy?.id===event.definition.id+':candy:'+kind;
+/** Candy never expires and is pooled by type: every festival's charges of one kind are one stock.
+ * Storage keys keep the festival each charge came from, so reward grants need no migration.
+ * The running festival's own candy is spent first. */
+export function candyChargeKeys(state:GameState,kind:EventCandyKind,nowMs=Date.now()):string[]{
+ const suffix=':candy:'+kind,live=claimableLiveEvent(state,nowMs)?.definition.id+suffix;
+ return Object.entries(state.account.eventCandyChargesById??{})
+  .filter(([key,amount])=>key.endsWith(suffix)&&Number.isSafeInteger(amount)&&amount>0&&!!liveEventDef(key.slice(0,-suffix.length)))
+  .map(([key])=>key).sort((a,b)=>Number(b===live)-Number(a===live)||a.localeCompare(b));
+}
+export function candyChargeCount(state:GameState,kind:EventCandyKind,nowMs=Date.now()){
+ return candyChargeKeys(state,kind,nowMs).reduce((total,key)=>total+(state.account.eventCandyChargesById?.[key]??0),0);
+}
+/** The festival whose candy is spent next; Bond Candy's Bondbloom cap follows it. */
+export function candySourceEventId(state:GameState,kind:EventCandyKind,nowMs=Date.now()):string|undefined{
+ return candyChargeKeys(state,kind,nowMs)[0]?.slice(0,-(':candy:'+kind).length);
 }
 /** Full two-hour units for timed Skill/Battle candy, avoiding wasted charges. */
-export function frostfallCandyActivationMaximum(state:GameState,kind:EventCandyKind,nowMs:number){
- const event=claimableLiveEvent(state,nowMs);
- if(!event||!frostfallChristmasTimedKind(kind)||!eventCandyCanActivate(state,kind,nowMs))return 0;
- const candy=eventCandies(event.definition,nowMs).find(row=>row.kind===kind)!;
- const owned=state.account.eventCandyChargesById?.[candy.id]??0;
- if(!Number.isSafeInteger(owned)||owned<1)return 0;
- return Math.max(0,Math.min(owned,Math.floor((candy.maxSeconds-eventCandyStatus(state,nowMs,kind).remainingSeconds)/candy.secondsPerUse)));
+export function candyActivationMaximum(state:GameState,kind:EventCandyKind,nowMs:number){
+ const sourceId=candySourceEventId(state,kind,nowMs);
+ if(!sourceId||!state.character||!frostfallChristmasTimedKind(kind))return 0;
+ const candy=eventCandies(liveEventDef(sourceId)!,nowMs).find(row=>row.kind===kind)!;
+ return Math.max(0,Math.min(candyChargeCount(state,kind,nowMs),Math.floor((candy.maxSeconds-eventCandyStatus(state,nowMs,kind).remainingSeconds)/candy.secondsPerUse)));
 }
 export function eventCandyUtilityMultiplier(state:GameState,nowMs=Date.now(),kind:EventCandyKind='skill'){return eventCandyStatus(state,nowMs,kind).active?(kind==='pet'?2:1.1):1;}
 /** Each owned companion can earn five event Bondbloom materials. Candy XP stays uncapped. */
@@ -103,19 +103,22 @@ export function eventBondCandyMaterialUses(state:GameState,eventId:string,compan
 }
 export function consumeEventCandy(state:GameState,nowMs=Date.now(),kind:EventCandyKind='skill',companionId?:string,quantity=1):GameState{
   state=migrateAccountEventCandies(state);
-  const active=claimableLiveEvent(state,nowMs);if(!active||!state.character||(active.phase!=='active'&&!(frostfallChristmasTimedKind(kind)&&frostfallChristmasTime(active.definition.id,nowMs))))throw new Error('This event is not active.');
-  if(!eventCandyCanActivate(state,kind,nowMs))throw new Error('Another seasonal boost is active.');
-  const candy=eventCandies(active.definition,nowMs).find(entry=>entry.kind===kind);if(!candy)throw new Error('Unknown event candy.');
+  if(!state.character)throw new Error('Character required.');
   const bulk=frostfallChristmasTimedKind(kind);
   if(!Number.isSafeInteger(quantity)||quantity<1||(!bulk&&quantity!==1))throw new Error('Invalid candy quantity.');
-  const charges=state.account.eventCandyChargesById?.[candy.id]??0;if(charges<quantity)throw new Error('Earn candy from festival gifts or the event guild boss first.');
-  if(bulk&&quantity>frostfallCandyActivationMaximum(state,kind,nowMs))throw new Error('Not enough room for the full candy duration.');
+  const keys=candyChargeKeys(state,kind,nowMs),sourceId=candySourceEventId(state,kind,nowMs);
+  if(!sourceId||candyChargeCount(state,kind,nowMs)<quantity)throw new Error('Earn candy from festival gifts or the event guild boss first.');
+  const candy=eventCandies(liveEventDef(sourceId)!,nowMs).find(entry=>entry.kind===kind)!;
+  if(bulk&&quantity>candyActivationMaximum(state,kind,nowMs))throw new Error('Not enough room for the full candy duration.');
   if(kind==='pet'&&eventCandyStatus(state,nowMs,kind).remainingSeconds+candy.secondsPerUse>candy.maxSeconds)throw new Error('Not enough room for the full candy duration.');
-  state={...state,account:{...state.account,eventCandyChargesById:{...(state.account.eventCandyChargesById??{}),[candy.id]:charges-quantity}}};
+  const charges={...(state.account.eventCandyChargesById??{})};
+  let due=quantity;
+  for(const key of keys){const spent=Math.min(due,charges[key]);charges[key]-=spent;due-=spent;if(!due)break;}
+  state={...state,account:{...state.account,eventCandyChargesById:charges}};
   if(!state.character)throw new Error('Character required.');
   if(kind==='companion'){
     const targetId=companionId??state.character.equippedCombatCompanionId;if(!targetId||(state.account.unlockedCombatCompanionIds??[]).includes(targetId)===false)throw new Error('Select a companion you own.');
-    const materialKey=`${active.definition.id}:candy:companion_material:${targetId}`,materialUses=eventBondCandyMaterialUses(state,active.definition.id,targetId);
+    const materialKey=`${sourceId}:candy:companion_material:${targetId}`,materialUses=eventBondCandyMaterialUses(state,sourceId,targetId);
     // Legacy event-wide grants are retained, but were not attributed to a companion.
     // New claims use a per-companion event key. Once capped, the candy still grants XP.
     const awarded=awardCompanionCandyXp(state,targetId,75,nowMs);
@@ -126,45 +129,8 @@ export function consumeEventCandy(state:GameState,nowMs=Date.now(),kind:EventCan
   }
   const current=eventCandyStatus(state,nowMs,kind);if(current.active&&current.remainingSeconds>=candy.maxSeconds)throw new Error('Event candy duration is already full.');
   const next=Math.min(candy.maxSeconds,current.remainingSeconds+candy.secondsPerUse*quantity);
-  const timers={...(state.account.activeEventCandies??{}),[kind]:{eventId:active.definition.id,itemId:candy.id,remainingSeconds:next,lastUpdatedAtMs:nowMs}};
+  const timers={...(state.account.activeEventCandies??{}),[kind]:{eventId:sourceId,itemId:candy.id,remainingSeconds:next,lastUpdatedAtMs:nowMs}};
   return {...state,account:{...state.account,activeEventCandies:timers}};
-}
-/** Small one-time consolation after an event's claim window closes.
- * Called by the canonical command engine: the receipt, charge removal and Essence
- * reward commit atomically with the next successful gameplay action. */
-export const EXPIRED_EVENT_CANDY_ESSENCE=10;
-export function settleExpiredEventCandies(state:GameState,nowMs:number):GameState{
- const runtime=state.account.liveEvent;
- if(!runtime?.enabled||nowMs<runtime.startsAtMs)return state;
- const charges=state.account.eventCandyChargesById??{},receipts=state.account.eventShopPurchaseCounts??{};
- const grouped=new Map<string,string[]>();
- for(const [key,amount] of Object.entries(charges)){
-  if(!Number.isSafeInteger(amount)||amount<=0)continue;
-  const boundary=key.lastIndexOf(':candy:');
-  if(boundary<1)continue;
-  const id=key.slice(0,boundary),kind=key.slice(boundary+7);
-  if(!['skill','combat','companion','pet'].includes(kind)||!liveEventDef(id))continue;
-  const ownEvent=id===runtime.eventId,definition=liveEventDef(id)!;
-  const claimEnd=runtime.graceEndsAtMs??runtime.endsAtMs+definition.claimGraceDays*86400_000;
-  // The single authoritative live-event row has advanced to a different event,
-  // or the current event's entire reward-claim window has elapsed.
-  if(ownEvent?nowMs<claimEnd:nowMs<runtime.startsAtMs)continue;
-  const receiptKey=`${id}:candy:expired_to_essence_v1`;
-  if(receipts[receiptKey])continue;
-  grouped.set(id,[...(grouped.get(id)??[]),key]);
- }
- if(!grouped.size)return state;
- const nextCharges={...charges},nextReceipts={...receipts};let essence=0;
- for(const [id,keys] of grouped){
-  const receiptKey=`${id}:candy:expired_to_essence_v1`;
-  let quantity=0;
-  for(const key of keys){quantity+=nextCharges[key];nextCharges[key]=0;}
-  if(quantity<=0)continue;
-  essence+=quantity*EXPIRED_EVENT_CANDY_ESSENCE;
-  nextReceipts[receiptKey]=1;
- }
- if(!essence)return state;
- return {...state,account:{...state.account,eventCandyChargesById:nextCharges,eventShopPurchaseCounts:nextReceipts,companionEssence:(state.account.companionEssence??0)+essence}};
 }
 export function eventMilestones(state:GameState,nowMs=Date.now()):EventMilestone[]{const event=claimableLiveEvent(state,nowMs);return event&&state.character?event.definition.milestones(state.character.classId):[];}
 export function eventRewardClaimed(state:GameState,eventId:string,rewardId:string){return (state.account.eventRewardClaimIds??[]).includes(`${eventId}:${rewardId}`);}

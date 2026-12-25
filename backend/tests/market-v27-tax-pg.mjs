@@ -9,7 +9,11 @@ const tuple=q=>[q.grossGold,q.buyerFeeGold,q.sellerFeeGold,q.buyerTotalGold,q.se
 const activate=()=>m.sql.unsafe('update private.market_tax_guard_v27 set enabled=true where singleton');
 const disableOrders=()=>m.sql.unsafe('update private.market_order_guard_v26 set orders_enabled=false where singleton');
 try {
- await m.sql.unsafe(m.read('migrations/20261226000100_market_dual_trade_tax_v27.sql'));
+ // The migration owns BEGIN/COMMIT; reserve one physical connection, then
+ // release it back to the full pool for the real multi-session race tests.
+ const migrationConnection=await m.sql.reserve();
+ try {await migrationConnection.unsafe(m.read('migrations/20261226000100_market_dual_trade_tax_v27.sql'));}
+ finally {migrationConnection.release();}
  const seller=await m.account({gold:1000,inventory:[{itemId:ORE,quantity:1000}]});
  const buyer=await m.account({gold:1000000}),other=await m.account({gold:1000000}),out=await m.account({gold:1000000});
  const smith=await m.account({gold:1000,pouch:[stackOf('dual-gear'),stackOf('locked-copy')],gear:[copy('dual-gear'),copy('locked-copy',{locked:true})]});

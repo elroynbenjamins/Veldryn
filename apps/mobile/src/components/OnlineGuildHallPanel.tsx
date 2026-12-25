@@ -145,24 +145,24 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
  </View>;
  const shopFallback=()=>previewMode?<Panel><Text style={s.copy}>{ui('Construction and bank balances require a connected Guild. This is a memory-only layout preview.')}</Text></Panel>:shopLoading&&!shop?<Panel><ActivityIndicator color={C.accent}/><Text style={s.copy}>{ui('Loading Guild Bank and construction…')}</Text></Panel>:!shop?<Panel><Text accessibilityRole="alert" style={s.error}>{shopError||ui('Guild supplies are unavailable.')}</Text><GameButton title={ui("Retry")} tone="secondary" loading={shopLoading} disabled={shopLoading} onPress={()=>void refreshShop()}/></Panel>:null;
  return <View style={s.root}>
-  <View style={s.header}>
+  {!compactNavigation||section!=='Overview'?<View style={s.header}>
    <View style={s.crest}><Image source={guildFacilityArtwork('banner_gallery')} style={s.crestImage} resizeMode="contain" accessible={false}/></View>
    <View style={s.flex}><Text accessibilityRole="header" style={s.title}>{compactNavigation?guildRedesignText(language,section==='Overview'?'Progression':section==='Construction'?'Guild Construction':section==='Bank'?'Guild Bank':section==='Shop'?'Guild Shop':'Guild Legacy'):ui("Guild Hall")}</Text>{!compactNavigation?<Text style={s.note}>{ui('Shared progression and lasting benefits')}</Text>:null}</View>
    {headerHelp?<View style={s.helpWrap}>{headerHelp}</View>:null}
    {onRefresh?<Pressable accessibilityRole="button" accessibilityLabel={ui("Refresh Guild Hall and supplies")} disabled={loading||(needsSupplies&&shopLoading)} accessibilityState={{disabled:loading||(needsSupplies&&shopLoading)}} onPress={()=>{onRefresh();if(needsSupplies)void refreshShop()}} style={({pressed})=>[s.refresh,pressed&&s.pressed]}><Text style={s.refreshText}>↻</Text></Pressable>:null}
-  </View>
+  </View>:null}
   {!compactNavigation?<ScrollView ref={hallTabsRef} horizontal showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={ui("Guild Hall sections")} contentContainerStyle={s.tabs}>
    {DESTINATIONS.map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:section===id}} onLayout={({nativeEvent})=>{hallTabOffsets.current[id]=nativeEvent.layout.x;if(section===id)hallTabsRef.current?.scrollTo({x:Math.max(0,nativeEvent.layout.x-12),animated:false})}} onPress={()=>navigate(id)} style={({pressed})=>[s.tab,{borderBottomColor:section===id?social:'transparent'},pressed&&s.pressed]}><Text style={[s.tabText,{color:section===id?social:C.muted},section===id&&s.tabTextSelected]}>{ui(id)}</Text></Pressable>)}
   </ScrollView>:null}
   {compactNavigation&&(section==='Bank'||section==='Shop'||section==='Legacy')?<GameButton compact tone="secondary" title={guildRedesignText(language,'All upgrades')} onPress={()=>navigate('Overview')}/>:null}
   {section==='Overview'&&compactNavigation?<View style={s.root}>
    {shopFallback()}
-   <GuildUpgradeOverview shop={shop} onOpenSkills={id=>onOpenSkills?.(id)} onOpenConstruction={openConstruction} onOpenBank={()=>navigate('Bank')} onOpenShop={()=>navigate('Shop')} onOpenLegacy={()=>navigate('Legacy')} refreshKey={upgradeRefresh}/>
-   <View style={s.heading}><Text accessibilityRole="header" style={[s.headingText,{color:social}]}>{ui('Active construction benefits')}</Text><Text style={s.counter}>{ui('{count} unlocked',{count:benefitsList.length})}</Text></View>
+   <GuildUpgradeOverview shop={shop} onOpenSkills={id=>onOpenSkills?.(id)} onOpenConstruction={openConstruction} onOpenBank={()=>navigate('Bank')} onOpenShop={()=>navigate('Shop')} onOpenLegacy={()=>navigate('Legacy')} refreshKey={upgradeRefresh} onRefresh={()=>{onRefresh?.();void refreshShop()}}/>
+   {shop?<><View style={s.heading}><Text accessibilityRole="header" style={[s.headingText,{color:social}]}>{ui('Active construction benefits')}</Text><Text style={s.counter}>{ui('{count} unlocked',{count:benefitsList.length})}</Text></View>
    <Panel flat style={s.benefitList}>
     {benefitsList.length?benefitsList.map((item,index)=><View key={item.name} style={[s.benefit,index>0&&s.benefitDivider]}><Text style={s.check}>✓</Text><View style={s.flex}><Text style={s.benefitTitle}>{item.name}</Text><Text style={s.note}>{item.detail}</Text></View></View>):<Text style={s.copy}>{ui('Complete Guild Construction to unlock permanent shared bonuses.')}</Text>}
     <Text style={s.note}>{ui('Shop quality unlocked: {quality}. Construction does not award free items.',{quality:contentText(language,benefits.shopQuality.charAt(0).toUpperCase()+benefits.shopQuality.slice(1))})}</Text>
-   </Panel>
+   </Panel></>:null}
   </View>:null}
   {section==='Overview'&&!compactNavigation?<View style={s.root}>
    {renderHallProgress()}

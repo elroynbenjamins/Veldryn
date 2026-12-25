@@ -133,7 +133,7 @@ function client(){
 
 async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
  const {data,error}=await client().rpc(name,args);
- if(error)throw new Error(error.message);
+ if(error)throw Object.assign(new Error(error.message),{code:error.code});
  return data as T;
 }
 
@@ -314,7 +314,7 @@ export interface MarketGearPage{
  limit:number;
  offset:number;
 }
-export type MarketGearSort='price_asc'|'price_desc'|'newest';
+export type MarketGearSort='price_asc'|'price_desc'|'rarity_desc'|'newest'|'oldest';
 
 /** What is for sale, narrowed server-side.
  *
@@ -329,11 +329,17 @@ export async function loadMarketGear(input:{
 }={}):Promise<MarketGearPage>{
  if(input.itemIds!==undefined&&input.itemIds!==null&&!input.itemIds.length)return {entries:[],total:0,limit:input.limit??30,offset:input.offset??0};
  if(input.itemIds&&input.itemIds.length>800)throw new Error('invalid_market_request');
- return rpc<MarketGearPage>('market_equipment_browse_v23',{
-  p_item_ids:input.itemIds?[...input.itemIds]:null,
-  p_sort:input.sort??'price_asc',
-  p_limit:input.limit??30,
-  p_offset:input.offset??0});
+ const args={p_item_ids:input.itemIds?[...input.itemIds]:null,
+  p_sort:input.sort??'price_asc',p_limit:input.limit??30,p_offset:input.offset??0};
+ try{return await rpc<MarketGearPage>('market_equipment_browse_v28',args);}
+ catch(error){
+  // A pre-V28 backend can serve only its original three sorts. Never
+  // substitute another sort or broaden an item restriction, and never retry
+  // a gate/access refusal through a different RPC.
+  if((error as {code?:string})?.code==='PGRST202'&&['price_asc','price_desc','newest'].includes(args.p_sort))
+   return rpc<MarketGearPage>('market_equipment_browse_v23',args);
+  throw error;
+ }
 }
 
 /** The corridor for ONE copy: the same band the sale will be checked

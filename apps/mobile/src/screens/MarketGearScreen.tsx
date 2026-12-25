@@ -72,7 +72,7 @@ const SLOT_LABEL:Readonly<Record<GearSlot,string>>={weapon:'Weapon',offhand:'Off
  helmet:'Helmet',chest:'Chest',legs:'Legs',boots:'Boots',gloves:'Gloves',cape:'Cape',
  amulet:'Amulet',ring:'Ring'};
 const SORTS:readonly {id:MarketGearSort;label:string}[]=[
- {id:'price_asc',label:'Cheapest'},{id:'price_desc',label:'Dearest'},{id:'newest',label:'Newest'}];
+ {id:'price_desc',label:'Highest price'},{id:'price_asc',label:'Lowest price'},{id:'rarity_desc',label:'Highest rarity'},{id:'newest',label:'Newest listings'},{id:'oldest',label:'Oldest listings'}];
 
 /** One copy the player holds and could list. */
 interface SellableCopy{
@@ -164,7 +164,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  const [tab,setTab]=useState<GearTab>('buy');
  const [slot,setSlot]=useState<GearSlot|null>(null);
  const [classId,setClassId]=useState<ClassId|null>(null),[tier,setTier]=useState<number|null>(null);
- const [filterOpen,setFilterOpen]=useState<'slot'|'tier'|'class'|null>(null);
+ const [filterOpen,setFilterOpen]=useState<'slot'|'tier'|'class'|'sort'|null>(null);
  const [sort,setSort]=useState<MarketGearSort>('price_asc');
  const [page,setPage]=useState<MarketGearPage>(preview??EMPTY_PAGE);
  const [pageKey,setPageKey]=useState(''),pageRef=useRef<MarketGearPage>(preview??EMPTY_PAGE),browseGeneration=useRef(0),browseBusy=useRef(false);
@@ -372,9 +372,11 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
      <FilterChipV2 icon={slot?SLOT_ICONS[slot]:undefined} domain="social" label={a(slot?SLOT_LABEL[slot]:'All slots')+' ▾'} selected={!!slot||filterOpen==='slot'} onPress={()=>setFilterOpen(filterOpen==='slot'?null:'slot')}/>
      <FilterChipV2 domain="social" label={(tier?'T'+tier:a('All tiers'))+' ▾'} selected={!!tier||filterOpen==='tier'} onPress={()=>setFilterOpen(filterOpen==='tier'?null:'tier')}/>
      <FilterChipV2 icon={classId?classEmblemIconArtwork[classId]:undefined} domain="social" label={(classId?contentText(language,CLASSES.find(row=>row.id===classId)?.name??classId):a('All classes'))+' ▾'} selected={!!classId||filterOpen==='class'} onPress={()=>setFilterOpen(filterOpen==='class'?null:'class')}/>
+     <FilterChipV2 domain="social" label={a(SORTS.find(row=>row.id===sort)?.label??'Lowest price')+' ▾'} selected={filterOpen==='sort'||sort!=='price_asc'} onPress={()=>setFilterOpen(filterOpen==='sort'?null:'sort')}/>
     </View>
-    <GameModalSurface visible={filterOpen!==null} onClose={()=>setFilterOpen(null)} reduceMotion={state.settings.reduceMotion} backdropLabel={a('Close filters')}>
-    <GameModalHeader domain="social" title={a(filterOpen==='slot'?'Equipment slot':filterOpen==='tier'?'Equipment tier':'Class')} onClose={()=>setFilterOpen(null)}/>
+    <GameModalSurface visible={filterOpen!==null} presentation="dialog" onClose={()=>setFilterOpen(null)} reduceMotion={state.settings.reduceMotion} backdropLabel={a('Close filters')}>
+    <GameModalHeader domain="social" title={a(filterOpen==='slot'?'Equipment slot':filterOpen==='tier'?'Equipment tier':filterOpen==='class'?'Class':'Sort')} onClose={()=>setFilterOpen(null)}/>
+    <ScrollView style={s.filterScroll} contentContainerStyle={s.filterScrollContent} keyboardShouldPersistTaps="handled">
     {filterOpen==='slot'?<View accessibilityRole="radiogroup" style={s.filterGrid}>
      {[null,...SLOTS].map(value=><Pressable key={value??'all'} accessibilityRole="radio" accessibilityState={{checked:slot===value}} onPress={()=>{setSlot(value);setFilterOpen(null)}} style={[s.filterOption,slot===value&&s.filterSelected]}>
       {value?<Image source={SLOT_ICONS[value]} style={s.filterIcon}/>:null}<Text style={s.rowMeta}>{a(value?SLOT_LABEL[value]:'All slots')}</Text>
@@ -383,12 +385,13 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     {filterOpen==='tier'?<View accessibilityRole="radiogroup" style={s.filterGrid}>
      {[null,...tiers].map(value=><Pressable key={value??'all'} accessibilityRole="radio" accessibilityState={{checked:tier===value}} onPress={()=>{setTier(value);setFilterOpen(null)}} style={[s.filterOption,tier===value&&s.filterSelected]}><Text style={s.rowMeta}>{value?'T'+value:a('All tiers')}</Text></Pressable>)}
     </View>:null}
-    {filterOpen==='class'?<View accessibilityRole="radiogroup" style={s.filterGrid}>
-     <Pressable accessibilityRole="radio" accessibilityState={{checked:classId===null}} onPress={()=>{setClassId(null);setFilterOpen(null)}} style={[s.filterOption,classId===null&&s.filterSelected]}><Text style={s.rowMeta}>{a('All classes')}</Text></Pressable>
-     {CLASSES.map(row=><Pressable key={row.id} accessibilityRole="radio" accessibilityState={{checked:classId===row.id}} onPress={()=>{setClassId(row.id);setFilterOpen(null)}} style={[s.filterOption,classId===row.id&&s.filterSelected]}><Image source={classEmblemIconArtwork[row.id]} style={s.filterIcon}/><Text style={s.rowMeta}>{contentText(language,row.name)}</Text></Pressable>)}
+    {filterOpen==='class'?<View accessibilityRole="radiogroup" style={s.classGrid}>
+     <Pressable accessibilityRole="radio" accessibilityLabel={a('All classes')} accessibilityState={{checked:classId===null}} onPress={()=>{setClassId(null);setFilterOpen(null)}} style={[s.filterOption,s.allClasses,classId===null&&s.filterSelected]}><Text style={s.rowMeta}>{a('All classes')}</Text></Pressable>
+     {[CLASSES.slice(0,3),CLASSES.slice(3,6),CLASSES.slice(6,9)].map((rows,index)=><View key={index} style={s.classRow}>{rows.map(row=><Pressable key={row.id} accessibilityRole="radio" accessibilityLabel={contentText(language,row.name)} accessibilityState={{checked:classId===row.id}} onPress={()=>{setClassId(row.id);setFilterOpen(null)}} style={[s.filterOption,s.classOption,classId===row.id&&s.filterSelected]}><Image source={classEmblemIconArtwork[row.id]} style={s.classIcon}/><Text style={[s.rowMeta,s.className]}>{contentText(language,row.name)}</Text></Pressable>)}</View>)}
     </View>:null}
+    {filterOpen==='sort'?<View accessibilityRole="radiogroup" style={s.sortList}>{SORTS.map(row=><Pressable accessibilityRole="radio" accessibilityLabel={a(row.label)} accessibilityState={{checked:row.id===sort}} key={row.id} onPress={()=>{setSort(row.id);setFilterOpen(null)}} style={[s.filterOption,s.sortOption,row.id===sort&&s.filterSelected]}><Text style={s.rowMeta}>{a(row.label)}</Text>{row.id===sort?<Text accessibilityElementsHidden style={s.rowExtras}>✓</Text>:null}</Pressable>)}</View>:null}
+    </ScrollView>
     </GameModalSurface>
-    <Pressable accessibilityRole="button" accessibilityLabel={a('Sort')+': '+a(SORTS.find(row=>row.id===sort)?.label??'Cheapest')} onPress={()=>setSort(SORTS[(SORTS.findIndex(row=>row.id===sort)+1)%SORTS.length].id)} style={s.sortControl}><Text style={s.rowMeta}>{a('Sort')}: {a(SORTS.find(row=>row.id===sort)?.label??'Cheapest')} ↻</Text></Pressable>
    {displayedPage.entries.map(listing=><Pressable key={listing.offerId} style={s.row}
     accessibilityRole="button"
     accessibilityLabel={name(listing.itemId)+', '+copyLine(listing.rarity,
@@ -589,7 +592,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  yours:{...typography.caption,color:C.muted},
  chevron:{...typography.title,color:C.muted},
  rail:{gap:spacing.xs},
- filterRow:{flexDirection:'row',flexWrap:'wrap',gap:6},filterGrid:{flexDirection:'row',flexWrap:'wrap',gap:6,padding:8,borderRadius:8,borderWidth:1,borderColor:C.line},filterOption:{minHeight:48,flexBasis:'30%',flexGrow:1,flexDirection:'row',alignItems:'center',gap:5,padding:6,borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},filterSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},filterIcon:{width:24,height:24},sortControl:{alignSelf:'flex-end',minHeight:44,justifyContent:'center',paddingHorizontal:6},
+ filterRow:{flexDirection:'row',flexWrap:'wrap',gap:6},filterGrid:{flexDirection:'row',flexWrap:'wrap',gap:6,padding:8,borderRadius:8,borderWidth:1,borderColor:C.line},filterOption:{minHeight:48,flexBasis:'30%',flexGrow:1,flexDirection:'row',alignItems:'center',gap:5,padding:6,borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},filterSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},filterIcon:{width:24,height:24},filterScroll:{flexGrow:0,flexShrink:1,minHeight:0},filterScrollContent:{paddingVertical:6},classGrid:{gap:6},allClasses:{flexBasis:'auto',flexGrow:0,minHeight:48,justifyContent:'center'},classRow:{flexDirection:'row',gap:6},classOption:{flex:1,minWidth:0,flexBasis:0,minHeight:72,flexDirection:'column',justifyContent:'center'},classIcon:{width:32,height:32},className:{textAlign:'center',flexShrink:1},sortList:{gap:6},sortOption:{flexBasis:'auto',flexGrow:0,justifyContent:'space-between'},
  label:{...typography.bodyStrong,color:C.text},
  facts:{gap:2,paddingVertical:spacing.xs},
  fact:{flexDirection:'row',justifyContent:'space-between',gap:spacing.sm,

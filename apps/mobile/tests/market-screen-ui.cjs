@@ -99,7 +99,7 @@ test('the client sends no identity, revision or request hash, and only calls rev
   // reviewed public surface, never a private routine or an ad-hoc query.
   'market_buy_equipment_v23','market_buy_units_v21','market_cancel_order_v26','market_order_v26','market_sell_v26',
   'market_cancel_offer_v18','market_claim_v24','market_depth_v19',
-  'market_equipment_browse_v23','market_equipment_price_guide_v23',
+  'market_equipment_browse_v23','market_equipment_browse_v28','market_equipment_price_guide_v23',
   'market_list_equipment_v23','market_list_resource_v18',
   'market_material_v19','market_my_offers_v18',
   'market_status_v18','market_quote_units_v27','market_quote_equipment_v27','market_buy_units_v27','market_buy_equipment_v27',

@@ -149,3 +149,15 @@ test('every gear error code the lane can raise has plain copy',()=>{
  assert.ok(!/market_equipment_[a-z_]+'\s*:\s*'market_/.test(client),
   'an error code was mapped to another error code');
 });
+
+test('four centered selectors, five server sorts and exactly three visual class rows',()=>{
+ assert.equal([...screen.matchAll(/<FilterChipV2/g)].length,4);
+ assert.match(screen,/GameModalSurface visible=\{filterOpen!==null\} presentation="dialog"/);
+ assert.match(screen,/ScrollView style=\{s.filterScroll\}/);
+ assert.match(screen,/style=\{\[s.filterOption,s.allClasses/);
+ assert.match(screen,/CLASSES.slice\(0,3\),CLASSES.slice\(3,6\),CLASSES.slice\(6,9\)/);
+ assert.match(screen,/classOption:\{flex:1,minWidth:0,flexBasis:0,minHeight:72/);
+ assert.match(screen,/accessibilityLabel=\{contentText\(language,row.name\)\}/);
+ for(const id of ['price_asc','price_desc','rarity_desc','newest','oldest'])assert.ok(screen.includes("id:'"+id+"'"));
+ assert.ok(!screen.includes('sortControl'));
+});

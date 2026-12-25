@@ -16,9 +16,10 @@ import {contentText} from '../i18n/content-text';
  * Resources are shown as their icons with a count; names are read out to
  * screen readers instead of being printed.
  */
-import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View,type ImageSourcePropType} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {GuildTaggedPlayerName} from '../components/GuildTaggedPlayerName';
 import {ResourceIcon} from '../components/ResourceIcon';
 import {useGameTheme} from '../theme/ThemeContext';
 import type {ThemeColors} from '../theme/theme';
@@ -112,7 +113,7 @@ const CHEST_ITEM:Record<string,string>={gem_dust:'GEM_DUST',tempering_dust:'TEMP
 const PARTY_KEY='veldryn.world-boss.party.v1';
 const LIVE:WorldBossScreenApi={overview:worldBossOverview,attack:worldBossAttack,replay:worldBossReplay,donate:worldBossDonate,openChests:worldBossOpenChests,buy:worldBossBuy,rankings:worldBossRankings};
 
-export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMotion=false,api=LIVE}:{onClose:()=>void;onHidden?:()=>void;onSaveChanged:()=>void|Promise<unknown>;reduceMotion?:boolean;api?:WorldBossScreenApi}){
+export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMotion=false,api=LIVE,rankingsChatDock,onRankingsVisibilityChange}:{onClose:()=>void;onHidden?:()=>void;onSaveChanged:()=>void|Promise<unknown>;reduceMotion?:boolean;api?:WorldBossScreenApi;rankingsChatDock?:ReactNode;onRankingsVisibilityChange?:(visible:boolean)=>void}){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=useGameLanguage();
  const t=useCallback((key:WorldBossEventKey,params?:TranslationParams)=>worldBossEventText(language,key,params),[language]);
@@ -146,8 +147,9 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  const [options,setOptions]=useState<Record<string,string>>({});
  const [board,setBoard]=useState<BoardId>('damage');
  const [boards,setBoards]=useState<Partial<Record<BoardId,WorldBossLiveBoard>>>({});
- // The ranking row whose party is shown.
- const [openRow,setOpenRow]=useState<string|null>(null);
+ const [expandedRanks,setExpandedRanks]=useState(false);
+ const rankingsVisible=status==='ready'&&!!overview&&section==='rankings'&&!review&&!picker&&!replay;
+ useEffect(()=>{onRankingsVisibilityChange?.(rankingsVisible);return ()=>onRankingsVisibilityChange?.(false);},[rankingsVisible,onRankingsVisibilityChange]);
  const boardRead=useRef<Partial<Record<BoardId,{of:string;atMs:number}>>>({});
  const [boardFailed,setBoardFailed]=useState(false);
  const [boardTry,setBoardTry]=useState(0);
@@ -703,67 +705,45 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  // ── Rankings: this boss, and the season of three bosses ─────────────────────
  const ranks=boards[board];
  const rankings=()=>{
-  // Tapping a row shows the party that account last attacked with: class emblem and level of each character.
-  const fighters=(row:WorldBossLiveBoard['top'][number])=><View style={s.rankParty}>{(row.party??[]).map((f,i)=>{
-   const emblem=classEmblemIconArtwork[f.classId as ClassId];
-   return <View key={i} style={s.rankFighter} accessible accessibilityLabel={(SKILLS_V2_CLASS_NAMES[f.classId as ClassId]??title(f.classId.toLowerCase()))+' '+t('Level {level}',{level:f.level})}>
-    {emblem?<Image source={emblem} style={s.rankEmblem} accessibilityIgnoresInvertColors/>:null}
-    <Text style={s.small}>{f.level}</Text></View>;})}</View>;
-  const line=(r:WorldBossLiveBoard['top'][number])=>{
-   const key=board+':'+r.accountId,members=r.party??[],open=openRow===key&&members.length>0;
-   return <View key={key}>
-    <Pressable accessibilityRole="button" accessibilityState={{expanded:open}} disabled={!members.length} onPress={()=>setOpenRow(open?null:key)} style={[s.rankRow,r.isViewer&&s.viewerRow]}>
-     <Text style={s.rank}>{r.rank}</Text><Text style={[r.isViewer?s.value:s.body,s.flex]} numberOfLines={1}>{r.displayName}</Text>
-     <Text style={s.value}>{n(r.creditedDamage)}</Text>{members.length?<Text style={s.chevron}>{open?'▴':'▾'}</Text>:null}</Pressable>
-    {open?fighters(r):null}
-   </View>;
-  };
-  const podium=ranks?ranks.top.filter(r=>r.rank<=3):[],rest=ranks?ranks.top.filter(r=>r.rank>3):[];
-  const medal=[C.accent,C.muted,'#C58A5C'],order=[podium[1],podium[0],podium[2]].filter(Boolean),hidden=ranks?ranks.totalRanked-ranks.top.length-ranks.aroundViewer.length:0;
+  const rankName=(row:WorldBossLiveBoard['top'][number])=><GuildTaggedPlayerName name={row.displayName} guildTag={row.guildTag}
+   tagColorId={row.guildTagColorId} nameStyle={row.nameStyle} reduceMotion={reduceMotion} hideBadges numberOfLines={1} style={s.rankName}/>;
+  const line=(r:WorldBossLiveBoard['top'][number],i:number)=><View key={String(r.rank)+':'+i} style={[s.rankRow,r.isViewer&&s.viewerRow]}>
+   <Text style={[s.rank,r.rank<=3&&{color:C.accent}]}>{n(r.rank)}</Text><View style={s.rankNameBox}>{rankName(r)}</View><Text style={s.rankDamage}>{n(r.creditedDamage)}</Text>
+  </View>;
+  const me=ranks?.viewer,above=me?[...ranks!.top,...ranks!.aroundViewer].find(r=>r.rank===me.rank-1):undefined;
+  const top=ranks?.top??[],first=top.slice(0,3),rest=top.slice(3);
+  const hidden=ranks?Math.max(0,ranks.totalRanked-top.length-ranks.aroundViewer.length):0;
   return <>
    <View style={s.tabs} accessibilityRole="tablist">
-    {(['damage','season'] as const).map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:board===id}} onPress={()=>{setBoard(id);setOpenRow(null);}} style={[s.tab,board===id&&s.tabActive]}>
+    {(['damage','season'] as const).map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:board===id}} onPress={()=>{setBoard(id);setExpandedRanks(false);}} style={[s.tab,board===id&&s.tabActive]}>
      <Text style={[s.tabText,board===id&&s.tabTextActive]}>{id==='damage'?t('Boss damage'):t('Season damage')}</Text></Pressable>)}
    </View>
    <Text style={s.small}>{board==='damage'?t('Total damage credited across your attempts.'):t('Damage added up over one rotation of the three bosses. It starts again with each rotation.')} {t('Leaderboards are for prestige; they pay no rewards.')}</Text>
    {ranks?<>
-    {podium.length?<View style={s.podium}>
-     {order.map(r=>{
-      const key=board+':'+r.accountId,emblem=classEmblemIconArtwork[(r.party?.[0]?.classId??'') as ClassId],colour=medal[r.rank-1],open=openRow===key;
-      return <Pressable key={key} accessibilityRole="button" accessibilityState={{expanded:open}} accessibilityLabel={r.rank+'. '+r.displayName+', '+n(r.creditedDamage)}
-       disabled={!r.party?.length} onPress={()=>setOpenRow(open?null:key)} style={s.podiumCol}>
-       <View style={[s.podiumFace,{borderColor:colour},r.isViewer&&s.viewerRow]}>{emblem?<Image source={emblem} style={s.emblem} accessibilityIgnoresInvertColors/>:null}</View>
-       <Text style={s.slotName} numberOfLines={1}>{r.displayName}</Text>
-       <Text style={s.small}>{n(r.creditedDamage)}</Text>
-       <View style={[s.podiumStep,{height:r.rank===1?84:r.rank===2?60:44}]}><Text style={[s.podiumRank,{color:colour}]}>{r.rank}</Text></View>
-      </Pressable>;
-     })}
-    </View>:null}
-    {podium.filter(r=>openRow===board+':'+r.accountId).map(r=><View key={r.accountId} style={s.panel}><Text style={s.value}>{r.displayName}</Text>{fighters(r)}</View>)}
-    {rest.length||ranks.aroundViewer.length?<View style={s.list}>
-     {rest.map(line)}
-     {ranks.aroundViewer.length?<>{hidden>0?<Text style={[s.small,s.centerText]}>{t('{count} more',{count:n(hidden)})}</Text>:null}{ranks.aroundViewer.map(line)}</>:null}
-    </View>:null}
-    {ranks.viewer?null:<Text style={s.body}>{t('Attack once to enter the rankings.')}</Text>}
+    {me?<View style={[s.panel,s.viewerRow]}>
+     <Text style={s.value}>{t('Your rank: {rank} of {total} · top {percent}%',{rank:n(me.rank),total:n(ranks.totalRanked),percent:ranks.viewerTopPercent??100})}</Text>
+     {line(me,0)}
+     {above?<Text style={s.small}>{t('{damage} more damage passes {name}',{damage:n(above.creditedDamage-me.creditedDamage+1),name:above.displayName})}</Text>:null}
+    </View>:<Text style={s.body}>{t('Attack once to enter the rankings.')}</Text>}
+    {first.length?<View style={s.list}>{first.map(line)}{rest.length?<Pressable accessibilityRole="button" accessibilityState={{expanded:expandedRanks}} onPress={()=>setExpandedRanks(v=>!v)} style={s.rankExpand}>
+     <Text style={s.value}>{t('{count} more',{count:n(rest.length)})} {expandedRanks?'▴':'▾'}</Text></Pressable>:null}{expandedRanks?rest.map(line):null}</View>:null}
+    {ranks.aroundViewer.length?<View style={s.list}>{hidden>0?<Text style={[s.small,s.centerText]}>{t('{count} more',{count:n(hidden)})}</Text>:null}{ranks.aroundViewer.map(line)}</View>:null}
    </>:boardFailed?<><Text style={s.body}>{t('Could not reach the World Boss. Try again.')}</Text>{button(t('Try again'),()=>setBoardTry(value=>value+1),'secondary')}</>
     :<ActivityIndicator color={C.accent} style={s.center}/>}
   </>;
  };
- const rankFooter=()=>{
-  if(!ranks?.viewer)return canAttack?<View style={s.footer}>{button(attackLabel,()=>setSection('battle'),'cta')}</View>:null;
-  const me=ranks.viewer,above=[...ranks.top,...ranks.aroundViewer].find(r=>r.rank===me.rank-1);
-  return <View style={[s.footer,s.footerRow]}>
-   <View style={s.flex}><Text style={s.value}>{t('Rank {rank} · top {percent}%',{rank:n(me.rank),percent:ranks.viewerTopPercent??100})}</Text>
-    {above?<Text style={s.small} numberOfLines={1}>{t('{damage} more damage passes {name}',{damage:n(above.creditedDamage-me.creditedDamage+1),name:above.displayName})}</Text>:null}</View>
-   {canAttack?<View>{button(t('Battle'),()=>setSection('battle'),'cta')}</View>:null}
-  </View>;
- };
+ const rankFooter=()=>canAttack?<View style={s.footer}>{button(t('Battle'),()=>setSection('battle'),'cta')}</View>:null;
 
  const percent=overview.remainingBps/100;
  return <View style={s.root}>
   {header}
   <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   <View style={s.hero}>
+   {section==='rankings'?<View style={[s.panel,s.compactRankHero]}>
+    {art?<Image source={art.phase[overview.phase]??art.master} resizeMode="contain" style={s.compactRankArt} accessibilityIgnoresInvertColors/>:null}
+    <View style={s.rankNameBox}><Text style={s.value}>{contentText(language,boss.name)}</Text><Text style={s.small}>{overview.defeated?t('Residual Echo'):phaseName}{overview.open?' · '+t('Ends in {hours} h',{hours:hoursLeft}):''}</Text>
+    <View style={s.track} accessibilityRole="progressbar" accessibilityLabel={t('World Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(percent)}}><View style={[s.fill,{width:`${percent}%`}]}/></View></View>
+    <Text style={s.value}>{fixed(percent,percent<10?1:0)}%</Text>
+   </View>:<View style={s.hero}>
     {art?<Image source={art.phase[overview.phase]??art.master} resizeMode="contain" style={s.heroArt} accessibilityIgnoresInvertColors/>:null}
     <View style={s.heroText}>
      <Text style={s.kicker} numberOfLines={1} adjustsFontSizeToFit>{t(boss.motif)} · {worldBossRegionName(language,boss.region).toLocaleUpperCase(language)}</Text>
@@ -773,9 +753,9 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
       {overview.open?<Text style={s.pill}>{t('Ends in {hours} h',{hours:hoursLeft})}</Text>:null}
      </View>
     </View>
-   </View>
+   </View>}
    <View style={s.pad}>
-    <View style={s.row}><Text style={s.percent}>{fixed(percent,percent<10?1:0)}%</Text>
+    {section!=='rankings'?<><View style={s.row}><Text style={s.percent}>{fixed(percent,percent<10?1:0)}%</Text>
      <Text style={[s.small,s.flex]} numberOfLines={1}>{overview.defeated?t('Defeated by the realm'):t('{current} / {max} world HP',{current:n(overview.remainingHp),max:n(overview.worldMaxHp)})}</Text></View>
     <View style={s.track} accessibilityRole="progressbar" accessibilityLabel={t('World Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(percent)}}>
      <View style={[s.fill,{width:`${percent}%`}]}/>
@@ -784,9 +764,9 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
     <View style={s.marks} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
      <Text style={[s.markLabel,{left:`${WORLD_BOSS_PHASE_MARKS.enraged}%`}]}>{worldBossBattleText(language,'Enraged')} {WORLD_BOSS_PHASE_MARKS.enraged}%</Text>
      <Text style={[s.markLabel,{left:`${WORLD_BOSS_PHASE_MARKS.exposed}%`}]}>{worldBossBattleText(language,'Exposed')} {WORLD_BOSS_PHASE_MARKS.exposed}%</Text>
-    </View>
+    </View></>:null}
     <View style={s.tabs} accessibilityRole="tablist">
-     {SECTIONS.map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:section===item.id}} onPress={()=>{setSection(item.id);setNotice(null);}}
+     {SECTIONS.map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:section===item.id}} onPress={()=>{setSection(item.id);setNotice(null);setExpandedRanks(false);}}
       style={[s.tab,section===item.id&&s.tabActive]}><Text style={[s.tabText,t(item.label).length>10?s.tabTextLonger:t(item.label).length>9&&s.tabTextLong,section===item.id&&s.tabTextActive]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={.8}>{item.id==='camp'?title(t(item.label).toLocaleLowerCase(language)):t(item.label)}</Text>
       {item.id==='chests'&&toCollect?<Text style={[s.badge,s.tabBadge]}>{toCollect}</Text>:null}</Pressable>)}
     </View>
@@ -801,6 +781,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
    {canAttack?button(personal&&!pending?live('Review attack'):attackLabel,personal&&!pending?(!setupReady||draft?undefined:()=>setReview(true)):()=>void attack(overview),'cta',busy==='attack'):null}
   </View>:null}
   {section==='rankings'?rankFooter():null}
+  {rankingsVisible?rankingsChatDock:null}
   {personal&&review&&!pending?<View accessibilityViewIsModal style={[StyleSheet.absoluteFill,s.reviewRoot]}>
    <View style={s.pad}><GameModalHeader title={live('Review attack')} eyebrow={contentText(language,boss.name)} onClose={()=>setReview(false)} closeDisabled={!!busy}/></View>
    <ScrollView contentContainerStyle={s.pad} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{noticeLine}{setup.fighters.map(f=>personalCard(f,true))}{personalStockPanel()}<Text style={s.small}>{live('Activities and companion missions continue.')}</Text></ScrollView>
@@ -948,18 +929,14 @@ const styles=(C:ThemeColors)=>StyleSheet.create({
  saving:{gap:3},emptyState:{alignItems:'center',gap:8,paddingTop:16,paddingBottom:4},emptyAlone:{paddingTop:120},updating:{opacity:.6},emptyText:{textAlign:'center'},
  archiveItem:{width:'23%',flexGrow:1,alignItems:'center',gap:3},
  archiveArt:{width:'100%',aspectRatio:1,borderRadius:8,borderWidth:1,backgroundColor:C.stage,overflow:'hidden'},
- // Rankings
- podium:{flexDirection:'row',alignItems:'flex-end',gap:8,marginTop:6},
- podiumCol:{flex:1,alignItems:'center',gap:4},
- podiumFace:{width:52,height:52,borderRadius:12,borderWidth:2,backgroundColor:C.panelRaised,alignItems:'center',justifyContent:'center'},
- podiumStep:{alignSelf:'stretch',alignItems:'center',paddingTop:6,backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderBottomWidth:0,borderTopLeftRadius:10,borderTopRightRadius:10},
- podiumRank:{fontSize:20,fontWeight:'800'},
- list:{backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:12,padding:6},
- rank:{color:C.muted,width:34,fontSize:13,fontWeight:'700',fontVariant:['tabular-nums']},
- rankRow:{flexDirection:'row',alignItems:'center',gap:8,minHeight:44,paddingHorizontal:8,borderRadius:10,borderWidth:1,borderColor:'transparent'},
- chevron:{color:C.muted,fontSize:16,width:18,textAlign:'center'},
- rankParty:{flexDirection:'row',flexWrap:'wrap',gap:12,paddingLeft:50,paddingBottom:8},
- rankFighter:{alignItems:'center',gap:2},
- rankEmblem:{width:30,height:30},
+ // Rankings: the only screen with compact boss and public social identities.
+ compactRankHero:{marginHorizontal:16,marginTop:8,flexDirection:'row',alignItems:'center',gap:10},
+ compactRankArt:{width:64,height:64},
+ list:{backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:12,padding:6,gap:4},
+ rank:{color:C.muted,minWidth:32,fontSize:13,fontWeight:'700',fontVariant:['tabular-nums']},
+ rankRow:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:8,minHeight:48,paddingHorizontal:8,paddingVertical:6,borderRadius:8,borderWidth:1,borderColor:C.line},
+ rankNameBox:{flex:1,minWidth:72},rankName:{fontSize:14,color:C.text},
+ rankDamage:{color:C.text,fontSize:14,fontWeight:'800',fontVariant:['tabular-nums'],marginLeft:'auto'},
+ rankExpand:{minHeight:48,alignItems:'center',justifyContent:'center',borderColor:C.line,borderWidth:1,borderRadius:8,backgroundColor:C.panel2},
  viewerRow:{backgroundColor:C.selection,borderColor:C.selectionLine},
 });

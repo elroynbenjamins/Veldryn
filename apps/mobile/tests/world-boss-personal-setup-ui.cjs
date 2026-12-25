@@ -13,6 +13,7 @@ class RequestError extends Error{constructor(code,status){super(code);this.code=
 const names={WARD_TONIC:'Ward Tonic',VIGOR_TONIC:'Vigor Tonic'};
 const deps={
  'react-native':native,'@react-native-async-storage/async-storage':{getItem:async()=>null,setItem:async()=>{},removeItem:async()=>{}},
+ '../components/GuildTaggedPlayerName':{GuildTaggedPlayerName:p=>React.createElement('PublicRankName',p)},
  '../i18n/content-text':{contentText:(_l,x)=>x},'../components/ResourceIcon':{ResourceIcon:p=>React.createElement('Image',p)},
  '../theme/ThemeContext':{useGameTheme:()=>({bg:'#0a1018',accent:'#deb37c',text:'#fff',muted:'#aaa',line:'#333',panel:'#222',panel2:'#333',good:'#0f0',info:'#8bf',warning:'#fb8'})},
  '../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../i18n/translator':{formatLocalizedNumber:(_l,n)=>String(n)},'../i18n/world-boss-battle':{worldBossBattleText:text},
@@ -35,10 +36,14 @@ const party=[{characterId:'tank',name:'Aldric',classId:'IRONWARDEN',role:'tank',
 const prep={party,personalRoster:party,personalSetupVersion:'wb_personal_v113',tonics:[],personalTonics:[{itemId:'WARD_TONIC',name:'Ward Tonic',quantity:2,bagQuantity:1,bankQuantity:1},{itemId:'VIGOR_TONIC',name:'Vigor Tonic',quantity:1,bagQuantity:0,bankQuantity:1}],personalCompanions:[{id:'UNIT_001',expedition:true,scouting:false},{id:'UNIT_002',expedition:false,scouting:true}],personalLoadouts:[{characterId:'tank',defaultId:'boss-loadout',loadouts:[{id:'boss-loadout',name:'Boss Build'}],companionId:'UNIT_001'},{characterId:'support',defaultId:null,loadouts:[],companionId:'UNIT_002'}],saveRevision:7,supplies:[],campBundles:null,campGoals:null};
 const view={eventId:'event',bossId:'hollowroot',startsAtMs:Date.now()-1,endsAtMs:Date.now()+3600000,open:true,phase:'exposed',remainingBps:6600,defeated:false,worldMaxHp:100,remainingHp:66,campLevels:{fortifications:0,fieldProvisions:0,siegecraft:0},attemptsLeft:3,donationsLeft:2,sigilsThisEvent:0,sigilCap:100,impactTotal:0,creditedTotal:0,pendingRequestId:null,attempts:[],chests:[],walletBalance:0,shop:{featured:[],utility:[],archive:[],rotatesInMs:1000},preparation:prep,earlier:[],waitingRewards:0,deliveredRewards:0};
 const calls=[];let refresh=0;
-const api={overview:async()=>view,attack:async(...args)=>{calls.push(args);return {receipt:{ordinal:1},replay:null,view};}};
+const rankRows=Array.from({length:50},(_,i)=>({rank:i+1,creditedDamage:1000-i,isViewer:false,displayName:'Social '+i,guildTag:i===0?'ABC':undefined,nameStyle:i===0?{mode:'gradient',gradientColors:['#55E6D1','#58A6FF','#A978FF'],animation:'flow'}:undefined}));
+const mine={rank:70,creditedDamage:100,isViewer:true,displayName:'My Social',guildTag:'OAK',nameStyle:{mode:'solid',solidColor:'#61C7FF',animation:'none'}};
+const rankBoard={schema:'wb_public_ranks_v114',board:'damage',totalRanked:100,viewerTopPercent:70,top:rankRows,viewer:mine,aroundViewer:[{rank:69,creditedDamage:102,isViewer:false,displayName:'Above'},mine]};
+const visible=[];
+const api={overview:async()=>view,rankings:async(_event,board)=>({...rankBoard,board}),attack:async(...args)=>{calls.push(args);return {receipt:{ordinal:1},replay:null,view};}};
 const strings=node=>typeof node==='string'?node:Array.isArray(node)?node.map(strings).join(''):node?.props?strings(node.props.children):'';
 (async()=>{
- let r;await act(async()=>{r=create(React.createElement(WorldBossScreen,{api,onClose(){},onSaveChanged(){refresh++;}}));});
+ let r;await act(async()=>{r=create(React.createElement(WorldBossScreen,{api,onClose(){},onSaveChanged(){refresh++;},rankingsChatDock:React.createElement('RankChatDock'),onRankingsVisibilityChange:v=>visible.push(v)}));});
  const nodes=()=>r.root.findAllByType('Pressable');
  const label=(str)=>nodes().find(n=>n.props.accessibilityLabel?.startsWith(str));
  const button=(str)=>nodes().find(n=>strings(n.props.children)===str);
@@ -62,6 +67,19 @@ const strings=node=>typeof node==='string'?node:Array.isArray(node)?node.map(str
  assert.equal(refresh,1);
  await tap(button('War camp'));assert.ok(button('War camp'));assert.ok(!button('Review attack'),'War Camp does not expose attack as a donation action');
  await tap(button('Rewards'));assert.ok(r.root.findAllByType('Text').some(n=>strings(n.props.children)==='Locked reward'));
- await act(async()=>r.unmount());
- console.log('PASS: real WorldBossScreen two-fighter setup, mission-active unique companions, selected bag/bank stock, review and exact personal request, separate Camp and earned/locked Rewards');
+ assert.equal(r.root.findAllByType('RankChatDock').length,0);
+ await tap(button('Rankings'));assert.equal(r.root.findAllByType('RankChatDock').length,1);assert.equal(visible.at(-1),true);
+ const identities=()=>r.root.findAllByType('PublicRankName');
+ assert.ok(identities().some(n=>n.props.name==='Social 0'&&n.props.guildTag==='ABC'&&n.props.nameStyle.mode==='gradient'&&n.props.hideBadges));
+ assert.ok(identities().some(n=>n.props.name==='My Social'&&n.props.guildTag==='OAK'));
+ assert.ok(identities().every(n=>!n.props.accountId));
+ assert.equal(identities().filter(n=>n.props.name.startsWith('Social ')).length,3);
+ await tap(button('47 more ▾'));assert.equal(identities().filter(n=>n.props.name.startsWith('Social ')).length,50);
+ await tap(button('Season damage'));assert.equal(identities().filter(n=>n.props.name.startsWith('Social ')).length,3);
+ await tap(button('Battle'));assert.equal(r.root.findAllByType('RankChatDock').length,0);assert.equal(visible.at(-1),false);
+ await act(async()=>r.unmount());assert.equal(visible.at(-1),false);
+
+ const app=fs.readFileSync(path.join(src,'../App.tsx'),'utf8'),policy=fs.readFileSync(path.join(src,'core/feature-hub-routes.ts'),'utf8');
+ assert.match(policy,/route==='WorldBoss'/);assert.match(app,/worldBossChatDock=tab==='WorldBoss'&&onlineConfigured&&v2ChatEnabled/);assert.match(app,/chat=\{tab==='WorldBoss'\?undefined:/);assert.match(app,/tab!=='WorldBoss'\|\|worldBossRankingsVisible/);
+ console.log('PASS: real WorldBossScreen two-fighter setup, mission-active unique companions, selected bag/bank stock, review, Camp/Rewards, public ranking names + guild tags, no last party or per-player identity fetch, 50 loaded ranks, ranking-only chat and cleanup');
 })().catch(error=>{console.error(error);process.exitCode=1;});

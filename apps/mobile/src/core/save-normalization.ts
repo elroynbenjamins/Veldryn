@@ -23,7 +23,7 @@ import {migrateLegacyCombatCompanionAccount,reconcileCombatCompanionUnlocks} fro
 import {normalizeCompanionRuntimeSave} from './companion-save';
 import {normalizeMonsterMastery} from './monster-mastery';
 import {backfillEnemyFamilyMastery,normalizeEnemyFamilyMastery} from './enemy-family-mastery';
-import {normalizeClassSkills,normalizeClassDrills} from './class-skills';
+import {normalizeClassSkills,normalizeClassDrills,classPassiveLegacyV3} from './class-skills';
 import {normalizeFaith} from './faith';
 import {normalizeAlchemyBatch} from './alchemy';
 import {potionDef} from '../content/alchemy';
@@ -164,6 +164,7 @@ export function normalizeSave(input:any):GameState{
     return {
     ...savedCharacter,
     classSkills:normalizeClassSkills(savedCharacter.classId,savedCharacter.classSkills),
+    classPassiveLegacyV3:classPassiveLegacyV3(savedCharacter),
     faith:normalizeFaith({...savedCharacter.faith,xp:Math.max(savedCharacter.faith?.xp??0,Array.isArray(input.skills)?input.skills.find((skill:any)=>skill.skillId==='faith')?.xp??0:0)}),
     trainingFocus:'balanced' as const,
     herbalismMethodId:['balanced','quick','careful','bountiful'].includes(savedCharacter.herbalismMethodId)?savedCharacter.herbalismMethodId:'balanced',
@@ -375,6 +376,7 @@ export function normalizeSave(input:any):GameState{
   if(Array.isArray(input.otherCharacters)&&input.otherCharacters.length>4)throw new Error('Account roster exceeds the five-character limit.');
   const rosterIds=new Set<string>();
   const roster=Array.isArray(input.otherCharacters)?input.otherCharacters.filter((entry:any)=>entry?.character?.id).map((entry:any)=>{const id=String(entry.character.id);if(rosterIds.has(id))throw new Error('Duplicate account character.');rosterIds.add(id);const candy=entry.character.activeEventCandy;return {...entry,skills:Array.isArray(entry.skills)?(entry.skills.some((row:any)=>row?.skillId==='forge')?entry.skills:[...entry.skills,{skillId:'forge',xp:0,level:1}]):[{skillId:'forge',xp:0,level:1}],character:{...entry.character,
+ classSkills:normalizeClassSkills(entry.character.classId,entry.character.classSkills),classPassiveLegacyV3:classPassiveLegacyV3(entry.character),trainingFocus:'balanced',
  faith:normalizeFaith({...entry.character.faith,xp:Math.max(entry.character.faith?.xp??0,Array.isArray(entry.skills)?entry.skills.find((skill:any)=>skill.skillId==='faith')?.xp??0:0)}),
  gearEnhancements:normalizeGearEnhancements(entry.character.gearEnhancements),foodQueueIds:storedFoodQueueIds(entry.character),dailySupplyBoostBank:normalizeDailySupplyBank(entry.character.dailySupplyBoostBank),activeDailySupplyBoost:normalizeActiveDailySupplyBoost(entry.character.activeDailySupplyBoost),activeDailySupplyBoosts:activeDailySupplyBoosts(entry.character),activeEventCandy:candy&&typeof candy.eventId==='string'&&typeof candy.itemId==='string'&&Number.isFinite(Number(candy.remainingSeconds))&&Number(candy.remainingSeconds)>0?{eventId:candy.eventId,itemId:candy.itemId,remainingSeconds:Math.min(frostfallChristmasTimer(candy.eventId,candy.itemId,'skill',Number(candy.lastUpdatedAtMs))?FROSTFALL_CHRISTMAS_CANDY_MAX_SECONDS:36000,Math.max(1,Math.floor(Number(candy.remainingSeconds)))),lastUpdatedAtMs:Math.max(0,Math.floor(Number(candy.lastUpdatedAtMs??0)))}:undefined,activeEventCandies:entry.character.activeEventCandies}};}):[];
   if(character?.id&&rosterIds.has(character.id))throw new Error('Duplicate active account character.');

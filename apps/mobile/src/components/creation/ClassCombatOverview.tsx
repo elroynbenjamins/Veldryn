@@ -3,6 +3,7 @@ import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import type {Language} from '../../i18n/languages';
 import {useMemo} from 'react';
 import {Image,StyleSheet,Text,View} from 'react-native';
+import {classCodexText} from '../../i18n/class-codex';
 import {classSelectionDetails} from '../../core/class-selection';
 import type {ClassId} from '../../core/types';
 import {classSkillIcon} from '../../theme/class-skill-assets';
@@ -27,7 +28,7 @@ export function ClassCombatOverview({classId,language:languageProp}:{classId:Cla
    <View style={s.statRow}><Text style={s.body}>{ct(language,"Damage taken")}</Text><Text style={[s.value,{color:details.damageTakenPercent>0?C.warning:details.damageTakenPercent<0?C.good:C.text}]}>{details.damageTakenPercent>0?'+':''}{details.damageTakenPercent}%</Text></View>
    <Text style={s.meta}>{ct(language,"Encounter abilities do not activate during idle hunting.")}</Text>
   </View>
-  <View style={s.progression}><Text style={s.heading}>{ct(language,"Skill progression")}</Text><Text style={s.body}>{creationText(language,details.progression+' bonuses from combat XP.')}</Text><View style={s.skills}>{details.skills.map(skill=><View key={skill.id} style={s.skill}><Image accessible={false} source={classSkillIcon(skill.id)} style={s.skillIcon} resizeMode="contain"/><Text style={s.skillName}>{skill.name}</Text></View>)}</View></View>
+  <View style={s.progression}><Text style={s.heading}>{classCodexText(language,'Class passives')}</Text><Text style={s.body}>{classCodexText(language,'One Combat skill improves these bonuses up to level 60.')}</Text></View>
  </View>;
 }
 

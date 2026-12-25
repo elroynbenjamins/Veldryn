@@ -5,7 +5,7 @@ import {SkillIconV2} from '../components/SkillIconV2';
 import {StatIcon,type StatIconKind} from '../components/StatIcon';
 import {CLASS_ICON_ACCENT} from '../content/class-icon-colors';
 import {CLASSES,type ClassDef} from '../content/classes';
-import {CODEX_SET_LABEL,codexBuilds,codexClassSkills,codexEquipment,codexHuntSpeedPercent} from '../content/class-codex-guide';
+import {CODEX_SET_LABEL,codexBuilds,codexClassPassives,codexEquipment,codexHuntSpeedPercent} from '../content/class-codex-guide';
 import {SKILL_UNLOCK_LEVELS_V2,skillsV2PreviewFor} from '../content/skills-v2-preview';
 import {CLASS_COMBAT_TRAITS,CLASS_PLAYSTYLE,classSelectionDetails} from '../core/class-selection';
 import {CLASS_COMBAT_SCALING,CLASS_EQUIPMENT_ATTACK_SHARE} from '../core/class-stat-identity';
@@ -17,7 +17,6 @@ import {creationT as ct,creationText} from '../i18n/creation';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {localizedPercent} from '../i18n/gap-patterns';
 import {classEmblemArtwork,classEmblemIconArtwork} from '../theme/class-emblem-assets';
-import {classSkillIcon} from '../theme/class-skill-assets';
 import {combatGlyphSource} from '../theme/combat-glyph-assets.generated';
 import {statIdentityColor} from '../theme/content-identity';
 import {equipmentV2WeaponArtworkSource} from '../theme/equipment-v2-weapon-art.generated';
@@ -51,7 +50,7 @@ export function ClassCodexScreen({currentClassId}:{currentClassId?:ClassId}){
  const [classId,setClassId]=useState<ClassId>(currentClassId??CLASSES[0].id),[section,setSection]=useState<Section>('Overview');
  const selected=CLASSES.find(row=>row.id===classId)!;
  const preview=useMemo(()=>skillsV2PreviewFor(classId),[classId]);
- const builds=useMemo(()=>codexBuilds(classId),[classId]),equipment=useMemo(()=>codexEquipment(classId),[classId]),classSkills=useMemo(()=>codexClassSkills(classId),[classId]);
+ const builds=useMemo(()=>codexBuilds(classId),[classId]),equipment=useMemo(()=>codexEquipment(classId),[classId]),classPassives=useMemo(()=>codexClassPassives(classId),[classId]);
  const details=classSelectionDetails(classId),huntSpeed=codexHuntSpeedPercent(classId);
  const percent=(value:number,signed=false)=>localizedPercent(language,String(Math.abs(value)),value<0?'−':signed&&value>0?'+':'');
  const roleColors={Tank:C.info,Damage:C.warning,Support:C.special};
@@ -128,14 +127,9 @@ export function ClassCodexScreen({currentClassId}:{currentClassId?:ClassId}){
      {percentStat('defense',ct(language,'Damage taken'),details.damageTakenPercent,details.damageTakenPercent>0?C.warning:details.damageTakenPercent<0?C.good:C.text)}
     </View>
    </View>
-   <View style={s.panel}>{heading('enhance',ct(language,'Skill progression'))}
-    <Text style={s.note}>{t('Combat trains both skills. Bonuses at level 100:')}</Text>
-    {classSkills.map(skill=><View key={skill.id} style={s.skill} accessible accessibilityLabel={t(skill.name)+': '+skill.bonuses.map(row=>t(row.label)+' '+percent(row.percent,true)).join(', ')}>
-     <Image accessible={false} source={classSkillIcon(skill.id)} style={s.disciplineIcon} resizeMode="contain"/>
-     <View style={s.flex}><Text style={s.strong}>{t(skill.name)}</Text>
-      <View style={s.wrapRow}>{skill.bonuses.map(row=><View key={row.label} style={s.inline}><StatIcon kind={statIcon(row.label)} size={14}/><Text style={s.note}>{t(row.label)} {percent(row.percent,true)}</Text></View>)}</View>
-     </View>
-    </View>)}
+   <View style={s.panel}>{heading('enhance',t('Class passives'))}
+    <Text style={s.note}>{t('One Combat skill improves these bonuses up to level 60.')}</Text>
+    <View style={s.wrapRow}>{classPassives.map(row=><View key={row.label} style={s.inline}><StatIcon kind={statIcon(row.label)} size={16}/><Text style={s.strong}>{t(row.label)} {percent(row.percent,true)}</Text></View>)}</View>
    </View>
   </>:null}
 

@@ -107,7 +107,14 @@ for(const [id,label] of [['music','Music'],['effects','Sound effects'],['reduce-
  assert.ok(identity.includes("preferenceToggle('"+id+"','"+label+"'"),label+' must be present on identity');
  for(const language of SUPPORTED_LANGUAGES)assert.ok(recentScreenText(language,label).trim().length>0,label+' resolves through Settings localization');
 }
-assert.ok(creation.includes('preferenceToggle:{flex:1,minWidth:0,minHeight:48')&&creation.includes('preferenceToggleCompact'),'equal flex cells and readable compact layout');
+assert.ok(creation.includes('preferenceToggle:{flex:1,minWidth:0,minHeight:48,paddingVertical:4')&&creation.includes('preferenceCardCompact'),'equal flex 48dp touch cells and readable compact layout');
+assert.ok(creation.includes('preferenceBlock:{gap:0,marginTop:1}')&&creation.includes("preferenceCard:{flexGrow:1,minHeight:40,paddingHorizontal:7,paddingVertical:4"),'compact visual cards consume less vertical space without shrinking the touch target');
+assert.ok(creation.includes("preferenceRow:{flexDirection:'row',gap:6,alignItems:'stretch'}")&&creation.includes('minHeight:48,paddingVertical:4'),'adjacent rows have distinct non-overlapping touch areas');
+assert.ok(creation.includes("const compact=width<360||fontScale>1.25")&&creation.includes("preferenceCardCompact:{flexDirection:'column',alignItems:'center',justifyContent:'center'}"),'at narrow widths or larger fonts, stack switch under its label instead of clipping it');
+assert.ok(creation.includes('preferenceTrack:{width:28,height:16,borderRadius:8,padding:2,flexShrink:0')&&creation.includes('preferenceLabel:{fontSize:12,lineHeight:17,color:C.text,fontWeight:'700',flexShrink:1'),'small fixed switch track and full-size flexible label');
+const preferenceMarkup=creation.slice(creation.indexOf('const preferenceToggle='),creation.indexOf('const selected=CLASSES'));
+assert.ok(!preferenceMarkup.includes('hitSlop')&&!preferenceMarkup.includes('numberOfLines')&&!preferenceMarkup.includes('adjustsFontSizeToFit'),'no overlapping hit slop or clipped/scaled long labels');
+
 assert.ok(creation.includes('accessibilityRole="switch"')&&creation.includes('accessibilityState={{checked,disabled}}'),'switches expose checked and disabled state');
 assert.ok(creation.includes('const [audio]=useAudioPreferences()')&&identity.includes("toggleAudioMute('music')")&&identity.includes("toggleAudioMute('effects')"),'creation mute reuses the device preference store and remembers audible levels');
 assert.ok(creation.includes('const [hapticsOn,setHapticsOn]=useHapticsPreference()')&&identity.includes('setHapticsOn(!hapticsOn)'),'haptics uses the existing device preference store');

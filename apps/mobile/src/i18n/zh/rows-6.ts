@@ -2880,4 +2880,9 @@ export const ZH_ROWS_6:Readonly<Record<string,string>>={
  "Weekly raid threat":"每周团本首领",
  "AFK":"挂机",
  "Foundations":"奠基",
+ "Highest price":"最高价格",
+ "Highest rarity":"最高稀有度",
+ "Newest listings":"最新挂单",
+ "Oldest listings":"最早挂单",
+ "Update the app to trade with the current Market fees.":"请更新应用以使用当前市场手续费。",
 };

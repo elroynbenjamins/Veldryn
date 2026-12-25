@@ -493,7 +493,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
    <Text style={s.muted}>
     {a('Rolled bonuses and gems are not priced by the Market. Judge them yourself.')}</Text>
 
-   {tradeTaxVersion===27&&!detail.mine?<View style={s.summary}><Text style={s.summaryLine}>{a('Buyer base')}: {n(buyerQuote?.grossGold??detail.unitGold)} Gold</Text>{buyerQuote?<><Text style={s.summaryLine}>{a('Buyer fee {fee} Gold',{fee:n(buyerQuote.buyerFeeGold)})}</Text><Text style={s.summaryTotal}>{a('Buyer total')}: {n(buyerQuote.buyerTotalGold)} Gold</Text></>:<Text style={s.muted}>{a('Review the current fee before confirming.')}</Text>}</View>:<View style={s.summary}>
+   {tradeTaxVersion===27&&!detail.mine?<View style={s.summary}><Text style={s.summaryLine}>{a('Buyer base')}: {a('{gold} Gold',{gold:n(buyerQuote?.grossGold??detail.unitGold)})}</Text>{buyerQuote?<><Text style={s.summaryLine}>{a('Buyer fee {fee} Gold',{fee:n(buyerQuote.buyerFeeGold)})}</Text><Text style={s.summaryTotal}>{a('Buyer total')}: {a('{gold} Gold',{gold:n(buyerQuote.buyerTotalGold)})}</Text></>:<Text style={s.muted}>{a('Review the current fee before confirming.')}</Text>}</View>:<View style={s.summary}>
     <View style={s.goldLine}><GoldIcon size={15}/>
      <Text style={s.summaryTotal}>{a('{gold} Gold',{gold:n(detail.unitGold)})}</Text></View>
    </View>}
@@ -539,7 +539,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
         higher than a Common at quality 10 of the same piece. */}
     <Text style={s.muted}>
      {a('This range is for this copy, scaled by its rarity, quality and enhancement.')}</Text>
-    {comparables?<View style={s.summary}><Text style={s.label}>{a('Comparable asking listings')}</Text>{comparables.length?comparables.map(row=><Text key={row.offerId} style={s.rowMeta}>{copyLine(row.rarity,row.quality,row.enhancementRank)} · {n(row.unitGold)} Gold</Text>):<Text style={s.muted}>{a('No comparable listings found')}</Text>}<Text style={s.muted}>{a('Asking prices are not appraisals.')}</Text></View>:null}
+    {comparables?<View style={s.summary}><Text style={s.label}>{a('Comparable asking listings')}</Text>{comparables.length?comparables.map(row=><Text key={row.offerId} style={s.rowMeta}>{copyLine(row.rarity,row.quality,row.enhancementRank)} · {a('{gold} Gold',{gold:n(row.unitGold)})}</Text>):<Text style={s.muted}>{a('No comparable listings found')}</Text>}<Text style={s.muted}>{a('Asking prices are not appraisals.')}</Text></View>:null}
     <View style={s.summary}>
      <Text style={s.summaryLine}>{a(guide.taxVersion===27?'Gross sale {gross} Gold':'Buyer pays {gross} Gold',{gross:n(unitGold)})}</Text>
      <Text style={s.summaryLine}>{a('Market fee {fee} Gold',{fee:n(fee)})}</Text>

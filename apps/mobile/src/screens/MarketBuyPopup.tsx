@@ -67,7 +67,7 @@ export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,on
   <AmountField label={a('How many do you want to buy?')} value={amount} onChange={setAmount} max={most} min={buyable?1:lot} disabled={busy} less={a('Less')} more={a('More')}/>
  </>;
  const total=<View style={s.total}>
-  {onQuote?<><View style={s.line}><Text style={[s.label,s.flex]}>{a('Buyer base')}</Text><Text style={s.sum}>{n(confirmed?.grossGold??plan.totalGold)} Gold</Text></View>
+  {onQuote?<><View style={s.line}><Text style={[s.label,s.flex]}>{a('Buyer base')}</Text><Text style={s.sum}>{a('{gold} Gold',{gold:n(confirmed?.grossGold??plan.totalGold)})}</Text></View>
    {confirmed?<><Text style={s.muted}>{a('Buyer fee {fee} Gold',{fee:n(confirmed.buyerFeeGold)})}</Text><View style={s.line}><Text style={[s.label,s.flex]}>{a('Buyer total')}</Text><GoldIcon size={20}/><Text style={[s.sum,quoteTooPoor&&{color:C.warning}]}>{n(confirmed.buyerTotalGold)}</Text></View></>:<Text style={s.muted}>{a('Review the current fee before confirming.')}</Text>}
    {quoteError?<Text style={s.warn}>{a('Quote changed or unavailable. Review again.')}</Text>:null}</>:<>
   <View style={s.line}><Text style={[s.label,s.flex]}>{a('Total')}</Text><GoldIcon size={20}/><Text style={[s.sum,tooPoor&&{color:C.warning}]}>{n(totalGold)}</Text></View>

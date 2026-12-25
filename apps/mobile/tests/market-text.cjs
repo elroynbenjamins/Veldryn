@@ -60,3 +60,13 @@ test('a text is filled in, falls back to the shared catalogs, and stays English 
  assert.equal(marketText('zh','Slot'),'栏位');
  assert.equal(marketText('zh','Class'),'职业');
 });
+
+test('Market V27 quote amounts and V28 sort labels use typed localization coverage',()=>{
+ for(const screen of [screens[2],screens[4]])assert.doesNotMatch(screen,/\{n\([^{}\n]+\)\}\s+Gold\b/);
+ const central={exports:{}};
+ new Function('module','exports',ts.transpileModule(read('src/i18n/zh/rows-6.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(central,central.exports);
+ for(const key of ['Highest price','Highest rarity','Newest listings','Oldest listings','Update the app to trade with the current Market fees.']){
+  assert.notEqual(marketText('zh',key),key);
+  assert.equal(central.exports.ZH_ROWS_6[key],marketText('zh',key));
+ }
+});

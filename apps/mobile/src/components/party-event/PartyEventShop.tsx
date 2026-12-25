@@ -38,7 +38,10 @@ export function PartyEventShop({shop,busy,s,gl,n,onBuy,onUseStyle}:PartyEventSha
   <Text style={s.copy}>{gl('Earn Party Sigils from every event reward. They never expire.')}</Text>
   {!shop.shopEnabled?<Text style={s.strong}>{gl('The Sigil shop opens soon. Your Sigils are safe until then.')}</Text>:null}
   {PARTY_SIGIL_SHOP_SECTIONS.map(section=>{
-   const offers=PARTY_SIGIL_SHOP_CATALOG_V1.filter(offer=>PARTY_SIGIL_OFFER_COPY[offer.id]?.section===section);
+   // Party Event equipment comes later: a gear chest the server does not sell is left out instead of shown locked.
+   const offers=PARTY_SIGIL_SHOP_CATALOG_V1.filter(offer=>PARTY_SIGIL_OFFER_COPY[offer.id]?.section===section
+    &&(offer.grant.kind!=='gear_chest'||shop.offers.some(row=>row.offerId===offer.id&&row.available)));
+   if(!offers.length)return null;
    return <View key={section} style={s.card}><Text style={s.cardTitle}>{gl(section)}</Text>{offers.map((offer,index)=>{
     const live=shop.offers.find(row=>row.offerId===offer.id),price=live?.price??offer.sigils,owned=shop.ownedOfferIds.includes(offer.id);
     const chestTier=offer.grant.kind==='gear_chest'?offer.grant.tier:null,wearLevel=chestTier?PARTY_SIGIL_CHEST_WEAR_LEVEL[chestTier]:0;

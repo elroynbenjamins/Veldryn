@@ -7,7 +7,7 @@ const ts=require('../node_modules/typescript'),React=require('react'),{act,creat
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const root=path.resolve(__dirname,'../src'),cache=new Map();
 /** Rules, copy and rewards are the real modules; whatever draws or talks is a stand-in. */
-const REAL=/(core\/party-events-live|content\/party-event-content|party\/weekly-party-[\w-]+)$/;
+const REAL=/(core\/party-events-live|content\/party-event-content|party\/(weekly-party-[\w-]+|party-sigil-shop-v1))$/;
 const standIn=new Proxy({},{get:(_,name)=>typeof name!=='string'||name==='then'?undefined:/^(use|make)[A-Z]/.test(name)?()=>new Proxy({},{get:()=>({})}):/^[A-Z][a-z]/.test(name)?name:()=>''});
 function load(file){
  if(cache.has(file))return cache.get(file).exports;
@@ -54,5 +54,14 @@ const status=()=>({released:true,rankingsReleased:false,serverNow:iso(now),sigil
   await act(async()=>{void running().onDonate('a',5);});assert.equal(count('donate'),2);
   await act(async()=>answer.done({donated:5}));assert.match(text(),/Supplies delivered\./);assert.doesNotMatch(text(),/No answer/);
   console.log('PASS party event panel: one tap at a time, and a lost answer ends in a true screen');
+  // Party Event equipment comes later: chests the server does not sell are not in the shop at all, everything else is.
+  const {PartyEventShop}=load(path.join(root,'components/party-event/PartyEventShop.tsx')),{PARTY_SIGIL_SHOP_CATALOG_V1:catalog}=load(path.resolve(root,'../../../backend/src/server/party/party-sigil-shop-v1.ts'));
+  const shopText=async chests=>{let view;const shop={sigils:0,shopEnabled:true,highestCharacterLevel:60,ownedOfferIds:[],offers:catalog.map(offer=>({offerId:offer.id,price:offer.sigils,available:chests||offer.grant.kind!=='gear_chest'}))};
+   await act(async()=>{view=create(React.createElement(PartyEventShop,{shop,busy:false,s:{},gl:value=>value,n:String,onBuy(){},onUseStyle(){}}));});
+   const words=view.root.findAllByType('Text').map(node=>node.children.join('')).join('\n');await act(async()=>view.unmount());return words;};
+  const closed=await shopText(false),open=await shopText(true);
+  assert.doesNotMatch(closed,/chest/i);assert.match(open,/Gear chests/);
+  for(const offer of catalog){assert.ok(open.includes(offer.name));assert.equal(closed.includes(offer.name),offer.grant.kind!=='gear_chest',offer.id);}
+  console.log('PASS party event shop: gear chests only when the server sells them');
  }finally{if(tree)await act(async()=>tree.unmount());}
 })().catch(error=>{console.error(error);process.exitCode=1;});

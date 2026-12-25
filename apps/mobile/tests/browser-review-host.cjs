@@ -15,6 +15,8 @@ const routes=[...browser.matchAll(/\{id:'[a-z0-9-]+',label:/g)];
 for(const id of ['party-event','party-cosmetics','market','world-boss','party-events','market-live'])
  assert.ok(browser.includes(`{id:'${id}',unreleased:true,`),`${id} belongs to a hidden mode and must stay off the public review page`);
 assert.match(browser,/allRoutes\.filter\(row=>SHOW_UNRELEASED\|\|!row\.unreleased\)/,'Hidden-mode screens are filtered out');
+for(const source of [browser,extra])assert.doesNotMatch(source,/import (?:\{?Market|PartyEvent|WorldBossScreen)|market-review-fixture/,'Hidden-mode screens load only through hidden-review-screens.tsx');
+assert.match(read('src/dev/hidden-review-screens.tsx'),/=process\.env\.EXPO_PUBLIC_REVIEW_UNRELEASED==='1'\?\{\n[^}]*require\('\.\/MarketHubReview'\)[^}]*\}:\{\};/,'Without the flag the page must not contain them');
 assert.doesNotMatch(workflow,/EXPO_PUBLIC_REVIEW_UNRELEASED/,'The public page must never show hidden modes');
 assert.ok(routes.length>=50,'Review should expose at least 50 named screen/flow entries');
 assert.match(browser,/window\.history\.pushState/, 'Selections must have shareable deep links');

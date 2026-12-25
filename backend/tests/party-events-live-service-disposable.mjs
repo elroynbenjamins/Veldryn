@@ -150,6 +150,11 @@ try{
  // --- Sigil shop ----------------------------------------------------------------------------------
  const buy=(offer,request,roll=0)=>value('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,$4)',[accounts[0],offer,request,roll]);
  await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0)',[accounts[0],'psigil_caravan_border','request-0002'],'insufficient_party_sigils');
+ // Party Event equipment is not part of 2.0.7: no chest can be bought, everything else can.
+ assert.deepEqual((await db.query('select offer_id from public.party_sigil_shop_catalogue_v1 where not enabled order by 1')).rows.map(row=>row.offer_id),[2,3,4,5].map(tier=>'psigil_gear_chest_t'+tier));
+ await rejects('select public.party_sigil_shop_purchase_server_v1($1,$2,$3,0)',[accounts[0],'psigil_gear_chest_t2','request-0003'],'party_sigil_offer_unavailable');
+ // Switched on, the chests work: ready for the update that brings the equipment.
+ await db.query("update public.party_sigil_shop_catalogue_v1 set enabled=true where grant_kind='gear_chest'");
  const chest=await buy('psigil_gear_chest_t2','request-0003',0.999);
  assert.equal(chest.status,'purchased');assert.equal(chest.sigils,55);assert.match(chest.rewardId,/^EQ2_PARTY_WEAPON_T2_/);assert.equal(chest.storedIn,'inventory');
  assert.deepEqual(await buy('psigil_gear_chest_t2','request-0003',0.1),{status:'already_purchased',offerId:'psigil_gear_chest_t2',rewardId:chest.rewardId,sigils:55,requestId:'request-0003'});

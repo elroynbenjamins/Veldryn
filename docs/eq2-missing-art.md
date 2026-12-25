@@ -1,5 +1,7 @@
 # Equipment 2.0 pieces missing artwork
 
+> **Out of date (25 December 2026):** all of these pieces have art now. What is really missing is in [art/MISSING_ART.md](art/MISSING_ART.md).
+
 81 of 264 pieces have no art. Generated from the launch catalogue and equipment-v2-runtime-art.generated.ts.
 
 ## Tier 1

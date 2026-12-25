@@ -122,7 +122,7 @@ export default function PartyEventLiveReview(){
    {rank:2,partyId:'p2',partyName:"Aldric's Party",family:'broken_caravan',partySize:3,tiersCleared:7,bossDamage:182340,teamSupport:75600,teamAbsorbed:38800,teamInterrupts:9,score:7},
    {rank:3,partyId:'p3',partyName:'Night Shift',family:'broken_caravan',partySize:2,tiersCleared:5,bossDamage:96020,teamSupport:20100,teamAbsorbed:31000,teamInterrupts:4,score:5}]}),
   shop:async()=>({sigils,lifetimeSigils:sigils,shopEnabled:true,highestCharacterLevel:44,ownedOfferIds:owned,ownedNameStyleIds:[],
-   offers:PARTY_SIGIL_SHOP_CATALOG_V1.map(offer=>({offerId:offer.id,price:offer.sigils,available:true}))}),
+   offers:PARTY_SIGIL_SHOP_CATALOG_V1.map(offer=>({offerId:offer.id,price:offer.sigils,available:offer.grant.kind!=='gear_chest'}))}),
   applyNameStyle:async()=>{},
   purchase:async(offerId:string)=>{const offer=PARTY_SIGIL_SHOP_CATALOG_V1.find(row=>row.id===offerId)!;setSigils(value=>value-offer.sigils);
    if(offer.permanent)setOwned(list=>[...list,offerId]);

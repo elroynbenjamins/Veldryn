@@ -20,7 +20,9 @@ export const ENVIRONMENTS={
  staging:{
   ref:'iqfmmpvwanvvmxcftfxw',
   installedAs:{},
-  recordWithoutRunning:[],
+  // Read on 25 December 2026: the Market up to V23 was installed there by hand, without a line in the history, and opened
+  // before the tester list existed. 'compare' says whether it equals these files, 'prepare' closes it; both are needed first.
+  recordWithoutRunning:['20261224190000','20261224191000','20261224191500','20261224192000','20261224192500','20261224193000','20261224193500','20261224194500'],
  },
  production:{
   ref:'nyjwigipamnvpdvpauuv',

@@ -62878,6 +62878,8 @@ var JOURNAL_TITLES_V42 = [
 ];
 var title = (id2) => JOURNAL_TITLES_V42.find((row) => row.id === id2);
 var JOURNAL_ACHIEVEMENTS_V42 = [
+  // A named story clear is persisted by the trusted boss settlement. No new reward entitlement.
+  { id: "fallen_knight_first_clear", category: "combat", tier: "adventurer", title: "Fallen Knight Defeated", description: "Defeat the Fallen Knight on any character.", metricKey: "boss.fallen_knight_defeated", target: 1 },
   ...ladder("combat", "combatant", "Combatant", "combat.total_kills", [100, 1e3, 5e3, 25e3, 1e5], ["Defeat 100 enemies.", "Defeat 1,000 enemies.", "Defeat 5,000 enemies.", "Defeat 25,000 enemies.", "Defeat 100,000 enemies."], title("the_unbroken")),
   ...ladder("skills", "well_rounded", "Well-Rounded", "account.combined_skill_levels", [250, 500, 950, 1600, 2500], ["Reach 250 combined account skill levels.", "Reach 500 combined account skill levels.", "Reach 950 combined account skill levels.", "Reach 1,600 combined account skill levels.", "Reach 2,500 combined account skill levels."], title("master_of_many")),
   ...ladder("professions", "artisan", "Artisan", "profession.actions_completed", [250, 2500, 15e3, 75e3, 25e4], ["Complete 250 profession actions.", "Complete 2,500 profession actions.", "Complete 15,000 profession actions.", "Complete 75,000 profession actions.", "Complete 250,000 profession actions."], title("grandmaster_artisan")),
@@ -62895,7 +62897,8 @@ function newJournalState(accountId) {
 var clamp8 = (value) => Math.max(0, Math.min(1, value));
 function journalAchievementProgress(state, snapshot2) {
   return JOURNAL_ACHIEVEMENTS_V42.map((definition) => {
-    const current = Math.max(0, snapshot2.metrics[definition.metricKey] ?? 0);
+    const earned = state.unlockedAchievements[definition.id] !== void 0;
+    const current = Math.max(earned ? definition.target : 0, snapshot2.metrics[definition.metricKey] ?? 0);
     return { definition, current, target: definition.target, progress: clamp8(definition.target ? current / definition.target : 1), complete: current >= definition.target, unlockedAtMs: state.unlockedAchievements[definition.id] };
   });
 }
@@ -62937,8 +62940,8 @@ var PERSONAL_RECORDS_V43 = [
   { id: "most_bars_smelted_in_day", category: "profession", label: "Most bars smelted in one day", unit: "number", rule: "max", description: "Highest server-day total of smelting outputs." },
   { id: "largest_crafting_batch", category: "profession", label: "Largest craft result", unit: "number", rule: "max", description: "Largest completed quantity from one trusted craft." },
   { id: "most_profession_xp_settlement", category: "profession", label: "Most profession XP in one settlement", unit: "xp", rule: "max", description: "Largest profession XP payout from one trusted settlement." },
-  { id: "longest_activity_seconds", category: "activity", label: "Longest uninterrupted activity", unit: "seconds", rule: "max", description: "Longest continuous eligible activity before stopping." },
-  { id: "most_actions_single_settlement", category: "activity", label: "Most actions in one settlement", unit: "number", rule: "max", description: "Largest number of completed actions in one trusted settlement." },
+  { id: "longest_activity_seconds", category: "activity", label: "Longest credited settlement", unit: "seconds", rule: "max", description: "Historical credited duration of a single settlement, not uninterrupted activity." },
+  { id: "most_actions_single_settlement", category: "activity", label: "Largest historical settlement count", unit: "number", rule: "max", description: "Historical reward counter, which can count combat kills or non-combat actions." },
   { id: "most_xp_single_settlement", category: "activity", label: "Most XP in one settlement", unit: "xp", rule: "max", description: "Largest total XP payout from one trusted activity settlement." },
   { id: "most_items_single_settlement", category: "activity", label: "Most items in one settlement", unit: "number", rule: "max", description: "Largest total item quantity produced by one trusted settlement." },
   { id: "most_gold_single_settlement", category: "activity", label: "Most Gold in one settlement", unit: "gold", rule: "max", description: "Largest Gold payout from one trusted settlement." },
@@ -63194,6 +63197,7 @@ function companionCollectionPercent(state) {
 function journalMetrics(state) {
   const metrics = { ...state.account.longTermMetrics ?? {} };
   metrics["account.combined_skill_levels"] = combinedAccountSkillLevels(state);
+  metrics["boss.fallen_knight_defeated"] = state.defeatedBossIds.includes("FALLEN_KNIGHT") || (state.otherCharacters ?? []).some((row) => row.defeatedBossIds?.includes("FALLEN_KNIGHT")) ? 1 : 0;
   metrics["bestiary.completion_percent"] = bestiaryProjection(state).completionPercent;
   metrics["companions.collection_percent"] = companionCollectionPercent(state);
   metrics["profession.mastered_actions"] = Object.values(state.account.professionMasteryByAction ?? {}).filter((row) => professionMasteryRank(row.points) >= 50).length;

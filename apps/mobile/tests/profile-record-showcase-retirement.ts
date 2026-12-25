@@ -6,7 +6,7 @@ assert.equal(isProfileRecordEligible('most_actions_single_settlement'),false);
 assert.equal(isProfileRecordEligible('highest_companion_trial_floor'),false);
 assert.equal(isProfileRecordEligible('highest_single_hit'),true);
 assert.equal(isProfileRecordEligible('unknown'),false);
-assert.equal(personalRecordDefinition('most_actions_single_settlement')?.label,'Most kills in one settlement');
+assert.equal(personalRecordDefinition('most_actions_single_settlement')?.label,'Largest historical settlement count');
 const journal=newJournalState('account');
 const r=applyPersonalRecord(undefined,{recordId:'longest_activity_seconds',value:108000,eventId:'old',achievedAtMs:10,characterId:'hero'});
 journal.records.longest_activity_seconds=r.entry!;

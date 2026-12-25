@@ -1,6 +1,7 @@
 import {useMemo,useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {timeUnits} from '../i18n/duration-format';
+import {recentScreenText} from '../i18n/recent-screens';
 import {queueUiText} from '../i18n/activity-queue-ui';
 import {useGameplayText} from '../i18n/gameplay';
 import type {ActivityQueueGoal,GameState,QueuedActivity,SkillId} from '../core/types';
@@ -42,7 +43,7 @@ export function ActionQueuePanel({state,onRemove,onMove,onClear,onStartNext,onAd
  const goal=hoursQueueGoal(hours),handoffIssue=goal&&active?currentActivityHandoffGoalIssue(state,active.targetId,goal):undefined;
  const run=async(work:()=>Result)=>{if(lock.current)return false;lock.current=true;setBusy(true);setError(false);try{const result=await work();if(result===false){setError(true);return false;}return true;}catch{setError(true);return false;}finally{lock.current=false;setBusy(false);}};
  const saveHandoff=async()=>{if(!canEdit||!active||!goal||handoffIssue||editKey.current!==activityKey||!onSetCurrentHandoff)return;if(await run(()=>onSetCurrentHandoff(active.targetId,goal)))setEditHandoff(false);};
- const stop=()=>{if(!activityKey||!onStop)return;const expected=activityKey;gameAlert.alert(gl('Collect & stop'),gl('Stop the current activity and collect its rewards?'),[{text:gl('Keep running'),style:'cancel'},{text:gl('Collect & stop'),onPress:()=>{if(latest.current.activityKey===expected&&latest.current.onStop)void run(latest.current.onStop);}}]);};
+ const stop=()=>{if(!activityKey||!onStop)return;const expected=activityKey;gameAlert.alert(gl('Collect & stop'),recentScreenText(language,'Stop the current activity and collect its rewards?'),[{text:gl('Keep running'),style:'cancel'},{text:gl('Collect & stop'),onPress:()=>{if(latest.current.activityKey===expected&&latest.current.onStop)void run(latest.current.onStop);}}]);};
  function duration(value:number){return timeUnits(language,Number((value/3600).toFixed(2))+'h');}
  function resolve(entry:QueuedActivity,problem:string|undefined){if(!problem)return undefined;if(/travel to|not available in/i.test(problem))return {destination:'World' as const,label:gt('Open World')};if(/heal|injured|food|health|restock|storage|overflow|free slot/i.test(problem))return {destination:'Inventory' as const,label:gt('Open food & gear')};if(entry.kind==='alchemy'||entry.kind==='processing'||entry.kind==='faith'||/ingredients|alchemy|materials|gold|holy water/i.test(problem))return {destination:'Skills' as const,label:gt('Open Skills'),skillId:entry.kind==='alchemy'?'alchemy' as const:entry.kind==='faith'?'faith' as const:processingRecipeDef(entry.targetId)?.skillId};return undefined;}
  const showLegacy=(entry:QueuedActivity)=>entry.goal?.kind!=='duration_seconds';

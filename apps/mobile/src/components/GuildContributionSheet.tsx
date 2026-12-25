@@ -110,7 +110,7 @@ export function GuildContributionSheet({targetName,resourceId,required,allocated
       const value=String(choice==='Max'?max:choice==='Half'?Math.max(1,Math.floor(max/2)):Math.min(max,choice));
       return <FilterChipV2 key={choice} domain="quests" label={typeof choice==='number'?String(choice):ui(choice)} selected={quantity===value} disabled={!ready||max<=0} onPress={()=>setQuantity(value)}/>;
      })}</View>
-     {max<=0?<Text style={s.warn}>{ui('No unlocked stock available to donate.')}</Text>:!valid?<Text style={s.warn}>{ui('Enter a whole number between 1 and {max}.',{max:max.toLocaleString(language)})}</Text>:
+     {max<=0?<Text style={s.warn}>{offer.missing>0?ui('No unlocked stock available to donate.'):ui('The Guild Bank has enough for current requirements. Upcoming construction unlocks at its required Guild Level.')}</Text>:!valid?<Text style={s.warn}>{ui('Enter a whole number between 1 and {max}.',{max:max.toLocaleString(language)})}</Text>:
       <Text style={s.copy}>{ui('Up to {max} can be donated now. The server rechecks your inventory and Guild requirements.',{max:max.toLocaleString(language)})}</Text>}
      <Text style={s.copy}>{ui('This donation is permanent and cannot be withdrawn. Guild Construction or Guild Skills can spend it separately.')}</Text>
      <GameButton title={ui('Review donation')} disabled={!valid||!ready} onPress={()=>{Keyboard.dismiss();setConfirming(true);}}/>

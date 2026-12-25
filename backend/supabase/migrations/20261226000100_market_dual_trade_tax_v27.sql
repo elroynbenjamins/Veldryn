@@ -35,22 +35,37 @@ $tax_orders_check$;
 create trigger market_order_guard_check_v27 before insert or update of orders_enabled on private.market_order_guard_v26
 for each row execute function private.market_order_guard_check_v27();
 revoke all on function private.market_order_guard_check_v27() from public,anon,authenticated,service_role;
+alter table private.market_sale_offers_v3 add column tax_root_offer_id uuid,
+ add column tax_gross_settled bigint not null default 0 check(tax_gross_settled between 0 and 1000000000000000),
+ add constraint market_tax_origin_v27 check(tax_root_offer_id is null or (tax_root_offer_id<>offer_id and tax_gross_settled=0));
 alter table private.market_gold_intents_v2 add column tax_version integer not null default 22 check(tax_version in (22,27)),
  add column buyer_fee_gold bigint not null default 0,
- add constraint market_intent_dual_tax_v27 check((tax_version=22 and buyer_fee_gold=0) or
- (tax_version=27 and buyer_fee_gold=ceil(gross_gold::numeric*500/10000)::bigint and fee_gold=buyer_fee_gold));
+ add column tax_prior_gross bigint not null default 0 check(tax_prior_gross between 0 and 1000000000000000),
+ add constraint market_intent_dual_tax_v27 check((tax_version=22 and buyer_fee_gold=0 and tax_prior_gross=0) or
+ (tax_version=27 and buyer_fee_gold=(ceil((tax_prior_gross::numeric+gross_gold)*500/10000)-ceil(tax_prior_gross::numeric*500/10000))::bigint and fee_gold=buyer_fee_gold));
 alter table private.market_completed_sale_history_v13 add column tax_version integer not null default 22 check(tax_version in (22,27)),
  add column buyer_fee_gold bigint not null default 0,
- add constraint market_history_dual_tax_v27 check((tax_version=22 and buyer_fee_gold=0) or
- (tax_version=27 and buyer_fee_gold=ceil(gross_gold::numeric*500/10000)::bigint and fee_gold=buyer_fee_gold));
--- Whole-gold rounding is upward on each completed listing leg, so splitting
--- cannot reduce fees. Quotes use the actual legs; never estimate from total alone.
-create function private.market_dual_tax_v27(p_gross bigint) returns jsonb
+ add column tax_prior_gross bigint not null default 0 check(tax_prior_gross between 0 and 1000000000000000),
+ add constraint market_history_dual_tax_v27 check((tax_version=22 and buyer_fee_gold=0 and tax_prior_gross=0) or
+ (tax_version=27 and buyer_fee_gold=(ceil((tax_prior_gross::numeric+gross_gold)*500/10000)-ceil(tax_prior_gross::numeric*500/10000))::bigint and fee_gold=buyer_fee_gold));
+-- Preserve historical positive fee and conservation constraints, while V27 may
+-- legitimately have a zero incremental fee on a later partial fill.
+alter table private.market_completed_sale_history_v13 drop constraint if exists market_completed_sale_history_v13_fee_gold_check;
+alter table private.market_completed_sale_history_v13 add constraint market_history_fee_positive_v27 check((tax_version=22 and fee_gold>=1) or (tax_version=27 and fee_gold>=0));
+alter table private.market_completed_sale_history_v13 drop constraint market_sale_history_v13_conservation;
+alter table private.market_completed_sale_history_v13 add constraint market_sale_history_v13_conservation check(
+ gross_gold=unit_gold::numeric*quantity::numeric and gross_gold=fee_gold+seller_payout_gold
+ and fee_basis_points between 0 and 5000 and buyer_account_id<>seller_account_id
+ and ((tax_version=22 and fee_gold=ceil(gross_gold::numeric*fee_basis_points/10000)::bigint)
+ or (tax_version=27 and fee_basis_points=500 and fee_gold=(ceil((tax_prior_gross::numeric+gross_gold)*500/10000)-ceil(tax_prior_gross::numeric*500/10000))::bigint)));
+-- Cumulative ceiling delta on each original listing makes fragmented fills
+-- pay the same total as a single fill; seller receives at least one Gold.
+create function private.market_dual_tax_v27(p_gross bigint,p_prior bigint default 0) returns jsonb
 language plpgsql immutable security invoker set search_path='' as $dual_tax$
 declare v_fee bigint;
 begin
- if p_gross is null or p_gross<2 or p_gross>1000000000000000 then raise exception 'market_tax_quote_invalid';end if;
- v_fee:=ceil(p_gross::numeric*500/10000)::bigint;
+ if p_gross is null or p_gross<2 or p_prior is null or p_prior<0 or p_gross::numeric+p_prior::numeric>1000000000000000 then raise exception 'market_tax_quote_invalid';end if;
+ v_fee:=(ceil((p_prior::numeric+p_gross)*500/10000)-ceil(p_prior::numeric*500/10000))::bigint;
  return jsonb_build_object('taxVersion',27,'grossGold',p_gross,'buyerFeeGold',v_fee,'sellerFeeGold',v_fee,
  'buyerTotalGold',p_gross+v_fee,'sellerNetGold',p_gross-v_fee);
 end;
@@ -86,6 +101,7 @@ declare
   v_gross bigint;
   v_fee bigint;
   v_buyer_fee bigint;
+  v_tax_prior bigint; v_tax_root uuid;
   v_fee_basis_points integer;
   v_payout bigint;
   v_tax jsonb;
@@ -236,11 +252,14 @@ begin
   if not private.market_tax_active_v27() then raise exception 'market_tax_upgrade_required';end if;
   if private.market_fee_category_v22(v_asset.item_id,v_asset.asset_kind) not in ('resources','equipment') then raise exception 'market_item_not_tradable';end if;
   v_fee_basis_points:=500;
-  v_tax:=private.market_dual_tax_v27(v_gross);
+  v_tax_root:=coalesce(v_offer.tax_root_offer_id,v_offer.offer_id);
+  select tax_gross_settled into v_tax_prior from private.market_sale_offers_v3 where offer_id=v_tax_root and seller_account_id=v_seller_account_id for update;
+  if not found then raise exception 'market_tax_quote_invalid';end if;
+  v_tax:=private.market_dual_tax_v27(v_gross,v_tax_prior);
   v_fee:=(v_tax->>'sellerFeeGold')::bigint;
   v_buyer_fee:=(v_tax->>'buyerFeeGold')::bigint;
   v_payout:=(v_tax->>'sellerNetGold')::bigint;
-  if v_gross is distinct from v_fee+v_payout or v_fee<1 or v_payout<1
+  if v_gross is distinct from v_fee+v_payout or v_fee<0 or v_payout<1
   then raise exception 'market_gold_conservation_failed';end if;
   if v_buyer_gold<v_gross+v_buyer_fee
   then raise exception 'market_insufficient_gold';end if;
@@ -260,10 +279,10 @@ begin
   -- durable settlement ledger records gross=fee+net atomically.
   insert into private.market_gold_intents_v2(
     source_hold_id,buyer_account_id,seller_account_id,buyer_character_id,
-    unit_price,quantity,gross_gold,fee_gold,seller_payout_gold,status,tax_version,buyer_fee_gold
+    unit_price,quantity,gross_gold,fee_gold,seller_payout_gold,status,tax_version,buyer_fee_gold,tax_prior_gross
   ) values(
     v_hold.hold_id,p_buyer_account_id,v_seller_account_id,v_buyer.character_id,
-    v_offer.unit_price,v_offer.quantity,v_gross,v_fee,v_payout,'settled',27,v_buyer_fee
+    v_offer.unit_price,v_offer.quantity,v_gross,v_fee,v_payout,'settled',27,v_buyer_fee,v_tax_prior
   );
 
   -- Delivery ownership is durable BEFORE the seller gets paid. All rows and
@@ -317,6 +336,8 @@ begin
     where offer_id=v_offer.offer_id and status='active';
   if not found then raise exception 'market_offer_not_available';end if;
 
+  update private.market_sale_offers_v3 set tax_gross_settled=tax_gross_settled+v_gross where offer_id=v_tax_root and tax_gross_settled=v_tax_prior;
+  if not found then raise exception 'market_fill_price_changed';end if;
   v_result:=pg_catalog.jsonb_build_object(
     'offerId',v_offer.offer_id,'deliveryId',v_delivery_id,
     'buyerAccountId',p_buyer_account_id,'sellerAccountId',v_seller_account_id,
@@ -357,6 +378,7 @@ declare
   v_gross bigint;
   v_fee bigint;
   v_buyer_fee bigint;
+  v_tax_prior bigint; v_tax_root uuid;
   v_fee_basis_points integer;
   v_payout bigint;
   v_tax jsonb;
@@ -558,11 +580,14 @@ begin
   if not private.market_tax_active_v27() then raise exception 'market_tax_upgrade_required';end if;
   if private.market_fee_category_v22(v_asset.item_id,v_asset.asset_kind) not in ('resources','equipment') then raise exception 'market_item_not_tradable';end if;
   v_fee_basis_points:=500;
-  v_tax:=private.market_dual_tax_v27(v_gross);
+  v_tax_root:=coalesce(v_offer.tax_root_offer_id,v_offer.offer_id);
+  select tax_gross_settled into v_tax_prior from private.market_sale_offers_v3 where offer_id=v_tax_root and seller_account_id=v_seller_account_id for update;
+  if not found then raise exception 'market_tax_quote_invalid';end if;
+  v_tax:=private.market_dual_tax_v27(v_gross,v_tax_prior);
   v_fee:=(v_tax->>'sellerFeeGold')::bigint;
   v_buyer_fee:=(v_tax->>'buyerFeeGold')::bigint;
   v_payout:=(v_tax->>'sellerNetGold')::bigint;
-  if v_gross is distinct from v_fee+v_payout or v_fee<1 or v_payout<1
+  if v_gross is distinct from v_fee+v_payout or v_fee<0 or v_payout<1
   then raise exception 'market_gold_conservation_failed';end if;
   if v_buyer_gold<v_gross+v_buyer_fee
   then raise exception 'market_insufficient_gold';end if;
@@ -582,10 +607,10 @@ begin
   -- durable settlement ledger records gross=fee+net atomically.
   insert into private.market_gold_intents_v2(
     source_hold_id,buyer_account_id,seller_account_id,buyer_character_id,
-    unit_price,quantity,gross_gold,fee_gold,seller_payout_gold,status,tax_version,buyer_fee_gold
+    unit_price,quantity,gross_gold,fee_gold,seller_payout_gold,status,tax_version,buyer_fee_gold,tax_prior_gross
   ) values(
     v_hold.hold_id,p_buyer_account_id,v_seller_account_id,v_buyer.character_id,
-    v_offer.unit_price,v_offer.quantity,v_gross,v_fee,v_payout,'settled',27,v_buyer_fee
+    v_offer.unit_price,v_offer.quantity,v_gross,v_fee,v_payout,'settled',27,v_buyer_fee,v_tax_prior
   );
 
   -- Delivery ownership is durable BEFORE the seller gets paid. All rows and
@@ -644,6 +669,8 @@ begin
     where offer_id=v_offer.offer_id and status='active';
   if not found then raise exception 'market_offer_not_available';end if;
 
+  update private.market_sale_offers_v3 set tax_gross_settled=tax_gross_settled+v_gross where offer_id=v_tax_root and tax_gross_settled=v_tax_prior;
+  if not found then raise exception 'market_fill_price_changed';end if;
   v_result:=pg_catalog.jsonb_build_object(
     'offerId',v_offer.offer_id,'deliveryId',v_delivery_id,
     'buyerAccountId',p_buyer_account_id,'sellerAccountId',v_seller_account_id,
@@ -669,7 +696,7 @@ declare
 begin
  select o.offer_id,o.seller_account_id,o.unit_price,o.quantity,o.sold_at,
    a.item_id,a.asset_kind,a.immutable_attributes,
-   g.buyer_account_id,g.gross_gold,g.fee_gold,g.seller_payout_gold,g.tax_version,g.buyer_fee_gold
+   g.buyer_account_id,g.gross_gold,g.fee_gold,g.seller_payout_gold,g.tax_version,g.buyer_fee_gold,g.tax_prior_gross
  into v_sale
  from private.market_sale_offers_v3 o
  join private.market_custody_holds_v1 h
@@ -691,9 +718,8 @@ begin
  if not found or v_sale.seller_account_id=new.buyer_account_id
    or v_sale.gross_gold is distinct from v_sale.fee_gold+v_sale.seller_payout_gold
    or v_sale.fee_gold is distinct from
-     pg_catalog.ceil(v_sale.gross_gold::numeric
-       *(case when v_sale.tax_version=27 then 500 else private.market_fee_basis_points_v22(v_sale.item_id,v_sale.asset_kind) end)::numeric
-       /10000::numeric)::bigint
+     (case when v_sale.tax_version=27 then (private.market_dual_tax_v27(v_sale.gross_gold,v_sale.tax_prior_gross)->>'sellerFeeGold')::bigint else
+     pg_catalog.ceil(v_sale.gross_gold::numeric*private.market_fee_basis_points_v22(v_sale.item_id,v_sale.asset_kind)::numeric/10000::numeric)::bigint end)
    or new.result->>'offerId' is distinct from new.offer_id::text
    or new.result->>'buyerAccountId' is distinct from new.buyer_account_id::text
    or new.result->>'sellerAccountId' is distinct from v_sale.seller_account_id::text
@@ -720,13 +746,13 @@ begin
  insert into private.market_completed_sale_history_v13 (
    offer_id,item_id,asset_kind,buyer_account_id,seller_account_id,
    sold_at,unit_gold,quantity,gross_gold,fee_gold,seller_payout_gold,
-   rarity,quality,enchant_rank,fee_basis_points,tax_version,buyer_fee_gold
+   rarity,quality,enchant_rank,fee_basis_points,tax_version,buyer_fee_gold,tax_prior_gross
  ) values(
    new.offer_id,v_sale.item_id,v_sale.asset_kind,new.buyer_account_id,
    v_sale.seller_account_id,v_sale.sold_at,v_sale.unit_price,v_sale.quantity,
    v_sale.gross_gold,v_sale.fee_gold,v_sale.seller_payout_gold,
    v_rarity,v_quality,v_enchant,
-   case when v_sale.tax_version=27 then 500 else private.market_fee_basis_points_v22(v_sale.item_id,v_sale.asset_kind) end,v_sale.tax_version,v_sale.buyer_fee_gold
+   case when v_sale.tax_version=27 then 500 else private.market_fee_basis_points_v22(v_sale.item_id,v_sale.asset_kind) end,v_sale.tax_version,v_sale.buyer_fee_gold,v_sale.tax_prior_gross
  );
  return new;
 end;
@@ -770,9 +796,8 @@ begin
     and o.seller_account_id<>p.buyer_account_id
     and g.gross_gold=o.unit_price::numeric*o.quantity::numeric
     and g.unit_price=o.unit_price and g.quantity=o.quantity
-    and g.fee_gold=pg_catalog.ceil(g.gross_gold::numeric
-      *(case when g.tax_version=27 then 500 else private.market_fee_basis_points_v22(a.item_id,a.asset_kind) end)::numeric
-      /10000::numeric)::bigint
+    and g.fee_gold=case when g.tax_version=27 then (private.market_dual_tax_v27(g.gross_gold,g.tax_prior_gross)->>'sellerFeeGold')::bigint else
+      pg_catalog.ceil(g.gross_gold::numeric*private.market_fee_basis_points_v22(a.item_id,a.asset_kind)::numeric/10000::numeric)::bigint end
     and g.seller_payout_gold=g.gross_gold-g.fee_gold
     and p.result->>'goldSpent'=(g.gross_gold+g.buyer_fee_gold)::text
     and p.result->>'feeGold'=g.fee_gold::text
@@ -798,7 +823,7 @@ end;
 $market_evidence$;
 create function private.market_taxed_plan_v27(p_item_id text,p_quantity bigint,p_max_unit_price bigint,p_actor uuid)
 returns jsonb language plpgsql stable security invoker set search_path='' as $taxed_plan$
-declare v_plan jsonb;v_leg jsonb;v_fee bigint:=0;v_gross bigint;v_tax jsonb;v_quote jsonb;
+declare v_plan jsonb;v_leg jsonb;v_fee bigint:=0;v_gross bigint;v_tax jsonb;v_quote jsonb;v_prior bigint;v_tax_legs jsonb:='[]'::jsonb;
 begin
  if not private.market_tax_active_v27() then raise exception 'market_tax_upgrade_required';end if;
  if p_item_id is null or length(p_item_id) not between 1 and 180 or p_item_id !~ '^[A-Za-z0-9_:-]+$'
@@ -811,10 +836,13 @@ begin
  v_gross:=(v_plan->>'totalGold')::bigint;
  if v_gross>1000000000000000 then raise exception 'market_purchase_exceeds_limit';end if;
  for v_leg in select value from jsonb_array_elements(v_plan->'offers') loop
-  v_tax:=private.market_dual_tax_v27((v_leg->>'quantity')::bigint*(v_leg->>'unitGold')::bigint);
+  select root.tax_gross_settled into v_prior from private.market_sale_offers_v3 o join private.market_sale_offers_v3 root on root.offer_id=coalesce(o.tax_root_offer_id,o.offer_id) where o.offer_id=(v_leg->>'offerId')::uuid;
+  if not found then raise exception 'market_fill_price_changed';end if;
+  v_tax:=private.market_dual_tax_v27((v_leg->>'quantity')::bigint*(v_leg->>'unitGold')::bigint,v_prior);
+  v_tax_legs:=v_tax_legs||jsonb_build_array(jsonb_build_object('offerId',v_leg->>'offerId','priorGross',v_prior,'feeGold',v_tax->'buyerFeeGold'));
   v_fee:=v_fee+(v_tax->>'buyerFeeGold')::bigint;
  end loop;
- v_quote:=v_plan||jsonb_build_object('taxVersion',27,'grossGold',v_gross,'buyerFeeGold',v_fee,'sellerFeeGold',v_fee,'buyerTotalGold',v_gross+v_fee,'sellerNetGold',v_gross-v_fee);
+ v_quote:=v_plan||jsonb_build_object('taxLegs',v_tax_legs,'taxVersion',27,'grossGold',v_gross,'buyerFeeGold',v_fee,'sellerFeeGold',v_fee,'buyerTotalGold',v_gross+v_fee,'sellerNetGold',v_gross-v_fee);
  return v_quote||jsonb_build_object('quoteHash',public.market_request_hash_v18(jsonb_build_object('actor',p_actor,'maxUnitPrice',p_max_unit_price,'quote',v_quote)));
 end;
 $taxed_plan$;
@@ -823,7 +851,7 @@ returns jsonb language plpgsql stable security definer set search_path='' as $pu
 declare v_actor uuid:=private.market_require_access_v24();v_quote jsonb;
 begin
  v_quote:=private.market_taxed_plan_v27(p_item_id,p_quantity,p_max_unit_price,v_actor);
- return v_quote-'offers';
+ return v_quote-'offers'-'taxLegs';
 end;
 $public_quote$;
 create function private.market_equipment_quote_v27(p_offer_id uuid,p_actor uuid)
@@ -870,6 +898,7 @@ begin
     return v_prior.result;
   end if;
 
+  perform 1 from private.market_tax_guard_v27 where singleton for share;
   if private.market_tax_active_v27() then raise exception 'market_tax_upgrade_required';end if;
   select pg_catalog.array_agg(o.seller_account_id) into v_locked from private.market_sale_offers_v3 o
     where o.offer_id in (select (e.value->>'offerId')::uuid from pg_catalog.jsonb_array_elements(private.market_resource_fill_plan_v21(p_item_id,p_quantity,p_max_unit_price,v_actor,10)->'offers') e(value));
@@ -946,6 +975,7 @@ begin
     return v_prior.result;
   end if;
 
+  perform 1 from private.market_tax_guard_v27 where singleton for share;
   if not private.market_tax_active_v27() then raise exception 'market_tax_upgrade_required';end if;
   select pg_catalog.array_agg(o.seller_account_id) into v_locked from private.market_sale_offers_v3 o
     where o.offer_id in (select (e.value->>'offerId')::uuid from pg_catalog.jsonb_array_elements(private.market_resource_fill_plan_v21(p_item_id,p_quantity,p_max_unit_price,v_actor,10)->'offers') e(value));
@@ -978,6 +1008,8 @@ begin
     if v_revision is null or v_seller_revision is null then raise exception 'market_account_state_missing';end if;
     -- A partial leg becomes a whole one: split the listing, then buy the child the way whole listings always settle.
     if (v_offer->>'partial')::boolean then v_target:=private.market_split_resource_offer_v21((v_offer->>'offerId')::uuid,(v_offer->>'quantity')::integer);
+      update private.market_sale_offers_v3 child set tax_root_offer_id=coalesce(parent.tax_root_offer_id,parent.offer_id) from private.market_sale_offers_v3 parent where child.offer_id=v_target and parent.offer_id=(v_offer->>'offerId')::uuid;
+      if not found then raise exception 'market_fill_price_changed';end if;
     else v_target:=(v_offer->>'offerId')::uuid;end if;
     v_result:=private.market_purchase_stack_offer_v27(v_actor,v_target,(v_offer->>'unitGold')::bigint,(v_offer->>'quantity')::integer,
       v_revision,v_seller_revision,p_request_key||'-'||v_index::text,v_leg_hash);
@@ -990,7 +1022,7 @@ begin
   for v_account in select distinct a from pg_catalog.unnest(v_locked) a order by a loop
     perform private.market_test_after_v24(v_account,case when v_account=v_actor then 'buy:' else 'sale:'||v_actor::text||':' end||p_request_key,nullif(v_saves->v_account::text,'null'::jsonb));end loop;
 
-  v_answer:=pg_catalog.jsonb_build_object('itemId',p_item_id,'units',(v_plan->>'units')::bigint,'listings',v_index,'goldSpent',v_spent,'deliveries',v_deliveries,'itemStatus','pending_delivery')|| (v_plan-'offers'-'requested'-'short'-'capped'-'totalGold');
+  v_answer:=pg_catalog.jsonb_build_object('itemId',p_item_id,'units',(v_plan->>'units')::bigint,'listings',v_index,'goldSpent',v_spent,'deliveries',v_deliveries,'itemStatus','pending_delivery')|| (v_plan-'offers'-'taxLegs'-'requested'-'short'-'capped'-'totalGold');
   update private.market_fill_receipts_v21 set result=v_answer where buyer_account_id=v_actor and request_key=p_request_key;
   return v_answer;
 end;
@@ -1009,6 +1041,7 @@ begin
     if v_prior.request_hash<>v_hash or v_prior.offer_id<>p_offer_id then raise exception 'market_idempotency_conflict';end if;
     v_result:=v_prior.result||'{"replayed":true}'::jsonb;
   else
+    perform 1 from private.market_tax_guard_v27 where singleton for share;
     if private.market_tax_active_v27() then raise exception 'market_tax_upgrade_required';end if;
     select e.seller_account_id into v_seller from private.market_eligible_equipment_offers_v23 e where e.offer_id=p_offer_id;
     if v_seller is null then raise exception 'market_offer_not_found';end if;
@@ -1042,11 +1075,26 @@ begin
     if v_prior.request_hash<>v_hash or v_prior.offer_id<>p_offer_id then raise exception 'market_idempotency_conflict';end if;
     v_result:=v_prior.result||'{"replayed":true}'::jsonb;
   else
+    perform 1 from private.market_tax_guard_v27 where singleton for share;
+    if not private.market_tax_active_v27() then raise exception 'market_tax_upgrade_required';end if;
     select e.seller_account_id into v_seller from private.market_eligible_equipment_offers_v23 e where e.offer_id=p_offer_id;
-    if v_seller is null then raise exception 'market_offer_not_found';end if;
+    if v_seller is null then
+      select * into v_prior from private.market_purchase_receipts_v3 where buyer_account_id=v_actor and idempotency_key=p_request_key;
+      if found then
+        if v_prior.request_hash<>v_hash or v_prior.offer_id<>p_offer_id then raise exception 'market_idempotency_conflict';end if;
+        return (v_prior.result||'{"replayed":true}'::jsonb)-'sellerAccountId'-'buyerAccountId'-'sellerRevision'-'sellerGoldReceived';
+      end if;
+      raise exception 'market_offer_not_found';
+    end if;
     if v_seller=v_actor then raise exception 'market_self_trade_denied';end if;
     perform private.market_lock_accounts_v24(array[v_actor,v_seller]);
     perform 1 from public.online_game_states where account_id in (v_actor,v_seller) order by account_id for update;
+    -- The listing may have settled while this retry waited on the account lock.
+    select * into v_prior from private.market_purchase_receipts_v3 where buyer_account_id=v_actor and idempotency_key=p_request_key;
+    if found then
+      if v_prior.request_hash<>v_hash or v_prior.offer_id<>p_offer_id then raise exception 'market_idempotency_conflict';end if;
+      return (v_prior.result||'{"replayed":true}'::jsonb)-'sellerAccountId'-'buyerAccountId'-'sellerRevision'-'sellerGoldReceived';
+    end if;
     v_before:=private.market_test_before_v24(v_actor);v_seller_before:=private.market_test_before_v24(v_seller);
     v_quote:=private.market_equipment_quote_v27(p_offer_id,v_actor);
     if v_quote->>'quoteHash' is distinct from p_quote_hash then raise exception 'market_fill_price_changed';end if;
@@ -1071,7 +1119,6 @@ begin
     or p_unit_price is null or p_unit_price not between 1 and 1000000000000 or p_quantity::numeric*p_unit_price>1000000000000000 or p_total_gold is null or p_total_gold<1
     or p_request_key is null or p_request_key !~ '^[A-Za-z0-9_-]{8,100}$' then raise exception 'invalid_market_request';end if;
   if not exists(select 1 from private.market_runtime_guard_v1 where singleton and trading_enabled and snapshot_bridge_ready) then raise exception 'market_disabled';end if;
-  if not exists(select 1 from private.market_order_guard_v26 where singleton and orders_enabled) then raise exception 'market_orders_disabled';end if;
   v_hash:=public.market_request_hash_v18(pg_catalog.jsonb_build_object('op','order26','itemId',p_item_id,'quantity',p_quantity,'unitPrice',p_unit_price,'totalGold',p_total_gold));
   insert into private.market_order_receipts_v26(account_id,request_key,request_hash) values(v_actor,p_request_key,v_hash) on conflict do nothing;
   get diagnostics v_claimed=row_count;
@@ -1081,7 +1128,7 @@ begin
     return v_prior.result;
   end if;
   perform 1 from private.market_tax_guard_v27 where singleton for share;
-  if private.market_tax_active_v27() then raise exception 'market_orders_disabled';end if;
+  if private.market_tax_active_v27() or not exists(select 1 from private.market_order_guard_v26 where singleton and orders_enabled) then raise exception 'market_orders_disabled';end if;
   v_guide:=private.market_price_guide_v18(p_item_id);
   if v_guide->>'approved' is distinct from 'true' then raise exception 'market_item_not_tradable';end if;
   if not private.market_offer_price_valid_v10(p_item_id,'resource','{}'::jsonb,p_unit_price) then raise exception 'market_price_out_of_range';end if;
@@ -1133,7 +1180,7 @@ begin
     'test',v_access and coalesce(private.live_mode_testing_v1('player_market',v_actor)->'refundable'='true'::jsonb,false));
 end;
 $market_status_26$;
-revoke all on function private.market_tax_active_v27(),private.market_dual_tax_v27(bigint),private.market_taxed_plan_v27(text,bigint,bigint,uuid),private.market_equipment_quote_v27(uuid,uuid),
+revoke all on function private.market_tax_active_v27(),private.market_dual_tax_v27(bigint,bigint),private.market_taxed_plan_v27(text,bigint,bigint,uuid),private.market_equipment_quote_v27(uuid,uuid),
  private.market_purchase_stack_offer_v27(uuid,uuid,bigint,integer,bigint,bigint,text,text),private.market_purchase_equipment_offer_v27(uuid,uuid,bigint,integer,bigint,bigint,text,text)
  from public,anon,authenticated,service_role;
 revoke all on function public.market_quote_units_v27(text,bigint,bigint),public.market_buy_units_v27(text,bigint,bigint,text,text),

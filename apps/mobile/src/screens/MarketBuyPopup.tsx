@@ -1,4 +1,4 @@
-import {useMemo,useState,type ReactNode} from 'react';
+import {useMemo,useRef,useState,type ReactNode} from 'react';
 import {Pressable,StyleSheet,Text,TextInput,View} from 'react-native';
 import {AmountField} from '../components/AmountField';
 import {TabsV2} from '../components/GameUiV2';
@@ -12,7 +12,7 @@ import {mostMarketOrder,mostMarketUnits,openMarketOffers,planMarketPurchase,type
 import {formatLocalizedNumber} from '../i18n/translator';
 import {marketText} from '../i18n/market-text';
 import type {Language} from '../i18n/languages';
-import type {MarketMaterial} from '../online/market';
+import type {MarketMaterial,MarketTradeQuote} from '../online/market';
 import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 
@@ -31,15 +31,16 @@ const digits=(text:string)=>text.replace(/[^0-9]/g,'').replace(/^0+/,'').slice(0
  * Whatever the tab, the cheapest listings are taken first. The listings came with the material, so nothing is asked while
  * the player types; the button carries the total and the server refuses to charge more.
  */
-export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,online,reduceMotion,ordersEnabled=false,orderDays=7,inspector,onBuy,onOrder,onInspect,onClose}:{
+export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,online,reduceMotion,ordersEnabled=false,orderDays=7,inspector,onBuy,onQuote,onOrder,onInspect,onClose}:{
  language:Language;itemId:string;name:string;material:MarketMaterial|null;gold:number;error:string;busy:boolean;online:boolean;
- reduceMotion?:boolean;ordersEnabled?:boolean;orderDays?:number;onOrder?:(units:number,unitGold:number,totalGold:number)=>Promise<unknown>;/** The item window. It opens from inside this one, because iOS cannot swap two windows at once. */inspector:ReactNode;onBuy:(plan:MarketPurchasePlan,maxUnitGold:number)=>Promise<unknown>;onInspect:()=>void;onClose:()=>void;
+ reduceMotion?:boolean;ordersEnabled?:boolean;orderDays?:number;onOrder?:(units:number,unitGold:number,totalGold:number)=>Promise<unknown>;/** The item window. It opens from inside this one, because iOS cannot swap two windows at once. */inspector:ReactNode;onBuy:(plan:MarketPurchasePlan,maxUnitGold:number,quote?:MarketTradeQuote)=>Promise<unknown>;onQuote?:(units:number,maxUnitGold:number)=>Promise<MarketTradeQuote>;onInspect:()=>void;onClose:()=>void;
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(text:string,params?:Record<string,string|number>)=>marketText(language,text,params);
  const n=(value:number)=>formatLocalizedNumber(language,value);
  const [chosen,setTab]=useState<BuyTab|null>(null);
  const [typed,setAmount]=useState<string|null>(null),[highest,setHighest]=useState('');
+ const [quoted,setQuoted]=useState<{key:string;value:MarketTradeQuote}|null>(null),[quoting,setQuoting]=useState(false),[quoteError,setQuoteError]=useState(false);const quoteGeneration=useRef(0);
  const offers=material?.offers??[],buyable=openMarketOffers(offers).length>0;
  // An order has a smallest amount, a purchase has none.
  const lot=ordersEnabled?material?.minimumLot??1:1,amount=typed??String(buyable?1:lot);
@@ -51,12 +52,26 @@ export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,on
  const priced=ordersEnabled&&!!material?.approved&&limit>=(material.minUnitPrice??1)&&limit<=(material.maxUnitPrice??0);
  const rest=priced&&!plan.capped&&wanted>=lot?wanted-plan.units:0,set=rest*limit,totalGold=plan.totalGold+set;
  const most=priced?Math.min(999_999_999,mostMarketOrder(offers,gold,limit)):mostMarketUnits(offers,gold,limit),tooPoor=totalGold>gold;
+ const quoteKey=JSON.stringify([itemId,wanted,limit,material]);
+ const currentQuoteKey=useRef(quoteKey);currentQuoteKey.current=quoteKey;
+ const confirmed=quoted?.key===quoteKey?quoted.value:undefined;
+ const quoteTooPoor=!!confirmed&&confirmed.buyerTotalGold>gold;
+ const quoteReady=!!plan.units&&!plan.short&&wanted===plan.units&&!rest;
+ const askQuote=async()=>{if(!onQuote||quoting||!quoteReady)return;const token=++quoteGeneration.current;setQuoting(true);setQuoteError(false);
+  try{const value=await onQuote(wanted,limit);if(token===quoteGeneration.current&&currentQuoteKey.current===quoteKey)setQuoted({key:quoteKey,value});}
+  catch{if(token===quoteGeneration.current){setQuoted(null);setQuoteError(true);}}
+  finally{if(token===quoteGeneration.current)setQuoting(false);}
+ };
  const amountField=<>
   <Text style={s.label}>{a('How many do you want to buy?')}</Text>
   <AmountField label={a('How many do you want to buy?')} value={amount} onChange={setAmount} max={most} min={buyable?1:lot} disabled={busy} less={a('Less')} more={a('More')}/>
  </>;
  const total=<View style={s.total}>
+  {onQuote?<><View style={s.line}><Text style={[s.label,s.flex]}>{a('Buyer base')}</Text><Text style={s.sum}>{a('{gold} Gold',{gold:n(confirmed?.grossGold??plan.totalGold)})}</Text></View>
+   {confirmed?<><Text style={s.muted}>{a('Buyer fee {fee} Gold',{fee:n(confirmed.buyerFeeGold)})}</Text><View style={s.line}><Text style={[s.label,s.flex]}>{a('Buyer total')}</Text><GoldIcon size={20}/><Text style={[s.sum,quoteTooPoor&&{color:C.warning}]}>{n(confirmed.buyerTotalGold)}</Text></View></>:<Text style={s.muted}>{a('Review the current fee before confirming.')}</Text>}
+   {quoteError?<Text style={s.warn}>{a('Quote changed or unavailable. Review again.')}</Text>:null}</>:<>
   <View style={s.line}><Text style={[s.label,s.flex]}>{a('Total')}</Text><GoldIcon size={20}/><Text style={[s.sum,tooPoor&&{color:C.warning}]}>{n(totalGold)}</Text></View>
+  </>}
   <Text style={s.muted}>{a('You have {gold} Gold',{gold:n(gold)})}</Text>
   {rest?<Text style={s.muted}>{(plan.units?a('Now: {units} for {gold} Gold',{units:n(plan.units),gold:n(plan.totalGold)})+'\n':'')
    +a('Order: {units} at {gold} Gold each',{units:n(rest),gold:n(limit)})+'\n'
@@ -71,9 +86,9 @@ export function MarketBuyPopup({language,itemId,name,material,gold,error,busy,on
  return <MarketPopup title={name} eyebrow={a('Buy')} icon={<ResourceIcon resourceId={itemId} size={40}/>} error={error?a(error):''} busy={busy}
   reduceMotion={reduceMotion} onClose={onClose} footer={<>
    {ready&&tab!=='listings'?<>
-    <SocialActionButton primary busy={busy} disabled={!plan.units&&!rest||tooPoor||busy||!online}
-     label={rest?plan.units?a('Buy {now} and order {rest}',{now:n(plan.units),rest:n(rest)}):a('Order {units} for {gold} Gold',{units:n(rest),gold:n(set)}):plan.units?a('Buy {units} for {gold} Gold',{units:n(plan.units),gold:n(plan.totalGold)}):a('Buy')} onPress={()=>rest?onOrder?.(wanted,limit,totalGold):onBuy(plan,limit)}/>
-    {tooPoor?<Text style={s.warn}>{a('You do not have enough Gold.')}</Text>:null}
+    {onQuote?<SocialActionButton primary busy={busy||quoting} disabled={busy||quoting||!online||!quoteReady||quoteTooPoor} label={confirmed?a('Confirm purchase for {gold} Gold',{gold:n(confirmed.buyerTotalGold)}):a('Review purchase')} onPress={()=>confirmed?void onBuy(plan,limit,confirmed).then(result=>{if(result===false)setQuoted(null)}):void askQuote()}/>:<SocialActionButton primary busy={busy} disabled={!plan.units&&!rest||tooPoor||busy||!online}
+     label={rest?plan.units?a('Buy {now} and order {rest}',{now:n(plan.units),rest:n(rest)}):a('Order {units} for {gold} Gold',{units:n(rest),gold:n(set)}):plan.units?a('Buy {units} for {gold} Gold',{units:n(plan.units),gold:n(plan.totalGold)}):a('Buy')} onPress={()=>rest?onOrder?.(wanted,limit,totalGold):onBuy(plan,limit)}/>}
+    {(onQuote?quoteTooPoor:tooPoor)?<Text style={s.warn}>{a('You do not have enough Gold.')}</Text>:null}
    </>:null}
    <SocialActionButton label={a('Inspect item')} disabled={busy} onPress={onInspect}/>
   </>}>

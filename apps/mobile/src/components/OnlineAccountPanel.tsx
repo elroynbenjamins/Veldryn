@@ -25,7 +25,7 @@ import {accountLinkStep,pendingAccountEmail} from '../core/auth-account-link';
 import {spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 type VerificationPrompt={email:string;kind:'signup'|'guest';accountId:string};
-export function OnlineAccountPanel({state}:{state:GameState}){
+export function OnlineAccountPanel({state,compactSettings=false}:{state:GameState;compactSettings?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=state.settings.language;
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
@@ -131,16 +131,16 @@ export function OnlineAccountPanel({state}:{state:GameState}){
     <Text style={s.entryHint}>{serverGameplayEnabled?a("Online characters and progress are saved on the server. Your existing local save is kept separately."):a("Your local game remains on this device. Online social features use your account.")}</Text>
    </>}
   </>:<>
-   <View style={[s.accountStatus,linkStep==='linked'&&s.accountStatusLinked]}>
+   <View style={[s.accountStatus,compactSettings&&s.accountStatusCompact,linkStep==='linked'&&s.accountStatusLinked]}>
     <View style={[s.statusSymbol,linkStep==='linked'&&s.statusSymbolLinked]}><Text style={[s.statusSymbolText,linkStep==='linked'&&s.statusSymbolTextLinked]}>{linkStep==='linked'?'✓':linkStep==='set_password'?'✦':linkStep==='verify_email'?'✉':'◇'}</Text></View>
-    <View style={s.statusCopy}>
+    <View style={[s.statusCopy,compactSettings&&s.statusCopyCompact]}>
      <View style={s.accountHeadingRow}><Text style={s.statusTitle}>{a(linkStep==='linked'?'Linked account':linkStep==='set_password'?'Email linked':linkStep==='verify_email'?'Waiting for email verification':'Guest account')}</Text>
       {linkStep==='linked'&&<View style={s.securedPill}><Text style={s.securedPillText}>✓ {a("Secured")}</Text></View>}</View>
      <Text style={s.accountIdentity} selectable>{auth.session.user.email||a('guest')}</Text>
      <Text style={s.statusDescription}>{a(linkStep==='linked'?'Your account can be used on another device.':linkStep==='guest'?'Secure your account to protect your progress.':linkStep==='verify_email'?'Verify your email to continue linking.':'Finish securing your account with a password.')}</Text>
     </View>
    </View>
-   {appleAccountLinkingEnabled&&<View style={s.serviceCard}>
+   {appleAccountLinkingEnabled&&<View style={[s.serviceCard,compactSettings&&s.serviceCardCompact]}>
     <View style={s.serviceRow}>
      <View style={s.serviceMark}><Text style={s.appleMarkText}></Text></View>
      <View style={s.serviceCopy}><Text style={s.serviceTitle}>{a("Apple account")}</Text><Text style={s.serviceDescription}>{a(appleLinked?"Sign in with Apple":"Link Apple to keep your progress.")}</Text></View>
@@ -172,9 +172,9 @@ export function OnlineAccountPanel({state}:{state:GameState}){
     <Text style={s.text}>{a("Your email is verified. Set a password to finish securing this account.")}</Text>{passwordInput}
     <GameButton title={a("Save account password")} disabled={busy||auth.refreshing} onPress={()=>run(async()=>{await finishGuestAccount(password,accountId);success('Account linked. Your characters and progress are kept.');})}/>
    </>}
-   {Platform?.OS!=='ios'&&<View style={s.servicesSection}>
+   {Platform?.OS!=='ios'&&<View style={[s.servicesSection,compactSettings&&s.servicesSectionCompact]}>
     <Text style={s.sectionEyebrow}>{a("Connected services")}</Text>
-    {(googleLinked||googleAccountLinkingEnabled)&&<View style={s.serviceCard}>
+    {(googleLinked||googleAccountLinkingEnabled)&&<View style={[s.serviceCard,compactSettings&&s.serviceCardCompact]}>
      <View style={s.serviceRow}>
       <View style={s.serviceMark}><Text style={s.googleMarkText}>G</Text></View>
       <View style={s.serviceCopy}><Text style={s.serviceTitle}>{a("Google account")}</Text><Text style={s.serviceDescription}>{a(googleLinked?"Sign in to VELDRYN with Google.":"Link Google for another sign-in option.")}</Text></View>
@@ -188,7 +188,7 @@ export function OnlineAccountPanel({state}:{state:GameState}){
      })}/>}
      {googleAccountLinkingEnabled&&googleConnection.status==='error'&&<Text style={s.serviceError}>{a(googleConnection.message)}</Text>}
     </View>}
-    <View style={s.serviceCard}>
+    <View style={[s.serviceCard,compactSettings&&s.serviceCardCompact]}>
      <View style={s.serviceRow}>
       <View style={s.serviceMark}><Text style={s.gamesMarkText}>✦</Text></View>
       <View style={s.serviceCopy}><Text style={s.serviceTitle}>{a("Google Play Games")}</Text>
@@ -206,9 +206,9 @@ export function OnlineAccountPanel({state}:{state:GameState}){
     </View>
     <Text style={s.servicesFootnote}>{a("Google Play Games is separate from your VELDRYN account and does not recover your VELDRYN progress.")}</Text>
    </View>}
-   {linkStep==='linked'&&<View style={s.securitySection}><Text style={s.sectionEyebrow}>{a("Account security")}</Text>{linkStep==='linked'&&<GameButton title={a("Change password")} tone="secondary" disabled={busy||auth.refreshing} onPress={()=>{if(running.current||!ownsView())return;setPassword('');setPasswordVisible(false);setNotice('');setChangingPassword(true);}}/>}</View>}
+   {linkStep==='linked'&&<View style={[s.securitySection,compactSettings&&s.securitySectionCompact]}><Text style={s.sectionEyebrow}>{a("Account security")}</Text>{linkStep==='linked'&&<GameButton title={a("Change password")} compact={compactSettings} style={compactSettings?s.settingsAction:undefined} tone="secondary" disabled={busy||auth.refreshing} onPress={()=>{if(running.current||!ownsView())return;setPassword('');setPasswordVisible(false);setNotice('');setChangingPassword(true);}}/>}</View>}
    {!serverGameplayEnabled&&<Text style={s.servicesFootnote}>{a("Local save uploads do not grant online progression.")}</Text>}
-   <GameButton title={a("Sign out")} tone="secondary" loading={busy} disabled={busy} onPress={()=>{if(auth.session?.user.is_anonymous)gameAlert.alert(a("Sign out of guest account?"),a("Add an email first so you can recover this account."),[{text:a("Stay signed in")},{text:a("Sign out"),style:'destructive',onPress:()=>void run(()=>signOut(accountId))}]);else return run(()=>signOut(accountId));}}/>
+   <GameButton title={a("Sign out")} compact={compactSettings} style={compactSettings?s.settingsAction:undefined} tone="secondary" loading={busy} disabled={busy} onPress={()=>{if(auth.session?.user.is_anonymous)gameAlert.alert(a("Sign out of guest account?"),a("Add an email first so you can recover this account."),[{text:a("Stay signed in")},{text:a("Sign out"),style:'destructive',onPress:()=>void run(()=>signOut(accountId))}]);else return run(()=>signOut(accountId));}}/>
   </>}
   {verificationPrompt&&verificationPrompt.accountId===accountId&&<GameModalSurface visible onClose={closeVerification} presentation="fullscreen" reduceMotion={state.settings.reduceMotion} dismissOnBackdrop={false}>
    <GameModalHeader domain="social" eyebrow={a("STEP 2 OF 3 · VERIFY EMAIL")} title={a("Verify your email")} onClose={closeVerification}/>
@@ -234,6 +234,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  guestTitle:{fontSize:13,fontWeight:'800',color:C.text},entryHint:{fontSize:11,lineHeight:17,color:C.muted,textAlign:'center',marginTop:spacing.sm},
  recoveryHeader:{alignSelf:'flex-start'},backButton:{minHeight:44,justifyContent:'center',paddingHorizontal:2},backText:{fontSize:12,fontWeight:'800',color:C.accent},
  accountStatus:{flexDirection:'row',alignItems:'flex-start',gap:11,padding:14,borderWidth:1,borderColor:C.lineStrong,borderRadius:12,backgroundColor:C.panel2},
+ accountStatusCompact:{padding:9,gap:8,borderRadius:9},statusCopyCompact:{gap:2},settingsAction:{minHeight:48},
  accountStatusLinked:{borderColor:C.lineStrong,backgroundColor:C.panel2},
  statusSymbol:{width:36,height:36,alignItems:'center',justifyContent:'center',borderWidth:1,borderRadius:10,borderColor:C.lineStrong,backgroundColor:C.panel},
  statusSymbolLinked:{borderColor:C.good,backgroundColor:C.goodSurface},
@@ -244,7 +245,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  securedPill:{borderWidth:1,borderColor:C.good,borderRadius:20,paddingHorizontal:8,paddingVertical:3},
  securedPillText:{fontSize:11,fontWeight:'800',color:C.good},
  servicesSection:{gap:8,marginTop:spacing.lg},sectionEyebrow:{fontSize:11,lineHeight:16,fontWeight:'900',color:C.muted,marginBottom:2},
- serviceCard:{gap:10,padding:12,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},
+ serviceCard:{gap:10,padding:12,borderWidth:1,borderColor:C.line,borderRadius:10,backgroundColor:C.panel2},serviceCardCompact:{gap:6,padding:8,borderRadius:8},servicesSectionCompact:{gap:6,marginTop:8},securitySectionCompact:{gap:6,marginTop:8},
  serviceRow:{flexDirection:'row',alignItems:'center',gap:10},
  serviceMark:{width:32,height:32,alignItems:'center',justifyContent:'center',borderRadius:9,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},
  googleMarkText:{fontSize:18,fontWeight:'800',color:'#4285F4'},appleMarkText:{fontFamily:'Apple Symbols',fontSize:19,fontWeight:'700',color:C.text},gamesMarkText:{fontSize:19,fontWeight:'800',color:C.accent},

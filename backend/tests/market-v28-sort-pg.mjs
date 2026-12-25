@@ -6,8 +6,12 @@ const m=await market({db:'market_v28_sort'});
 const ranks=['common','uncommon','rare','epic','legendary','mythic'];
 const browse=(who,sort='price_asc',offset=0,limit=30,ids=null,fn='market_equipment_browse_v28')=>m.call(who?.id??null,fn,{p_item_ids:ids,p_sort:sort,p_limit:limit,p_offset:offset});
 try{
- await m.sql.unsafe(m.read('migrations/20261226000100_market_dual_trade_tax_v27.sql'));
- await m.sql.unsafe(m.read('migrations/20261226000300_market_equipment_browse_sort_v28.sql'));
+ // Both migrations own BEGIN/COMMIT and must use one reserved physical connection.
+ const migrationConnection=await m.sql.reserve();
+ try {
+  await migrationConnection.unsafe(m.read('migrations/20261226000100_market_dual_trade_tax_v27.sql'));
+  await migrationConnection.unsafe(m.read('migrations/20261226000300_market_equipment_browse_sort_v28.sql'));
+ }finally{migrationConnection.release();}
  const buyer=await m.account(),outsider=await m.account(),sellers=[];
  for(let i=0;i<6;i++){
   const gear=Array.from({length:6},(_,j)=>copy('sort-'+i+'-'+j,{rarity:ranks[(i+j)%6]}));

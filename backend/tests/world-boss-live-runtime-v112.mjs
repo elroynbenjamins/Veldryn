@@ -216,6 +216,24 @@ try{
  assert.equal(season.totalRanked,2);assert.equal(season.viewer.creditedDamage,board.viewer.creditedDamage+1000000);
  assert.equal(season.viewer.displayName,a.character.name);assert.equal(season.viewer.attempts,6);assert.equal(season.viewer.party.length,2);
  assert.equal(season.top[1].creditedDamage,board.top[1].creditedDamage);
+ // The opt-in modern board carries only live public social identity + score. Old clients retain their original wire.
+ await db.exec(`alter table public.characters add column created_at timestamptz not null default now();
+ create table public.player_profiles(account_id uuid primary key,social_name text,display_name text);
+ create table public.player_profile_extensions(account_id uuid primary key,visibility text);
+ create table public.player_blocks(blocker_id uuid,blocked_id uuid);
+ create table public.guild_members(account_id uuid,guild_id uuid);
+ create function public.guild_identities(p_account_ids uuid[]) returns table(account_id uuid,guild_tag text,guild_tag_color_id text,player_name_style jsonb)
+ language sql stable as $$ select id,'ARC'::text,'tag_gold'::text,'{"mode":"solid","solidColor":"#61C7FF","animation":"none"}'::jsonb from unnest(p_account_ids) id
+ where nullif(current_setting('request.jwt.claim.sub',true),'') is not null $$;`);
+ await db.query('insert into public.player_profiles values($1,$2,$2),($3,$4,$4)',[A,'A Social',B,'B Social']);
+ const publicDamage=await ok(A,{action:'rankings',board:'damage',presentation:'wb_public_ranks_v114'});
+ assert.equal(publicDamage.schema,'wb_public_ranks_v114');assert.equal(publicDamage.top[0].displayName,'A Social');
+ assert.equal(publicDamage.viewer.nameStyle.solidColor,'#61C7FF');assert.equal(publicDamage.viewer.guildTag,'ARC');
+ assert.equal(publicDamage.top[1].displayName,'B Social');assert.doesNotMatch(JSON.stringify(publicDamage),/accountId|party/);
+ const publicSeason=await ok(A,{action:'rankings',board:'season',presentation:'wb_public_ranks_v114'});
+ assert.equal(publicSeason.viewer.creditedDamage,season.viewer.creditedDamage);assert.equal(publicSeason.viewer.displayName,'A Social');
+ assert.deepEqual(await ok(A,{action:'rankings',board:'damage'}),board);
+
  assert.deepEqual(await call(A,{action:'rankings',board:'impact'}),{ok:false,code:'world_boss_v109_invalid_board'});
 
  // 9. Gathering equipment and cosmetics land where the game reads them.

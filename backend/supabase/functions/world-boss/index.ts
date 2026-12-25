@@ -248,6 +248,58 @@ var init_faith2 = __esm({
 // supabase/functions/world-boss/index.source.ts
 import postgres from "npm:postgres@3.4.3";
 
+// src/server/combat/v2/world-boss-public-rankings-v114.ts
+var HEX = /^#[0-9a-f]{6}$/i;
+function safeStyle(raw2) {
+  if (!raw2 || typeof raw2 !== "object") return void 0;
+  const row = raw2;
+  if (row.mode === "solid" && typeof row.solidColor === "string" && HEX.test(row.solidColor)) return { mode: "solid", solidColor: row.solidColor, animation: "none" };
+  if (row.mode === "gradient" && Array.isArray(row.gradientColors) && row.gradientColors.length >= 2 && row.gradientColors.length <= 3 && row.gradientColors.every((c) => typeof c === "string" && HEX.test(c))) {
+    return { mode: "gradient", gradientColors: row.gradientColors, animation: row.animation === "flow" || row.animation === "prismatic" ? row.animation : "none" };
+  }
+  return void 0;
+}
+function projectWorldBossPublicBoardV114(board, identities) {
+  const lookup = new Map(identities.map((row) => [row.account_id.toLowerCase(), row]));
+  const project2 = (row) => {
+    const id2 = lookup.get(row.accountId.toLowerCase()), displayName = id2?.display_name?.trim().slice(0, 64) || "Adventurer";
+    const guildTag = id2?.guild_tag && /^[A-Z]{3}$/.test(id2.guild_tag) ? id2.guild_tag : void 0;
+    const guildTagColorId = guildTag && id2?.guild_tag_color_id && /^[a-zA-Z0-9_-]{1,80}$/.test(id2.guild_tag_color_id) ? id2.guild_tag_color_id : void 0;
+    const nameStyle = safeStyle(id2?.player_name_style);
+    return { rank: row.rank, isViewer: row.isViewer, creditedDamage: row.creditedDamage, displayName, ...guildTag ? { guildTag } : {}, ...guildTagColorId ? { guildTagColorId } : {}, ...nameStyle ? { nameStyle } : {} };
+  };
+  return {
+    schema: "wb_public_ranks_v114",
+    board: board.board,
+    totalRanked: board.totalRanked,
+    viewerTopPercent: board.viewerTopPercent,
+    top: board.top.map(project2),
+    viewer: board.viewer ? project2(board.viewer) : null,
+    aroundViewer: board.aroundViewer.map(project2)
+  };
+}
+async function readWorldBossPublicBoardV114(pg2, viewerId, board) {
+  const ids2 = [...new Set([...board.top, ...board.aroundViewer, ...board.viewer ? [board.viewer] : []].map((row) => row.accountId))];
+  if (!ids2.length) return projectWorldBossPublicBoardV114(board, []);
+  return pg2.transaction(async (sql) => {
+    await sql.query("select set_config('request.jwt.claim.sub',$1,true)", [viewerId]);
+    const result = await sql.query(`with visible as materialized (
+    select p.account_id,coalesce(nullif(btrim(p.social_name),''),nullif(btrim(p.display_name),''),'Adventurer') as display_name
+    from public.player_profiles p
+    join lateral(select c.id from public.characters c where c.account_id=p.account_id order by c.created_at,c.id limit 1) first_character on true
+    left join public.player_profile_extensions ext on ext.account_id=p.account_id
+    where p.account_id=any($2::uuid[]) and not exists(select 1 from public.player_blocks b
+      where (b.blocker_id=$1::uuid and b.blocked_id=p.account_id) or (b.blocker_id=p.account_id and b.blocked_id=$1::uuid))
+    and (p.account_id=$1::uuid or coalesce(ext.visibility,'public')='public' or (ext.visibility='guild' and exists(
+      select 1 from public.guild_members mine join public.guild_members theirs on theirs.guild_id=mine.guild_id
+      where mine.account_id=$1::uuid and theirs.account_id=p.account_id)))
+   )
+   select v.account_id::text,v.display_name,i.guild_tag,i.guild_tag_color_id,i.player_name_style
+   from visible v left join public.guild_identities(array(select account_id from visible)) i on i.account_id=v.account_id`, [viewerId, ids2]);
+    return projectWorldBossPublicBoardV114(board, result.rows);
+  });
+}
+
 // ../apps/mobile/src/content/items.ts
 init_progression();
 
@@ -54957,12 +55009,11 @@ function createWorldBossRuntimeV110(config) {
         const next = await after(who, body.partyIds);
         return { ...bought, delivered: next !== null && next.waitingRewards === 0, view: next };
       }
-      case "rankings":
-        return worldBossRankingsV109(ports, {
-          ...scope,
-          board: body.board,
-          limit: typeof body.limit === "number" ? body.limit : void 0
-        });
+      case "rankings": {
+        const ranked = await worldBossRankingsV109(ports, { ...scope, board: body.board, limit: typeof body.limit === "number" ? body.limit : void 0 });
+        if (body.presentation !== "wb_public_ranks_v114") return ranked;
+        return config.publicRankings ? config.publicRankings(who.accountId, ranked) : projectWorldBossPublicBoardV114(ranked, []);
+      }
       case "replay":
         return worldBossReplayV109(ports, { ...scope, ordinal: body.ordinal });
       default:
@@ -65109,6 +65160,7 @@ function createWorldBossLiveRuntimeV112(deps) {
     reservePersonal: reserveWorldBossPersonalPortV113,
     deliver: deliverWorldBossGrantPortV112,
     enter: enterWorldBossPortV112,
+    publicRankings: (accountId, board) => readWorldBossPublicBoardV114(pg2, accountId, board),
     displayName: async (accountId) => {
       const name = (await loadWorldBossSaveV112(pg2, accountId)).state.character?.name;
       return (typeof name === "string" && name.trim() ? name.trim() : "Adventurer").slice(0, 24);

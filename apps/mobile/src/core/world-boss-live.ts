@@ -6,7 +6,7 @@
  * input. Nothing here decides an outcome.
  */
 import {WORLD_BOSS_PHASE_THRESHOLDS_BPS_V108,type WorldBossAttemptReceiptV108,type WorldBossChestKindV108} from '../../../../backend/src/server/combat/v2/world-boss-season-v108';
-import type {WorldBossBoardViewV108} from '../../../../backend/src/server/combat/v2/world-boss-rankings-v108';
+import type {WorldBossPublicBoardV114} from '../../../../backend/src/server/combat/v2/world-boss-public-rankings-v114';
 import type {worldSigilShopViewV108,WorldSigilReceiptV108} from '../../../../backend/src/server/combat/v2/world-boss-sigil-shop-v108';
 import {ALL_COMBAT_COMPANIONS} from '../content/combat-companions';
 import type {WorldBossReplayInput} from './world-boss-replay-presentation';
@@ -32,7 +32,7 @@ export interface WorldBossLiveEarlier{eventId:string;bossId:WorldBossLiveBossId;
  chests:{sourceKey:string;kind:WorldBossChestKindV108;opened:boolean}[]}
 export type WorldBossLiveTrack='fortifications'|'fieldProvisions'|'siegecraft';
 export type WorldBossLiveReceipt=WorldBossAttemptReceiptV108;
-export type WorldBossLiveBoard=WorldBossBoardViewV108;
+export type WorldBossLiveBoard=WorldBossPublicBoardV114;
 export type WorldBossLiveShop=ReturnType<typeof worldSigilShopViewV108>;
 export type WorldBossLiveShopReceipt=WorldSigilReceiptV108;
 export interface WorldBossLivePartyMember{characterId:string;name:string;classId:string;role:'tank'|'damage'|'support';level:number;combatPower:number;companionId:string|null;

@@ -11,6 +11,8 @@
  * ports (roster, tonic, supplies, reward delivery) are injected because they
  * read the account save; `online/world-boss-live-v112` supplies them.
  */
+import type {WorldBossBoardViewV108} from './world-boss-rankings-v108';
+import {projectWorldBossPublicBoardV114,type WorldBossPublicBoardV114} from './world-boss-public-rankings-v114';
 import {openWorldBossChestV108,worldBossDamageChestRollV108} from './world-boss-chest-opening-v108';
 import {isWorldBossTonicV112,worldBossCombatPortsV112,type WorldBossRosterSourceV112} from './world-boss-fight-v112';
 import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossEarlierEventV109,worldBossOverviewV109,
@@ -42,6 +44,7 @@ export interface WorldBossRuntimeConfigV110{
  readonly deliver?:WorldBossDeliveryPortV112;
  /** Name shown on the rankings. */
  readonly displayName?:(accountId:string)=>Promise<string>;
+ readonly publicRankings?:(accountId:string,board:WorldBossBoardViewV108)=>Promise<WorldBossPublicBoardV114>;
 }
 /** Part of every screen reply: what is left from earlier events, rewards that have not reached the save yet, and how many did while answering. */
 export interface WorldBossLeftoversV112{readonly earlier:readonly WorldBossEarlierEventV109[];readonly waitingRewards:number;readonly deliveredRewards:number;}
@@ -171,8 +174,11 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
     const next=await after(who,body.partyIds);
     return {...bought,delivered:next!==null&&next.waitingRewards===0,view:next};
    }
-   case 'rankings':return worldBossRankingsV109(ports,{...scope,board:body.board as 'damage'|'season',
-    limit:typeof body.limit==='number'?body.limit:undefined});
+   case 'rankings':{
+    const ranked=await worldBossRankingsV109(ports,{...scope,board:body.board as 'damage'|'season',limit:typeof body.limit==='number'?body.limit:undefined});
+    if(body.presentation!=='wb_public_ranks_v114')return ranked;
+    return config.publicRankings?config.publicRankings(who.accountId,ranked):projectWorldBossPublicBoardV114(ranked,[]);
+   }
    case 'replay':return worldBossReplayV109(ports,{...scope,ordinal:body.ordinal as number});
    default:return fail('unknown_action');
   }

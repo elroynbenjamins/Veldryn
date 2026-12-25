@@ -14,6 +14,7 @@
  * Every write happens inside the command's own transaction and bumps the save
  * revision, so a concurrent gameplay command retries instead of overwriting.
  */
+import {readWorldBossPublicBoardV114} from '../src/server/combat/v2/world-boss-public-rankings-v114';
 import {itemDef} from '../../apps/mobile/src/content/items';
 import {unlockCollectible} from '../../apps/mobile/src/core/collectibles';
 import type {GameState,ItemStack} from '../../apps/mobile/src/core/types';
@@ -192,6 +193,7 @@ export function createWorldBossLiveRuntimeV112(deps:{pg:WorldBossPgV110;chestSec
     campBundles:ev.rows[0]?.camp_bundles??null,campGoals:ev.rows[0]?.camp_goals??null};
   },
   supplies:worldBossSuppliesPortV112,spendTonic:spendWorldBossTonicPortV112,reservePersonal:reserveWorldBossPersonalPortV113,deliver:deliverWorldBossGrantPortV112,enter:enterWorldBossPortV112,
+  publicRankings:(accountId,board)=>readWorldBossPublicBoardV114(pg,accountId,board),
   displayName:async accountId=>{
    const name=(await loadWorldBossSaveV112(pg,accountId)).state.character?.name;
    return (typeof name==='string'&&name.trim()?name.trim():'Adventurer').slice(0,24);

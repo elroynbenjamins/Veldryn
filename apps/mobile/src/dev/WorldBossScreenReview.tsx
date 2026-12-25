@@ -85,12 +85,13 @@ export function sampleApi():WorldBossScreenApi{
  const board=(id:'damage'|'season'):WorldBossLiveBoard=>{
   const scale=id==='season'?2.6:1,mine=attempts.reduce((sum,a)=>sum+a.creditedDamage,0)*scale;
   const names=['Thorne','Mirelle','Ostrava','Quillon','Brannoch','Isolde','Halden','Wren'];
-  const partyOf=(i:number)=>fight.party.slice(0,2+i%3).map(p=>({classId:p.classId,level:p.level}));
-  const rows=names.map((displayName,i)=>({accountId:'R'+i,displayName,attempts:3,creditedDamage:Math.round((1_910_000-i*61_337)*scale),impact:3,bestAttemptDamage:700_000,party:partyOf(i)}));
-  if(mine>0)rows.push({accountId:'ME',displayName:'Aldric',attempts:attempts.length,creditedDamage:Math.round(mine),impact:1,bestAttemptDamage:credited,party:partyOf(2)});
-  const ranked=rows.sort((a,b)=>b.creditedDamage-a.creditedDamage).map((row,i)=>({...row,rank:i+1,isViewer:row.accountId==='ME'}));
+  const rows=names.map((displayName,i)=>({displayName,creditedDamage:Math.round((1_910_000-i*61_337)*scale),isViewer:false,
+    guildTag:i===0?'ARC':i===1?'SUN':undefined,
+    nameStyle:i===0?{mode:'gradient' as const,gradientColors:['#55E6D1','#58A6FF','#A978FF'],animation:'flow' as const}:i===1?{mode:'solid' as const,solidColor:'#FF7FA8',animation:'none' as const}:undefined}));
+  if(mine>0)rows.push({displayName:'Aldric',creditedDamage:Math.round(mine),isViewer:true,guildTag:'OAK',nameStyle:{mode:'solid',solidColor:'#61C7FF',animation:'none'}});
+  const ranked=rows.sort((a,b)=>b.creditedDamage-a.creditedDamage).map((row,i)=>({...row,rank:i+1}));
   const viewer=ranked.find(row=>row.isViewer)??null;
-  return {board:id,totalRanked:ranked.length,top:ranked,viewer,aroundViewer:[],viewerTopPercent:viewer?Math.ceil(viewer.rank*100/ranked.length):null} as unknown as WorldBossLiveBoard;
+  return {schema:'wb_public_ranks_v114',board:id,totalRanked:ranked.length,top:ranked,viewer,aroundViewer:[],viewerTopPercent:viewer?Math.ceil(viewer.rank*100/ranked.length):null};
  };
  return {
   overview:async()=>{

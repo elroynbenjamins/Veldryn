@@ -85,7 +85,7 @@ import {readCompactSupportCooldownsV2,readCompactTimedSupportV2,readSoloHuntReta
 import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
 import {awardCompanionRematchBondstone,companionRematchBondstoneStatus,recordCompanionActivity} from './companion-runtime';
 import {monsterMasteryCombatBonuses,recordMonsterMastery} from './monster-mastery';
-import {awardClassSkillXp,awardCombatClassXp,characterClassEffects,characterClassSkills,classPassiveLegacyV3,huntClassPassiveEffects,classTechniqueRankV3,combinedClassXpRoom,clampClassSkillReward,CLASS_DRILL_BASE_XP,settleClassDrills} from './class-skills';
+import {awardClassSkillXp,awardCombatClassXp,characterClassEffects,characterClassSkills,classPassiveLegacyV3,huntClassPassiveEffects,isLegacyPassiveHuntV3,classTechniqueRankV3,combinedClassXpRoom,clampClassSkillReward,CLASS_DRILL_BASE_XP,settleClassDrills} from './class-skills';
 import {reserveFaithPractice,settleFaithPractice,cancelFaithPractice,normalizeFaith,selectedFaithBlessing} from './faith';
 import {FAITH_TIERS,HOLY_WATER_ID} from '../content/faith';
 import {previewAlchemyReward,alchemyRefund,startAlchemyBatch,startAlchemyUntilLimited,alchemyRunCapacity,preparationEffects,spendPreparationEncounter} from './alchemy';
@@ -199,7 +199,13 @@ export function createCharacter(state:GameState,classId:ClassId,name='Adventurer
 function wornGemsV2<T>(project:(state:GameState)=>T|undefined,state:GameState):T|undefined{
  try{return project(state);}catch{noteHuntRepairV2('worn_gems');return undefined;}
 }
+/** General character/build projection always uses the visible passive policy. */
 export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,compactProfile?:CompactSkillProfileV2,nativeGemPreview?:NativeGemStatPreviewV2){
+ return projectEffectiveStatsV3(state,confirmedTree,compactProfile,nativeGemPreview);
+}
+/** Only the scoped hunt resolver supplies its encounter target. Fresh co-op,
+ * boss, equipment, profile and rating projections never inherit old hunt policy. */
+function projectEffectiveStatsV3(state:GameState,confirmedTree?:ConfirmedTreeEffectsV2,compactProfile?:CompactSkillProfileV2,nativeGemPreview?:NativeGemStatPreviewV2,huntTargetId?:string){
   const native=validateNativeGemStatPreviewV2(nativeGemPreview??(NATIVE_STAT_GEMS_ENABLED_V2?wornGemsV2(projectWornNativeStatGemsV2,state):undefined));
   // Empty allocations are exactly equivalent to the legacy baseline.
   if(confirmedTree!==undefined){projectConfirmedTreeEffectsV2(confirmedTree);if(Object.values(confirmedTree).every(value=>value===0))confirmedTree=undefined;}
@@ -224,7 +230,7 @@ export function effectiveStats(state:GameState,confirmedTree?:ConfirmedTreeEffec
   // Legacy gems keep their original primary-stat behavior; canonical Stat Gems
   // are already included in activeEquipmentBuildStats above.
   const gems=equippedGemBonuses(state);hp=Math.ceil(hp*(1+gems.hp));attack*=1+gems.attack;defense*=1+gems.defense;
-  const mastery=huntClassPassiveEffects(state);hp=Math.ceil(hp*mastery.hp);attack*=mastery.attack;defense*=mastery.defense;
+  const mastery=huntTargetId===undefined?characterClassEffects(c):huntClassPassiveEffects(state,huntTargetId);hp=Math.ceil(hp*mastery.hp);attack*=mastery.attack;defense*=mastery.defense;
   const permanent=characterPermanentMultipliers(state);attack*=permanent.combatPowerMultiplier;
   // Wellspring and its upgrades increase actual maximum HP, not attack power.
   // This applies consistently to combat, healing caps and character stat displays.
@@ -404,7 +410,7 @@ function storedHuntCompactSkills(state:GameState,targetId?:string,guardReview=fa
 }
 export function soloHuntEffectiveStats(state:GameState,targetId=state.activity?.targetId){
  const active=state.activity?.kind==='combat'&&state.activity.targetId===targetId;
- return effectiveStats(state,active?storedHuntTreeEffects(state,targetId):undefined,storedHuntCompactSkills(state,targetId));
+ return projectEffectiveStatsV3(state,active?storedHuntTreeEffects(state,targetId):undefined,storedHuntCompactSkills(state,targetId),undefined,active?targetId:undefined);
 }
 
 export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameState{
@@ -740,7 +746,7 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const c=state.character!,baseMonster=MONSTERS.find(x=>x.id===monsterId)!;
   const activeTree=storedHuntTreeEffects(state,monsterId),tree=projectConfirmedTreeEffectsV2(activeTree);
   const compactSkills=storedHuntCompactSkills(state,monsterId,guardReview);
-  const m=baseMonster,stats=effectiveStats(state,activeTree,compactSkills),modifiers=characterPermanentMultipliers(state,nowMs),companion=companionCombatContribution(state);
+  const m=baseMonster,stats=projectEffectiveStatsV3(state,activeTree,compactSkills,undefined,monsterId),modifiers=characterPermanentMultipliers(state,nowMs),companion=companionCombatContribution(state);
   // Resolve overlapping mastery once for this encounter. A family bonus
   // never leaks to a monster with a different authored enemy type.
   const masteryBonuses=monsterMasteryCombatBonuses(state,monsterId);
@@ -756,11 +762,11 @@ function combatRuntimeDetails(state:GameState,monsterId:string,nowMs=Date.now(),
   const bossPowerMultiplier=m.boss?1+effectGems.boss_power:1;
   const boostedPower=Math.max(1,Math.round(stats.power*bossPowerMultiplier));
   const expected=(m.attack*1.2+m.defense*.8+m.level*2.2)*COMBAT_EXPECTED_SCALE;
-  const skillEffects=huntClassPassiveEffects(state);
+  const skillEffects=huntClassPassiveEffects(state,monsterId);
   // Hexcraft improves spell-infused attacks. On legacy timer hunts Breaking
   // is a modest tempo bonus; on damage-led hunts it reduces target armor.
   // The legacy equipment multiplier already includes gear penetration. Add only the tree's incremental contribution, respecting the canonical stat cap.
-  const treePenetration=activeTree?Math.max(0,stats.penetration-effectiveStats(state).penetration):0;
+  const treePenetration=activeTree?Math.max(0,stats.penetration-projectEffectiveStatsV3(state,undefined,undefined,undefined,monsterId).penetration):0;
   const penetrationMultiplier=setCombat.penetrationMultiplier+treePenetration;
   const setOutput=secondary.playerOutputMultiplier*penetrationMultiplier*classCounter.outputMultiplier*(1+skillEffects.potency)*
     (usesDamageDrivenHunts(m.zone)?1:1+skillEffects.penetration);
@@ -969,7 +975,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
  const sessionStart=state.activity?.kind==='combat'&&state.activity.targetId===monsterId
   ?state.activity.startedAtMs??0:0;
  let encounterStart=sessionStart;
- const classSkillLevel=classTechniqueRankV3(runtime.c,state.activity?.classPassivePolicyV3!==3);
+ const classSkillLevel=classTechniqueRankV3(runtime.c,isLegacyPassiveHuntV3(state,monsterId));
  // Forecast is a sampled sustain estimate, not the authoritative settlement.
  // Carry the support cooldowns across samples on the same simulated clock.
  const forecastSupportReady:CompactSupportCooldownsV2={};
@@ -1241,7 +1247,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const resetTimedSupport=()=>{supportGem.reset();if(timedSupport){timedSupport.shields=[];timedSupport.hots=[];timedSupport.pendingCast=undefined;timedSupport.ironLastBastionAtMs=undefined;compactResetResourceV2(timedSupport.resource);}};
  const equippedAbilityCompanion=prepared.companion.contributionPct>0
   ?COMBAT_COMPANIONS.find(def=>def.id===c.equippedCombatCompanionId):undefined;
- const classTechniqueInput={classId:c.classId,classSkillLevel:classTechniqueRankV3(c,state.activity?.classPassivePolicyV3!==3)};
+ const classTechniqueInput={classId:c.classId,classSkillLevel:classTechniqueRankV3(c,isLegacyPassiveHuntV3(state,monsterId))};
  const commonCompanion=equippedAbilityCompanion?{
   id:equippedAbilityCompanion.id,name:equippedAbilityCompanion.name,
   abilityId:equippedAbilityCompanion.activeAbility.id,abilityName:equippedAbilityCompanion.activeAbility.name,
@@ -1660,7 +1666,7 @@ function activeGuardHuntHitProjectionV2(state:GameState,nowMs:number,previous?:A
  }
  const lastSkillEffects=effects.filter((effect,index)=>effects.findIndex(x=>Math.round(x.atMs)===Math.round(effect.atMs)&&x.name===effect.name&&x.kind===effect.kind)===index).slice(-4);
  const lastSkillEffect=lastSkillEffects[lastSkillEffects.length-1];
- const playerMaxHp=input?.maxHp??effectiveStats(state,soloHuntTreeEffectsV2(state),profile).hp;
+ const playerMaxHp=input?.maxHp??projectEffectiveStatsV3(state,soloHuntTreeEffectsV2(state),profile,undefined,a.targetId).hp;
  const enemyMaxHp=input?.maxEnemyHp??MONSTERS.find(m=>m.id===a.targetId)!.hp;
  const cursor:ActiveCombatHitCursor={source:state,projected:state,atMs,stoppedReason:receipt.stoppedReason,lastHit:visibleHit,lastSkillEffect,lastSkillEffects,guardReviewReceipt:receipt};
  return {searching,playerHp:receipt.hp,playerMaxHp,enemyHp:receipt.enemyHp,enemyMaxHp,progressFraction:searching?0:Math.min(.999999999,Math.max(0,1-receipt.enemyHp/enemyMaxHp)),stoppedReason:receipt.stoppedReason,lastHit:visibleHit,lastSkillEffect,lastSkillEffects,cursor};

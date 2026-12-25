@@ -55062,9 +55062,12 @@ function characterClassEffects(c) {
   const [a, b] = classPassiveLegacyV3(c).originalXp.map((xp) => Math.max(fraction2, (classCombatSkillLevelFromXp(xp) - 1) / 99));
   return classPassiveEffectsFor(c.classId, a, b);
 }
-function huntClassPassiveEffects(state) {
+function isLegacyPassiveHuntV3(state, targetId) {
+  return targetId !== void 0 && state.activity?.kind === "combat" && state.activity.targetId === targetId && state.activity.classPassivePolicyV3 !== 3;
+}
+function huntClassPassiveEffects(state, targetId) {
   const c = state.character;
-  return state.activity?.kind === "combat" && state.activity.classPassivePolicyV3 !== 3 ? legacyCharacterClassEffects(c) : characterClassEffects(c);
+  return isLegacyPassiveHuntV3(state, targetId) ? legacyCharacterClassEffects(c) : characterClassEffects(c);
 }
 function combinedClassCombatSkillProgress(c) {
   const xp = Math.min(MAX_COMBINED_CLASS_XP, combinedClassXpRaw(c));
@@ -60044,6 +60047,9 @@ function wornGemsV2(project2, state) {
   }
 }
 function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) {
+  return projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview);
+}
+function projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview, huntTargetId) {
   const native2 = validateNativeGemStatPreviewV2(nativeGemPreview ?? (NATIVE_STAT_GEMS_ENABLED_V2 ? wornGemsV2(projectWornNativeStatGemsV2, state) : void 0));
   if (confirmedTree !== void 0) {
     projectConfirmedTreeEffectsV2(confirmedTree);
@@ -60083,7 +60089,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   hp2 = Math.ceil(hp2 * (1 + gems.hp));
   attack *= 1 + gems.attack;
   defense *= 1 + gems.defense;
-  const mastery = huntClassPassiveEffects(state);
+  const mastery = huntTargetId === void 0 ? characterClassEffects(c) : huntClassPassiveEffects(state, huntTargetId);
   hp2 = Math.ceil(hp2 * mastery.hp);
   attack *= mastery.attack;
   defense *= mastery.defense;
@@ -60172,7 +60178,7 @@ function storedHuntCompactSkills(state, targetId, guardReview = false) {
 }
 function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
   const active2 = state.activity?.kind === "combat" && state.activity.targetId === targetId;
-  return effectiveStats(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId));
+  return projectEffectiveStatsV3(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId), void 0, active2 ? targetId : void 0);
 }
 function stackItems(existing, incoming) {
   const quantities = /* @__PURE__ */ new Map(), individual = [], seen = /* @__PURE__ */ new Set();

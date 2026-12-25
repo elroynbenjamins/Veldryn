@@ -102,8 +102,12 @@ export function classTechniqueRankV3(c:CharacterState,legacyHunt=false){
  const visible=(combinedClassCombatSkillProgress(c).level-1)/(COMBAT_LEVEL_CAP_V2-1);
  return Math.max(classCombatSkillLevelFromXp(classPassiveLegacyV3(c).originalXp[0]),1+Math.ceil(visible*99-1e-9));
 }
-export function huntClassPassiveEffects(state:GameState):ClassSkillEffects{
- const c=state.character!;return state.activity?.kind==='combat'&&state.activity.classPassivePolicyV3!==3?legacyCharacterClassEffects(c):characterClassEffects(c);
+/** The old policy is scoped to the precise existing hunt, never a new activity. */
+export function isLegacyPassiveHuntV3(state:GameState,targetId:string|undefined){
+ return targetId!==undefined&&state.activity?.kind==='combat'&&state.activity.targetId===targetId&&state.activity.classPassivePolicyV3!==3;
+}
+export function huntClassPassiveEffects(state:GameState,targetId:string|undefined):ClassSkillEffects{
+ const c=state.character!;return isLegacyPassiveHuntV3(state,targetId)?legacyCharacterClassEffects(c):characterClassEffects(c);
 }
 export function settleClassDrills(state:GameState,now:number,capSeconds:number):{state:GameState;reward:RewardBundle}{
  const c=state.character,drill=normalizeClassDrills(c?.classTraining);const empty:RewardBundle={xp:0,gold:0,kills:0,items:[],elapsedSeconds:0};

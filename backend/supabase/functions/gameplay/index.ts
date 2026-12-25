@@ -60592,9 +60592,12 @@ function classTechniqueRankV3(c, legacyHunt = false) {
   const visible = (combinedClassCombatSkillProgress(c).level - 1) / (COMBAT_LEVEL_CAP_V2 - 1);
   return Math.max(classCombatSkillLevelFromXp(classPassiveLegacyV3(c).originalXp[0]), 1 + Math.ceil(visible * 99 - 1e-9));
 }
-function huntClassPassiveEffects(state) {
+function isLegacyPassiveHuntV3(state, targetId) {
+  return targetId !== void 0 && state.activity?.kind === "combat" && state.activity.targetId === targetId && state.activity.classPassivePolicyV3 !== 3;
+}
+function huntClassPassiveEffects(state, targetId) {
   const c = state.character;
-  return state.activity?.kind === "combat" && state.activity.classPassivePolicyV3 !== 3 ? legacyCharacterClassEffects(c) : characterClassEffects(c);
+  return isLegacyPassiveHuntV3(state, targetId) ? legacyCharacterClassEffects(c) : characterClassEffects(c);
 }
 function settleClassDrills(state, now, capSeconds) {
   const c = state.character, drill = normalizeClassDrills(c?.classTraining);
@@ -64590,6 +64593,9 @@ function wornGemsV2(project2, state) {
   }
 }
 function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) {
+  return projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview);
+}
+function projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview, huntTargetId) {
   const native = validateNativeGemStatPreviewV2(nativeGemPreview ?? (NATIVE_STAT_GEMS_ENABLED_V2 ? wornGemsV2(projectWornNativeStatGemsV2, state) : void 0));
   if (confirmedTree !== void 0) {
     projectConfirmedTreeEffectsV2(confirmedTree);
@@ -64629,7 +64635,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   hp = Math.ceil(hp * (1 + gems.hp));
   attack *= 1 + gems.attack;
   defense *= 1 + gems.defense;
-  const mastery = huntClassPassiveEffects(state);
+  const mastery = huntTargetId === void 0 ? characterClassEffects(c) : huntClassPassiveEffects(state, huntTargetId);
   hp = Math.ceil(hp * mastery.hp);
   attack *= mastery.attack;
   defense *= mastery.defense;
@@ -64778,7 +64784,7 @@ function storedHuntCompactSkills(state, targetId, guardReview = false) {
 }
 function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
   const active2 = state.activity?.kind === "combat" && state.activity.targetId === targetId;
-  return effectiveStats(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId));
+  return projectEffectiveStatsV3(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId), void 0, active2 ? targetId : void 0);
 }
 function settleOutOfCombatRecovery(state, nowMs) {
   if (!state.character || state.activity?.kind === "combat" || !Number.isFinite(nowMs)) return state;
@@ -65072,7 +65078,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
   const activeTree = storedHuntTreeEffects(state, monsterId), tree = projectConfirmedTreeEffectsV2(activeTree);
   const compactSkills = storedHuntCompactSkills(state, monsterId, guardReview);
-  const m = baseMonster, stats4 = effectiveStats(state, activeTree, compactSkills), modifiers = characterPermanentMultipliers(state, nowMs), companion = companionCombatContribution(state);
+  const m = baseMonster, stats4 = projectEffectiveStatsV3(state, activeTree, compactSkills, void 0, monsterId), modifiers = characterPermanentMultipliers(state, nowMs), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);
   const style = classCombatStyle(c.classId), tactic = combatTactic(state.activity?.kind === "combat" ? state.activity.combatTacticId : void 0);
   const environment = state.activity ? environmentEffectForActivity(state.activity).effect : void 0;
@@ -65083,8 +65089,8 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const bossPowerMultiplier = m.boss ? 1 + effectGems.boss_power : 1;
   const boostedPower = Math.max(1, Math.round(stats4.power * bossPowerMultiplier));
   const expected = (m.attack * 1.2 + m.defense * 0.8 + m.level * 2.2) * COMBAT_EXPECTED_SCALE;
-  const skillEffects = huntClassPassiveEffects(state);
-  const treePenetration = activeTree ? Math.max(0, stats4.penetration - effectiveStats(state).penetration) : 0;
+  const skillEffects = huntClassPassiveEffects(state, monsterId);
+  const treePenetration = activeTree ? Math.max(0, stats4.penetration - projectEffectiveStatsV3(state, void 0, void 0, void 0, monsterId).penetration) : 0;
   const penetrationMultiplier = setCombat.penetrationMultiplier + treePenetration;
   const setOutput = secondary.playerOutputMultiplier * penetrationMultiplier * classCounter.outputMultiplier * (1 + skillEffects.potency) * (usesDamageDrivenHunts(m.zone) ? 1 : 1 + skillEffects.penetration);
   const combatCandy = eventCandyUtilityMultiplier(state, nowMs, "combat");
@@ -65245,7 +65251,7 @@ function averagedRegionalHunt(state, monsterId, runtime) {
   let seconds = 0, damage = 0, healing = 0, onKillHealing = 0;
   const sessionStart = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? state.activity.startedAtMs ?? 0 : 0;
   let encounterStart = sessionStart;
-  const classSkillLevel = classTechniqueRankV3(runtime.c, state.activity?.classPassivePolicyV3 !== 3);
+  const classSkillLevel = classTechniqueRankV3(runtime.c, isLegacyPassiveHuntV3(state, monsterId));
   const forecastSupportReady = {};
   const equippedGuardCompanion = runtime.companion.contributionPct > 0 ? COMBAT_COMPANIONS.find((unit) => unit.id === runtime.c.equippedCombatCompanionId) : void 0;
   for (let index = 0; index < count; index++) {
@@ -65532,7 +65538,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     }
   };
   const equippedAbilityCompanion = prepared.companion.contributionPct > 0 ? COMBAT_COMPANIONS.find((def) => def.id === c.equippedCombatCompanionId) : void 0;
-  const classTechniqueInput = { classId: c.classId, classSkillLevel: classTechniqueRankV3(c, state.activity?.classPassivePolicyV3 !== 3) };
+  const classTechniqueInput = { classId: c.classId, classSkillLevel: classTechniqueRankV3(c, isLegacyPassiveHuntV3(state, monsterId)) };
   const commonCompanion = equippedAbilityCompanion ? {
     id: equippedAbilityCompanion.id,
     name: equippedAbilityCompanion.name,
@@ -70964,7 +70970,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     }
     case "gear_unequip": {
       state = unequipCraftedGearInstance(state, text2(a, "instanceId", 180));
-      if (state.character) state.character.currentHp = Math.min(state.character.currentHp, effectiveStats(state).hp);
+      if (state.character) state.character.currentHp = Math.min(state.character.currentHp, soloHuntEffectiveStats(state).hp);
       message = "Equipment copy unequipped";
       break;
     }

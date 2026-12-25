@@ -1,7 +1,7 @@
 import {GameState,ItemStack} from './types';
 import {itemDef} from '../content/items';
 import {isReleasedEquipmentItemId} from '../content/equipment-release';
-import {depositToBank,withdrawFromBank,effectiveStats} from './game';
+import {depositToBank,withdrawFromBank,soloHuntEffectiveStats} from './game';
 import {characterPermanentMultipliers} from './permanent-boosts';
 
 export type InventoryFilter='all'|'new'|'favorites'|'gear'|'tool'|'food'|'material'|'potion'|'gem'|'quest';
@@ -78,4 +78,4 @@ export function transferError(state:GameState,id:string,quantity:number,from:'in
   catch(error){return error instanceof Error?error.message:'Cannot transfer'}
 }
 export function foodHealingAmount(state:GameState,id:string){const base=itemDef(id).heal??0,boost=characterPermanentMultipliers(state).healingEffectivenessMultiplier;return Math.max(0,Math.ceil(base*boost))}
-export function recoveryAmount(state:GameState,id:string){return Math.max(0,Math.min(foodHealingAmount(state,id),effectiveStats(state).hp-(state.character?.currentHp??0)))}
+export function recoveryAmount(state:GameState,id:string){return Math.max(0,Math.min(foodHealingAmount(state,id),soloHuntEffectiveStats(state).hp-(state.character?.currentHp??0)))}

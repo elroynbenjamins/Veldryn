@@ -14,6 +14,12 @@ create table character_profile_showcases_v1(account_id uuid,character_id uuid pr
 create function private.wave2_profile_icon_v1(jsonb,text,text) returns text language sql as $$select $3$$;
 create function private.wave2_profile_owned_id_v1(jsonb,text,text) returns text language sql as $$select $3$$;`);
 const root=new URL('../supabase/',import.meta.url);
+// Reproduce real source evolution: November RPCs, then the actual December
+// cosmetics helper and guarded patch. No simplified replacement RPCs.
+const november=fs.readFileSync(new URL('migrations/20261126135034_profile_wave2_public_projection_v1.sql',root),'utf8');
+await db.exec(november.slice(november.indexOf('CREATE OR REPLACE FUNCTION public.profile_public_v43'),november.indexOf('-- Smoke assertions')));
+const december=fs.readFileSync(new URL('migrations/20261220153000_profile_collection_ownership_v1.sql',root),'utf8');
+await db.exec(december.slice(december.indexOf('create or replace function private.wave2_profile_owned_id_v1'),december.indexOf('-- Service-only permanent grant')));
 await db.exec(fs.readFileSync(new URL('migrations/20261225180000_profile_record_showcase_privacy_v2.sql',root),'utf8'));
 
 await db.exec(`create table auth.users(id uuid primary key,is_anonymous boolean);

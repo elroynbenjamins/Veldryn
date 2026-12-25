@@ -1,6 +1,13 @@
 /** English source text to translation, used when a screen's own catalog has none. See ../gap-fill.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const RU_GAP_ROWS:Readonly<Record<string,string>>={
+ "Longest credited settlement":"Самый долгий засчитанный расчёт",
+ "Largest historical settlement count":"Наибольший исторический счётчик расчёта",
+ "Historical credited duration of a single settlement, not uninterrupted activity.":"Историческая засчитанная длительность одного расчёта, а не непрерывной активности.",
+ "Historical reward counter, which can count combat kills or non-combat actions.":"Исторический счётчик наград, который может учитывать убийства в бою или мирные действия.",
+ "Fallen Knight Defeated":"Падший рыцарь побеждён",
+ "Defeat the Fallen Knight on any character.":"Победите Падшего рыцаря любым персонажем.",
+
  "Supply Journey":"Путь припасов",
  "Events":"События",
  "{name} is ready in the Gem Pouch.":"{name}: готово в сумке самоцветов.",

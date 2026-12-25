@@ -10,7 +10,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import type {UiIconName} from '../theme/ui-icons';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {MARKET_CLOSED_STATUS,MARKET_ERROR_COPY,loadMarketStatus,
- type MarketDepthPage,type MarketGearPage,type MarketStatus} from '../online/market';
+ type MarketDepthPage,type MarketGearPage,type MarketMaterial,type MarketStatus} from '../online/market';
 import {loadMarketInbox} from '../online/market-inbox';
 import {MarketScreen} from './MarketScreen';
 import {MarketGearScreen} from './MarketGearScreen';
@@ -67,7 +67,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
  /** Design-review fixture: when set the hub renders this instead of calling
   *  the server, exactly as RewardsInboxScreen does. Never set in the app. */
  preview?:{status:MarketStatus;pendingCount:number;gear?:MarketGearPage;
-  depth?:MarketDepthPage};
+  depth?:MarketDepthPage;material?:(itemId:string)=>MarketMaterial};
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(str:string,params?:Record<string,string|number>)=>
@@ -101,7 +101,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
 
  if(counter==='resources')return <MarketScreen state={state} online={online}
   onRefresh={onRefresh} onBack={back} initialStatus={status}
-  preview={preview?.depth?{status:preview.status,depth:preview.depth}:undefined}/>;
+  preview={preview?.depth?{status:preview.status,depth:preview.depth,material:preview.material}:undefined}/>;
  if(counter==='equipment')return <MarketGearScreen state={state} online={online}
   tradableGearIds={status.tradableEquipmentIds??[]} onBack={back}
   preview={preview?.gear} onRefresh={async()=>{await onRefresh();}}/>;
@@ -109,7 +109,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
   showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   <ScreenHeadingV2 domain="social" title={a('Deliveries')} onBack={back}
    backLabel={a('Back to the Market')}/>
-  <MarketInboxPanel state={state} online={online} onRefresh={async()=>{
+  <MarketInboxPanel state={state} online={online&&!preview} onRefresh={async()=>{
    await onRefresh();await refresh();}}/>
  </ScrollView>;
 

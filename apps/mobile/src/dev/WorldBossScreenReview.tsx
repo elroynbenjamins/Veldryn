@@ -50,7 +50,7 @@ function reviewState():ReviewState{
  const raw=typeof location==='undefined'?null:new URLSearchParams(location.search).get('state');
  return (['solo','spent','ended','defeated','rest','left','earlier','away','waiting','error','busy','pending','tester'] as const).find(id=>id===raw)??'live';
 }
-function sampleApi():WorldBossScreenApi{
+export function sampleApi():WorldBossScreenApi{
  const state=reviewState(),over=state==='ended'||state==='defeated';
  const fight=recordedFight(),roles=new Map(fight.ledger.map(row=>[row.characterId,row.role]));
  const credited=Math.round(fight.ledger.reduce((sum,row)=>sum+row.bossHpDamage,0));

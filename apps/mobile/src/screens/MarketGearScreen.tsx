@@ -197,13 +197,13 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   const mine=++opened.current;
   if(!copy)return;
   try{
-   const next=await loadGearPriceGuide(copy.itemId,{
+   const next=preview?{itemId:copy.itemId,approved:true,minUnitPrice:900,maxUnitPrice:24000,feeBasisPoints:1000}:await loadGearPriceGuide(copy.itemId,{
     rarity:copy.instance.rarity,
     quality:copy.instance.quality??50,
     enhancementRank:copy.instance.enhancement?.rank??0});
    if(mine===opened.current)setGuide(next);
   }catch(e){if(mine===opened.current)setError(marketErrorMessage(e));}
- },[]);
+ },[preview]);
 
  const unitGold=Number(price||'0');
  const floor=Number(guide?.minUnitPrice??0),ceiling=Number(guide?.maxUnitPrice??0);
@@ -212,7 +212,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  const fee=unitGold?Math.ceil(unitGold*feeBp/10000):0;
 
  const submitListing=async()=>{
-  if(!selling||running.current||!inRange)return;
+  if(!selling||running.current||!inRange||preview)return;
   running.current=true;setBusy(true);setError('');setNotice('');
   try{
    await listMarketGear({location:selling.location,
@@ -228,7 +228,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  };
 
  const buy=async(listing:MarketGearListing)=>{
-  if(running.current)return;
+  if(running.current||preview)return;
   running.current=true;setBusy(true);setError('');setNotice('');
   try{
    await buyMarketGear({offerId:listing.offerId,unitGold:listing.unitGold});
@@ -241,7 +241,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  };
 
  const cancel=async(listing:MarketGearListing)=>{
-  if(running.current)return;
+  if(running.current||preview)return;
   running.current=true;setBusy(true);setError('');setNotice('');
   try{
    await cancelMarketOffer(listing.offerId);

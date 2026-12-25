@@ -35,6 +35,11 @@ export function skillNavigatorRouteFor(id:string):'skill'|'overview'{
  return GATHERING_SKILLS.has(id)||CRAFTING_SKILLS.has(id)||OTHER_ROUTED_SKILLS.has(id)?'skill':'overview';
 }
 
+/** Characters made before the Forge existed have no Forge row in their save until their first craft there. It still belongs in the hub. */
+export function withForgeSkillRow<T extends {skillId:string;xp:number;level:number}>(rows:readonly T[]):T[]{
+ return rows.some(row=>row.skillId==='forge')?[...rows]:[...rows,{skillId:'forge',xp:0,level:1} as T];
+}
+
 export function filterSkillNavigatorEntries(
  entries:readonly SkillNavigatorEntry[],
  category:'all'|SkillNavigatorCategory,

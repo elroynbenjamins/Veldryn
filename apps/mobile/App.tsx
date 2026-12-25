@@ -5,7 +5,7 @@ import {newInventoryScreenState,type InventoryScreenState} from './src/core/inve
 import {GameAlertHost} from './src/components/GameAlertHost';
 import {gameAlert,gameAlerts} from './src/core/game-alerts';
 import {SavedLoadoutsPanel} from './src/components/SavedLoadoutsPanel';
-import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
+import {type ComponentType,useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {APP_BUILD_INFO} from './src/app-build';
 import {runAtWhileForeground,runWhileForeground} from './src/online/foreground-tasks';
@@ -144,7 +144,6 @@ import {PartyScreen} from './src/screens/PartyScreen';
 import {usePartyEventAttention} from './src/online/usePartyEventAttention';
 import {partyEventSupplyCount} from './src/core/party-events-live';
 import {partyEventText} from './src/i18n/party-events';
-import {FeaturePreviewScreen} from './src/screens/FeaturePreviewScreen';
 import {WorldBossScreen} from './src/screens/WorldBossScreen';
 import {setWorldBossReleasedToAccount} from './src/core/world-boss-live';
 import {useLiveModes} from './src/online/use-live-modes';
@@ -236,6 +235,8 @@ import {TutorialHighlightProvider} from './src/components/TutorialBeacon';
 import {completeFirstSessionTutorialStep,loadFirstSessionTutorialCompleted} from './src/storage/first-session-tutorial';
 import {eventAnnouncementStore} from './src/storage/event-announcement';
 
+/** The new mode screens on sample data. In a release `__DEV__` is false, so the bundler leaves the file out. */
+const ModePreview:ComponentType<{route:FeatureHubPreviewRoute;state:GameState;reduceMotion:boolean;onClose:()=>void}>|null=__DEV__?require('./src/dev/ModePreview').default:null;
 type Tab=QuickNavDestination|LiveModeTab|'Recruitment'|'NewUnlocks'|'Activity'|'DailySupplies'|'AccountBonuses'|'RewardsInbox'|'MasteryHall'|'AdventurersJournal'|'Bestiary'|'WorldMilestones'|'Arena'|'Rankings'|'Collections'|'ResourceCodex'|'SkillGuide'|'ClassCodex'|'Profile'|'ProfileCustomize'|'Combat'|'Coop'|'Store'|'Roadmap'|'PatchNotes'|'ForgeV2'|'CombatBuilds'|'LoadoutManager'|FeatureHubPreviewRoute;
 /** Modes the server opens per account; see src/core/live-modes.ts. */
 type LiveModeTab='WorldBoss'|'PlayerMarket';
@@ -1447,7 +1448,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
     {tab==='Friends'&&<FriendsScreen onNotificationsChanged={()=>void refreshSocialNotifications()}/>}
     {tab==='WorldBoss'&&openLiveModes.includes('world_boss')&&<WorldBossScreen onClose={()=>setTab('More')} onHidden={leaveClosedMode} onSaveChanged={refreshAfterMode} reduceMotion={state.settings.reduceMotion||systemReduceMotion}/>}
     {tab==='PlayerMarket'&&openLiveModes.includes('player_market')&&<MarketHubScreen state={state} online={serverGameplayEnabled} onRefresh={refreshAfterMarket}/>}
-    {FEATURE_HUB_QA_ENABLED&&isFeatureHubPreviewRoute(tab)&&<FeaturePreviewScreen key={tab} route={tab} onClose={()=>setTab('More')} onOpenParty={()=>setTab('Party')} onOpenPartyChat={()=>{setChatInitialChannel('party');setShowChatOverlay(true)}} partyUnread={notificationCounts.partyChatUnread} reduceMotion={state.settings.reduceMotion}/>}
+    {FEATURE_HUB_QA_ENABLED&&isFeatureHubPreviewRoute(tab)&&ModePreview?<ModePreview route={tab} state={state} reduceMotion={state.settings.reduceMotion||systemReduceMotion} onClose={()=>setTab('More')}/>:null}
      {tab==='Party'&&<PartyScreen onEventStatus={reportPartyEventStatus} initialEventStatus={partyEventStatus} partyRenown={state.account.partyRenown??0} onRewardsChanged={serverGameplayEnabled?()=>online.refresh():undefined} partyEventsReleased={notificationCounts.partyEventReleased} ownedItemCount={itemId=>partyEventSupplyCount(state,itemId)} characterLevel={state.character?.level??0} partyUnlocked={earlyFeatureUnlocked(state,'party')} onAccount={()=>setTab('Settings')} onRecruitment={area=>{setSocialInitialTab(area);setTab('Recruitment')}} onInvitationsChanged={()=>void refreshSocialNotifications()}/>}
      {(tab==='Recruitment'||tab==='Social')&&<RecruitmentScreen characterLevel={state.character?.level??0} partyUnlocked={earlyFeatureUnlocked(state,'party')} initialArea={socialInitialTab==='guild'?'guild':'party'} onAreaChange={setSocialInitialTab} onParty={()=>setTab('Party')} onGuild={()=>setTab('Guild')} onAccount={()=>setTab('Settings')} onInvitationsChanged={()=>void refreshSocialNotifications()}/>}
     {tab==='Events'&&<EventScreen state={state} remembranceViewStale={remembrance.stale} remembranceView={(remembrance.view??undefined) as RemembranceFestivalView|undefined} onRefreshRemembrance={remembrance.refresh?async()=>{await online.refreshAfterExternalWrite();await remembrance.refresh!();}:undefined} onChange={commit} onRefreshExchange={serverGameplayEnabled?online.refreshAfterExternalWrite:undefined} exchangeGameplayBusy={online.busy||online.pending} onCommand={serverGameplayEnabled?command=>perform(command,false).then(Boolean):undefined} authoritativeGuildPve={serverGameplayEnabled} onOpenEventActivity={source=>{if(source==='combat'){setTab('Combat');return;}setSelectedSkill(undefined);setSkillsMode(source==='gathering'?'gathering':'crafting');setTab('Skills')}} onOpenGuildEventBoss={()=>{setGuildInitialWinterHearth(false);setGuildInitialPve(true);setTab('Guild')}} onOpenSeasonalExpedition={coopOnlineConfigured?(liveEventId,prelaunchPractice)=>{setPendingEventLiveId(liveEventId);setPendingEventPractice(prelaunchPractice);setTab('Coop')}:undefined}/>}

@@ -85,9 +85,8 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  onBack?:()=>void;
  /** What the hub just learned, so opening the counter does not ask again. */
  initialStatus?:MarketStatus;
- /** Design-review fixture: renders this board instead of calling the server,
-  *  as RewardsInboxScreen does. Never set in the app. */
- preview?:{status:MarketStatus;depth:MarketDepthPage};
+ /** Sample board of the development previews: nothing is asked from the server and every action does nothing. */
+ preview?:{status:MarketStatus;depth:MarketDepthPage;material?:(itemId:string)=>MarketMaterial};
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=state.settings.language;
@@ -153,13 +152,14 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
   return()=>{generation.current++;};
  },[tab,status.enabled,ready]);
 
+ const readMaterial=async(itemId:string)=>preview?.material?preview.material(itemId):loadMarketMaterial(itemId);
  /** Open or close the buy popup of one material. */
  const openMaterial=async(itemId:string|null)=>{
   setBuyingId(itemId);setMaterial(null);setInspecting(false);setError('');setNotice('');
   const mine=++popup.current;
   if(!itemId)return;
   try{
-   const next=await loadMarketMaterial(itemId);
+   const next=await readMaterial(itemId);
    if(mine===popup.current)setMaterial(next);
   }catch(e){if(mine===popup.current)setError(marketErrorMessage(e));}
  };
@@ -169,7 +169,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
   const mine=++popup.current;
   if(!stack)return;
   try{
-   const next=await loadMarketMaterial(stack.itemId);
+   const next=await readMaterial(stack.itemId);
    if(mine!==popup.current)return;
    setGuide(next);
    if(next.approved&&next.minimumLot){
@@ -181,7 +181,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  };
 
  const guard=async(action:()=>Promise<void>)=>{
-  if(running.current)return;
+  if(running.current||preview)return;
   running.current=true;setBusy(true);setError('');setNotice('');
   try{await action();}
   catch(e){

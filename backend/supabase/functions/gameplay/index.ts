@@ -47838,7 +47838,7 @@ function gatheringToolBonusLabel(copy, translate = (source) => source) {
   return "+" + (gatheringToolBonusBasisPoints(copy) / 100).toFixed(1) + "% " + translate(label);
 }
 
-// ../apps/mobile/src/core/gathering-speed-v2-review.ts
+// ../apps/mobile/src/core/world-boss-gathering-pace.ts
 var GATHERING_SPEED_CURVE_V2 = Object.freeze({
   fullThroughBps: 1e4,
   threeQuarterThroughBps: 2e4,
@@ -47851,7 +47851,7 @@ function gatheringSpeedEffectiveRatingV2(rawBps) {
     throw Error("gathering_speed_invalid_rating");
   return Math.min(rawBps, 1e4) + Math.min(Math.max(0, rawBps - 1e4), 1e4) * 0.75 + Math.max(0, rawBps - 2e4) * 0.5;
 }
-function reviewGatheringSpeedV2(input) {
+function worldBossGatheringPace(input) {
   const { baseActionSeconds, toolTimeMultiplier, existingRateMultiplier, gearRatingBps, setTimeMultiplier } = input;
   if (!Number.isFinite(baseActionSeconds) || baseActionSeconds <= 0 || !Number.isFinite(toolTimeMultiplier) || toolTimeMultiplier < 0 || toolTimeMultiplier > 1.15 + 1e-9 || !Number.isFinite(existingRateMultiplier) || existingRateMultiplier <= 0 || !Number.isSafeInteger(gearRatingBps) || gearRatingBps < 0 || setTimeMultiplier !== 1 && setTimeMultiplier !== 0.96) throw Error("gathering_speed_invalid_pace");
   const setRatingBps = Math.round((1 / setTimeMultiplier - 1) * 1e4);
@@ -47868,12 +47868,10 @@ function reviewGatheringSpeedV2(input) {
     gearRateMultiplier,
     existingSeconds,
     actionSeconds,
-    relativeTimeReduction: 1 - 1 / gearRateMultiplier,
-    live: false,
-    releaseReady: false
+    relativeTimeReduction: 1 - 1 / gearRateMultiplier
   };
 }
-function reviewGatheringRewardChannelsV2(input) {
+function worldBossGatheringRewardChannels(input) {
   const { matchingSetPieces, skillXpAffixBps = 0, rareChanceAffixBps = 0 } = input;
   if (!Number.isInteger(matchingSetPieces) || matchingSetPieces < 0 || matchingSetPieces > 10 || !Number.isSafeInteger(skillXpAffixBps) || skillXpAffixBps < 0 || skillXpAffixBps > 330 * matchingSetPieces || !Number.isSafeInteger(rareChanceAffixBps) || rareChanceAffixBps < 0 || rareChanceAffixBps > 825 * matchingSetPieces)
     throw Error("gathering_review_invalid_reward_channels");
@@ -47885,8 +47883,7 @@ function reviewGatheringRewardChannelsV2(input) {
     setXpBps,
     setRareBps,
     xpMultiplier: 1 + (skillXpAffixBps + setXpBps) / 1e4,
-    rareChanceMultiplier: 1 + (rareChanceAffixBps + setRareBps) / 1e4,
-    releaseReady: false
+    rareChanceMultiplier: 1 + (rareChanceAffixBps + setRareBps) / 1e4
   };
 }
 
@@ -47961,8 +47958,8 @@ function worldBossGatheringGearEffects(state, skillId) {
   if (!pieces2.length) return NO_WORLD_BOSS_GATHERING_GEAR;
   const gearRatingBps = pieces2.reduce((total, piece) => total + piece.roll.gatheringSpeedBasisPoints, 0) + sum(pieces2, "gathering_speed");
   const skillXpAffixBps = sum(pieces2, "skill_xp"), rareChanceAffixBps = sum(pieces2, "gathering_rarity_chance");
-  const pace = reviewGatheringSpeedV2({ baseActionSeconds: 1, toolTimeMultiplier: 1, existingRateMultiplier: 1, gearRatingBps, setTimeMultiplier: pieces2.length >= 8 ? 0.96 : 1 });
-  const channels3 = reviewGatheringRewardChannelsV2({ matchingSetPieces: pieces2.length, skillXpAffixBps, rareChanceAffixBps });
+  const pace = worldBossGatheringPace({ baseActionSeconds: 1, toolTimeMultiplier: 1, existingRateMultiplier: 1, gearRatingBps, setTimeMultiplier: pieces2.length >= 8 ? 0.96 : 1 });
+  const channels3 = worldBossGatheringRewardChannels({ matchingSetPieces: pieces2.length, skillXpAffixBps, rareChanceAffixBps });
   return {
     rateMultiplier: pace.gearRateMultiplier,
     xpMultiplier: channels3.xpMultiplier,

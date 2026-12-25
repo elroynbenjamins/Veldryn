@@ -45378,7 +45378,7 @@ function validateGatheringToolRoll(raw2, itemId) {
   return row;
 }
 
-// ../apps/mobile/src/core/gathering-speed-v2-review.ts
+// ../apps/mobile/src/core/world-boss-gathering-pace.ts
 var GATHERING_SPEED_CURVE_V2 = Object.freeze({
   fullThroughBps: 1e4,
   threeQuarterThroughBps: 2e4,

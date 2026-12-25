@@ -22,11 +22,13 @@ import WelcomeBackReview from './WelcomeBackReview';
 type Group='Game'|'Equipment'|'Dungeon'|'Guild'|'Social'|'Account'|'QA';
 type Route={
  id:string;label:string;group:Group;
+ /** Belongs to a mode players cannot see yet: never on the public page. */
+ unreleased?:true;
  kind:'native'|'store'|'board'|'companion'|'pve'|'focus'|'guild-layout'|'frostfall'|'extra'|'pixel-scenes'|'profile-cosmetics'|'world-boss'|'party-events'|'market-live'|'welcome-back';
  native?:NativeSection;storeScreen?:string;storeSkill?:string;screen?:string;extra?:AdditionalReviewScreen;
  note?:string;
 };
-const routes:readonly Route[]=[
+const allRoutes:readonly Route[]=[
  {id:'home',label:'Home / Activity',group:'Game',kind:'native',native:'Home'},
  {id:'world',label:'World map',group:'Game',kind:'store',storeScreen:'world'},
  {id:'combat',label:'Combat screen',group:'Game',kind:'store',storeScreen:'combat'},
@@ -80,14 +82,14 @@ const routes:readonly Route[]=[
  {id:'guild-navigation',label:'Guild navigation / Social',group:'Guild',kind:'guild-layout',screen:'Home'},
  {id:'guild-discovery',label:'Find / Create guild',group:'Guild',kind:'guild-layout',screen:'Guildless'},
  {id:'party',label:'Party / Recruitment',group:'Social',kind:'native',native:'Social'},
- {id:'party-event',label:'Party Event (live panel)',group:'Social',kind:'extra',extra:'partyevent',note:'Unreleased. Synthetic data, no server.'},
- {id:'party-cosmetics',label:'Party Sigil cosmetics',group:'Social',kind:'extra',extra:'partycosmetics',note:'Unreleased. Frames, backgrounds, pets and name colours on the profile scene.'},
+ {id:'party-event',unreleased:true,label:'Party Event (live panel)',group:'Social',kind:'extra',extra:'partyevent',note:'Unreleased. Synthetic data, no server.'},
+ {id:'party-cosmetics',unreleased:true,label:'Party Sigil cosmetics',group:'Social',kind:'extra',extra:'partycosmetics',note:'Unreleased. Frames, backgrounds, pets and name colours on the profile scene.'},
  {id:'social',label:'Social preview',group:'Social',kind:'store',storeScreen:'social'},
  {id:'profile',label:'Profile customization',group:'Social',kind:'native',native:'Profile'},
  {id:'profile-cosmetics',label:'Animated profile sets',group:'Social',kind:'profile-cosmetics'},
  {id:'profile-identity',label:'Profile identity',group:'Social',kind:'store',storeScreen:'profile-identity'},
  {id:'account',label:'Account overview',group:'Account',kind:'extra',extra:'account'},
- {id:'market',label:'Player Market',group:'Account',kind:'extra',extra:'market',note:'Real staging board: 10 gear listings, 487 tradable kinds.'},
+ {id:'market',unreleased:true,label:'Player Market',group:'Account',kind:'extra',extra:'market',note:'Real staging board: 10 gear listings, 487 tradable kinds.'},
  {id:'characters',label:'Character roster',group:'Account',kind:'extra',extra:'characters'},
  {id:'bonuses',label:'Account bonuses',group:'Account',kind:'extra',extra:'bonuses'},
  {id:'daily',label:'Daily supplies',group:'Account',kind:'extra',extra:'daily'},
@@ -98,11 +100,15 @@ const routes:readonly Route[]=[
  {id:'qa-admin',label:'Sandbox QA console',group:'QA',kind:'extra',extra:'admin'},
  {id:'qa-arena',label:'Arena (unreleased)',group:'QA',kind:'extra',extra:'arena'},
  {id:'qa-world-boss',label:'World Boss event (unreleased)',group:'QA',kind:'extra',extra:'worldboss'},
- {id:'world-boss',label:'World Boss screen',group:'QA',kind:'world-boss'},
- {id:'party-events',label:'Party Events screen',group:'QA',kind:'party-events'},
- {id:'market-live',label:'Player Market with orders',group:'QA',kind:'market-live',note:'Needs a stand-in server.'},
+ {id:'world-boss',unreleased:true,label:'World Boss screen',group:'QA',kind:'world-boss'},
+ {id:'party-events',unreleased:true,label:'Party Events screen',group:'QA',kind:'party-events'},
+ {id:'market-live',unreleased:true,label:'Player Market with orders',group:'QA',kind:'market-live',note:'Needs a stand-in server.'},
  {id:'welcome-back',label:'Welcome back',group:'QA',kind:'welcome-back'},
 ];
+// The hosted review page is public. Screens of modes that are still hidden from
+// players appear only in a local review started with this flag.
+const SHOW_UNRELEASED=process.env.EXPO_PUBLIC_REVIEW_UNRELEASED==='1';
+const routes=allRoutes.filter(row=>SHOW_UNRELEASED||!row.unreleased);
 const groups:readonly Group[]=['Game','Equipment','Dungeon','Guild','Social','Account','QA'];
 const findRoute=(id:string|null)=>routes.find(row=>row.id===id)??routes[0];
 const initialRoute=()=>typeof window==='undefined'?routes[0]:findRoute(new URLSearchParams(window.location.search).get('view'));

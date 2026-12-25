@@ -8,7 +8,7 @@ const valid=(n:number)=>Number.isFinite(n)&&n>=0;
 const close=(a:number,b:number)=>Math.abs(a-b)<=1e-6*Math.max(1,a,b);
 export function reviewWorldBossProtectionV2(trace:readonly ProtectionTraceV2[],playerIds:readonly string[],finalPools:Readonly<Record<string,number>>){
  const ids=new Set(playerIds);
- if(ids.size!==playerIds.length||!ids.size||ids.size>3)throw Error('world_boss_protection_invalid_roster');
+ if(ids.size!==playerIds.length||!ids.size||ids.size>5)throw Error('world_boss_protection_invalid_roster');
  const pools=new Map<string,{ownerId:string;left:number}[]>();
  const rows=new Map(playerIds.map(id=>[id,{actorId:id,shieldGranted:0,shieldConsumed:0,
   effectiveHpProtected:0,selfReactiveReduction:0}]));

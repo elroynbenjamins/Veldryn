@@ -3,6 +3,7 @@ import {LAUNCH_CATALOGUE_PIECES_V2} from './equipment-v2-launch-catalogue';
 import {EQUIPMENT_V2_SETS} from './equipment-v2-catalog';
 import {EQ2_RARE_SET_BONUS_MULTIPLIER,EQ2_DUNGEON_SET_BONUS_MULTIPLIER,eq2RuntimeSetId,isEq2RareSet,isEq2DungeonSet} from './equipment-v2-ids';
 import catalog from './equipment_catalog_t1_t9_v33.json';
+import {EQ2_PARTY_EVENT_SET_BONUS_MULTIPLIER,PARTY_EVENT_ARMOUR_TIERS,PARTY_EVENT_SETS,partyEventArmourId,partyEventSetCatalogueId} from './party-event-equipment';
 
 /** Live static set bonuses for every Equipment 2.0 set.
  *
@@ -32,7 +33,8 @@ const AFFIX_LABEL:Record<string,Eq2StatLabel>={armor:'Armor',maxHp:'Max HP',ward
 const RETIRED:Readonly<Record<string,Eq2StatLabel>>={power:'Ability Power',potency:'Ability Power',haste:'Speed',evasion:'Speed',tenacity:'Armor'};
 /** Rewrites retired stat names in a bonus text ("+3% Potency" → "+3% Ability Power"). */
 const simplifyStats=(text:string)=>text.replace(/(%\s+)(Power|Potency|Haste|Evasion|Tenacity)\b/gi,(_m,pre:string,stat:string)=>pre+RETIRED[stat.toLowerCase()]);
-const ROLE_STATS:Record<Eq2SetDef['role'],readonly [Eq2StatLabel,Eq2StatLabel,Eq2StatLabel]>={
+/** The stats an ordinary set of each role grants, smallest set size first. */
+export const EQUIPMENT_SET_ROLE_STATS:Record<Eq2SetDef['role'],readonly [Eq2StatLabel,Eq2StatLabel,Eq2StatLabel]>={
  tank:['Armor','Max HP','Ward'],
  damage:['Accuracy','Ability Power','Crit Damage'],
  support:['Ability Power','Max HP','Speed'],
@@ -83,7 +85,7 @@ function generatedTiers(tier:number,role:Eq2SetDef['role'],count:number,rare=fal
   /^eq2_t[1-4]_rootshield$|^eq2_t5_winterroot$/.test(setId)?['Armor','Ward','Ability Power']:
   /^eq2_t[1-4]_quickstep$|^eq2_t5_whitefang$/.test(setId)?['Speed','Armor','Crit Damage']:
   /^eq2_t[1-4]_blackscript$|^eq2_t5_nightglass$/.test(setId)?['Ability Power','Armor','Crit Damage']:
-  ROLE_STATS[role];
+  EQUIPMENT_SET_ROLE_STATS[role];
  return thresholds(count).map((pieces,i)=>({pieces,text:text(i===0?base:i===1?base:base*1.5,stats[Math.min(i,2)])}));
 }
 
@@ -92,7 +94,8 @@ const grouped=new Map<string,{name:string;tier:number;role:Eq2SetDef['role'];cla
 // weapons, shared off-hands, T2/T4 dungeon armaments) carries no setId, so only the T2/T4
 // dungeon armour sets change what this groups.
 for(const [id,name,tier,,role,classRestriction,setId,setName] of LAUNCH_CATALOGUE_PIECES_V2){
- if(!setId)continue;
+ // Party Event sets have authored flat bonuses and are added once, below.
+ if(!setId||setId.startsWith('eq2_party_'))continue;
  const row=grouped.get(setId)??{name:setName??name,tier,role,...(classRestriction?{classId:classRestriction}:{}),itemIds:[]};
  row.itemIds.push(id);grouped.set(setId,row);
 }
@@ -105,5 +108,16 @@ export const EQ2_SETS:Eq2SetDef[]=[...grouped].map(([catalogueSetId,row])=>({
   ??(row.tier===5?historicalTiers(row.classId,row.role,row.itemIds.length):null)
   ??generatedTiers(row.tier,row.role,row.itemIds.length,isEq2RareSet(catalogueSetId),catalogueSetId,isEq2DungeonSet(catalogueSetId))).map(b=>({...b,text:simplifyStats(b.text)})),
 }));
+/** Party Event sets: one authored flat stat per threshold, at 1.5x an ordinary set of the tier.
+ * The first threshold of a three-piece set and the only threshold of a two-piece set are equal;
+ * completing a three-piece set pays 1.5x again, like the full-set step of any other set. */
+for(const tier of PARTY_EVENT_ARMOUR_TIERS)for(const set of PARTY_EVENT_SETS){
+ const base=(TIER_PERCENT[tier]??1)*EQ2_PARTY_EVENT_SET_BONUS_MULTIPLIER,catalogueSetId=partyEventSetCatalogueId(tier,set.key);
+ EQ2_SETS.push({
+  id:eq2RuntimeSetId(tier,catalogueSetId),catalogueSetId,name:set.name,tier,role:'all',
+  itemIds:set.pieces.map(piece=>partyEventArmourId(tier,set.key,piece.slot)),region:'Party Event',
+  bonusTiers:set.bonusStats.map((stat,i)=>({pieces:i+2,text:text(i===0?base:base*1.5,stat)})),
+ });
+}
 const byCatalogueId=new Map(EQ2_SETS.map(set=>[set.catalogueSetId,set] as const));
 export function eq2SetByCatalogueId(catalogueSetId:string){return byCatalogueId.get(catalogueSetId);}

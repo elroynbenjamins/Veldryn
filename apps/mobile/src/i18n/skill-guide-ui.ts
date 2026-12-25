@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
@@ -62,7 +63,7 @@ const UI:Record<Language,readonly string[]>=withIndonesian({
     "Herstellen",
     "Abenteuer",
     "Kampf",
-    "Begleiter",
+    "Gefährten",
     "Einträge",
     "Tippe für Details",
     "Stufe",
@@ -77,7 +78,7 @@ const UI:Record<Language,readonly string[]>=withIndonesian({
     "Nächste Freischaltungen",
     "Weitere Bedingungen können gelten.",
     "Kampf öffnen",
-    "Begleiter öffnen",
+    "Gefährten öffnen",
     "Meisterschaftsboni ansehen",
     "Fertigkeit öffnen",
     "Deine Klassenfertigkeiten",
@@ -90,7 +91,7 @@ const UI:Record<Language,readonly string[]>=withIndonesian({
     "Segen",
     "Kombination",
     "Keine weiteren Freischaltungen aufgeführt.",
-    "Berufsstufen und Begleiterfortschritt sind getrennte Systeme.",
+    "Berufsstufen und Gefährtenfortschritt sind getrennte Systeme.",
     "Aktuelle Stufe",
     "Kampfstufe",
     "Vergibt Zuteilungspunkte für deinen Attribut- und Fertigkeitenbaum."
@@ -366,7 +367,8 @@ const UI:Record<Language,readonly string[]>=withIndonesian({
     "Stat ağacınız ve beceri ağacınız için tahsis puanı kazandırır."
   ],"pt":["Guia de habilidades","Veja habilidades, treino e desbloqueios.","Voltar para Conta","Filtrar habilidades","Buscar habilidades","Buscar habilidades…","Todos","Coleta","Criação","Aventura","Combate","Companheiros","entradas","Toque em uma habilidade para ver detalhes","Nível","Nv.","Instalação","Campo de treino","Nenhuma habilidade corresponde à busca.","Limpar filtros","Como treinar","Para que serve","Bom saber","Próximos desbloqueios","Outras condições também podem valer.","Abrir Combate","Abrir companheiros","Ver bônus de maestria","Abrir habilidade","Habilidades da sua classe","Ponto de coleta","Ferramenta","Receita","Método","Serviço","Prática","Bênção","Habilidade cruzada","Nenhum outro desbloqueio listado.","Níveis de profissão e progresso de companheiros são sistemas separados.","Nível atual","Nível de combate","Rende pontos para distribuir na árvore de atributos e na árvore de habilidades."]
 });
-export function skillGuideUi(language:Language,key:SkillGuideUiKey):string{
+function skillGuideUiBase(language:Language,key:SkillGuideUiKey):string{
  const i=(SKILL_GUIDE_UI_KEYS as readonly string[]).indexOf(key);
  return i<0?key:UI[language][i]??key;
 }
+export function skillGuideUi(language:Language,key:SkillGuideUiKey):string{return fillGap(language,skillGuideUiBase('en',key),skillGuideUiBase(language,key));}

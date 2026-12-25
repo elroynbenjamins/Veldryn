@@ -1,5 +1,6 @@
+import {fillGap} from './translator';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
 type Row=readonly [string,string,string,string,string,string,string,string];
 const rows={
@@ -16,7 +17,7 @@ const rows={
  tracked:['Tracked since','Erfasst seit','Registrado desde','Bijgehouden sinds','Registrato dal','Suivi depuis','Учёт с','Takip başlangıcı'],
  partial:['Some early activity may not be included.','Frühere Aktivitäten können fehlen.','Puede faltar actividad anterior.','Eerdere activiteiten kunnen ontbreken.','Alcune attività precedenti potrebbero mancare.','Certaines activités antérieures peuvent manquer.','Ранние действия могут отсутствовать.','Önceki etkinlikler eksik olabilir.'],
  noMetrics:['No verified activity totals are available.','Keine bestätigten Aktivitätszahlen verfügbar.','No hay totales de actividad verificados.','Geen geverifieerde activiteitstotalen beschikbaar.','Nessun totale verificato disponibile.','Aucun total d’activité vérifié.','Нет подтверждённых итогов активности.','Doğrulanmış etkinlik toplamı yok.'],
- pet:['Pets','Begleiter (Tiere)','Mascotas','Huisdieren','Mascotte','Familiers','Питомцы','Evcil Hayvanlar'],
+ pet:['Pets','Gefährten (Tiere)','Mascotas','Huisdieren','Mascotte','Familiers','Питомцы','Evcil Hayvanlar'],
  companion:['Companions','Gefährten','Compañeros','Metgezellen','Compagni','Compagnons','Спутники','Yoldaşlar'],
  emote:['Emotes','Emotes','Gestos','Emotes','Emote','Emotes','Эмоции','İfadeler'],
  vouchers:['Vouchers remaining','Verbleibende Gutscheine','Vales restantes','Resterende vouchers','Buoni rimasti','Coupons restants','Осталось купонов','Kalan kuponlar'],
@@ -60,7 +61,7 @@ const rows={
  highestCombatLevel:["Highest combat level","Höchste Kampfstufe","Mayor nivel de combate","Hoogste gevechtsniveau","Livello di combattimento massimo","Niveau de combat maximal","Высший боевой уровень","En yüksek savaş seviyesi"],
  petsOwned:["Pets owned","Eigene Tiere","Mascotas en posesión","Huisdieren in bezit","Mascotte possedute","Familiers possédés","Питомцы в коллекции","Sahip olunan evcil hayvanlar"],
  companionsOwned:["Companions owned","Eigene Gefährten","Compañeros en posesión","Metgezellen in bezit","Compagni posseduti","Compagnons possédés","Спутники в коллекции","Sahip olunan yoldaşlar"],
- uniqueBossesDefeated:["Unique bosses defeated","Verschiedene besiegte Bosse","Jefes únicos derrotados","Unieke bazen verslagen","Boss unici sconfitti","Boss uniques vaincus","Уникальные побеждённые боссы","Yenilen farklı patronlar"],
+ uniqueBossesDefeated:["Unique bosses defeated","Verschiedene besiegte Bosse","Jefes únicos derrotados","Unieke bazen verslagen","Boss unici sconfitti","Boss uniques vaincus","Уникальные побеждённые боссы","Yenilen farklı bosslar"],
  uniqueMonstersUnlocked:["Unique monsters unlocked","Verschiedene freigeschaltete Monster","Monstruos únicos desbloqueados","Unieke monsters ontgrendeld","Mostri unici sbloccati","Monstres uniques débloqués","Открытые уникальные монстры","Açılan farklı canavarlar"],
  highestSkillLevel:["Highest skill level","Höchste Fertigkeitsstufe","Mayor nivel de habilidad","Hoogste vaardigheidsniveau","Livello abilità massimo","Niveau de compétence maximal","Высший уровень навыка","En yüksek beceri seviyesi"],
  totalSkillLevels:["Total skill levels","Gesamte Fertigkeitsstufen","Niveles de habilidad totales","Totale vaardigheidsniveaus","Livelli abilità totali","Niveaux de compétence cumulés","Сумма уровней навыков","Toplam beceri seviyeleri"],
@@ -120,9 +121,10 @@ const rows={
  storyMusic:["Recap music","Rückblickmusik","Música del resumen","Muziek van de terugblik","Musica del riepilogo","Musique du bilan","Музыка итогов","Özet müziği"],
 } satisfies Record<string,Row>;
 export type RemembranceTextKey=keyof typeof rows;
-export function remembranceText(language:Language,key:RemembranceTextKey){
+function remembranceTextBase(language:Language,key:RemembranceTextKey){
  if(language==='id')return idText(rows[key][0]);
- if(language==='pt')return portuguese(rows[key][0]);
+ if(isPackLanguage(language))return packText(language,rows[key][0]);
  // Explicit ordering matches SUPPORTED_LANGUAGES: en,de,es,nl,it,fr,ru,tr.
  return rows[key][SUPPORTED_LANGUAGES.indexOf(language)]??rows[key][0];
 }
+export function remembranceText(language:Language,key:RemembranceTextKey):string{return fillGap(language,remembranceTextBase('en',key),remembranceTextBase(language,key));}

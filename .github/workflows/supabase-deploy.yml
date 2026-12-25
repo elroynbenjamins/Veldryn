@@ -19,11 +19,15 @@ on:
         type: boolean
         default: true
       deploy_coop:
-        description: Also deploy the coop Edge Function (leave off for gameplay-only hotfixes)
+        description: Deploy the coop Edge Function together with gameplay (they share the game engine)
         type: boolean
-        default: false
+        default: true
       deploy_choice:
-        description: Deploy the production choice-loadouts save endpoint
+        description: Deploy the choice-loadouts save endpoint together with gameplay
+        type: boolean
+        default: true
+      deploy_world_boss:
+        description: Also deploy the world-boss Edge Function
         type: boolean
         default: false
       rollback_skills_only:
@@ -63,6 +67,15 @@ on:
         type: string
         required: false
         default: main
+      emergency_reason:
+        description: Only for an emergency - why this commit is deployed without a successful merge-gate
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  checks: read
 
 concurrency:
   group: supabase-deploy-${{ github.event.inputs.environment }}
@@ -77,8 +90,9 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       PROJECT_REF: ${{ github.event.inputs.environment == 'production' && 'nyjwigipamnvpdvpauuv' || 'iqfmmpvwanvvmxcftfxw' }}
     steps:
+      # The deploy_* boxes are ticked by default and mean nothing here: this job deploys nothing.
       - name: Reject contradictory activation inputs
-        if: ${{ github.event.inputs.enable_compact_skills == 'true' || github.event.inputs.enable_regional_skills == 'true' || github.event.inputs.enable_stat_tree == 'true' || github.event.inputs.confirm_compact_hosted_qa == 'true' || github.event.inputs.accept_compact_skill_clear == 'true' || github.event.inputs.enable_coop_stat_tree == 'true' || github.event.inputs.deploy_coop == 'true' || github.event.inputs.deploy_choice == 'true' || github.event.inputs.functions_only != 'true' }}
+        if: ${{ github.event.inputs.enable_compact_skills == 'true' || github.event.inputs.enable_regional_skills == 'true' || github.event.inputs.enable_stat_tree == 'true' || github.event.inputs.confirm_compact_hosted_qa == 'true' || github.event.inputs.accept_compact_skill_clear == 'true' || github.event.inputs.enable_coop_stat_tree == 'true' || github.event.inputs.functions_only != 'true' }}
         run: exit 1
       - uses: supabase/setup-cli@v1
         with:
@@ -89,7 +103,49 @@ jobs:
           test -n "$SUPABASE_ACCESS_TOKEN"
           supabase secrets set COMPACT_SKILL_TREE_AUTHORITY=false REGIONAL_SKILL_TREE_AUTHORITY=false --project-ref "$PROJECT_REF" --yes
 
+  # Runs before the approval of the environment, so the person who approves can read
+  # exactly which commit is deployed and whether it passed.
+  resolve:
+    if: ${{ github.event.inputs.rollback_skills_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Resolve the commit and require its merge gate
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REF: ${{ github.event.inputs.source_ref }}
+          EMERGENCY_REASON: ${{ github.event.inputs.emergency_reason }}
+          TARGET_ENV: ${{ github.event.inputs.environment }}
+        run: |
+          set -euo pipefail
+          # jq encodes the ref, so a branch name with a slash stays one path segment.
+          ref="$(jq -rn --arg ref "${SOURCE_REF:-main}" '$ref|@uri')"
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$ref" --jq .sha)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # The newest merge-gate of this commit counts; only GitHub Actions can report it.
+          gate="$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?check_name=merge-gate&per_page=100" \
+            --jq '[.check_runs[]|select(.app.slug=="github-actions")]|sort_by(.id)|last|if .==null then "missing" else (.conclusion // .status) end')"
+          {
+            echo "### Supabase deployment to $TARGET_ENV"
+            echo "* Commit: \`$sha\`"
+            echo "* merge-gate: $gate"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$gate" = success ]; then exit 0; fi
+          reason="$(printf '%s' "$EMERGENCY_REASON" | tr -d '\r\n`<>')"
+          if [ "${#reason}" -lt 15 ]; then
+            echo "::error::merge-gate of $sha is '$gate'. Run the 'Merge gate' workflow for this ref and wait for success."
+            echo "::error::In an emergency fill in emergency_reason with a sentence of at least 15 characters."
+            exit 1
+          fi
+          echo "::warning::Deploying without a successful merge-gate."
+          echo "* **Deployed without a successful merge-gate.** Reason: $reason" >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
+    needs: resolve
     if: ${{ github.event.inputs.rollback_skills_only != 'true' }}
     runs-on: ubuntu-latest
     # Production maps to a protected environment so it can require approval.
@@ -101,7 +157,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.source_ref }}
+          ref: ${{ needs.resolve.outputs.sha }}
           fetch-depth: 0
 
       # Every deployment clears COMPACT_SKILL_TREE_AUTHORITY before deploying,
@@ -188,9 +244,42 @@ jobs:
             echo "compact=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build deployable choice-loadouts Edge bundle
+      # What is deployed is the committed bundle. It must match its source; it is never
+      # rebuilt here, because that would ship bytes nobody reviewed.
+      - name: Verify committed co-op Edge bundle
+        if: ${{ github.event.inputs.deploy_coop == 'true' }}
+        run: node tools/verify-gameplay-edge.mjs
+
+      - name: Verify committed choice-loadouts Edge bundle
         if: ${{ github.event.inputs.deploy_choice == 'true' }}
-        run: node tools/build-choice-edge.mjs
+        run: node tools/verify-choice-edge.mjs
+
+      - name: Verify committed world-boss Edge bundle
+        if: ${{ github.event.inputs.deploy_world_boss == 'true' }}
+        run: node tools/build-world-boss-edge.mjs --check
+
+      - name: Record the commit and the bundle hashes
+        env:
+          DEPLOY_COOP: ${{ github.event.inputs.deploy_coop }}
+          DEPLOY_CHOICE: ${{ github.event.inputs.deploy_choice }}
+          DEPLOY_WORLD_BOSS: ${{ github.event.inputs.deploy_world_boss }}
+        run: |
+          set -euo pipefail
+          names=(gameplay)
+          if [ "$DEPLOY_COOP" = true ]; then names+=(coop); fi
+          if [ "$DEPLOY_CHOICE" = true ]; then names+=(choice-loadouts); fi
+          if [ "$DEPLOY_WORLD_BOSS" = true ]; then names+=(world-boss); fi
+          if [ "$DEPLOY_COOP" != true ] || [ "$DEPLOY_CHOICE" != true ]; then
+            echo "::warning::gameplay, coop and choice-loadouts share the game engine. Leaving one out keeps old rules live in it."
+          fi
+          {
+            echo "### Edge Functions of commit \`$(git rev-parse HEAD)\`"
+            echo '| Function | SHA-256 of the committed bundle |'
+            echo '| --- | --- |'
+            for name in "${names[@]}"; do
+              echo "| $name | \`$(sha256sum "backend/supabase/functions/$name/index.ts" | cut -d' ' -f1)\` |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Link project (only required for migrations)
         if: ${{ github.event.inputs.functions_only != 'true' }}
@@ -224,6 +313,11 @@ jobs:
       - name: Deploy choice-loadouts function
         if: ${{ github.event.inputs.deploy_choice == 'true' }}
         run: supabase functions deploy choice-loadouts --project-ref "$PROJECT_REF" --yes
+        working-directory: backend/supabase
+
+      - name: Deploy world-boss function
+        if: ${{ github.event.inputs.deploy_world_boss == 'true' }}
+        run: supabase functions deploy world-boss --project-ref "$PROJECT_REF" --yes
         working-directory: backend/supabase
 
       - name: Enable server-authoritative Stat Tree

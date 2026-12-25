@@ -1,3 +1,5 @@
+import {unitLabel} from '../i18n/unit-labels';
+import {contentText} from '../i18n/content-text';
 import {scoutingReviewText} from '../i18n/exploration-scouting-review';
 import {projectExplorationSkillRows,explorationSkillProgressWithinLevel} from '../core/account-exploration-progress';
 import {useGameplayText} from '../i18n/gameplay';
@@ -10,7 +12,7 @@ import {projectCombatSkillHubV2,type CombatSkillHubV2Host} from '../core/combat-
 import {gameplayAccentV2,type GameplayDomainV2} from '../theme/gameplay-identity-v2';
 import {ActivityArtwork} from '../components/ActivityArtwork';
 import {useMemo,useRef,useState} from 'react';
-import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
+import {Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameState,GatheringSkillId,SkillId} from '../core/types';
 import {GATHERING,RECIPES} from '../content/skills';
 import {MONSTERS} from '../content/monsters';
@@ -45,7 +47,7 @@ import {SkillsV2PreviewScreen} from './SkillsV2PreviewScreen';
 import {StatTreeScreen} from './StatTreeScreen';
 import type {ChoiceLoadoutRepositoryV2} from '../core/choice-loadout-repository-v2';
 import {ForgeScreen} from './ForgeScreen';
-import {WorkshopV2,type WorkshopForgeActionsV2} from '../components/WorkshopV2';
+import {type WorkshopForgeActionsV2} from '../components/WorkshopV2';
 import {ForgeClaimBanner,type ForgeResultAction} from '../components/ForgeResultFeedback';
 import {useCraftActionFeedback,type CraftActionOutcome} from '../components/useCraftActionFeedback';
 import type {ForgeCraftResult} from '../core/game-commands';
@@ -61,7 +63,8 @@ import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
 import {GatheringActivityList} from '../components/GatheringActivityList';
 import {ZoneSceneArtwork} from '../components/ZoneSceneArtwork';
 import {CraftingRecipeBrowser} from '../components/CraftingRecipeBrowser';
-import {EquipmentCraftingHeader,SmithingCollection} from '../components/SmithingCollection';
+import {isEq2GearRecipeId} from '../content/equipment-v2-ids';
+import {SmithingCollection} from '../components/SmithingCollection';
 import {ConsumableWorkshop} from '../components/ConsumableWorkshop';
 import {progressAnticipation} from '../core/progress-anticipation';
 import {skillIdentity,type SkillIdentityTone} from '../core/profession-mastery-presentation';
@@ -89,12 +92,10 @@ export function SkillsScreen({state,loadoutRepository,authoritative=false,now=Da
   finally{gatherInFlight.current=false;setStartingGatherId(null);}
  }
  const onCraftWithFeedback=(id:string,quantity=1)=>{void runCraftAction(id,quantity,()=>onCraft(id,quantity));};
- // Equipment 2.0 Workshop inside Smithing, Tailoring and Forge: same craft/claim actions as the legacy browser.
+ // Equipment 2.0 Workshop inside the Forge: same craft/claim actions as the legacy browser.
  const workshopForge:WorkshopForgeActionsV2={now,onCraft:async(id,quantity)=>{await onCraft(id,quantity);},onClaimCraft,onClaimAllCrafts,onOpenForge:()=>onSelectSkill?.('forge'),
   // Claims made from the Workshop show their result there, with the same Equip step as the Forge queue.
   claimFeedback:forgeResults?.length?<ForgeClaimBanner results={forgeResults} reduceMotion={state.settings.reduceMotion} onDismiss={onDismissForgeResults??(()=>{})} action={forgeResultAction}/>:undefined};
- const craftingScrollRef=useRef<ScrollViewInstance>(null);
- const scrollCraftingTop=()=>craftingScrollRef.current?.scrollTo({y:0,animated:false});
   const C=useGameTheme(),equipmentColors=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
   const baseGatheringDefs=[...GATHERING,...HERB_NODES],gatheringDefs=initialActionId?[...baseGatheringDefs].sort((a,b)=>a.id===initialActionId?-1:b.id===initialActionId?1:0):baseGatheringDefs;
   const mode=initialMode==='novice'?'crafting':initialMode;
@@ -127,12 +128,12 @@ export function SkillsScreen({state,loadoutRepository,authoritative=false,now=Da
       {!gatheringSkillIds.length?<Text style={s.unavailable}>{gl("No gathering activities are available in this region yet.")}</Text>:null}
     </ScrollView>;
   }
-  if(mode==='crafting'&&initialSkill==='forge')return <ForgeScreen state={state} now={now} workshopForge={workshopForge} onNavigate={onNavigateCraftingSource} onOpenCompanions={onSelectSkill?()=>onSelectSkill('companion'):undefined} onOpenProfession={id=>onSelectSkill?.(id)} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,forgeResultAction,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>;
-  // A linked Workshop 2.0 recipe opens its piece in the Workshop, not the parts list.
-  const workshopPieceId=initialRecipeId?.startsWith('CRAFT_EQ2_')?initialRecipeId.slice(6):undefined;
-  if(mode==='crafting'&&(initialSkill==='smithing'||initialSkill==='tailoring'))return <ScrollView ref={craftingScrollRef} contentContainerStyle={{padding:12,gap:10,paddingBottom:32,maxWidth:660,width:'100%',alignSelf:'center'}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
+  // Equipment is crafted in the Forge only, so a gear recipe link lands there whichever profession it names.
+  const forgePieceId=mode==='crafting'&&initialRecipeId&&isEq2GearRecipeId(initialRecipeId)?initialRecipeId.slice('CRAFT_'.length):undefined;
+  if(mode==='crafting'&&(initialSkill==='forge'||forgePieceId))return <ForgeScreen state={state} now={now} initialPieceId={forgePieceId} workshopForge={workshopForge} onNavigate={onNavigateCraftingSource} onOpenCompanions={onSelectSkill?()=>onSelectSkill('companion'):undefined} onOpenProfession={id=>onSelectSkill?.(id)} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,forgeResultAction,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>;
+  if(mode==='crafting'&&(initialSkill==='smithing'||initialSkill==='tailoring'))return <ScrollView contentContainerStyle={{padding:12,gap:10,paddingBottom:32,maxWidth:660,width:'100%',alignSelf:'center'}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
     <ActiveWorkshopScene state={state} nowMs={now} skillId={initialSkill}/>
-    <SmithingCollection state={state} skillId={initialSkill} onQueueCommand={onCommand} initialQuery={workshopPieceId?'':initialRecipe?.name??''} preferredRecipeId={workshopPieceId?undefined:initialRecipeId} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onProcessingStart={(id,batches)=>onCommand({type:'processing_start',args:{id,batches,batchMode:'selected'}})} onNavigate={onNavigateCraftingSource} onCraftPrerequisites={onCraftPrerequisites} onOpenForge={()=>onSelectSkill?.('forge')} equipmentView={<WorkshopV2 state={state} scope={initialSkill} initialPieceId={workshopPieceId} embedded onScreenChange={scrollCraftingTop} forge={workshopForge} onNavigate={onNavigateCraftingSource} onOpenCompanions={onSelectSkill?()=>onSelectSkill('companion'):undefined}/>} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,forgeResultAction,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>
+    <SmithingCollection state={state} skillId={initialSkill} onQueueCommand={onCommand} initialQuery={initialRecipe?.name??''} preferredRecipeId={initialRecipeId} onCraft={onCraftWithFeedback} craftFeedback={craftFeedback} onProcessingStart={(id,batches)=>onCommand({type:'processing_start',args:{id,batches,batchMode:'selected'}})} onNavigate={onNavigateCraftingSource} onCraftPrerequisites={onCraftPrerequisites} onOpenForge={()=>onSelectSkill?.('forge')} queueProps={{state,onClaim:onClaimCraft,onClaimAll:onClaimAllCrafts,onCancel:onCancelCraft,onMoveWaiting:onMoveCraftWaiting,forgeResults,onDismissForgeResults,forgeResultAction,onSetAutoSell:enabled=>onCommand({type:'gear_autosell',args:{enabled}})}}/>
   </ScrollView>;
   if(mode==='crafting'&&(initialSkill==='cooking'||initialSkill==='alchemy'))return <ScrollView contentContainerStyle={{padding:12,gap:10,paddingBottom:32,maxWidth:660,width:'100%',alignSelf:'center'}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
     <SkillHero state={state} skillId={initialSkill} kind={gt('Crafting skill')}/>
@@ -147,7 +148,7 @@ export function SkillsScreen({state,loadoutRepository,authoritative=false,now=Da
   if(initialSkill==='exploration'){
     const scoutingReady=!!scoutingReview&&(scoutingReview.productionReady===true||(SCOUT_TUTORIAL_RELEASED&&SCOUTING_2_UI_CUTOVER_RELEASED))&&scoutingReview.state.character?.id===state.character?.id&&scoutingReview.state.account.longTermAccountScopeId===scoutingReview.accountId;
     if(scoutingReady&&scoutingReview)return <ScrollView contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-      <ExplorationScoutingOnlineReview key={scoutingReview.accountId+':'+scoutingReview.state.character?.id} productionReady={scoutingReview.productionReady} state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}}/>
+      <ExplorationScoutingOnlineReview key={scoutingReview.accountId+':'+scoutingReview.state.character?.id} productionReady={scoutingReview.productionReady} state={scoutingReview.state} accountId={scoutingReview.accountId} nowMs={scoutingReview.nowMs} onGameplayRefresh={scoutingReview.onGameplayRefresh} starterTutorial={{onCommand:scoutingReview.onCommand,onOpenCombat:scoutingReview.onOpenCombat}} onInventory={onInventory}/>
     </ScrollView>;
     if(SCOUTING_2_UI_CUTOVER_RELEASED||scoutingReview||accountExplorationProgress(state))return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.sub}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text></ScrollView>;
   }
@@ -159,7 +160,7 @@ export function SkillsScreen({state,loadoutRepository,authoritative=false,now=Da
 
 
 
-    {goalAction?<View style={s.goalTarget}><Text style={s.goalTargetLabel}>{gt("WORKING TOWARD TARGET")}</Text><Text style={s.goalTargetName}>{goalAction.name}</Text><Text style={s.sub}>{initialRecipe?gt("The recipe list is filtered to this target."):gt("The target activity is shown first in this skill.")}</Text></View>:null}
+    {goalAction?<View style={s.goalTarget}><Text style={s.goalTargetLabel}>{gt("WORKING TOWARD TARGET")}</Text><Text style={s.goalTargetName}>{contentText(language,goalAction.name)}</Text><Text style={s.sub}>{initialRecipe?gt("The recipe list is filtered to this target."):gt("The target activity is shown first in this skill.")}</Text></View>:null}
     {mode==='gathering'&&initialSkill==='herbalism'?<HerbalismMethodPanel state={state} onCommand={onCommand}/>:null}
     {(mode==='faith'||initialSkill==='faith')&&<FaithPanel state={state} onCommand={onCommand}/>}
     {mode==='crafting'&&<>{initialSkill==='enchanting'?<><GameButton title={gt('Open Forge')} tone="secondary" onPress={()=>onSelectSkill?.('forge')}/><Text style={s.sub}>{gt("Forge work reserves materials and Gold when it starts. Equipment, gem refinement and gem combining share the same crafting slots; repeatable processing uses the Active Activity timer.")}</Text></>:<Text style={s.sub}>{gt("Materials are taken from Inventory first, then Bank.")}</Text>}</>}
@@ -210,7 +211,7 @@ function SkillHero({state,skillId,kind,region}:{state:GameState;skillId:string;k
  const subtitle=region?`${region.symbol} ${region.name}`:gl(identity.descriptor);
  if(!skill)return <View style={[s.skillHero,{borderColor:identityAccent},region&&s.skillHeroScenic]}>{scenic}<View style={[s.skillHeroTop,compactRegion&&s.skillHeroTopWrap]}><ActivityArtwork id={skillId as any} size={region?40:52}/><View style={s.flex}>{!region?<Text style={[s.skillHeroKind,{color:identityAccent}]}>{gl(identity.label)} · {kind.toUpperCase()}</Text>:null}<Text accessibilityRole="header" style={s.h}>{title}</Text><Text style={s.sub}>{subtitle}</Text></View></View></View>;
  const progress=progressWithinLevel(skill.xp,skill.level),ratio=skill.level>=100?1:Math.min(1,progress.current/Math.max(1,progress.need)),anticipation=skill.level>=100?{band:'none' as const,remaining:0}:progressAnticipation(progress.current,progress.need,{nearAt:.88,urgentAt:.97});
- return <View style={[s.skillHero,{borderColor:identityAccent},anticipation.band!=='none'&&s.skillHeroNear,region&&s.skillHeroScenic]}>{scenic}<View style={[s.skillHeroTop,compactRegion&&s.skillHeroTopWrap]}><ActivityArtwork id={skillId as any} size={region?40:52}/><View style={s.flex}>{!region?<Text style={[s.skillHeroKind,{color:identityAccent}]}>{gl(identity.label)} · {kind.toUpperCase()}</Text>:null}<Text accessibilityRole="header" style={s.h}>{title}</Text><Text style={s.sub}>{subtitle} · {formatGameNumber(skill.xp,state.settings.numberMode,state.settings.language)} XP</Text></View><View style={[s.skillLevelBadge,{borderColor:identityAccent}]}><Text style={[s.skillLevelValue,{color:identityAccent}]}>{skill.level}</Text><Text style={s.skillLevelLabel}>{region?gt("Level"):gt("Level").toLocaleUpperCase(language)}</Text></View></View><View style={[s.skillProgressMeta,compactRegion&&s.skillHeroTopWrap]}><Text style={s.skillProgressText}>{skill.level>=100?gt("Mastered"):`${formatGameNumber(progress.current,state.settings.numberMode,state.settings.language)} / ${formatGameNumber(progress.need,state.settings.numberMode,state.settings.language)} XP`}</Text><Text style={s.skillProgressText}>{skill.level>=100?100:Math.min(99,Math.floor(ratio*100))}%</Text></View><View style={s.skillProgressTrack}><View style={[s.skillProgressFill,anticipation.band==='urgent'&&s.skillProgressUrgent,{width:`${Math.max(skill.level>=100?100:3,ratio*100)}%`}]}/></View>{anticipation.band!=='none'?<Text accessibilityLiveRegion="polite" style={anticipation.band==='urgent'?s.anticipationUrgent:s.anticipationNear}>{anticipation.band==='urgent'?gt("FINAL STRETCH"):gt("ALMOST THERE")} · {gt('{xp} XP to Level {level}',{xp:formatGameNumber(Math.ceil(anticipation.remaining),state.settings.numberMode,state.settings.language),level:skill.level+1})}</Text>:null}</View>;
+ return <View style={[s.skillHero,{borderColor:identityAccent},anticipation.band!=='none'&&s.skillHeroNear,region&&s.skillHeroScenic]}>{scenic}<View style={[s.skillHeroTop,compactRegion&&s.skillHeroTopWrap]}><ActivityArtwork id={skillId as any} size={region?40:52}/><View style={s.flex}>{!region?<Text style={[s.skillHeroKind,{color:identityAccent}]}>{gl(identity.label)} · {kind.toUpperCase()}</Text>:null}<Text accessibilityRole="header" style={s.h}>{title}</Text><Text style={s.sub}>{subtitle} · {formatGameNumber(skill.xp,state.settings.numberMode,state.settings.language)} {unitLabel(language,'XP')}</Text></View><View style={[s.skillLevelBadge,{borderColor:identityAccent}]}><Text style={[s.skillLevelValue,{color:identityAccent}]}>{skill.level}</Text><Text style={s.skillLevelLabel}>{region?gt("Level"):gt("Level").toLocaleUpperCase(language)}</Text></View></View><View style={[s.skillProgressMeta,compactRegion&&s.skillHeroTopWrap]}><Text style={s.skillProgressText}>{skill.level>=100?gt("Mastered"):`${formatGameNumber(progress.current,state.settings.numberMode,state.settings.language)} / ${formatGameNumber(progress.need,state.settings.numberMode,state.settings.language)} ${unitLabel(language,'XP')}`}</Text><Text style={s.skillProgressText}>{skill.level>=100?100:Math.min(99,Math.floor(ratio*100))}%</Text></View><View style={s.skillProgressTrack}><View style={[s.skillProgressFill,anticipation.band==='urgent'&&s.skillProgressUrgent,{width:`${Math.max(skill.level>=100?100:3,ratio*100)}%`}]}/></View>{anticipation.band!=='none'?<Text accessibilityLiveRegion="polite" style={anticipation.band==='urgent'?s.anticipationUrgent:s.anticipationNear}>{anticipation.band==='urgent'?gt("FINAL STRETCH"):gt("ALMOST THERE")} · {gt('{xp} XP to Level {level}',{xp:formatGameNumber(Math.ceil(anticipation.remaining),state.settings.numberMode,state.settings.language),level:skill.level+1})}</Text>:null}</View>;
 }
 
 function makeHubStyles(C:ThemeColors){return StyleSheet.create({
@@ -354,8 +355,8 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
     <View style={hubStyles.navigatorTop}>
      {icon?<Image source={icon} resizeMode="contain" style={hubStyles.skillIcon}/>:<ActivityArtwork id={entry.id as any} size={36}/>}
      <View style={hubStyles.navigatorCopy}>
-      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={hubStyles.skillName}>{entry.name}</Text>
-      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={[hubStyles.skillKind,{color:accent}]}>{entry.subtitle}</Text>
+      <Text numberOfLines={language==='de'?undefined:2} style={hubStyles.skillName}>{contentText(language,entry.name)}</Text>
+      <Text numberOfLines={language==='de'?undefined:stackCards?2:1} style={[hubStyles.skillKind,{color:accent}]}>{contentText(language,entry.subtitle)}</Text>
      </View>
     </View>
     <View style={hubStyles.navigatorLevelRow}>
@@ -400,7 +401,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   </View>}
  </ScrollView>
  <GameModalSurface visible={!!overviewSkill} presentation="dialog" reduceMotion={state.settings.reduceMotion} onClose={()=>setOverviewSkillId(null)}>
-  <GameModalHeader domain="crafting" eyebrow={n('Skill overview').toLocaleUpperCase(language)} title={overviewSkill?.name??gt('Skills')} onClose={()=>setOverviewSkillId(null)}/>
+  <GameModalHeader domain="crafting" eyebrow={n('Skill overview').toLocaleUpperCase(language)} title={contentText(language,overviewSkill?.name??gt('Skills'))} onClose={()=>setOverviewSkillId(null)}/>
   {overviewSkill?<View style={hubStyles.navigatorOverview}>
    <Text style={hubStyles.modalTheme}>{gt('Level {value}',{value:overviewSkill.level??1})}</Text>
    {overviewProgress&&overviewSkill.level!==undefined?<View style={hubStyles.navigatorSection}>
@@ -455,7 +456,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   <Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>
   {classRows.map((row,index)=>{
    const definition=classSkillsFor(state.character!.classId)[index];
-   const name=definition?language==='de'?gl(definition.name):definition.name:row.skillId;
+   const name=definition?contentText(language,definition.name):row.skillId;
    const progress=classCombatSkillProgressWithinLevel(row.xp,row.level);
    return <Pressable key={row.skillId} accessibilityRole="button" testID={'class-discipline-'+row.skillId}
     accessibilityLabel={gt('{name}, {kind}, level {level}',{name,kind:gt('Combat skill'),level:row.level})}
@@ -468,5 +469,5 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   })}
  </ScrollView>
 </GameModalSurface>
-<GameModalSurface visible={!!selectedDefinition} presentation="dialog" onClose={()=>setClassSkillId(undefined)}>{selectedDefinition&&selectedRow&&selectedProgress?<><GameModalHeader domain="combat" eyebrow={gt("Combat skill").toLocaleUpperCase(language)} title={language==='de'?gl(selectedDefinition.name):selectedDefinition.name} onClose={()=>setClassSkillId(undefined)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}><Image accessible={false} source={classSkillIcon(selectedDefinition.id)} resizeMode="contain" style={{width:64,height:64,alignSelf:'center'}}/><Text style={hubStyles.modalTheme}>{selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')}</Text><Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>{selectedBonuses.map(bonus=><View key={bonus.stat} style={hubStyles.modalStat}><View style={{flex:1,minWidth:0}}><Text style={hubStyles.modalLabel}>{gl(bonus.label)}</Text><Text style={hubStyles.modalProgressText}>{gt("AT LEVEL 100:")} {germanPercentSpacing(language,classSkillBonusLabel(bonus.maxPercent))}</Text></View><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))}</Text></View>)}<View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{gt("CURRENT LEVEL")}</Text><Text style={hubStyles.modalValue}>{selectedRow.level}</Text></View><View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:`${Math.min(100,selectedRow.level>=100?100:selectedProgress.current/Math.max(1,selectedProgress.need)*100)}%`}]}/></View><Text style={hubStyles.modalProgressText}>{selectedRow.level>=100?gt("Mastered"):gt('{current} / {need} XP to next level',{current:selectedProgress.current.toLocaleString(language),need:selectedProgress.need.toLocaleString(language)})}</Text></ScrollView></>:null}</GameModalSurface></>;
+<GameModalSurface visible={!!selectedDefinition} presentation="dialog" onClose={()=>setClassSkillId(undefined)}>{selectedDefinition&&selectedRow&&selectedProgress?<><GameModalHeader domain="combat" eyebrow={gt("Combat skill").toLocaleUpperCase(language)} title={contentText(language,selectedDefinition.name)} onClose={()=>setClassSkillId(undefined)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}><Image accessible={false} source={classSkillIcon(selectedDefinition.id)} resizeMode="contain" style={{width:64,height:64,alignSelf:'center'}}/><Text style={hubStyles.modalTheme}>{selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')}</Text><Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>{selectedBonuses.map(bonus=><View key={bonus.stat} style={hubStyles.modalStat}><View style={{flex:1,minWidth:0}}><Text style={hubStyles.modalLabel}>{gl(bonus.label)}</Text><Text style={hubStyles.modalProgressText}>{gt("AT LEVEL 100:")} {germanPercentSpacing(language,classSkillBonusLabel(bonus.maxPercent))}</Text></View><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))}</Text></View>)}<View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{gt("CURRENT LEVEL")}</Text><Text style={hubStyles.modalValue}>{selectedRow.level}</Text></View><View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:`${Math.min(100,selectedRow.level>=100?100:selectedProgress.current/Math.max(1,selectedProgress.need)*100)}%`}]}/></View><Text style={hubStyles.modalProgressText}>{selectedRow.level>=100?gt("Mastered"):gt('{current} / {need} XP to next level',{current:selectedProgress.current.toLocaleString(language),need:selectedProgress.need.toLocaleString(language)})}</Text></ScrollView></>:null}</GameModalSurface></>;
 }

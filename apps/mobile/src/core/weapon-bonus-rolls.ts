@@ -11,6 +11,10 @@ type NewBonusStat=Exclude<WeaponBonusStat,LegacyWeaponBonusStat>;
 export interface WeaponBonusRoll{stat:WeaponBonusStat;basisPoints:number;}
 export const WEAPON_BONUS_ROLL_VERSION=11;
 export type WeaponBonusRollVersion=1|2|3|4|5|6|7|8|9|10|11;
+/** The one check for a stored version. It follows the mint version, so a new version can never
+ * be minted and then dropped by a reader that kept its own list. */
+export const isWeaponBonusRollVersion=(version:unknown):version is WeaponBonusRollVersion=>
+  typeof version==='number'&&Number.isInteger(version)&&version>=1&&version<=WEAPON_BONUS_ROLL_VERSION;
 export const WEAPON_BONUS_LABELS:Readonly<Record<WeaponBonusStat,string>>={
   maxHp:'Max HP',armor:'Armor',ward:'Ward',tenacity:'Armor',
   critRate:'Crit Rate',haste:'Speed',penetration:'Penetration',

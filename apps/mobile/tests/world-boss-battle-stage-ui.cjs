@@ -17,6 +17,9 @@ function load(file,deps){
    if(name==='react')return React;if(name==='react/jsx-runtime')return require(name);
    const rel=name.startsWith('.')?path.relative(root,path.join(path.dirname(full),name)):null;
    for(const ext of ['.ts','.tsx'])if(rel&&fs.existsSync(path.join(root,rel+ext)))return load(rel+ext,deps);
+   if(rel&&/\.json$/.test(rel)&&fs.existsSync(path.join(root,rel)))return JSON.parse(fs.readFileSync(path.join(root,rel),'utf8'));
+   // A bundled picture resolves to a handle in the app; here its path stands in, and a missing file still fails.
+   if(rel&&/\.(webp|png)$/.test(rel)&&fs.existsSync(path.join(root,rel)))return rel;
    throw new Error('Unexpected import '+name+' from '+file);
   }};
  sandbox.module.exports=sandbox.exports;

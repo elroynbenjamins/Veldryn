@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useRef,useState} from 'react';
 import {Pressable,ScrollView,Text,View,useWindowDimensions} from 'react-native';
 import {buyGuildShopOffer,loadGuildShop,pendingGuildPurchase,type GuildShopOffer,type GuildShopSnapshot,type PendingGuildPurchase} from '../online/guild-shop';
@@ -11,19 +13,20 @@ import {ResourceIcon} from './ResourceIcon';
 
 export const guildShopApi={load:loadGuildShop,pending:pendingGuildPurchase,buy:buyGuildShopOffer};
 export function GuildShopPanel({onRewardsChanged,api=guildShopApi}:{onRewardsChanged?:()=>void|Promise<unknown>;api?:typeof guildShopApi}){
+ const language=useGameLanguage();
  const C=useGameTheme(),lock=useRef(false);
  const {fontScale}=useWindowDimensions();
  const [width,setWidth]=useState(360),[showEarning,setShowEarning]=useState(false);
  const [data,setData]=useState<GuildShopSnapshot|null>(null),[pending,setPending]=useState<PendingGuildPurchase|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[selected,setSelected]=useState<GuildShopOffer|null>(null);
  const reload=async()=>{const nextPending=await api.pending();setPending(nextPending);setData(await api.load());};
- const refresh=async(syncInventory=false)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{if(syncInventory)await onRewardsChanged?.();await reload();}catch(e){setError(e instanceof Error?e.message:'Unable to load the shop.');}finally{lock.current=false;setBusy(false);}};
+ const refresh=async(syncInventory=false)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');try{if(syncInventory)await onRewardsChanged?.();await reload();}catch(e){setError(gameErrorText(language,e,'Unable to load the shop.'));}finally{lock.current=false;setBusy(false);}};
  useEffect(()=>{void refresh();},[]);
  const purchase=async(offerId:string)=>{
   if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');
   let purchased=false;
   try{await api.buy(offerId);purchased=true;setSelected(null);setPending(null);setNotice('Supplies delivered. Thank you for supporting your guild.');await onRewardsChanged?.();await reload();}
-  catch(e){setError(purchased?'Purchase completed. Refresh to sync your inventory and balance.':e instanceof Error?e.message:'Purchase status unknown. Retry safely below.');try{setPending(await api.pending());}catch{/* Keep the existing pending state when storage is unavailable. */}}
+  catch(e){setError(purchased?'Purchase completed. Refresh to sync your inventory and balance.':gameErrorText(language,e,'Purchase status unknown. Retry safely below.'));try{setPending(await api.pending());}catch{/* Keep the existing pending state when storage is unavailable. */}}
   finally{lock.current=false;setBusy(false);}
  };
  const copy={color:C.muted,fontSize:13,lineHeight:19},heading={color:C.text,fontSize:18,fontWeight:'600' as const},row={flexDirection:'row' as const,alignItems:'center' as const,gap:8};

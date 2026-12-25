@@ -1,5 +1,6 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
 import type {SeasonalQuest} from '../core/seasonal-quests';
@@ -418,11 +419,11 @@ export const seasonalChallengeRows={
 
 export function seasonalChallengeText(language:Language,source:string,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
- if(language==='pt')return interpolateTranslation(portuguese(source),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const row=Object.prototype.hasOwnProperty.call(seasonalChallengeRows,source)
   ?seasonalChallengeRows[source as keyof typeof seasonalChallengeRows]:undefined;
- return interpolateTranslation(index>=0&&row?row[index]:source,params);
+ return interpolateTranslation((index>=0&&row?row[index]:undefined)??gapText(language,source)??source,params);
 }
 export function seasonalChallengeName(language:Language,quest:Pick<SeasonalQuest,'name'>):string{
  return seasonalChallengeText(language,quest.name);
@@ -447,5 +448,5 @@ export function seasonalChallengeDescription(language:Language,quest:Pick<Season
  // authored/server descriptions, counts, monster names and unknown tags verbatim.
  return template&&quest.description===template.replace('{n}',String(quest.required))
   ?seasonalChallengeText(language,template,{n:quest.required})
-  :quest.description;
+  :gapText(language,quest.description)??quest.description;
 }

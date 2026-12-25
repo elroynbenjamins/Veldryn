@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {storyJournal2Rows,storyJournal2Text} from '../apps/mobile/src/i18n/story-journal-2-review.ts';
+import {registerHooks} from 'node:module';
 import {onboardingTipReview} from './story-journal-2-learning-review.mjs';
+// Metro finds a module without its extension; Node has to be told.
+registerHooks({resolve(specifier,context,next){try{return next(specifier,context);}catch(error){if(!specifier.startsWith('.'))throw error;return next(specifier+'.ts',context);}}});
+const {storyJournal2Rows,storyJournal2Text}=await import('../apps/mobile/src/i18n/story-journal-2-review.ts');
 const guide=JSON.parse(readFileSync(new URL('../docs/2-0/story-asterfall-onboarding-review-v1.json',import.meta.url),'utf8'));
 const langs=['en','de','es','nl','it','fr','ru','tr'];
 for(const [key,row] of Object.entries(storyJournal2Rows)){

@@ -11,7 +11,7 @@ assert.match(ui,/expanded\?<View style=\{s.details\}>/);
 assert.match(skills,/maxColumns=\{2\}/);assert.match(skills,/badge:id==='talents'&&available>0/);assert.match(skills,/<TabsV2<Tab>/);
 assert.match(skills,/<DisclosureV2 title=\{tx\('How the resource works'\)\}/);
 assert.match(skills,/setResourceOpen\(false\)/);assert.match(skills,/compact&&s.talentStack/);
-assert.match(skills,/hint=\{tx\('Refund \{name\}',\{name:node\}\)\}/);assert.match(skills,/hint=\{tx\('Add \{name\}',\{name:node\}\)\}/);
+assert.match(skills,/hint=\{tx\('Refund \{name\}',\{name:say\(node\)\}\)\}/);assert.match(skills,/hint=\{tx\('Add \{name\}',\{name:say\(node\)\}\)\}/);
 assert.match(skills,/const renderSkills=\(\)=><View style=\{s.section\}>\s*\{renderActionBar\(\)\}/,'the action bar and class resource lead the Skills tab');
 assert.match(editor,/<TabsV2<'skills'\|'talents'>/);assert.match(editor,/<DisclosureV2 title="Variants"/);
 assert.match(editor,/const dirty=JSON\.stringify\(draft\)!==JSON\.stringify\(initial\),blocked=busy\|\|locked\|\|needsRecovery/);

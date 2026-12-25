@@ -1,9 +1,12 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {worldBossArt} from '../theme/world-boss-art';
 import {Animated,AppState,Easing,Image,Modal,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {ClassId} from '../core/types';
 import type {Language} from '../i18n/languages';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {worldBossAbilityName,worldBossBattleText,type WorldBossBattleKey} from '../i18n/world-boss-battle';
+import {worldBossEventText,type WorldBossEventKey} from '../i18n/world-boss-event';
 import {worldBossPresentationFor} from '../core/world-boss-presentation';
 import {WORLD_BOSS_REPLAY_POLICY,worldBossReplayCues,type WorldBossReplayBeat,type WorldBossReplayInput,
  type WorldBossReplayPartyMember,type WorldBossHonor} from '../core/world-boss-replay-presentation';
@@ -35,6 +38,7 @@ const PHASE_LABEL:Record<WorldBossReplayInput['phase'],WorldBossBattleKey>={armo
 export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClose}:{
  input:WorldBossBattleInput;language:Language;reduceMotion:boolean;bossArt?:ImageSourcePropType;onClose:()=>void;
 }){
+ const art=worldBossArt(input.bossId);
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {fontScale}=useWindowDimensions();
  const w=(key:WorldBossBattleKey,params?:Record<string,string|number>)=>worldBossBattleText(language,key,params);
@@ -93,6 +97,8 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
   }
  },[index]); // eslint-disable-line react-hooks/exhaustive-deps
 
+ // The boss shows its phase; a telegraphed ability shows its wind-up, and a special its impact, on the same canvas.
+ const bossFrame=(beat.kind==='telegraph'?art?.windup[beat.abilityId]:beat.kind==='boss_attack'&&beat.special?art?.impact[beat.abilityId]:undefined)??art?.phase[input.phase]??bossArt??art?.master;
  const banner=bannerFor(beat,w);
  const impact=impactFor(beat);
  const climax='act' in beat&&beat.act==='climax';
@@ -111,11 +117,11 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
     <View style={s.worldTrack}><Animated.View style={[s.worldFill,{width:worldWidth}]}/></View>
    </View>
    <View style={s.bossArea}>
-    <Text style={s.bossMotif}>{boss.motif}</Text>
-    <Text style={s.bossName} accessibilityRole="header">{boss.name}</Text>
+    <Text style={s.bossMotif}>{worldBossEventText(language,boss.motif as WorldBossEventKey)}</Text>
+    <Text style={s.bossName} accessibilityRole="header">{contentText(language,boss.name)}</Text>
     <Text style={s.phaseChip}>{w(PHASE_LABEL[input.phase])}</Text>
     <Animated.View style={[s.bossFrame,climax&&s.bossFrameClimax,{transform:[{translateX:reduceMotion?0:shake}]}]}>
-     {bossArt?<Image source={bossArt} resizeMode="contain" style={s.bossArt}/>:<Text style={s.bossGlyph} accessible={false}>✦</Text>}
+     {bossFrame?<Image source={bossFrame} fadeDuration={0} resizeMode="contain" style={s.bossArt}/>:<Text style={s.bossGlyph} accessible={false}>✦</Text>}
      {impact&&impact.at==='boss'?<CombatImpactBurst eventId={'b'+index} kind={impact.kind} reduceMotion={reduceMotion} size={120}/>:null}
     </Animated.View>
    </View>
@@ -157,8 +163,8 @@ export function WorldBossBattleStage({input,language,reduceMotion,bossArt,onClos
   switch(b.kind){
    case 'entrance':return {text:boss.name,detail:boss.region,tone:'hero'};
    case 'tonic':return {text:t('Tonic active'),tone:'hero'};
-   case 'telegraph':return {text:t('Incoming: {ability}',{ability:worldBossAbilityName(b.abilityId)}),detail:b.targetNames.join(' · '),tone:'danger'};
-   case 'boss_attack':return b.special?{text:worldBossAbilityName(b.abilityId),detail:n(b.hits.reduce((x,h)=>x+h.amount,0)),tone:'danger'}:undefined;
+   case 'telegraph':return {text:t('Incoming: {ability}',{ability:worldBossAbilityName(language,b.abilityId)}),detail:b.targetNames.join(' · '),tone:'danger'};
+   case 'boss_attack':return b.special?{text:worldBossAbilityName(language,b.abilityId),detail:n(b.hits.reduce((x,h)=>x+h.amount,0)),tone:'danger'}:undefined;
    case 'role_moment':{
     const key:WorldBossBattleKey=b.moment==='guarded'?'Guarded!':b.moment==='cleansed'?'Cleansed!':'Interrupted!';
     return {text:t(key),detail:[b.actorName,b.targetName].filter(Boolean).join(' → '),tone:'hero'};

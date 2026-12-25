@@ -1,3 +1,5 @@
+import {timeUnits} from '../i18n/duration-format';
+import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
@@ -52,7 +54,7 @@ export function CompanionSanctuaryV2({state,now,busy,onAct,onClaim,onOpenChallen
     <View style={s.rowIcon}><UiIcon name={row.icon} size={24}/></View>
     <View style={s.flex}><Text style={s.strong}>{row.title}</Text><Text style={s.muted}>{row.level?row.detail(row.level):row.unbuilt}</Text></View>
     {!row.level?<Text style={s.muted}>{t('Not built')}</Text>:due?<GameButton compact title={row.last===undefined?t('Start timer'):row.claim} disabled={busy} onPress={()=>onClaim(row.command)}/>
-     :<View style={s.wait}><Text style={s.strong}>{waitText(row.period-(now-(row.last??now)))}</Text><Text style={s.muted}>{t('Until claim')}</Text></View>}
+     :<View style={s.wait}><Text style={s.strong}>{timeUnits(language,waitText(row.period-(now-(row.last??now))))}</Text><Text style={s.muted}>{t('Until claim')}</Text></View>}
    </View>;})}
   </View>
 
@@ -66,9 +68,9 @@ export function CompanionSanctuaryV2({state,now,busy,onAct,onClaim,onOpenChallen
   {ownedIds.length?<View style={s.card}>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false} contentContainerStyle={s.picker}>
     {ownedIds.map(id=>{const def=combatCompanionDef(id)!,art=companionArtSource(id),active=id===selected,level=companionHousingTier(id,clean.account.companionHousingTiers);
-     return <Pressable key={id} accessibilityRole="button" accessibilityState={{selected:active}} accessibilityLabel={def.name+' · '+t('Housing Tier {value0}',{value0:level})} onPress={()=>setSelected(id)} style={({pressed})=>[s.pick,{borderColor:active?accent:C.line},active&&s.pickActive,pressed&&s.pressed]}>
+     return <Pressable key={id} accessibilityRole="button" accessibilityState={{selected:active}} accessibilityLabel={contentText(language,def.name)+' · '+t('Housing Tier {value0}',{value0:level})} onPress={()=>setSelected(id)} style={({pressed})=>[s.pick,{borderColor:active?accent:C.line},active&&s.pickActive,pressed&&s.pressed]}>
       {art?<Image source={art} resizeMode="contain" style={s.pickArt}/>:null}
-      <Text style={s.pickName} numberOfLines={1}>{def.name}</Text>
+      <Text style={s.pickName} numberOfLines={1}>{contentText(language,def.name)}</Text>
       <View style={s.pips}>{[1,2,3].map(pip=><View key={pip} style={[s.pip,{backgroundColor:pip<=level?COMPANION_HOUSING_VISUALS[level].borderColor:C.line}]}/>)}</View>
      </Pressable>;})}
    </ScrollView>
@@ -79,7 +81,7 @@ export function CompanionSanctuaryV2({state,now,busy,onAct,onClaim,onOpenChallen
      <Text style={s.muted}>{bonusText(tier+1)}</Text>
      <View style={s.costRow}><ResourceIcon resourceId="gold" size={24}/><Text style={[s.body,s.flex,e.gold>=upgrade.cost.gold?s.ok:s.short]}>{t('Gold')} · {amount(e.gold)}/{amount(upgrade.cost.gold)}</Text></View>
      {upgrade.materials.map(item=>{const enough=item.owned>=item.quantity,source=companionHousingMaterialSource(item.itemId);return <View key={item.itemId} style={s.costRow}>
-      <ResourceIcon resourceId={item.itemId} size={24}/><Text style={[s.body,s.flex,enough?s.ok:s.short]}>{companionMaterialName(item.itemId)} · {amount(item.owned)}/{amount(item.quantity)}</Text>
+      <ResourceIcon resourceId={item.itemId} size={24}/><Text style={[s.body,s.flex,enough?s.ok:s.short]}>{contentText(language,companionMaterialName(item.itemId))} · {amount(item.owned)}/{amount(item.quantity)}</Text>
       {!enough&&source&&source.kind!=='info'&&source.kind!=='companion'?<Pressable accessibilityRole="button" onPress={()=>goSource(source)} style={s.go}><Text style={s.link}>{t('Go')} ›</Text></Pressable>:null}
      </View>;})}
      <GameButton title={upgrade.ready?t('Upgrade Quarters'):t('Materials Required')} disabled={busy||!upgrade.ready} onPress={()=>onAct({type:'companion_housing_upgrade',args:{id:selectedDef.id}})}/>
@@ -102,7 +104,7 @@ export function CompanionSanctuaryV2({state,now,busy,onAct,onClaim,onOpenChallen
      </Pressable>
      {open?<View style={s.facilityBody}>
       <Text style={s.muted}>{companionContent(language,cfg.description)}</Text>
-      {cost?<CompanionCostBreakdown rows={[{resourceId:'gold',label:t('Gold'),owned:e.gold,required:cost.gold},{resourceId:'essence',label:t('Essence'),owned:e.companionEssence,required:cost.companionEssence},...(cost.materialId?[{resourceId:cost.materialId,label:companionMaterialName(cost.materialId),owned:e.materials[cost.materialId]??0,required:cost.materialQuantity??0}]:[])]}/>:null}
+      {cost?<CompanionCostBreakdown rows={[{resourceId:'gold',label:t('Gold'),owned:e.gold,required:cost.gold},{resourceId:'essence',label:t('Essence'),owned:e.companionEssence,required:cost.companionEssence},...(cost.materialId?[{resourceId:cost.materialId,label:contentText(language,companionMaterialName(cost.materialId)),owned:e.materials[cost.materialId]??0,required:cost.materialQuantity??0}]:[])]}/>:null}
       {short&&cost?.materialId?companionMaterialSourceTargets(cost.materialId).slice(0,2).map(source=><View key={source.id} style={s.costRow}>
        <View style={s.flex}><Text style={s.body}>{companionContent(language,source.label)}</Text><Text style={s.muted}>{companionContent(language,source.detail)}</Text></View>
        {source.kind!=='info'&&source.kind!=='companion'?<Pressable accessibilityRole="button" onPress={()=>goSource(source)} style={s.go}><Text style={s.link}>{t('Go')} ›</Text></Pressable>:null}
@@ -136,17 +138,17 @@ export function CompanionCodexV2({state,now,busy,onAct,onOpenCompanion}:Shared&{
   {tab==='progress'?<>
    {unlocks.length?<><Text accessibilityRole="header" style={s.section}>{t('Closest permanent unlocks')}</Text><View style={s.group}>{unlocks.map(({def,progress})=>{const guidance=companionUnlockGuidance(state,def),art=companionArtSource(def.id);return <Pressable key={def.id} accessibilityRole="button" onPress={()=>onOpenCompanion(def.id)} style={({pressed})=>[s.row,pressed&&s.pressed]}>
     <View style={[s.thumb,{borderColor:companionRarityBorder(def.rarity,C.dark)}]}>{art?<Image source={art} resizeMode="contain" style={[s.thumbArt,!guidance.ready&&s.locked]}/>:null}</View>
-    <View style={[s.flex,s.gapXs]}><Text style={s.strong}>{def.name}</Text><View style={s.bar}><View style={[s.barFill,{width:Math.round(progress.ratio*100)+'%'}]}/></View><Text style={s.muted} numberOfLines={2}>{guidance.ready?h('Ready to recruit'):companionContent(language,guidance.label)}</Text></View>
+    <View style={[s.flex,s.gapXs]}><Text style={s.strong}>{contentText(language,def.name)}</Text><View style={s.bar}><View style={[s.barFill,{width:Math.round(progress.ratio*100)+'%'}]}/></View><Text style={s.muted} numberOfLines={2}>{guidance.ready?h('Ready to recruit'):companionContent(language,guidance.label)}</Text></View>
     <Text style={s.chevron}>›</Text>
    </Pressable>;})}</View></>:null}
    {mastery.length?<><Text accessibilityRole="header" style={s.section}>{t('Closest mastery targets')}</Text><View style={s.group}>{mastery.map(target=><Pressable key={target.def.id} accessibilityRole="button" onPress={()=>onOpenCompanion(target.def.id)} style={({pressed})=>[s.row,pressed&&s.pressed]}>
     <View style={[s.thumb,{borderColor:companionRarityBorder(target.def.rarity,C.dark)}]}>{companionArtSource(target.def.id)?<Image source={companionArtSource(target.def.id)} resizeMode="contain" style={s.thumbArt}/>:null}</View>
-    <View style={[s.flex,s.gapXs]}><Text style={s.strong}>{target.def.name}</Text><Text style={s.muted}>{t('Lv. {value0}/{value1} · Bond {value2}/10 · Ascension {value3}/{value4}',{value0:target.progress.level,value1:target.maxLevel,value2:target.progress.bondLevel,value3:target.progress.ascensionTier,value4:target.requiredAscension})}</Text><Text style={s.muted}>{t('Next: {value0}',{value0:companionContent(language,target.nextStep)})}</Text></View>
+    <View style={[s.flex,s.gapXs]}><Text style={s.strong}>{contentText(language,target.def.name)}</Text><Text style={s.muted}>{t('Lv. {value0}/{value1} · Bond {value2}/10 · Ascension {value3}/{value4}',{value0:target.progress.level,value1:target.maxLevel,value2:target.progress.bondLevel,value3:target.progress.ascensionTier,value4:target.requiredAscension})}</Text><Text style={s.muted}>{t('Next: {value0}',{value0:companionContent(language,target.nextStep)})}</Text></View>
     <Text style={s.chevron}>›</Text>
    </Pressable>)}</View></>:null}
    {unknown||discovered.length?<><Text accessibilityRole="header" style={s.section}>{t('Discoveries')}</Text><View style={s.card}>
     {unknown?<Text style={s.body}>{t('Unknown Prestige companion identities: {value0}.',{value0:unknown})}</Text>:null}
-    {discovered.map(entry=><Text key={entry.companionId} style={s.body}>✦ {entry.name}</Text>)}
+    {discovered.map(entry=><Text key={entry.companionId} style={s.body}>✦ {contentText(language,entry.name)}</Text>)}
    </View></>:null}
   </>:null}
 
@@ -155,7 +157,7 @@ export function CompanionCodexV2({state,now,busy,onAct,onOpenCompanion}:Shared&{
    <View style={s.group}>{ownedIds.map(id=>{const def=combatCompanionDef(id);if(!def)return null;const inShowcase=showcase.includes(id),isFavorite=favorite===id,full=!inShowcase&&showcase.length>=slots;
     return <View key={id} style={s.row}>
      <View style={[s.thumb,{borderColor:companionRarityBorder(def.rarity,C.dark)}]}>{companionArtSource(id)?<Image source={companionArtSource(id)} resizeMode="contain" style={s.thumbArt}/>:null}</View>
-     <View style={s.flex}><Text style={s.strong} numberOfLines={1}>{def.name}</Text>{isFavorite?<Text style={[s.muted,{color:accent}]}>★ {t('Favorite')}</Text>:null}</View>
+     <View style={s.flex}><Text style={s.strong} numberOfLines={1}>{contentText(language,def.name)}</Text>{isFavorite?<Text style={[s.muted,{color:accent}]}>★ {t('Favorite')}</Text>:null}</View>
      <Pressable accessibilityRole="button" accessibilityLabel={isFavorite?t('Favorite'):t('Make favorite')} accessibilityState={{selected:isFavorite,disabled:busy||isFavorite}} disabled={busy||isFavorite} onPress={()=>onAct({type:'companion_showcase',args:{id,ids:showcase}})} style={({pressed})=>[s.toggle,isFavorite&&{borderColor:accent},pressed&&s.pressed]}><Text style={[s.toggleText,{color:isFavorite?accent:C.muted}]}>★</Text></Pressable>
      <Pressable accessibilityRole="button" accessibilityLabel={inShowcase?t('Remove from showcase'):t('Add to showcase')} accessibilityState={{selected:inShowcase,disabled:busy||full}} disabled={busy||full} onPress={()=>onAct({type:'companion_showcase',args:{id:favorite,ids:inShowcase?showcase.filter(x=>x!==id):[...showcase,id]}})} style={({pressed})=>[s.toggleWide,inShowcase&&{borderColor:accent,backgroundColor:C.panel2},full&&s.dim,pressed&&s.pressed]}><Text style={[s.toggleText,{color:inShowcase?accent:C.muted}]}>{inShowcase?'✓ '+t('Showcase'):'+ '+t('Showcase')}</Text></Pressable>
     </View>;})}</View>
@@ -163,7 +165,7 @@ export function CompanionCodexV2({state,now,busy,onAct,onOpenCompanion}:Shared&{
 
   {tab==='rewards'?<>
    <View style={s.group}>{codex.milestones.map(m=><View key={m.id} style={[s.milestone,m.complete&&!m.claimed&&{borderColor:C.good}]}>
-    <View style={s.rowTop}><View style={s.flex}><Text style={s.strong}>{m.name}</Text><Text style={s.muted}>{companionContent(language,m.description)}</Text></View><Text style={[s.status,{color:m.claimed?C.muted:m.complete?C.good:C.warning}]}>{m.claimed?t('Reward claimed'):m.complete?t('Ready to claim'):t('In progress')}</Text></View>
+    <View style={s.rowTop}><View style={s.flex}><Text style={s.strong}>{contentText(language,m.name)}</Text><Text style={s.muted}>{companionContent(language,m.description)}</Text></View><Text style={[s.status,{color:m.claimed?C.muted:m.complete?C.good:C.warning}]}>{m.claimed?t('Reward claimed'):m.complete?t('Ready to claim'):t('In progress')}</Text></View>
     <View style={s.costRow}><ResourceIcon resourceId="essence" size={20}/><Text style={[s.muted,s.flex]}>+{m.reward.companionEssence.toLocaleString(language)} {h('Essence')}{m.reward.rewardIds.length?' · '+m.reward.rewardIds.map(id=>companionContent(language,companionRewardLabel(id))).join(' · '):''}</Text></View>
     {m.complete&&!m.claimed?<GameButton compact title={t('Claim milestone')} disabled={busy} onPress={()=>onAct({type:'companion_codex',args:{id:m.id}})}/>:null}
    </View>)}</View>

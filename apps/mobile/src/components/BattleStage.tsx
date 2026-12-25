@@ -18,6 +18,7 @@ import {MonsterPortraitFrame} from './MonsterPortraitFrame';
 import {RegionArtwork} from './RegionArtwork';
 import {StatBar} from './StatBar';
 import {battleText} from '../i18n/battle';
+import {contentText} from '../i18n/content-text';
 import {CombatEffectShape} from './CombatAttackSprite';
 import {HuntAbilityCues} from './HuntAbilityCues';
 
@@ -130,7 +131,7 @@ export function BattleStage({state,monster,elapsedSeconds,cycleSeconds}:{state:G
     <View style={s.versus}><Text style={s.vs}>VS</Text><Text style={s.motionHint}>{motion.enabled?tr("LIVE FX"):tr("REDUCED")}</Text></View>
     <Animated.View style={[s.side,{transform:[{translateX:enemyLunge.interpolate({inputRange:[0,1],outputRange:[0,motion.enemyLungePx]})},{scale:enemyScale}]}]}>
      <View style={s.portrait}><MonsterPortraitFrame monster={monster} size={112} active reduceMotion={state.settings.reduceMotion} framed={false}/><Animated.View pointerEvents="none" style={[s.impactFlash,{opacity:flash(enemyImpact)}]}/><Animated.View pointerEvents="none" style={{position:'absolute',left:28,top:30,opacity:slashOpacity,transform:[{scale:slashScale},{rotate:'-25deg'}]}}><CombatEffectShape kind="slash" color="#f4ce91"/></Animated.View><Animated.View pointerEvents="none" style={[s.floatTextWrap,{opacity:enemyFloatOpacity,transform:[{translateY:floatY(enemyFeedback)}]}]}><Text style={s.damageDealt}>{isLive?(recentHit?.actor==='player'?(recentHit.missed?tr('MISS'):`${damageFloat(recentHit.damage)}${recentHit.damage>0&&recentHit.critical?'!':''}`):null):`−${displayStat(view.playerHit)}`}</Text></Animated.View></View>
-     <Text style={s.name}>{monster.name}</Text><Text style={s.hit}>{isLive?recentHit?.actor==='enemy'?tr('Hit · {amount}',{amount:damageValue(recentHit.damage)}):tr('Enemy health'):tr('≈ {amount} damage',{amount:displayStat(view.enemyHit)})}</Text>
+     <Text style={s.name}>{contentText(state.settings.language,monster.name)}</Text><Text style={s.hit}>{isLive?recentHit?.actor==='enemy'?tr('Hit · {amount}',{amount:damageValue(recentHit.damage)}):tr('Enemy health'):tr('≈ {amount} damage',{amount:displayStat(view.enemyHit)})}</Text>
     </Animated.View>
    </View>
   </Animated.View>
@@ -143,7 +144,7 @@ export function BattleStage({state,monster,elapsedSeconds,cycleSeconds}:{state:G
       <Text style={s.passiveLabel}>{tr('COMBAT LEVEL · PASSIVE')}</Text>
       <View style={s.passiveChip}><Text style={s.passiveChipText}>{tr('Combat')} · {tr('Lv. {level}',{level:combatLevel.level})}</Text></View>
      </View>
-     {combatCompanion?<Text numberOfLines={1} style={s.companionPassive}>{tr('COMPANION · PASSIVE BONUS')} · {combatCompanion.name}</Text>:null}
+     {combatCompanion?<Text numberOfLines={1} style={s.companionPassive}>{tr('COMPANION · PASSIVE BONUS')} · {contentText(state.settings.language,combatCompanion.name)}</Text>:null}
     </View>
    <View style={s.identity}><View style={s.identityHead}><Text style={s.identityLabel}>{tr('ENCOUNTER · {type}',{type:tr(view.encounter.archetype).toUpperCase()})}</Text><Text style={s.pressure}>{tr(view.encounter.pressure).toUpperCase()}</Text></View><Text style={s.sub}>{tr(view.encounter.summary)}</Text><View style={s.mechanics}>{view.encounter.mechanics.map(mechanic=><View key={mechanic} style={s.mechanic}><Text style={s.mechanicText}>{tr(mechanic)}</Text></View>)}</View><Text style={s.tactic}>{tr('Tactic: {tactic}',{tactic:tr(view.encounter.tactic)})}</Text></View>
    <StatBar label={tr("Current health")} current={displayStat(fight?.playerHp??state.character!.currentHp)} max={displayStat(fight?.playerMaxHp??stats.hp)} reduceMotion={state.settings.reduceMotion}/>

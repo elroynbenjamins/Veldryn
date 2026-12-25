@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Linking,Platform,Pressable,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from './GameButton';
@@ -31,7 +32,7 @@ export function OnlineAccountDeletionPanel({language}:{language:Language}){
   setStatusLoading(true);setStatusReady(false);setError('');
   void readOnlineAccountDeletionRequest(accountId)
    .then(result=>{if(active&&accountRef.current===accountId){setStatus(result);setStatusReady(true);}})
-   .catch(reason=>{if(active&&accountRef.current===accountId)setError(reason instanceof Error?reason.message:'Could not check deletion request.');})
+   .catch(reason=>{if(active&&accountRef.current===accountId)setError(gameErrorText(language,reason,'Could not check deletion request.'));})
    .finally(()=>{if(active&&accountRef.current===accountId)setStatusLoading(false);});
   return()=>{active=false;};
  },[expanded,signedIn,accountId,refreshSequence]);
@@ -39,14 +40,14 @@ export function OnlineAccountDeletionPanel({language}:{language:Language}){
   if(busy||!signedIn||!statusReady||!validAccountDeletionConfirmation(confirmation))return;
   setBusy(true);setError('');
   try{const next=await requestOnlineAccountDeletion(accountId,confirmation);if(accountRef.current===accountId){setStatus(next);setConfirmation('');}}
-  catch(cause){if(accountRef.current===accountId){setStatusReady(false);setError(cause instanceof Error?cause.message:'Could not request deletion. Check your request status before retrying.');}}
+  catch(cause){if(accountRef.current===accountId){setStatusReady(false);setError(gameErrorText(language,cause,'Could not request deletion. Check your request status before retrying.'));}}
   finally{if(accountRef.current===accountId)setBusy(false);}
  };
  const cancel=async()=>{
   if(busy||!signedIn||!statusReady)return;
   setBusy(true);setError('');
   try{const next=await cancelOnlineAccountDeletionRequest(accountId);if(accountRef.current===accountId)setStatus(next);}
-  catch(cause){if(accountRef.current===accountId){setStatusReady(false);setError(cause instanceof Error?cause.message:'Could not withdraw request. Check your request status before retrying.');}}
+  catch(cause){if(accountRef.current===accountId){setStatusReady(false);setError(gameErrorText(language,cause,'Could not withdraw request. Check your request status before retrying.'));}}
   finally{if(accountRef.current===accountId)setBusy(false);}
  };
  const activeRequest=status?.status==='pending_review'||status?.status==='reviewing'||status?.status==='erasure_blocked';

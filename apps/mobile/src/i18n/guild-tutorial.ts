@@ -1,5 +1,6 @@
+import {fillGap} from './translator';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {earlyLocaleText} from './early-locales';
 import {GUILD_TUTORIAL_STEPS} from '../core/guild-tutorial';
@@ -56,7 +57,7 @@ const rows:Record<string,readonly string[]>={
  'Guild Quests':['Gildenquests','Misiones del gremio','Gildequests','Missioni della gilda','Quêtes de guilde'],
  'Complete shared weekly objectives to support Guild Activity.':['Erfülle gemeinsame Wochenziele, um die Gildenaktivität zu stärken.','Completa objetivos semanales compartidos para aumentar la actividad del gremio.','Voltooi gezamenlijke weekdoelen om de gildeactiviteit te verhogen.','Completa obiettivi settimanali condivisi per aumentare l’attività della gilda.','Terminez des objectifs hebdomadaires communs pour renforcer l’activité de guilde.'],
  'Only verified activities matching the current quest objectives count toward progress.':['Nur bestätigte Aktivitäten, die zu den Questzielen passen, zählen zum Fortschritt.','Solo cuentan las actividades verificadas que coinciden con los objetivos de la misión.','Alleen geverifieerde activiteiten die bij de questdoelen passen, tellen mee.','Contano solo le attività verificate che corrispondono agli obiettivi della missione.','Seules les activités vérifiées correspondant aux objectifs de quête comptent.'],
- 'Muster & Rally':['Muster & Rallye','Muster y Rally','Muster & Rally','Muster e Rally','Muster et Rally'],
+ 'Muster & Rally':['Versammlung & Rallye','Reunión y Rally','Appèl & Rally','Muster e Rally','Muster et Rally'],
  'Track your daily effort and weekly Guild Rally progress.':['Verfolge deinen täglichen Einsatz und den Fortschritt der wöchentlichen Gilden-Rallye.','Consulta tu esfuerzo diario y el progreso semanal del Rally del gremio.','Bekijk je dagelijkse inzet en de voortgang van de wekelijkse Gilderally.','Segui i tuoi progressi giornalieri e quelli del Rally settimanale della gilda.','Suivez votre contribution quotidienne et le Rally hebdomadaire de la guilde.'],
  'Qualifying activity earns daily points and Rally Marks. The full guide explains thresholds and milestones.':['Geeignete Aktivitäten bringen Tagespunkte und Rallye-Marken. Der ausführliche Guide erklärt Schwellen und Meilensteine.','Las actividades válidas dan puntos diarios y marcas de Rally. La guía completa explica los requisitos y las metas.','Geldige activiteiten leveren dagpunten en Rallymarkeringen op. De uitgebreide gids legt drempels en mijlpalen uit.','Le attività valide danno punti giornalieri e marchi Rally. La guida completa spiega soglie e traguardi.','Les activités éligibles donnent des points quotidiens et des marques de Rally. Le guide détaille les seuils et les étapes.'],
  'Guild guide progress':['Guide-Fortschritt','Progreso de la guía','Voortgang van de gids','Avanzamento della guida','Progression du guide'],
@@ -84,8 +85,8 @@ const rows:Record<string,readonly string[]>={
  'You benefit from unlocked facilities without managing them. Guild Token purchases can wait until you earn enough.':['Du profitierst von freigeschalteten Einrichtungen. Käufe mit Gildenmarken können warten.','Disfrutas de las instalaciones desbloqueadas. Las compras con fichas pueden esperar.','Je profiteert van ontgrendelde faciliteiten. Wacht met aankopen tot je gildemunten hebt.','Benefici delle strutture sbloccate. Puoi attendere prima di spendere gettoni della gilda.','Vous profitez des installations débloquées. Les achats peuvent attendre vos premiers jetons de guilde.'],
  'Review facilities and available funds before upgrading. Purchases are not part of this guide.':['Prüfe Einrichtungen und Mittel vor Upgrades. Käufe gehören nicht zu diesem Guide.','Revisa instalaciones y fondos antes de mejorar. La guía no requiere compras.','Bekijk faciliteiten en beschikbare middelen vóór upgrades. Aankopen horen niet bij deze gids.','Controlla strutture e fondi prima di migliorare. La guida non richiede acquisti.','Vérifiez installations et fonds avant les améliorations. Ce guide ne demande aucun achat.'],
 };
-export function guildTutorialText(language:Language,source:string){
- if(language==='pt')return portuguese(source);
+function guildTutorialTextBase(language:Language,source:string){
+ if(isPackLanguage(language))return packText(language,source);
  if(language==='ru'||language==='tr')return guildTutorialEarlyText(language,source)??earlyLocaleText(language,source)??source;
  if(language==='id')return idText(source);
  const index=['de','es','nl','it','fr'].indexOf(language);if(index<0)return source;
@@ -98,3 +99,4 @@ export function guildTutorialText(language:Language,source:string){
  }
  return source;
 }
+export function guildTutorialText(language:Language,source:string):string{return fillGap(language,source,guildTutorialTextBase(language,source));}

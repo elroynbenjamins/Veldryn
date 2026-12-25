@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useMemo,useRef,useState} from 'react';
 import {companionMission} from '../../../../backend/src/server/companions/content';
 import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
@@ -18,14 +19,16 @@ import {accountExplorationProgressWithinLevel} from '../core/progression';
 import {WORLD_ZONES} from '../content/world-map';
 import {explorationGatheringSpeedBonus,explorationScoutingSpeedMultiplier} from '../content/exploration';
 import {progressionText} from '../i18n/progression';
+import {rolloutNotice} from '../core/rollout-notice';
+import {RolloutSettlementNotice} from './RolloutSettlementNotice';
 import {textB} from '../i18n/screen-copy-b';
 
 /** Account identity supplied by the authenticated shell when mounted in the Exploration skill screen.
  * Existing gated Skills entry also requires a matching persisted account scope. */
-export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),onGameplayRefresh,starterTutorial,productionReady=false}:{state:GameState;productionReady?:boolean;accountId?:string;nowMs?:number;onGameplayRefresh?:()=>void;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
+export function ExplorationScoutingOnlineReview({state,accountId=state.account.longTermAccountScopeId??'',nowMs=Date.now(),onGameplayRefresh,starterTutorial,productionReady=false,onInventory}:{state:GameState;onInventory?:()=>void;productionReady?:boolean;accountId?:string;nowMs?:number;onGameplayRefresh?:()=>void;starterTutorial?:{onCommand:(command:GameCommand)=>Promise<void>;onOpenCombat:()=>boolean}}){
  const C=useGameTheme(),language=useGameLanguage(),characterId=state.character?.id??'',s=useMemo(()=>styles(),[]);
  const scopeMatches=!!accountId&&state.account.longTermAccountScopeId===accountId&&!!characterId;
- const {snapshot:confirmedSnapshot,displaySnapshot,loadStatus,recovery,canRefresh,refresh,acceptSnapshot}=useScoutingStoryRecoveryReview({enabled:scopeMatches,accountId,characterId,quest:scopeMatches?{accountId,characterId,host:state}:undefined,nowMs});
+ const {snapshot:confirmedSnapshot,displaySnapshot,loadStatus,recovery,canRefresh,refresh,acceptSnapshot}=useScoutingStoryRecoveryReview({enabled:scopeMatches,accountId,characterId,quest:scopeMatches?{accountId,characterId,host:state}:undefined,nowMs,onGameplayRevisionChanged:onGameplayRefresh});
  const snapshot=confirmedSnapshot??displaySnapshot;
  const refreshing=loadStatus==='loading';
  const reload=()=>{if(canRefresh)refresh();};
@@ -42,7 +45,8 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
  };
  if(loadStatus==='loading'&&!snapshot)return <View style={s.root}><Text style={{color:C.muted}}>{SCOUT_ACTION_COPY[language].loadingExploration}</Text></View>;
  if(!snapshot)return <View style={s.root}><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.title,{color:C.text}]}>{scoutingReviewText(language,'Exploration')}</Text><Text style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].unavailableExploration}</Text>{canRefresh?<Pressable accessibilityRole="button" onPress={reload} style={[s.button,{borderColor:C.line}]}><Text style={{color:C.text}}>{SCOUT_ACTION_COPY[language].refresh}</Text></Pressable>:null}</View></View>;
- let view;try{view=scoutingOnlineView(snapshot,characterId)}catch(e){return <View style={s.root}><Text style={{color:C.warning}}>{e instanceof Error?e.message:textB(language,'Invalid Exploration snapshot.')}</Text></View>;}
+ let view;try{view=scoutingOnlineView(snapshot,characterId)}catch(e){return <View style={s.root}><Text style={{color:C.warning}}>{gameErrorText(language,e,'Invalid Exploration snapshot.')}</Text></View>;}
+ const settled=scopeMatches&&confirmedSnapshot?rolloutNotice(state,confirmedSnapshot.rolloutSettlement,nowMs):undefined;
  const xpProgress=accountExplorationProgressWithinLevel(view.account.xp,view.account.level);
  const xpPercent=view.account.level>=100?100:Math.max(0,Math.min(100,xpProgress.need>0?xpProgress.current/xpProgress.need*100:0));
  const gatherBonus=Math.round(explorationGatheringSpeedBonus(view.account.level)*100);
@@ -58,6 +62,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
    {showAccess?<View style={{gap:4}}>{view.camp.nextMilestoneLevel?<Text style={{color:C.info,fontSize:12}}>{scoutingReviewText(language,'Next slot at Exploration Lv.')} {view.camp.nextMilestoneLevel}</Text>:null}<Text style={[s.heading,{color:C.text}]}>{textB(language,'Character access retained')}</Text><Text style={{color:C.muted}}>{textB(language,'{areas} retained regional areas · {reports} previous expedition reports retained',{areas:view.character.areas.length,reports:view.legacyReports})}</Text><Text style={{color:C.text}}>{view.character.regions.length?view.character.regions.map(id=>WORLD_ZONES.find(z=>z.id===id)?.name??id).join(' · '):textB(language,'No retained regions')}</Text></View>:null}
    {recovery.status==='report_ready'||recovery.status==='assignment_elsewhere'?<Text style={{color:C.good,fontSize:12}}>{scoutingReviewText(language,recovery.status==='report_ready'?'Report ready':'Assigned by another character')}</Text>:null}
   </View>
+  {settled?<RolloutSettlementNotice accountId={accountId} notice={settled}/>:null}
   {refreshing?<Text accessibilityLiveRegion="polite" style={{color:C.muted,fontSize:12}}>{SCOUT_ACTION_COPY[language].loadingExploration}</Text>:null}
   {confirmedSnapshot&&!(SCOUTING_2_ACTIONS_RELEASED||productionReady)?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{scoutingReviewText(language,'Reports')}</Text>{view.assignments.length?view.assignments.map(a=><Text key={a.assignmentId} style={{color:C.muted}}>{textB(language,a.kind)} · {textB(language,a.status)}{a.otherCharacter?' · '+textB(language,'another character'):''}</Text>):<Text style={{color:C.muted}}>{textB(language,'No new Scouting assignments.')}</Text>}{(SCOUTING_2_ACTIONS_RELEASED||productionReady)?null:<Text style={{color:C.muted}}>{textB(language,'Dispatch and claim remain disabled until settlement passes the 2.0 release gate.')}</Text>}</View>:null}
   {confirmedSnapshot&&starterTutorial&&scopeMatches&&(state.account.companionAssignments??[]).some(a=>a.status==='active'||a.status==='completed')?<View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
@@ -69,7 +74,7 @@ export function ExplorationScoutingOnlineReview({state,accountId=state.account.l
    })}
    {legacyError?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{SCOUT_ACTION_COPY[language].failed}</Text>:null}
   </View>:null}
-  {(SCOUTING_2_ACTIONS_RELEASED||productionReady)&&scopeMatches?<ScoutingActionsReview snapshotFresh={!!confirmedSnapshot} recruitmentRequired={mustChooseStarter} state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reloadGameplay} onReportsRefresh={reload} onSnapshot={acceptMutation} onCommand={starterTutorial?.onCommand}/>:null}
+  {(SCOUTING_2_ACTIONS_RELEASED||productionReady)&&scopeMatches?<ScoutingActionsReview snapshotFresh={!!confirmedSnapshot} recruitmentRequired={mustChooseStarter} state={state} scope={{accountId,characterId}} snapshot={snapshot} nowMs={nowMs} onRefresh={reloadGameplay} onReportsRefresh={reload} onSnapshot={acceptMutation} onCommand={starterTutorial?.onCommand} onInventory={onInventory}/>:null}
  </View>;
 }
 const styles=()=>StyleSheet.create({root:{gap:8},summaryRow:{flexDirection:'row',alignItems:'center',gap:8},summaryTitle:{flex:1,minWidth:0},summaryStats:{flexDirection:'row',gap:6},refresh:{width:44,minHeight:44,alignItems:'center',justifyContent:'center'},stat:{flex:1,minWidth:0,paddingVertical:5,alignItems:'center',gap:2},statValue:{fontSize:14,fontWeight:'800'},statLabel:{fontSize:11,lineHeight:15,textAlign:'center'},accessToggle:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8},progress:{height:6,borderRadius:3,overflow:'hidden'},card:{borderWidth:1,borderRadius:10,padding:12,gap:5},title:{fontSize:18,fontWeight:'800'},heading:{fontSize:14,fontWeight:'800'},button:{minHeight:44,borderWidth:1,borderRadius:8,justifyContent:'center',alignItems:'center',paddingHorizontal:12}});

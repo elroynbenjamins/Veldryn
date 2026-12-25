@@ -44,7 +44,7 @@ assert(liveChat.includes('KeyboardAvoidingView')&&liveChat.includes("onRequestCl
 assert(partyChat.includes('catch{setError(')&&partyChat.includes("setText('');"),'Failed chat sends preserve drafts for retry');
 assert((browser.match(/<ExpeditionScreenShell compactHeader hideHeader titleInHero/g)||[]).length===2,'Normal and seasonal dungeon details remove the standalone Back to expeditions row');
 assert(browser.includes("description=\"\" onBack={onBack} backLabel={ct(language,'details.backList')}"),'Normal dungeon details keep an accessible in-hero back control');
-assert(browser.includes("description={event.description} onBack={onBack} backLabel={ct(language,'details.backList')}")&&!browser.includes('setPreparing'),'Seasonal dungeon details have no preparation step, so their in-hero back control returns to the list');
+assert(browser.includes("description={contentText(language,event.description)} onBack={onBack} backLabel={ct(language,'details.backList')}")&&!browser.includes('setPreparing'),'Seasonal dungeon details have no preparation step, so their in-hero back control returns to the list');
 assert(hero.includes('accessibilityRole="button" accessibilityLabel={backLabel}')&&hero.includes("position:'absolute',top:10,left:10"),'A compact, accessible back control sits over the hero instead of using its own row');
 assert(app.includes('{!immersiveDungeonFlow&&mainTabGuide'),'World guidance does not take up room during a run');
 assert(app.includes('const disableHistorySwipe=immersiveDungeonFlow||'),'Active dungeon runs remain excluded from swipe history');

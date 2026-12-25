@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {AppState,StyleSheet,Text,View} from 'react-native';
 import type {GameState} from '../core/types';
@@ -43,8 +44,8 @@ export function SystemNoticeLog({state,now:providedNow,active=true,expanded=fals
 
 function worldNotice(row:WorldMilestoneFeedRow,language:Language):SystemNotice{
  const forge=readForgeSystemAnnouncement(row);
- if(forge)return {id:'world:'+row.feed_id,title:forge.characterName,body:forge.equipmentName,tone:'good',forge:{rarity:forge.rarity,quality:forge.quality}};
- return {id:'world:'+row.feed_id,title:`${row.display_name} · ${progressionText(language,kindLabel(row.kind))}`,body:`${row.subject_name}${row.detail?' · '+row.detail:''}`,tone:'info'};
+ if(forge)return {id:'world:'+row.feed_id,title:forge.characterName,body:contentText(language,forge.equipmentName),tone:'good',forge:{rarity:forge.rarity,quality:forge.quality}};
+ return {id:'world:'+row.feed_id,title:`${row.display_name} · ${progressionText(language,kindLabel(row.kind))}`,body:`${contentText(language,row.subject_name)}${row.detail?' · '+contentText(language,row.detail):''}`,tone:'info'};
 }
 function kindLabel(kind:string){return kind.replace(/_/g,' ').replace(/\b\w/g,char=>char.toUpperCase());}
 function NoticeRow({item}:{item:SystemNotice}){

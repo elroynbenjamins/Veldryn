@@ -45,7 +45,7 @@ const healingItem={...p.items[0],affixes:[{id:'forge_healing_power_pct',unit:'re
 const single=inspectionPresentationV2({...p,items:[healingItem],comparison:null},healingItem.instanceId)!;
 assert.equal(single.groups.find(g=>g.title==='Random affixes')!.rows[0].label,'Healing & Shielding');
 assert.equal(formatImpactRowV2({stat:'forgeHealingPowerPct',before:.02,after:.05,delta:.03}).label,OUTPUT_BONUS_LABELS_V2.healingAndShielding);
-assert.equal(formatImpactRowV2({stat:'healingPower',before:100,after:110,delta:10}).label,'Healing power');
+assert.equal(formatImpactRowV2({stat:'healingPower',before:100,after:110,delta:10}).label,'Ability Power');
 assert.equal(formatImpactRowV2({stat:'abilityDamagePct',before:0,after:.05,delta:.05}).label,OUTPUT_BONUS_LABELS_V2.abilityDamage);
 assert(OUTPUT_BONUS_DESCRIPTIONS_V2.healingAndShielding.includes('shields'));
 assert(OUTPUT_BONUS_DESCRIPTIONS_V2.abilityDamage.includes('damage over time'));

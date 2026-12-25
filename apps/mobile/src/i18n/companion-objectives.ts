@@ -1,5 +1,5 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 
 // Exact, player-visible Companion objective and regional bonus descriptions.
@@ -7,7 +7,7 @@ import type {Language} from './languages';
 // Values are ordered: de, es, nl, it, fr, ru, tr.
 export const companionObjectiveRows={
   "As a Damage character, complete content using a Tank Companion.": [
-    "Schließe als Schadensklasse Inhalte mit einem Tank-Begleiter ab.",
+    "Schließe als Schadensklasse Inhalte mit einem Tank-Gefährten ab.",
     "Completa contenido con un compañero tanque usando una clase de daño.",
     "Voltooi content als schade-klasse met een tankmetgezel.",
     "Completa contenuti con un compagno tank usando una classe danno.",
@@ -16,7 +16,7 @@ export const companionObjectiveRows={
     "Hasar sınıfıyla Tank yoldaş kullanarak içerik tamamla."
   ],
   "Clear Companion Trials with one Standard, one Rare and one Elite/Prestige.": [
-    "Bestehe Begleiterprüfungen mit je einem Standard-, Seltenen und Elite-/Prestige-Begleiter.",
+    "Bestehe Gefährtenprüfungen mit je einem Standard-, Seltenen und Elite-/Prestige-Gefährten.",
     "Supera Pruebas con un compañero estándar, uno raro y uno élite/prestigio.",
     "Voltooi metgezelproeven met één standaard-, zeldzame en elite-/prestigemetgezel.",
     "Supera le Prove con un compagno standard, uno raro e uno élite/prestigio.",
@@ -34,7 +34,7 @@ export const companionObjectiveRows={
     "10+ katı Standart, Nadir ve Elit/Prestij yoldaşlardan oluşan takımla tamamla."
   ],
   "Clear Floor 10+ with at least one Primal and one Wild companion.": [
-    "Bestehe Ebene 10+ mit mindestens einem Urzeit- und einem Wildnis-Begleiter.",
+    "Bestehe Ebene 10+ mit mindestens einem Urzeit- und einem Wildnis-Gefährten.",
     "Supera el piso 10+ con al menos un compañero primordial y uno salvaje.",
     "Voltooi verdieping 10+ met minimaal één oer- en één wilde metgezel.",
     "Supera il piano 10+ con almeno un compagno primordiale e uno selvaggio.",
@@ -43,7 +43,7 @@ export const companionObjectiveRows={
     "10+ katı en az bir İlkel ve bir Vahşi yoldaşla tamamla."
   ],
   "Clear Floor 10+ with at least two Ashlands companions.": [
-    "Bestehe Ebene 10+ mit mindestens zwei Begleitern aus Ashlands.",
+    "Bestehe Ebene 10+ mit mindestens zwei Gefährten aus Ashlands.",
     "Supera el piso 10+ con al menos dos compañeros de Ashlands.",
     "Voltooi verdieping 10+ met minimaal twee metgezellen uit Ashlands.",
     "Supera il piano 10+ con almeno due compagni di Ashlands.",
@@ -52,7 +52,7 @@ export const companionObjectiveRows={
     "10+ katı en az iki Ashlands yoldaşıyla tamamla."
   ],
   "Clear Floor 10+ with at least two Frostmarch companions.": [
-    "Bestehe Ebene 10+ mit mindestens zwei Begleitern aus Frostmarch.",
+    "Bestehe Ebene 10+ mit mindestens zwei Gefährten aus Frostmarch.",
     "Supera el piso 10+ con al menos dos compañeros de Frostmarch.",
     "Voltooi verdieping 10+ met minimaal twee metgezellen uit Frostmarch.",
     "Supera il piano 10+ con almeno due compagni di Frostmarch.",
@@ -61,7 +61,7 @@ export const companionObjectiveRows={
     "10+ katı en az iki Frostmarch yoldaşıyla tamamla."
   ],
   "Clear Floor 10+ with at least two Sunscar companions.": [
-    "Bestehe Ebene 10+ mit mindestens zwei Begleitern aus Sunscar.",
+    "Bestehe Ebene 10+ mit mindestens zwei Gefährten aus Sunscar.",
     "Supera el piso 10+ con al menos dos compañeros de Sunscar.",
     "Voltooi verdieping 10+ met minimaal twee metgezellen uit Sunscar.",
     "Supera il piano 10+ con almeno due compagni di Sunscar.",
@@ -70,7 +70,7 @@ export const companionObjectiveRows={
     "10+ katı en az iki Sunscar yoldaşıyla tamamla."
   ],
   "Clear Floor 10+ with companions from three different origins.": [
-    "Bestehe Ebene 10+ mit Begleitern aus drei verschiedenen Herkunftsregionen.",
+    "Bestehe Ebene 10+ mit Gefährten aus drei verschiedenen Herkunftsregionen.",
     "Supera el piso 10+ con compañeros de tres orígenes distintos.",
     "Voltooi verdieping 10+ met metgezellen uit drie verschillende regio's.",
     "Supera il piano 10+ con compagni di tre origini diverse.",
@@ -79,7 +79,7 @@ export const companionObjectiveRows={
     "10+ katı üç farklı kökenden gelen yoldaşlarla tamamla."
   ],
   "Clear Floor 10+ with three different Companion Affinities.": [
-    "Bestehe Ebene 10+ mit drei verschiedenen Begleiter-Affinitäten.",
+    "Bestehe Ebene 10+ mit drei verschiedenen Gefährten-Affinitäten.",
     "Supera el piso 10+ con tres afinidades de compañero distintas.",
     "Voltooi verdieping 10+ met drie verschillende metgezel-affiniteiten.",
     "Supera il piano 10+ con tre affinità dei compagni diverse.",
@@ -88,7 +88,7 @@ export const companionObjectiveRows={
     "10+ katı üç farklı yoldaş yakınlığıyla tamamla."
   ],
   "Clear Floor 10+ with two Asterfall companions.": [
-    "Bestehe Ebene 10+ mit zwei Begleitern aus Asterfall.",
+    "Bestehe Ebene 10+ mit zwei Gefährten aus Asterfall.",
     "Supera el piso 10+ con dos compañeros de Asterfall.",
     "Voltooi verdieping 10+ met twee metgezellen uit Asterfall.",
     "Supera il piano 10+ con due compagni di Asterfall.",
@@ -97,7 +97,7 @@ export const companionObjectiveRows={
     "10+ katı iki Asterfall yoldaşıyla tamamla."
   ],
   "Clear Floor 15 with no Prestige companion.": [
-    "Bestehe Ebene 15 ohne Prestige-Begleiter.",
+    "Bestehe Ebene 15 ohne Prestige-Gefährten.",
     "Supera el piso 15 sin compañeros de prestigio.",
     "Voltooi verdieping 15 zonder prestigemetgezel.",
     "Supera il piano 15 senza compagni prestigio.",
@@ -106,7 +106,7 @@ export const companionObjectiveRows={
     "15. katı Prestij yoldaş olmadan tamamla."
   ],
   "Clear Floor 15+ with at least one Radiant and one Umbral companion.": [
-    "Bestehe Ebene 15+ mit mindestens einem Licht- und einem Schatten-Begleiter.",
+    "Bestehe Ebene 15+ mit mindestens einem Licht- und einem Schatten-Gefährten.",
     "Supera el piso 15+ con al menos un compañero radiante y uno umbrío.",
     "Voltooi verdieping 15+ met minimaal één stralende en één schaduwmetgezel.",
     "Supera il piano 15+ con almeno un compagno radiante e uno d'ombra.",
@@ -115,7 +115,7 @@ export const companionObjectiveRows={
     "15+ katı en az bir Işıltılı ve bir Gölgeli yoldaşla tamamla."
   ],
   "Clear Floor 15+ without a Construct companion.": [
-    "Bestehe Ebene 15+ ohne Konstrukt-Begleiter.",
+    "Bestehe Ebene 15+ ohne Konstrukt-Gefährten.",
     "Supera el piso 15+ sin compañeros constructo.",
     "Voltooi verdieping 15+ zonder constructmetgezel.",
     "Supera il piano 15+ senza compagni costrutto.",
@@ -124,7 +124,7 @@ export const companionObjectiveRows={
     "15+ katı Yapı türü yoldaş olmadan tamamla."
   ],
   "Clear Floor 15+ without any companion being defeated.": [
-    "Bestehe Ebene 15+, ohne einen Begleiter zu verlieren.",
+    "Bestehe Ebene 15+, ohne einen Gefährten zu verlieren.",
     "Supera el piso 15+ sin que derroten a ningún compañero.",
     "Voltooi verdieping 15+ zonder dat een metgezel wordt verslagen.",
     "Supera il piano 15+ senza che alcun compagno venga sconfitto.",
@@ -142,13 +142,13 @@ export const companionObjectiveRows={
     "20+ katı 3.600 veya altı takım gücüyle tamamla."
   ],
   "Clear a Companion Trial boss with at least two Companions from the same origin.": [
-    "Besiege einen Prüfungsboss mit mindestens zwei Begleitern derselben Herkunft.",
+    "Besiege einen Prüfungsboss mit mindestens zwei Gefährten derselben Herkunft.",
     "Derrota a un jefe de Pruebas con al menos dos compañeros del mismo origen.",
     "Versla een proefbaas met minimaal twee metgezellen uit dezelfde regio.",
     "Sconfiggi un boss delle Prove con almeno due compagni della stessa origine.",
     "Battez un boss d'Épreuve avec deux compagnons de même origine au minimum.",
     "Победите босса Испытаний с хотя бы двумя спутниками из одного региона.",
-    "Bir Deneme patronunu aynı kökenden en az iki yoldaşla yen."
+    "Bir Deneme bossunu aynı kökenden en az iki yoldaşla yen."
   ],
   "Clear a Companion Trial floor below its recommended Companion Team Power.": [
     "Bestehe eine Prüfungsebene mit weniger Teamstärke als empfohlen.",
@@ -160,16 +160,16 @@ export const companionObjectiveRows={
     "Bir Deneme katını önerilen takım gücünün altında tamamla."
   ],
   "Clear a boss using at least one Standard companion.": [
-    "Besiege einen Boss mit mindestens einem Standard-Begleiter.",
+    "Besiege einen Boss mit mindestens einem Standard-Gefährten.",
     "Derrota a un jefe con al menos un compañero estándar.",
     "Versla een baas met minimaal één standaardmetgezel.",
     "Sconfiggi un boss con almeno un compagno standard.",
     "Battez un boss avec au moins un compagnon standard.",
     "Победите босса с хотя бы одним обычным спутником.",
-    "Bir patronu en az bir Standart yoldaşla yen."
+    "Bir bossu en az bir Standart yoldaşla yen."
   ],
   "Complete 25 battles using a Standard Companion.": [
-    "Bestreite 25 Kämpfe mit einem Standard-Begleiter.",
+    "Bestreite 25 Kämpfe mit einem Standard-Gefährten.",
     "Completa 25 combates con un compañero estándar.",
     "Voltooi 25 gevechten met een standaardmetgezel.",
     "Completa 25 battaglie con un compagno standard.",
@@ -187,7 +187,7 @@ export const companionObjectiveRows={
     "Sunscar hikâyesini tamamla."
   ],
   "Complete a Dungeon using a Companion with Bond Level 8+.": [
-    "Schließe einen Dungeon mit einem Begleiter auf Bindungsstufe 8+ ab.",
+    "Schließe einen Dungeon mit einem Gefährten auf Bindungsstufe 8+ ab.",
     "Completa una mazmorra con un compañero de vínculo 8+.",
     "Voltooi een kerker met een metgezel met bandniveau 8+.",
     "Completa un dungeon con un compagno di legame 8+.",
@@ -202,16 +202,16 @@ export const companionObjectiveRows={
     "Sconfiggi un boss con un compagno da combattimento raro o inferiore.",
     "Battez un boss avec un compagnon de combat rare ou inférieur.",
     "Победите босса с боевым спутником редкой редкости или ниже.",
-    "Nadir veya daha düşük nadirlikte savaş yoldaşıyla patron yen."
+    "Nadir veya daha düşük nadirlikte savaş yoldaşıyla boss yen."
   ],
   "Defeat the Fallen Knight 10 times.": [
-    "Besiege den Fallen Knight 10-mal.",
-    "Derrota al Fallen Knight 10 veces.",
-    "Versla de Fallen Knight 10 keer.",
-    "Sconfiggi il Fallen Knight 10 volte.",
-    "Battez le Fallen Knight 10 fois.",
-    "Победите Fallen Knight 10 раз.",
-    "Fallen Knight'ı 10 kez yen."
+    "Besiege den Gefallenen Ritter 10-mal.",
+    "Derrota al Caballero Caído 10 veces.",
+    "Versla de Gevallen Ridder 10 keer.",
+    "Sconfiggi il Cavaliere Caduto 10 volte.",
+    "Battez le Chevalier déchu 10 fois.",
+    "Победите Падшего рыцаря 10 раз.",
+    "Düşmüş Şövalyeyi 10 kez yen."
   ],
   "Defeat the Sunscar regional boss 15 times.": [
     "Besiege den Regionalboss von Sunscar 15-mal.",
@@ -220,7 +220,7 @@ export const companionObjectiveRows={
     "Sconfiggi il boss regionale di Sunscar 15 volte.",
     "Battez le boss régional de Sunscar 15 fois.",
     "Победите регионального босса Sunscar 15 раз.",
-    "Sunscar bölge patronunu 15 kez yen."
+    "Sunscar bölge bossunu 15 kez yen."
   ],
   "Fully Master 3 Combat Companions.": [
     "Meistere 3 Kampfgefährten vollständig.",
@@ -241,7 +241,7 @@ export const companionObjectiveRows={
     "8 savaş yoldaşında tam ustalığa ulaş."
   ],
   "Low-rarity mentorship: +25% Companion XP with an all-Standard bonus team.": [
-    "Mentorbonus niedriger Seltenheit: +25 % Begleiter-EP mit reinem Standard-Bonusteam.",
+    "Mentorbonus niedriger Seltenheit: +25 % Gefährten-EP mit reinem Standard-Bonusteam.",
     "Mentoría de baja rareza: +25 % EXP de compañero con equipo de bonificación estándar.",
     "Begeleiding lage zeldzaamheid: +25% metgezel-EP met een volledig standaard bonusteam.",
     "Mentore rarità bassa: +25% PE compagno con squadra bonus tutta standard.",
@@ -250,7 +250,7 @@ export const companionObjectiveRows={
     "Düşük nadirlik rehberliği: Tamamen Standart bonus takımla +%25 yoldaş TP."
   ],
   "Mentorship: +15% Companion XP with the bonus team.": [
-    "Mentorbonus: +15 % Begleiter-EP mit dem Bonusteam.",
+    "Mentorbonus: +15 % Gefährten-EP mit dem Bonusteam.",
     "Mentoría: +15 % EXP de compañero con el equipo de bonificación.",
     "Begeleiding: +15% metgezel-EP met het bonusteam.",
     "Mentore: +15% PE compagno con la squadra bonus.",
@@ -259,7 +259,7 @@ export const companionObjectiveRows={
     "Rehberlik: Bonus takımla +%15 yoldaş TP."
   ],
   "Prestige mentorship: +20% Companion XP and +10% Essence when a Prestige companion joins.": [
-    "Prestige-Mentorbonus: +20 % Begleiter-EP und +10 % Essenz mit Prestige-Begleiter.",
+    "Prestige-Mentorbonus: +20 % Gefährten-EP und +10 % Essenz mit Prestige-Gefährten.",
     "Mentoría prestigio: +20 % EXP de compañero y +10 % esencia con un compañero prestigio.",
     "Prestigebegeleiding: +20% metgezel-EP en +10% essentie met een prestigemetgezel.",
     "Mentore prestigio: +20% PE compagno e +10% Essenza con un compagno prestigio.",
@@ -268,7 +268,7 @@ export const companionObjectiveRows={
     "Prestij rehberliği: Prestij yoldaş katıldığında +%20 yoldaş TP ve +%10 Öz."
   ],
   "Reach 18 total Bond across Asterfall companions.": [
-    "Erreiche insgesamt 18 Bindungsstufen mit Asterfall-Begleitern.",
+    "Erreiche insgesamt 18 Bindungsstufen mit Asterfall-Gefährten.",
     "Alcanza 18 niveles de vínculo sumados entre compañeros de Asterfall.",
     "Bereik samen bandniveau 18 met Asterfall-metgezellen.",
     "Raggiungi 18 livelli di legame totali con i compagni di Asterfall.",
@@ -277,7 +277,7 @@ export const companionObjectiveRows={
     "Asterfall yoldaşlarında toplam 18 Bağ seviyesine ulaş."
   ],
   "Reach 18 total Bond across Frostmarch companions.": [
-    "Erreiche insgesamt 18 Bindungsstufen mit Frostmarch-Begleitern.",
+    "Erreiche insgesamt 18 Bindungsstufen mit Frostmarch-Gefährten.",
     "Alcanza 18 niveles de vínculo sumados entre compañeros de Frostmarch.",
     "Bereik samen bandniveau 18 met Frostmarch-metgezellen.",
     "Raggiungi 18 livelli di legame totali con i compagni di Frostmarch.",
@@ -286,7 +286,7 @@ export const companionObjectiveRows={
     "Frostmarch yoldaşlarında toplam 18 Bağ seviyesine ulaş."
   ],
   "Reach 18 total Bond across Sunscar companions.": [
-    "Erreiche insgesamt 18 Bindungsstufen mit Sunscar-Begleitern.",
+    "Erreiche insgesamt 18 Bindungsstufen mit Sunscar-Gefährten.",
     "Alcanza 18 niveles de vínculo sumados entre compañeros de Sunscar.",
     "Bereik samen bandniveau 18 met Sunscar-metgezellen.",
     "Raggiungi 18 livelli di legame totali con i compagni di Sunscar.",
@@ -295,7 +295,7 @@ export const companionObjectiveRows={
     "Sunscar yoldaşlarında toplam 18 Bağ seviyesine ulaş."
   ],
   "Reach 21 total Bond across Ashlands companions.": [
-    "Erreiche insgesamt 21 Bindungsstufen mit Ashlands-Begleitern.",
+    "Erreiche insgesamt 21 Bindungsstufen mit Ashlands-Gefährten.",
     "Alcanza 21 niveles de vínculo sumados entre compañeros de Ashlands.",
     "Bereik samen bandniveau 21 met Ashlands-metgezellen.",
     "Raggiungi 21 livelli di legame totali con i compagni di Ashlands.",
@@ -365,5 +365,5 @@ export function companionObjectiveText(language:Language,source:string):string|u
   ? companionObjectiveRows[source as keyof typeof companionObjectiveRows]:undefined;
  if(!row)return undefined;
  const index=languageIndex[language];
- return language==='id'?idText(source):language==='pt'?portuguese(source):index===undefined?source:row[index];
+ return language==='id'?idText(source):isPackLanguage(language)?packText(language,source):index===undefined?source:row[index];
 }

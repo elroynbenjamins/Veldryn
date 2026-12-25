@@ -32,22 +32,34 @@ export function withReleaseGate(handler:(request:Request)=>Promise<Response>,loa
     return new Response(response.body,{status:response.status,headers});
   };
 }
-export function releasePolicyLoader(url:string,publicKey:string){
-  let pending:Promise<Record<string,unknown>[]>|undefined;
+/** How long one worker may answer from its last good policy read. Maintenance mode and a new minimum
+ * version therefore reach every request within this time; see docs/operations/server-requests.md. */
+export const RELEASE_POLICY_TTL_MS=30_000;
+export function releasePolicyLoader(url:string,publicKey:string,now:()=>number=Date.now,ttlMs=RELEASE_POLICY_TTL_MS){
+  let pending:Promise<Record<string,unknown>[]>|undefined,good:{rows:Record<string,unknown>[];at:number}|undefined;
   const load=async()=>{
-    // No completed-result cache: every non-overlapping request verifies policy.
-    // Concurrent callers may join only the currently running database read.
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+    // The age counts from the start of the read, so the answer is never older than ttlMs.
+    const at=now(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
     try{
       // The control table deliberately grants SELECT to anon/authenticated,
       // but not service_role. Use its public read policy, never broader grants.
       const response=await fetch(`${url}/rest/v1/app_release_policy?select=*`,{headers:{apikey:publicKey},signal:controller.signal});
       if(!response.ok)throw new Error('release_policy_unavailable');
-      const rows=await response.json();if(!Array.isArray(rows))throw new Error('release_policy_unavailable');return rows as Record<string,unknown>[];
+      const rows=await response.json();if(!Array.isArray(rows))throw new Error('release_policy_unavailable');
+      // Keep only a usable policy. A failed, empty or malformed read is asked again by the next request.
+      // force_after is not affected: withReleaseGate compares it with the clock on every request.
+      if(usablePolicies(rows))good={rows,at};
+      return rows as Record<string,unknown>[];
     }finally{clearTimeout(timer);}
   };
   return ()=>{
+    const age=good?now()-good.at:Infinity;
+    if(good&&age>=0&&age<ttlMs)return Promise.resolve(good.rows);
     if(!pending)pending=load().finally(()=>{pending=undefined;});
     return pending;
   };
+}
+function usablePolicies(rows:unknown[]):boolean{
+  if(!rows.length)return false;
+  try{for(const row of rows)appPolicyFromRow(row as Record<string,unknown>);return true;}catch{return false;}
 }

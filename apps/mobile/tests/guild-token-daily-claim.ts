@@ -34,6 +34,6 @@ ok(home.includes("disabled={!enabled}")&&home.includes("C.goodSurface")&&home.in
  'Ready / not-earned / disabled claim states must use theme colors and real disabled controls');
 ok(home.includes("guildDailyTokenClaimStatus(shop,muster,kind)!=='ready'"),
  'Daily claim handler must re-check server-derived eligibility before submitting');
-ok(!shop.includes('onDaily(kind)')&&shop.includes('claims are now on Guild Home'),
+ok(!shop.includes('onDaily(kind)')&&shop.includes("ui('Daily claims: Guild Home')"),
  'Daily reward claim controls must not remain buried in the Guild Token Shop Earn tab');
 console.log('PASS: Guild Token daily eligibility matches verified Muster criteria, UTC date, claim and cap; dashboard claim controls are safely enabled and visible');

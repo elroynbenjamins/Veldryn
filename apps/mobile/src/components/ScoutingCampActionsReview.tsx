@@ -1,3 +1,6 @@
+import {timeUnits} from '../i18n/duration-format';
+import {localizedItemName} from '../i18n/starter-item-names';
+import {contentText} from '../i18n/content-text';
 import {accountExplorationLevelFromXp} from '../core/progression';
 import {scoutingRepeatXp} from '../../../../backend/src/server/exploration/scouting-xp-policy';
 import {companionOwned} from '../core/companion-runtime';
@@ -27,6 +30,10 @@ export function availableScoutingMissions(snapshot:ScoutingSnapshotProjection,ro
 }
 import {companionMasteryAward,COMPANION_MASTERY_MAX_XP,normalizeCompanionMasteryXp} from '../core/companion-mastery';
 import {adventureTeam,recommendAdventureTeam,automaticAdventureFood,adventureBaseRewards,adventureDurationMs,adventureDurationLabel} from '../core/scouting-adventure-setup';
+import {expeditionSlots,slotFilledBy} from '../core/expedition-slots';
+import {COMPANION_AFFINITIES} from '../core/companion-affinities';
+import {companionLabel} from '../i18n/companions';
+import {ExpeditionSlotChips} from './ExpeditionSlotChips';
 import {scoutingAdventureText} from '../i18n/scouting-adventure-copy';
 import {individualCompanionPower} from '../../../../backend/src/server/companions/team';
 import {companionArtSource} from '../theme/companion-art';
@@ -45,9 +52,11 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const mission=offer&&offerDefinition?{missionId:offer.template.id,name:offer.template.name,routeId:'scout2:'+offer.template.routeId,requiredExplorationLevel:offer.template.minimumExplorationLevel,minimumPenLevel:offer.template.minimumCampLevel,durationMs:offerDefinition.durationMs,costs:offerDefinition.costs,special:false,bonusExplorationXp:0,rewardMaterials:[] as readonly {itemId:string;quantity:number}[]}:missions.find(m=>m.missionId===(missionId??chosen))??(!missionId?missions[0]:undefined);
  const owned=useMemo(()=>companionOwned(state),[state.account.unlockedCombatCompanionIds,state.account.combatCompanionProgress,state.account.companionMasteryXp,state.account.companionHousingTiers]);
  const availableKey=available.join('|');
- const recommended=useMemo(()=>mission?recommendAdventureTeam(mission.missionId,mission.special,availableKey.split('|').filter(Boolean),owned,snapshot.camp.level,offerDefinition):[],[mission?.missionId,mission?.special,availableKey,owned,snapshot.camp.level,offerDefinition]);
+ const missionZoneId=SCOUT_ROUTES.find(r=>r.id===mission?.routeId)?.zoneId;
+ const recommended=useMemo(()=>mission?recommendAdventureTeam(mission.missionId,mission.special,availableKey.split('|').filter(Boolean),owned,snapshot.camp.level,offerDefinition,missionZoneId):[],[mission?.missionId,mission?.special,availableKey,owned,snapshot.camp.level,offerDefinition,missionZoneId]);
  const team=teamOverride??recommended;
  const regular=mission&&!mission.special?(offerDefinition??companionMission(mission.missionId)):undefined;
+ const slots=useMemo(()=>regular?expeditionSlots(regular,owned):[],[regular,owned]);
  const maxTeam=regular?.maxCompanions??3;
  const sortedAvailable=useMemo(()=>availableKey.split('|').filter(id=>id&&owned[id]&&companionServerDefinition(id)).sort((a,b)=>individualCompanionPower(owned[b])-individualCompanionPower(owned[a])||a.localeCompare(b)),[availableKey,owned]);
  const checked=mission?adventureTeam(mission.missionId,mission.special,available,owned,snapshot.camp.level,team,offerDefinition):undefined;
@@ -66,12 +75,14 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const supplied=food.reduce((n,r)=>n+(foodStock.find(i=>i.id===r.itemId)?.heal??0)*r.quantity,0);
  const offerAvailable=!offer||!!snapshot.expeditionBoard&&snapshot.expeditionBoard.expiresAt>nowMs&&snapshot.expeditionBoard.offers.some(o=>o.offerId===offer.offerId&&!o.startedAssignmentId&&o.routeAvailableForCharacter);
  const canSend=offerAvailable&&!!mission&&!!checked&&!!quote?.ok&&quantitiesValid&&food.length<=16&&snapshot.camp.active<snapshot.camp.capacity&&!busy;
- const portrait=(id:string)=>{const art=companionArtSource(id),name=companionServerDefinition(id)?.name??id;return <View key={id} accessible accessibilityRole="image" accessibilityLabel={name} style={[s.portrait,{borderColor:C.line,backgroundColor:C.panel2}]}>{art?<Image source={art} resizeMode="contain" style={s.art}/>:<Text style={{color:C.text}}>{name.slice(0,2)}</Text>}</View>};
+ const portrait=(id:string)=>{const art=companionArtSource(id),name=contentText(language,companionServerDefinition(id)?.name??id);return <View key={id} accessible accessibilityRole="image" accessibilityLabel={name} style={[s.portrait,{borderColor:C.line,backgroundColor:C.panel2}]}>{art?<Image source={art} resizeMode="contain" style={s.art}/>:<Text style={{color:C.text}}>{name.slice(0,2)}</Text>}</View>};
+ // Green where this companion covers something the expedition asks for.
+ const typeText=(id:string)=>{const d=companionServerDefinition(id);if(!d)return null;const fits=(type:'role_count'|'affinity_count')=>slots.some(slot=>slot.type===type&&slotFilledBy({...slot,count:1},[id],owned));return <Text style={[s.meta,{color:C.muted}]}><Text style={fits('role_count')?{color:C.good,fontWeight:'700'}:undefined}>{companionLabel(language,d.role)}</Text> · <Text style={fits('affinity_count')?{color:C.good,fontWeight:'700'}:undefined}>{COMPANION_AFFINITIES[d.affinity].glyph} {companionLabel(language,d.affinity)}</Text></Text>;};
  const button=(label:string,onPress:()=>void)=><Pressable accessibilityRole="button" disabled={busy} onPress={onPress} style={s.link}><Text style={{color:C.info,fontWeight:'700'}}>{label}</Text></Pressable>;
  if(!mission)return <Text style={{color:C.muted}}>{copy.none}</Text>;
  const region=SCOUT_ROUTES.find(r=>r.id===mission.routeId)?.zoneId;
  const durationMs=region&&checked?adventureDurationMs(mission.durationMs,region,team,owned,accountExplorationLevelFromXp(snapshot.account.xp),snapshot.camp.level):undefined;
- const estimate=durationMs===undefined?undefined:adventureDurationLabel(durationMs);
+ const estimate=durationMs===undefined?undefined:timeUnits(language,adventureDurationLabel(durationMs));
  const masteryXp=!mission.special&&rewards&&checked?.grade&&durationMs!==undefined?Math.min(COMPANION_MASTERY_MAX_XP-normalizeCompanionMasteryXp(state.account.companionMasteryXp),companionMasteryAward('expedition',{hours:durationMs/3600000,grade:checked.grade})):undefined;
  const xp=mission.special?mission.bonusExplorationXp:effectiveXp?scoutingRepeatXp(mission.routeId,mission.durationMs/60000,'camp'):0;
  const special=mission.special?SPECIAL_SCOUTING_MISSIONS.find(m=>m.id===mission.missionId):undefined;
@@ -80,24 +91,25 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
  const rewardRows:RewardRow[]=[
   {id:'explorationXp',label:t('explorationXp'),value:xp>0?'+'+xp.toLocaleString(language):'—',icon:{glyph:'expedition'}},
   ...(masteryXp===undefined?[]:[{id:'masteryXp',label:t('masteryXp'),value:'+'+masteryXp.toLocaleString(language),icon:{glyph:'mastery' as const}}]),
-  ...(special?[{id:'landmark',label:t('landmark'),value:special.landmark.name,icon:{glyph:'world' as const}}]:rewards?[
+  ...(special?[{id:'landmark',label:t('landmark'),value:contentText(language,special.landmark.name),icon:{glyph:'world' as const}}]:rewards?[
    {id:'companionXp',label:t('companionXp'),value:'+'+rewards.companionXp.toLocaleString(language),icon:{glyph:'companions' as const}},
    {id:'essence',label:t('essence'),value:'+'+rewards.essence.toLocaleString(language),icon:{resourceId:'essence'}},
    {id:'bondXp',label:t('bondXp'),value:'+'+rewards.bondXp.toLocaleString(language),icon:{glyph:'friends' as const}},
    {id:'gold',label:t('gold'),value:'+'+rewards.gold.toLocaleString(language),icon:{resourceId:'gold'}}
   ]:[]),
-  ...(special?mission.rewardMaterials:rewards?.materials??[]).map(r=>({id:'material:'+r.itemId,label:ITEMS.find(i=>i.id===r.itemId)?.name??r.itemId,value:'×'+r.quantity.toLocaleString(language),icon:{resourceId:r.itemId}}))
+  ...(special?mission.rewardMaterials:rewards?.materials??[]).map(r=>({id:'material:'+r.itemId,label:localizedItemName(language,r.itemId),value:'×'+r.quantity.toLocaleString(language),icon:{resourceId:r.itemId}}))
  ];
  return <View style={s.root} onLayout={e=>{const w=e.nativeEvent.layout.width;setWidth(old=>Math.abs(old-w)>1?w:old)}}>
-  {!offer&&!missionId&&missions.length>1?<View style={s.root}>{missions.map(m=><Pressable key={m.missionId} accessibilityRole="button" accessibilityState={{selected:m.missionId===mission.missionId,disabled:busy}} disabled={busy} onPress={()=>{setChosen(m.missionId);setTeamOverride(undefined);setQuantities(undefined)}} style={[s.card,{borderColor:m.missionId===mission.missionId?C.selectionLine:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{m.name} · {m.durationMs/3600000}h</Text></Pressable>)}</View>:null}
+  {!offer&&!missionId&&missions.length>1?<View style={s.root}>{missions.map(m=><Pressable key={m.missionId} accessibilityRole="button" accessibilityState={{selected:m.missionId===mission.missionId,disabled:busy}} disabled={busy} onPress={()=>{setChosen(m.missionId);setTeamOverride(undefined);setQuantities(undefined)}} style={[s.card,{borderColor:m.missionId===mission.missionId?C.selectionLine:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.text}]}>{contentText(language,m.name)} · {timeUnits(language,m.durationMs/3600000+'h')}</Text></Pressable>)}</View>:null}
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    {region&&!embedded?<View style={s.panorama}><ZoneSceneArtwork regionId={region}/></View>:null}
-   <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{mission.name}</Text>
-   <Text style={[s.meta,{color:C.muted}]}>{estimate?t('estimatedTime')+': '+estimate:mission.durationMs/3600000+'h'}{region&&!embedded?' · '+(WORLD_ZONES.find(z=>z.id===region)?.name??region):''}</Text>
+   <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{contentText(language,mission.name)}</Text>
+   <Text style={[s.meta,{color:C.muted}]}>{estimate?t('estimatedTime')+': '+estimate:timeUnits(language,mission.durationMs/3600000+'h')}{region&&!embedded?' · '+(WORLD_ZONES.find(z=>z.id===region)?.name??region):''}</Text>
    <View style={s.line}><Text style={[s.heading,{color:C.text,flex:1}]}>{teamOverride===undefined?t('recommended'):scoutingReviewText(language,'Choose companions')}</Text>{button(showTeam?t('done'):t('change'),()=>setShowTeam(v=>!v))}</View>
    <View style={s.line}><View style={s.portraits}>{team.map(portrait)}</View>{checked?<View style={{flex:1,alignItems:'flex-end'}}><Text style={[s.heading,{color:C.accent}]}>{checked.power.toLocaleString(language)} CP</Text>{checked.grade?<Text style={[s.meta,{color:C.good}]}>{scoutingReviewText(language,'Expected grade')} {checked.grade}</Text>:null}</View>:null}</View>
-   {!checked?<View style={{gap:3}}><Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{t('noTeam')}</Text>{regular?<Text style={[s.meta,{color:C.muted}]}>{t('teamSize')}: {regular.minCompanions}–{regular.maxCompanions}{regular.minimumLevel?' · '+t('minLevel')+' '+regular.minimumLevel:''}{regular.minimumBondLevel?' · '+t('minBond')+' '+regular.minimumBondLevel:''}</Text>:null}{onReleaseCompanion?button(t('release'),onReleaseCompanion):null}</View>:null}
-   {showTeam?<View style={s.root}>{sortedAvailable.map(id=>{const selected=team.includes(id),locked=busy||!selected&&team.length>=maxTeam;return <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{checked:selected,disabled:locked}} disabled={locked} onPress={()=>setTeamOverride(selected?team.filter(x=>x!==id):[...team,id])} style={[s.choice,{borderTopColor:C.line,opacity:locked?.5:1}]}>{portrait(id)}<View style={{flex:1,minWidth:0}}><Text style={{color:C.text}}>{companionServerDefinition(id)?.name??id}</Text><Text style={[s.meta,{color:C.muted}]}>Lv. {owned[id].level} · {individualCompanionPower(owned[id]).toLocaleString(language)} CP</Text></View><Text style={{color:selected?C.good:C.muted}}>{selected?'✓':'○'}</Text></Pressable>})}{button(t('restore'),()=>setTeamOverride(undefined))}</View>:null}
+   {slots.length?<View style={{gap:4}}><Text style={[s.meta,{color:C.muted}]}>{t('requirements')}</Text><ExpeditionSlotChips slots={slots} filled={slot=>slotFilledBy(slot,team,owned)}/></View>:null}
+   {!checked?<View style={{gap:3}}><Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{recommended.length?scoutingReviewText(language,'Choose companions'):t('noTeam')}</Text>{regular?<Text style={[s.meta,{color:C.muted}]}>{t('teamSize')}: {regular.minCompanions}–{regular.maxCompanions}{regular.minimumLevel?' · '+t('minLevel')+' '+regular.minimumLevel:''}{regular.minimumBondLevel?' · '+t('minBond')+' '+regular.minimumBondLevel:''}</Text>:null}{recommended.length&&!showTeam?button(t('restore'),()=>setTeamOverride(undefined)):null}{onReleaseCompanion&&!recommended.length?button(t('release'),onReleaseCompanion):null}</View>:null}
+   {showTeam?<View style={s.root}>{sortedAvailable.map(id=>{const selected=team.includes(id),locked=busy||!selected&&team.length>=maxTeam;return <Pressable key={id} accessibilityRole="checkbox" accessibilityState={{checked:selected,disabled:locked}} disabled={locked} onPress={()=>setTeamOverride(selected?team.filter(x=>x!==id):[...team,id])} style={[s.choice,{borderTopColor:C.line,opacity:locked?.5:1}]}>{portrait(id)}<View style={{flex:1,minWidth:0}}><Text style={{color:C.text}}>{contentText(language,companionServerDefinition(id)?.name)||id}</Text><Text style={[s.meta,{color:C.muted}]}>Lv. {owned[id].level} · {individualCompanionPower(owned[id]).toLocaleString(language)} CP</Text>{typeText(id)}</View><Text style={{color:selected?C.good:C.muted}}>{selected?'✓':'○'}</Text></Pressable>})}{button(t('restore'),()=>setTeamOverride(undefined))}</View>:null}
   </View>
   {checked?<><View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    <Text accessibilityRole="header" style={[s.heading,{color:C.text}]}>{t('rewards')}</Text>
@@ -108,12 +120,12 @@ export function ScoutingCampActionsReview({state,snapshot,available,trainingBusy
   </View>
   <View style={[s.card,{borderColor:C.line,backgroundColor:C.panel}]}>
    <View style={s.line}><Text style={[s.heading,{color:C.text,flex:1}]}>{copy.gold}</Text><Text style={{color:wallet.gold>=mission.costs.gold?C.text:C.bad}}>{mission.costs.gold.toLocaleString(language)}</Text></View>
-   {Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:(wallet.materials[id]??0)>=n?C.muted:C.bad}}>{ITEMS.find(i=>i.id===id)?.name??id} ×{n}</Text>)}
+   {Object.entries(mission.costs.materials??{}).map(([id,n])=><Text key={id} style={{color:(wallet.materials[id]??0)>=n?C.muted:C.bad}}>{contentText(language,ITEMS.find(i=>i.id===id)?.name??id)} ×{n}</Text>)}
    <View style={s.line}><Text style={[s.meta,{color:C.muted,flex:1}]}>{quantities===undefined?t('autoFood'):copy.food}</Text>{button(showFood?t('done'):t('editFood'),()=>setShowFood(v=>!v))}</View>
-   {food.map(r=><Text key={r.itemId} style={[s.meta,{color:C.text}]}>{foodStock.find(i=>i.id===r.itemId)?.name??r.itemId} ×{r.quantity}</Text>)}
+   {food.map(r=><Text key={r.itemId} style={[s.meta,{color:C.text}]}>{contentText(language,foodStock.find(i=>i.id===r.itemId)?.name)||r.itemId} ×{r.quantity}</Text>)}
    <Text style={[s.meta,{color:supplied>=required?C.good:C.warning}]}>{copy.requiredHp}: {supplied.toLocaleString(language)} / {required.toLocaleString(language)}</Text>
-   {showFood?<View style={s.root}>{foodStock.map(i=><View key={i.id} style={s.line}><View style={{flex:1,minWidth:0}}><Text style={{color:C.text}}>{i.name}</Text><Text style={[s.meta,{color:C.muted}]}>{copy.available}: {i.quantity} · +{i.heal} HP</Text></View><TextInput accessibilityLabel={copy.food+' '+i.name} keyboardType="number-pad" value={quantities===undefined?String(automatic.find(r=>r.itemId===i.id)?.quantity??0):quantities[i.id]??'0'} onChangeText={value=>setQuantities(old=>({...(old??Object.fromEntries(automatic.map(r=>[r.itemId,String(r.quantity)]))),[i.id]:value.replace(/[^0-9]/g,'').slice(0,4)}))} editable={!busy} maxLength={4} style={[s.input,{color:C.text,borderColor:C.line}]}/></View>)}{button(t('restore'),()=>setQuantities(undefined))}</View>:null}
-   {!quantitiesValid||food.length>16?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{t('invalidFood')}</Text>:quote&&!quote.ok?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{quote.reason==='missing_gold'?t('goldMissing'):quote.reason==='missing_stamina'?t('foodMissing'):quote.reason.startsWith('missing_material:')?t('materialsMissing')+' · '+(ITEMS.find(i=>i.id===quote.reason.slice('missing_material:'.length))?.name??quote.reason.slice('missing_material:'.length)):t('invalidFood')}</Text>:null}
+   {showFood?<View style={s.root}>{foodStock.map(i=><View key={i.id} style={s.line}><View style={{flex:1,minWidth:0}}><Text style={{color:C.text}}>{localizedItemName(language,i.id)}</Text><Text style={[s.meta,{color:C.muted}]}>{copy.available}: {i.quantity} · +{i.heal} HP</Text></View><TextInput accessibilityLabel={copy.food+' '+contentText(language,i.name)} keyboardType="number-pad" value={quantities===undefined?String(automatic.find(r=>r.itemId===i.id)?.quantity??0):quantities[i.id]??'0'} onChangeText={value=>setQuantities(old=>({...(old??Object.fromEntries(automatic.map(r=>[r.itemId,String(r.quantity)]))),[i.id]:value.replace(/[^0-9]/g,'').slice(0,4)}))} editable={!busy} maxLength={4} style={[s.input,{color:C.text,borderColor:C.line}]}/></View>)}{button(t('restore'),()=>setQuantities(undefined))}</View>:null}
+   {!quantitiesValid||food.length>16?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{t('invalidFood')}</Text>:quote&&!quote.ok?<Text accessibilityLiveRegion="polite" style={{color:C.warning}}>{quote.reason==='missing_gold'?t('goldMissing'):quote.reason==='missing_stamina'?t('foodMissing'):quote.reason.startsWith('missing_material:')?t('materialsMissing')+' · '+contentText(language,ITEMS.find(i=>i.id===quote.reason.slice('missing_material:'.length))?.name??quote.reason.slice('missing_material:'.length)):t('invalidFood')}</Text>:null}
    {snapshot.camp.active>=snapshot.camp.capacity?<Text style={{color:C.warning}}>{t('campFull')}</Text>:null}
   </View>
   </>:null}

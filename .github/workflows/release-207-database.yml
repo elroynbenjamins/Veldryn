@@ -1,0 +1,123 @@
+name: 2.0.7 database (manual)
+run-name: "2.0.7 database: ${{ inputs.mode }} on ${{ inputs.environment }}"
+
+# Installs exactly the files of tools/release-207-database.manifest.mjs and opens nothing. Never 'supabase db push'.
+# Order, inputs and what to do after an error: docs/operations/2.0.7-rollout.md. It deploys no Edge Function.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: inspect only reads. rehearse is for staging only
+        type: choice
+        required: true
+        options: [inspect, apply, rehearse]
+        default: inspect
+      environment:
+        description: Target project
+        type: choice
+        required: true
+        options: [staging, production]
+        default: staging
+      confirmation:
+        description: 'Only for apply on production. Type: INSTALL 2.0.7 DATABASE ON PRODUCTION'
+        type: string
+        required: false
+        default: ''
+      staging_apply_run_id:
+        description: Only for apply on production. Run id of the successful apply on staging
+        type: string
+        required: false
+        default: ''
+      staging_rehearsal_run_id:
+        description: Only for apply on production. Run id of the successful rehearse on staging
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  checks: read
+  actions: read
+
+# The same group as the deployment of Edge Functions: never both at once on one project.
+concurrency:
+  group: supabase-deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  # Runs before the approval of the production environment and holds no Supabase secret.
+  evidence:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Refuse a rehearsal on production
+        if: ${{ inputs.mode == 'rehearse' && inputs.environment != 'staging' }}
+        run: |
+          echo '::error::rehearse makes test accounts and exists for staging only.'
+          exit 1
+      - name: Production needs the confirmation, the merge gate and a rehearsed staging
+        if: ${{ inputs.mode == 'apply' && inputs.environment == 'production' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CONFIRMATION: ${{ inputs.confirmation }}
+          STAGING_APPLY_RUN_ID: ${{ inputs.staging_apply_run_id }}
+          STAGING_REHEARSAL_RUN_ID: ${{ inputs.staging_rehearsal_run_id }}
+        run: node tools/release-207-database.mjs evidence --environment production
+
+  database:
+    needs: evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: supabase-${{ inputs.environment }}
+    env:
+      MODE: ${{ inputs.mode }}
+      TARGET: ${{ inputs.environment }}
+      PROJECT_REF: ${{ inputs.environment == 'production' && 'nyjwigipamnvpdvpauuv' || 'iqfmmpvwanvvmxcftfxw' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The tool needs no package, so nothing is installed next to the access token.
+      - name: Run
+        id: run
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CONFIRMATION: ${{ inputs.confirmation }}
+          STAGING_APPLY_RUN_ID: ${{ inputs.staging_apply_run_id }}
+          STAGING_REHEARSAL_RUN_ID: ${{ inputs.staging_rehearsal_run_id }}
+        run: |
+          set -euo pipefail
+          node tools/release-207-database.mjs "$MODE" --environment "$TARGET"
+      - name: Remove what a stopped rehearsal left behind
+        if: ${{ always() && inputs.mode == 'rehearse' && inputs.environment == 'staging' && steps.run.outcome != 'success' && steps.run.outcome != 'skipped' }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node tools/release-207-database.mjs cleanup --environment staging
+      # The proof the production run asks for: which files this staging run was about.
+      - name: Name the proof
+        id: proof
+        if: ${{ inputs.mode != 'inspect' && inputs.environment == 'staging' }}
+        run: |
+          set -euo pipefail
+          hash="$(node tools/release-207-database.mjs hash)"
+          [[ "$hash" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s\n' "$hash" > "$RUNNER_TEMP/manifest-hash"
+          echo "name=release-207-staging-$MODE-$hash" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.proof.outcome == 'success' }}
+        with:
+          name: ${{ steps.proof.outputs.name }}
+          path: ${{ runner.temp }}/manifest-hash
+          if-no-files-found: error
+          retention-days: 30

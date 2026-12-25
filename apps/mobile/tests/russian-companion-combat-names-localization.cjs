@@ -21,8 +21,9 @@ const {
  companionTechniqueName,companionTrialAbilityName,companionCombatDescriptionText
 }=require('../src/i18n/companion-combat-names-de.ts');
 const {companionContent}=require('../src/i18n/companions.ts');
+const pairs=[];
 
-assert.equal(Object.keys(russianCompanionCombatNames).length,40,'Both new Frostfall companion abilities and bond traits require Russian names');
+assert.equal(Object.keys(russianCompanionCombatNames).length,41,'The Frostfall and Party Sigil companion abilities and bond traits require Russian names');
 // New Frostfall combat descriptions have real player-facing copy in each
 // supported language rather than silently showing the English fallback.
 const frostfallDescriptions=[
@@ -56,10 +57,7 @@ for(const [id,entry] of Object.entries(russianCompanionCombatNames)){
  assert.equal(companionCombatBondName('ru',id,entry.bond[0]),entry.bond[1]);
  assert.equal(companionCombatAbilityName('de',id,entry.active[0]),verified.active[1]);
  assert.equal(companionCombatBondName('de',id,entry.bond[0]),verified.bond[1]);
- for(const language of ['en','es','nl','it','fr','tr']){
-  assert.equal(companionCombatAbilityName(language,id,entry.active[0]),entry.active[0]);
-  assert.equal(companionCombatBondName(language,id,entry.bond[0]),entry.bond[0]);
- }
+ pairs.push([id,entry.active[0],entry.bond[0]]);
  assert.equal(companionCombatAbilityName('ru',id,'Renamed server skill $&'),'Renamed server skill $&');
  assert.equal(companionCombatBondName('ru',id,'Renamed server bond $&'),'Renamed server bond $&');
 }
@@ -67,11 +65,12 @@ assert.equal(companionCombatAbilityName('ru','UNKNOWN_COMPANION','Player skill $
 for(const [id,name] of Object.entries(germanCompanionLegacySignatures)){
  assert.equal(companionCombatAbilityName('ru',id,name+' Signature'),'Особый приём: '+name,
   'Legacy Signature type must translate while preserving the canonical name');
- assert.equal(companionCombatAbilityName('ru',id,name+' Edited Signature'),name+' Edited Signature');
+ // A renamed companion keeps its new name; only the generic word around it is translated.
+ assert.equal(companionCombatAbilityName('ru',id,name+' Edited Signature'),'Особый приём: '+name+' Edited');
 }
 assert.equal(Object.keys(germanCompanionLegacySignatures).length,12);
 
-assert.equal(Object.keys(russianCompanionTechniqueNames).length,46,'One signature technique per companion plus six defaults');
+assert.equal(Object.keys(russianCompanionTechniqueNames).length,47,'One signature technique per companion plus six defaults');
 assert.deepEqual(Object.keys(russianCompanionTechniqueNames).sort(),Object.keys(germanCompanionTechniqueNames).sort());
 for(const [english,russian] of Object.entries(russianCompanionTechniqueNames)){
  assert.ok(russian!==english&&/[А-Яа-яЁё]/u.test(russian),'Missing Russian technique: '+english);
@@ -113,4 +112,14 @@ const panels=[
 for(const marker of ['companionCombatAbilityName(language','companionCombatBondName(language',
  'companionTechniqueName(language','companionTrialAbilityName(language'])
  assert.ok(panels.includes(marker),'Companion display wiring missing '+marker);
-console.log('PASS: 40 Russian companion ability/Bond pairs, 46 techniques, 12 safe legacy Signatures, 22 Trial abilities, 11 descriptions and shared UI wiring');
+// The app always loads content-text, which lets a name reach the catalog that holds it.
+require.extensions['.tsx']=(module,filename)=>{module.exports=filename.endsWith('GameLanguageProvider.tsx')?{useGameLanguage:()=>'en'}:{};};
+require('../src/i18n/content-text.ts');
+/** The name in this language, read straight from the battle catalog or the language's own rows, never another language's. */
+const ownRow=(language,english)=>{const battle=require('../src/i18n/battle.ts').battleText(language,english);if(battle!==english)return battle;for(const file of [language+'-2',language])for(const rows of Object.values(require('../src/i18n/gap-rows/'+file+'.ts')))if(Object.hasOwn(rows,english))return rows[english];assert.fail('No '+language+' row for '+english);};
+for(const [id,active,bond] of pairs)for(const language of ['en','es','nl','it','fr','tr']){
+ assert.equal(companionCombatAbilityName(language,id,active),language==='en'?active:ownRow(language,active),'Wrong '+language+' ability: '+id);
+ assert.equal(companionCombatBondName(language,id,bond),language==='en'?bond:ownRow(language,bond),'Wrong '+language+' Bond trait: '+id);
+}
+assert.equal(pairs.length,41);
+console.log('PASS: 41 Russian companion ability/Bond pairs, 47 techniques, 12 safe legacy Signatures, 22 Trial abilities, 11 descriptions and shared UI wiring');

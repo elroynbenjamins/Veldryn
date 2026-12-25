@@ -2,7 +2,7 @@ import {equipmentClassCompatible} from './equipment-class-compatibility';
 import {savedLoadoutProtection} from './activity-loadout-protection';
 import {itemVendorSellGold} from './equipment-vendor-value';
 import type {GameState,GearSlot,ItemStack,CraftedGearInstance,GatheringToolTier} from './types';
-import {craftedGearInstances} from './crafted-gear-instances';
+import {craftedGearInstances,unknownItemCopyRecords,withCraftedGearInstances} from './crafted-gear-instances';
 import {entitlementStorageCapacity} from './account-entitlements';
 import {itemDef} from '../content/items';
 import {equipmentSalvageReward,equipmentSalvageRewards,inventoryWithSalvageRewards} from './equipment-salvage';
@@ -25,11 +25,14 @@ export interface CraftedGearOwnershipAudit{
   /** Physical copies of a crafted item that lack any instance marker. */
   unmarkedPhysicalCopies:number;
   problems:string[];
+  /** Copies whose item this bundle does not know. Each is counted once like any
+   * other copy, but it can only stay where it is. */
+  unknownItemCopies:VerifiedGearLocation[];
   /** This is a consistency audit, NOT verification of locks/loadout protection. */
   consistent:boolean;
 }
 
-const empty=():CraftedGearOwnershipAudit=>({linked:[],unlocatedInstanceIds:[],unmarkedPhysicalCopies:0,problems:[],consistent:false});
+const empty=():CraftedGearOwnershipAudit=>({linked:[],unlocatedInstanceIds:[],unmarkedPhysicalCopies:0,problems:[],unknownItemCopies:[],consistent:false});
 
 /**
  * Only an explicit matching instanceId marker establishes where a copy is.
@@ -38,7 +41,8 @@ const empty=():CraftedGearOwnershipAudit=>({linked:[],unlocatedInstanceIds:[],un
  */
 export function auditCraftedGearOwnership(state:GameState):CraftedGearOwnershipAudit{
   const audit=empty();
-  const definitions=craftedGearInstances(state),byId=new Map<string,CraftedGearInstance>();
+  const unknownItems=unknownItemCopyRecords(state.account.craftedGearInstances),unknownIds=new Set(unknownItems.map(row=>row.id));
+  const definitions=[...craftedGearInstances(state),...unknownItems],byId=new Map<string,CraftedGearInstance>();
   for(const record of definitions){
     if(byId.has(record.id))audit.problems.push(`Duplicate crafted record: ${record.id}`);
     else byId.set(record.id,record);
@@ -48,8 +52,9 @@ export function auditCraftedGearOwnership(state:GameState):CraftedGearOwnershipA
   // Gathering tools also carry exact-copy IDs in Inventory/Bank, but belong
   // to their own receipt ledger. Never interpret valid tool IDs as forged gear.
   const gatheringToolById=new Map<string,NonNullable<GameState['account']['craftedGatheringToolInstances']>[number]>();
+  const unknownTools=new Set<unknown>(unknownItemCopyRecords(state.account.craftedGatheringToolInstances));
   for(const raw of state.account.craftedGatheringToolInstances??[]){
-    const record=validateGatheringToolRoll(raw,raw.itemId);
+    const record=validateGatheringToolRoll(raw,raw.itemId)??(unknownTools.has(raw)?raw:undefined);
     if(!record||!record.id.startsWith('gtool:'))continue;
     if(gatheringToolById.has(record.id))audit.problems.push(`Duplicate gathering tool record: ${record.id}`);
     else gatheringToolById.set(record.id,record);
@@ -62,7 +67,7 @@ export function auditCraftedGearOwnership(state:GameState):CraftedGearOwnershipA
     if(observed.has(instanceId)){audit.problems.push(`Duplicate physical copy marker: ${instanceId}`);return;}
     const location:VerifiedGearLocation={instanceId,itemId,place,holderCharacterId,slot};
     observed.set(instanceId,location);
-    audit.linked.push(location);
+    (unknownIds.has(instanceId)?audit.unknownItemCopies:audit.linked).push(location);
   };
   const scanStacks=(stacks:readonly ItemStack[]|undefined,place:VerifiedGearPlace,holderCharacterId?:string)=>{
     for(const stack of stacks??[]){
@@ -127,7 +132,7 @@ export function auditCraftedGearOwnership(state:GameState):CraftedGearOwnershipA
   for(const entry of state.otherCharacters??[])scanCharacter(entry.character,entry.inventory,entry.overflow);
   scanStacks(state.bank.stacks,'bank');
   audit.unlocatedInstanceIds=[...byId.keys()].filter(id=>!observed.has(id));
-  audit.consistent=audit.problems.length===0&&audit.unlocatedInstanceIds.length===0&&audit.unmarkedPhysicalCopies===0;
+  audit.consistent=audit.problems.length===0&&audit.unlocatedInstanceIds.length===0&&audit.unmarkedPhysicalCopies===0&&audit.unknownItemCopies.length===0;
   return audit;
 }
 
@@ -190,8 +195,7 @@ export function setCraftedGearInstanceLock(state:GameState,instanceId:string,loc
   if(location.place!=='bank'&&location.holderCharacterId!==state.character.id)
     throw new Error('Cannot change another character\'s equipment protection');
   const records=craftedGearInstances(state);
-  return {...state,account:{...state.account,craftedGearInstances:records.map(record=>
-    record.id===instanceId?{...record,locked}:record)}};
+  return withCraftedGearInstances(state,records.map(record=>record.id===instanceId?{...record,locked}:record));
 }
 
 /**
@@ -298,7 +302,7 @@ export function disposeCraftedGearInstance(state:GameState,instanceId:string,met
   if(method==='sell'&&(!Number.isSafeInteger(def.value)||def.value<0))throw new Error('Invalid equipment vendor value');
   const source=location.place==='bank'?state.bank.stacks:location.place==='equipment_pouch'?equipmentPouch(state).stacks:state.inventory.stacks;
   const removed=withoutInstance(source,record.id);
-  let next:GameState={...state,account:{...state.account,craftedGearInstances:craftedGearInstances(state).filter(row=>row.id!==record.id)}};
+  let next:GameState=withCraftedGearInstances(state,craftedGearInstances(state).filter(row=>row.id!==record.id));
   if(location.place==='equipment_pouch')next={...next,character:{...next.character!,equipmentPouch:{...equipmentPouch(next),stacks:removed}}};
   else next={...next,[location.place]:{...state[location.place],stacks:removed}};
   if(method==='sell'){

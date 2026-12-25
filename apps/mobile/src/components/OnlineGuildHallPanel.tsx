@@ -1,3 +1,7 @@
+import {levelLabel} from '../i18n/unit-labels';
+import {contentText} from '../i18n/content-text';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {SectionHeadingV2} from './GameUiV2';
 import {useGuildHallUiText} from '../i18n/guild-hall-ui';
@@ -34,6 +38,7 @@ interface HallNavigation {
 }
 const DESTINATIONS=['Overview','Construction','Bank','Shop','Legacy'] as const satisfies readonly HeadquartersSection[];
 export function OnlineGuildHallPanel(navigation:HallNavigation){
+ const language=useGameLanguage();
  const ui=useGuildHallUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [projection,setProjection]=useState<Projection>(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const hallMounted=useRef(true),hallRevision=useRef(0);
@@ -44,7 +49,7 @@ export function OnlineGuildHallPanel(navigation:HallNavigation){
   const current=()=>hallMounted.current&&hallRevision.current===revision;
   setLoading(true);setError('');
   try{const next=await loadOnlineGuildHallV44(force);if(current())setProjection(next)}
-  catch(reason){if(current())setError(reason instanceof Error?reason.message:ui('Unable to load Guild Hall.'))}
+  catch(reason){if(current())setError(gameErrorText(language,reason,'Unable to load Guild Hall.'))}
   finally{if(current())setLoading(false)}
  },[ui]);
  useEffect(()=>{void load()},[load]);
@@ -55,6 +60,7 @@ export function OnlineGuildHallPanel(navigation:HallNavigation){
 }
 
 export function GuildHallView({projection,loading=false,error='',onRefresh,activeSection,onSectionChange,onTokenRewardsChanged,headerHelp,playerState,previewMode=false}:{projection:NonNullable<Projection>;loading?:boolean;error?:string;onRefresh?:()=>void;previewMode?:boolean}&HallNavigation){
+ const language=useGameLanguage();
  const ui=useGuildHallUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const compactLayout=width<390||fontScale>=1.25;
@@ -91,7 +97,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   setShopLoading(true);setShopError('');
   const flight=(async()=>{
    try{const next=await loadOnlineGuildTokenShop();if(mounted.current)setShop(next)}
-   catch(reason){if(mounted.current)setShopError(reason instanceof Error?reason.message:ui('Could not load guild construction and bank balances.'))}
+   catch(reason){if(mounted.current)setShopError(gameErrorText(language,reason,'Could not load guild construction and bank balances.'))}
    finally{if(mounted.current)setShopLoading(false)}
   })().finally(()=>{if(shopFlight.current===flight)shopFlight.current=null;});
   shopFlight.current=flight;return flight;
@@ -120,8 +126,8 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
  ];
  // Hall level as tier stripes: one per level, the next level marked in quest gold.
  const renderHallProgress=()=> <View style={s.hero}>
-  <View style={s.between}><View style={s.flex}><Text style={s.heroTitle}>{stage}</Text><Text style={s.note}>{ui('{count} completed Guild Projects',{count:state.lifetimeProjectsCompleted})}</Text></View><View style={s.levelBadge}><Text style={s.level}>Lv {level}</Text><Text style={s.note}>/ 10</Text></View></View>
-  <View accessible accessibilityLabel={ui("Hall Progress")+' · Lv '+level+' / 10'} style={s.levelStripes}>{Array.from({length:10},(_,index)=><View key={index} style={[s.levelStripe,{backgroundColor:index<level?social:index===level?quest:C.panel2}]}/>)}</View>
+  <View style={s.between}><View style={s.flex}><Text style={s.heroTitle}>{contentText(language,stage)}</Text><Text style={s.note}>{ui('{count} completed Guild Projects',{count:state.lifetimeProjectsCompleted})}</Text></View><View style={s.levelBadge}><Text style={s.level}>{levelLabel(language,level)}</Text><Text style={s.note}>/ 10</Text></View></View>
+  <View accessible accessibilityLabel={ui("Hall Progress")+' · '+levelLabel(language,level)+' / 10'} style={s.levelStripes}>{Array.from({length:10},(_,index)=><View key={index} style={[s.levelStripe,{backgroundColor:index<level?social:index===level?quest:C.panel2}]}/>)}</View>
   <StatBar rounded label={ui("Hall Progress")} current={level>=10?1:Math.max(0,state.hallProgress-previous)} max={level>=10?1:Math.max(1,next-previous)}/>
   <Text style={s.note}>{level>=10?ui('Launch Hall level cap reached.'):ui('{count} Hall Progress to Level {level}',{count:hallRemaining.toLocaleString(),level:level+1})}</Text>
  </View>;
@@ -141,7 +147,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
    <View style={[s.heading,compactLayout&&s.headingCompact]}><Text accessibilityRole="header" style={[s.headingText,{color:quest}]}>{ui('Next guild construction')}</Text><Pressable accessibilityRole="button" onPress={()=>navigate('Construction')} style={({pressed})=>[s.link,pressed&&s.pressed]}><Text style={s.linkText}>{ui("View all")} ›</Text></Pressable></View>
    {shopFallback()}
    {nextProject?<Panel style={s.priority}>
-    <View style={s.between}><View style={s.flex}><Text style={s.priorityTitle}>{guildConstructionBlueprint(nextProject.id)?.name??ui('Guild Construction')}</Text><Text style={s.note}>{ui('Guild Lv {level} · {benefit}',{level:nextProject.guildLevel,benefit:guildConstructionBlueprint(nextProject.id)?.benefit??ui('Permanent guild upgrade')})}</Text></View><Text style={s.percent}>{required?Math.round(100*funded/required):0}%</Text></View>
+    <View style={s.between}><View style={s.flex}><Text style={s.priorityTitle}>{contentText(language,guildConstructionBlueprint(nextProject.id)?.name??ui('Guild Construction'))}</Text><Text style={s.note}>{ui('Guild Lv {level} · {benefit}',{level:nextProject.guildLevel,benefit:guildConstructionBlueprint(nextProject.id)?.benefit??ui('Permanent guild upgrade')})}</Text></View><Text style={s.percent}>{required?Math.round(100*funded/required):0}%</Text></View>
     <StatBar rounded label={ui("Materials allocated")} current={funded} max={Math.max(1,required)}/>
     {needs.filter(req=>Math.max(0,funding?.resources[req.key]??0)<req.amount).slice(0,4).map(req=>{
      const allocated=Math.min(req.amount,Math.max(0,funding?.resources[req.key]??0)),remaining=Math.max(0,req.amount-allocated);
@@ -156,10 +162,10 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
    <View style={s.heading}><Text accessibilityRole="header" style={[s.headingText,{color:social}]}>{ui('Active construction benefits')}</Text><Text style={s.counter}>{ui('{count} unlocked',{count:benefitsList.length})}</Text></View>
    <Panel flat style={s.benefitList}>
     {benefitsList.length?benefitsList.slice(0,4).map((item,index)=><View key={item.name} style={[s.benefit,index>0&&s.benefitDivider]}><Text style={s.check}>✓</Text><View style={s.flex}><Text style={s.benefitTitle}>{item.name}</Text><Text style={s.note}>{item.detail}</Text></View></View>):<Text style={s.copy}>{ui('Complete Guild Construction to unlock permanent shared bonuses.')}</Text>}
-    <Text style={s.note}>{ui('Shop quality unlocked: {quality}. Construction does not award free items.',{quality:benefits.shopQuality.charAt(0).toUpperCase()+benefits.shopQuality.slice(1)})}</Text>
+    <Text style={s.note}>{ui('Shop quality unlocked: {quality}. Construction does not award free items.',{quality:contentText(language,benefits.shopQuality.charAt(0).toUpperCase()+benefits.shopQuality.slice(1))})}</Text>
    </Panel>
    <View style={s.heading}><Text accessibilityRole="header" style={[s.headingText,{color:social}]}>{ui('Hall facilities')}</Text><Pressable accessibilityRole="button" onPress={()=>navigate('Legacy')} style={({pressed})=>[s.link,pressed&&s.pressed]}><Text style={s.linkText}>{ui("View details")} ›</Text></Pressable></View>
-   <View style={s.facilityList}>{GUILD_HALL_FACILITIES.slice(0,4).map(def=>{const tier=state.facilities[def.id].tier;return <Pressable key={def.id} accessibilityRole="button" accessibilityLabel={def.name+' · '+ui('Tier {tier}/5',{tier})} onPress={()=>navigate('Legacy')} style={({pressed})=>[s.facilityRow,pressed&&s.pressed]}><Image source={guildFacilityArtwork(def.id)} resizeMode="contain" style={s.facilityThumb} accessible={false}/><Text style={s.tileName}>{def.name}</Text><View accessible={false} style={s.tierPips}>{Array.from({length:5},(_,index)=><View key={index} style={[s.tierPip,{backgroundColor:index<tier?social:C.panel2}]}/>)}</View><Text style={s.chevron}>›</Text></Pressable>})}</View>
+   <View style={s.facilityList}>{GUILD_HALL_FACILITIES.slice(0,4).map(def=>{const tier=state.facilities[def.id].tier;return <Pressable key={def.id} accessibilityRole="button" accessibilityLabel={contentText(language,def.name)+' · '+ui('Tier {tier}/5',{tier})} onPress={()=>navigate('Legacy')} style={({pressed})=>[s.facilityRow,pressed&&s.pressed]}><Image source={guildFacilityArtwork(def.id)} resizeMode="contain" style={s.facilityThumb} accessible={false}/><Text style={s.tileName}>{contentText(language,def.name)}</Text><View accessible={false} style={s.tierPips}>{Array.from({length:5},(_,index)=><View key={index} style={[s.tierPip,{backgroundColor:index<tier?social:C.panel2}]}/>)}</View><Text style={s.chevron}>›</Text></Pressable>})}</View>
   </View>:null}
   {section==='Construction'?<View style={s.root}>
    {shopFallback()}
@@ -170,7 +176,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   </View>:null}
   {section==='Bank'?<View style={s.root}>
    {returnSelection?<View style={s.bankReturn}>
-    <View style={s.flex}><Text style={s.priorityTitle}>{guildConstructionBlueprint(returnSelection.templateId)?.name??ui('Guild Construction')}</Text><Text style={s.note}>{ui('Continue funding your selected upgrade')}</Text></View>
+    <View style={s.flex}><Text style={s.priorityTitle}>{contentText(language,guildConstructionBlueprint(returnSelection.templateId)?.name??ui('Guild Construction'))}</Text><Text style={s.note}>{ui('Continue funding your selected upgrade')}</Text></View>
     <GameButton compact tone="secondary" title={ui('Back to Construction')} onPress={()=>{setBankFocus(null);navigate('Construction')}}/>
    </View>:null}
    {shopFallback()}
@@ -182,12 +188,12 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   {section==='Legacy'?<View style={s.root}>{renderHallProgress()}<Text style={s.headingText}>{ui('Hall facilities')}</Text><Text style={s.copy}>{ui('Facilities advance automatically through Guild Projects. Construction and Guild Skills grant their own separate benefits.')}</Text>
    {GUILD_HALL_FACILITIES.map(def=>{const facility=state.facilities[def.id],tier=facility.tier,threshold=DEFAULT_GUILD_HALL_POLICY.facilityProgressThresholds[tier],requiredLevel=def.tierHallLevels[tier];return <View key={def.id} style={s.facility}>
     <Image source={guildFacilityArtwork(def.id)} resizeMode="contain" style={s.facilityImage} accessible={false}/>
-    <View style={s.flex}><View style={s.between}><Text style={s.priorityTitle}>{def.name}</Text><Text style={s.tileTier}>T{tier}/5</Text></View><Text style={s.note}>{def.description}</Text>
+    <View style={s.flex}><View style={s.between}><Text style={s.priorityTitle}>{contentText(language,def.name)}</Text><Text style={s.tileTier}>T{tier}/5</Text></View><Text style={s.note}>{contentText(language,def.description)}</Text>
     {tier<5?<><StatBar rounded label={ui("Facility progress")} current={Math.min(facility.progress,threshold)} max={Math.max(1,threshold)}/><Text style={[s.note,{color:level<requiredLevel?C.warning:C.muted}]}>{level<requiredLevel?ui('Hall Level {level} required · ',{level:requiredLevel}):''}{ui('+{count} project progress needed',{count:Math.max(0,threshold-facility.progress).toLocaleString()})}</Text></>:null}
     </View></View>})}
    <QuestBoard><View style={s.between}><Text style={s.headingText}>{ui('Trophy Room')}</Text><Text style={s.note}>{ui('{count} recorded',{count:state.trophies.length})}</Text></View>
     <Text style={s.copy}>{ui('Future Guild Legacy will preserve major trophies and season records permanently.')}</Text>
-    {state.trophies.slice(0,10).map(trophy=><View key={trophy.trophyKey} style={s.trophy}><Text style={s.priorityTitle}>{trophy.label}</Text><Text style={s.copy}>{trophy.description||trophy.sourceKind}</Text><Text style={s.note}>{new Date(trophy.earnedAtMs).toLocaleDateString()}</Text></View>)}
+    {state.trophies.slice(0,10).map(trophy=><View key={trophy.trophyKey} style={s.trophy}><Text style={s.priorityTitle}>{contentText(language,trophy.label)}</Text><Text style={s.copy}>{contentText(language,trophy.description||trophy.sourceKind)}</Text><Text style={s.note}>{new Date(trophy.earnedAtMs).toLocaleDateString()}</Text></View>)}
     {!state.trophies.length?<Text style={s.note}>{ui('No recorded trophies yet.')}</Text>:null}
    </QuestBoard>
   </View>:null}

@@ -57,7 +57,7 @@ function check(read,migrations){
     const re=new RegExp('(?:^|\\n)\\s*export\\s+const\\s+'+name+'\\s*=\\s*false(?:\\s+as\\s+const)?\\s*;','m');
     if(!re.test(source(key)))failures.push(name+' must be explicitly exported as false');
   };
-  for(const name of ['RANKINGS_RELEASED','PLAYER_MARKET_RELEASED','MARKET_AUTHENTICATED_SERVICE_READY'])
+  for(const name of ['PLAYER_MARKET_RELEASED','MARKET_AUTHENTICATED_SERVICE_READY'])
     requireExportFalse('flags',name);
   // Shared gameplay and backend bundles remain immutable and disabled.
   requireExportFalse('flags','ACCOUNT_SOCIAL_IDENTITY_RELEASED');
@@ -153,7 +153,6 @@ function selfTest(){
     ['regional-combat-reenabled',paths.worldScreen,'OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE=false','OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE=true'],
     ['regional-combat-gate-bypass',paths.worldScreen,'{OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&onRegionalRewardsChanged?','{sunscar&&onRegionalRewardsChanged?'],
     ['regional-story-container-hidden',paths.worldScreen,'||frostmarch;',';'],
-    ['rankings-release',paths.flags,'RANKINGS_RELEASED=false','RANKINGS_RELEASED=true'],
     ['market-auth-release',paths.flags,'MARKET_AUTHENTICATED_SERVICE_READY=false','MARKET_AUTHENTICATED_SERVICE_READY=true'],
     ['social-name-shared-flag-bypass',paths.flags,'ACCOUNT_SOCIAL_IDENTITY_RELEASED=false','ACCOUNT_SOCIAL_IDENTITY_RELEASED=true'],
     ['profile-cosmetics-render-release',paths.flags,'PROFILE_ANIMATED_COSMETICS_RELEASED=false','PROFILE_ANIMATED_COSMETICS_RELEASED=true'],
@@ -202,6 +201,6 @@ if(failures.length){
   for(const problem of failures)console.error('HIDDEN RELEASE FENCE: '+problem);
   process.exitCode=1;
 }else{
-  console.log('PASS: production Social Names requires exact build opt-in; World Boss, Party Events, Guild PvE, Rankings and Market remain release-disabled');
+  console.log('PASS: production Social Names requires exact build opt-in; World Boss, Party Events, Guild PvE and Market remain release-disabled');
   if(process.argv.includes('--self-test'))selfTest();
 }

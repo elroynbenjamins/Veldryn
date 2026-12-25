@@ -1,3 +1,6 @@
+import {timeUnits} from '../i18n/duration-format';
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {accountText} from '../i18n/account';
 import {rarityMeta} from '../core/item-rarity';
 import {useEffect,useMemo,useState,type ReactNode} from 'react';
@@ -5,14 +8,20 @@ import {BackHandler,Image,Pressable,ScrollView,StyleSheet,Text,View} from 'react
 import type {GameState,GearSlot} from '../core/types';
 import {
  WORKSHOP_SLOT_LABELS_V2,workshopBonusStatsV2,workshopCodexV2,workshopDurationV2,workshopOddsV2,
- workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopRareMaterialV2,workshopRecipeV2,workshopSetV2,workshopStatsV2,workshopSumStatsV2,workshopTiersV2,
+ workshopPercentV2,workshopPieceV2,workshopPlayerV2,workshopQualityChanceV2,workshopRareMaterialV2,workshopRecipeV2,workshopSetV2,workshopCraftStatsV2,workshopSumStatsV2,workshopTiersV2,workshopWearBlockV2,workshopSlotCodexV2,workshopSlotPiecesV2,SLOT_ORDER,
  type WorkshopPieceV2,type WorkshopPlayerV2,type WorkshopProfessionV2,type WorkshopSetV2,type WorkshopTabV2,
 } from '../core/workshop-v2';
 import type {EquipmentV2BaseStats} from '../core/equipment-crafting-v2-foundation';
 import {equipmentV2RuntimeArtworkById} from '../theme/equipment-v2-runtime-art.generated';
 import {equipmentV2WeaponArtworkSource} from '../theme/equipment-v2-weapon-art.generated';
+import {equipmentStandInIconSource,equipmentStandInWeaponArtSource} from '../theme/equipment-art-source';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {displayStat} from '../core/stat-display';
+import {germanPercentSpacing} from '../i18n/weapon-bonus-ux';
+import {forgeLevel,forgeRarityBonusPercent} from '../core/forge-mastery';
+import {rollMultiplierLabel,rollMultiplierStack,rollQualityLuck,rollOutcomeRibbon} from '../core/equipment-roll-outcome';
+import type {ItemRarity} from '../core/item-rarity';
+import {SLOT_ICONS} from '../theme/slot-icons';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,touchTargetMin,typography,type ThemeColors} from '../theme/theme';
 import {DisclosureV2,FilterChipV2,ScreenHeadingV2} from './GameUiV2';
@@ -55,7 +64,7 @@ export type WorkshopForgeActionsV2={
  claimFeedback?:ReactNode;
 };
 type Forge=WorkshopForgeActionsV2&{state:GameState};
-type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';equippable:boolean};
+type View_={material?:string;screen:'codex'|'set'|'piece';tier:number;profession:WorkshopProfessionV2;tab:WorkshopTabV2;setId?:string;pieceId?:string;from?:'codex'|'set';equippable:boolean;slot?:GearSlot};
 /** Rare sets (T1-T4 rare sets and T5 blueprint sets) wear the Rare gear colour on their name, border and badge. */
 const rareSetTone=(C:ThemeColors)=>{const m=rarityMeta('rare');return {fg:C.dark?m.color:m.lightTextColor,bg:m.surface};};
 const RARITY_LABEL:Record<string,string>={common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary',mythic:'Mythic'};
@@ -70,12 +79,20 @@ function blockerText(value:string,w:Copy){
  let m=/^Needs (\w+) Lv (\d+) \(you are Lv (\d+)\)$/.exec(value);
  if(m)return w('Needs {skill} Lv {level} (you are Lv {current})',{skill:w(m[1]),level:m[2],current:m[3]});
  m=/^Need (\d+) more (.+)$/.exec(value);
- if(m)return w('Need {count} more {item}',{count:m[1],item:m[2]});
+ if(m)return w('Need {count} more {item}',{count:m[1],item:w(m[2])});
  m=/^Missing (\d+) materials$/.exec(value);
  if(m)return w('Missing {count} materials',{count:m[1]});
  m=/^Wear from Lv (\d+) \(you are Lv (\d+)\)$/.exec(value);
  if(m)return w('Wear from Lv {level} (you are Lv {current})',{level:m[1],current:m[2]});
  return w(value);
+}
+/** "4,000 g", in Chinese "4,000金币". */
+const goldUnit=(language:Language)=>language==='zh'?'金币':' g';
+/** The region stands on the banner, so a set is called by its family. Words that mean something else elsewhere keep the full name. */
+const FULL_SET_NAME:ReadonlySet<string>=new Set(['Guard','Stalker']);
+function setTitle(language:Language,set:WorkshopSetV2){
+ const short=FULL_SET_NAME.has(set.shortName)?set.shortName:contentText(language,set.shortName);
+ return language==='en'||short!==set.shortName?short:contentText(language,set.name);
 }
 function sourceText(value:string,w:Copy){
  const made=/^Made by (\w+)$/.exec(value);
@@ -93,7 +110,7 @@ function reasonText(value:string,w:Copy){
  ];
  for(const [pattern,source,names] of patterns){
   const m=pattern.exec(value);
-  if(m)return w(source,Object.fromEntries(names.map((name,i)=>[name,name==='skill'?w(cap(m[i+1])):m[i+1]])));
+  if(m)return w(source,Object.fromEntries(names.map((name,i)=>[name,name==='skill'?w(cap(m[i+1])):name==='item'?w(m[i+1]):m[i+1]])));
  }
  return w(value);
 }
@@ -121,6 +138,7 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  /** Called after moving between Codex, Set and Piece, so an embedding screen can scroll back to the top. */
  onScreenChange?:()=>void;
 }){
+ const language=useGameLanguage();
  // The per-second clock lives in the few rows that show time (see useForgeNow),
  // not here: ticking at the root re-rendered the whole Workshop every second for
  // as long as any Forge job existed, including screens that show no timer.
@@ -142,8 +160,8 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
  useEffect(()=>{if(!nested)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{back();return true;});return()=>sub.remove();});
  const codexTitle=scope?w('{skill} Workshop',{skill:w(cap(scope))}):w('Workshop');
  // The region is already on the banner and the piece caption, so headings drop it ("Sunscar Blackscript Boots" → "Blackscript Boots").
- const pieceTitle=piece?piece.name.replace(new RegExp('^'+(tiers.find(t=>t.tier===piece.tier)?.region??'')+' '),''):undefined;
- const title=v.screen==='codex'?codexTitle:v.screen==='set'&&set?set.shortName:pieceTitle??codexTitle;
+ const pieceTitle=piece?language!=='en'?contentText(language,piece.name):piece.name.replace(new RegExp('^'+(tiers.find(t=>t.tier===piece.tier)?.region??'')+' '),''):undefined;
+ const title=v.screen==='codex'?codexTitle:v.screen==='set'&&set?setTitle(language,set):pieceTitle??codexTitle;
  const body=<>
    {v.screen==='codex'&&forge&&!embedded?<ForgeQueue forge={forge} s={s} C={C}/>:forge&&(forgeStrip??!embedded)?<ForgeStrip forge={forge} s={s} C={C}/>:null}
    {/* The Piece page shows the claim result beside its own Claim and Craft buttons instead. */}
@@ -154,7 +172,7 @@ export function WorkshopV2({state,onExit,notice,forge:actions,scope,embedded=fal
    {v.material?<ResourceCodexDetailSheet key={v.material} itemId={v.material} state={state} onClose={()=>go({material:undefined})} onNavigateSource={onNavigate} onOpenCompanions={onOpenCompanions}/>:null}
  </>;
  if(embedded)return <View style={s.embedded}>
-  {v.screen!=='codex'?<ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel={w('Back to {name}',{name:v.screen==='piece'&&v.from==='set'&&set?set.shortName:codexTitle})}/>:null}
+  {v.screen!=='codex'?<ScreenHeadingV2 title={title} domain="crafting" onBack={back} backLabel={w('Back to {name}',{name:v.screen==='piece'&&v.from==='set'&&set?setTitle(language,set):codexTitle})}/>:null}
   {body}
  </View>;
  return <View style={s.root}>
@@ -178,26 +196,37 @@ function startTier(tiers:ReturnType<typeof workshopTiersV2>,p:WorkshopPlayerV2,s
 
 type S=ReturnType<typeof makeStyles>;
 function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<View_>)=>void;tiers:ReturnType<typeof workshopTiersV2>;player:WorkshopPlayerV2;scope?:WorkshopScopeV2;xp?:{ratio:number;label:string;mastered?:boolean};s:S;C:ThemeColors;accent:string}){
- const {w}=useWorkshopCopy();
+ const {w,language}=useWorkshopCopy();
  const level=professionLevel(player,scope);
  const tier=tiers.find(t=>t.tier===v.tier)??tiers[0];
- const codex=useMemo(()=>workshopCodexV2(v.tier,v.profession,player.classId,!v.equippable),[v.tier,v.profession,player.classId,v.equippable]);
+ const full=useMemo(()=>workshopCodexV2(v.tier,v.profession,player.classId,!v.equippable),[v.tier,v.profession,player.classId,v.equippable]);
+ const codex=useMemo(()=>workshopSlotCodexV2(full,v.slot),[full,v.slot]);
+ const [slotOpen,setSlotOpen]=useState(false);
+ useEffect(()=>{if(!slotOpen)return;const sub=BackHandler.addEventListener('hardwareBackPress',()=>{setSlotOpen(false);return true;});return()=>sub.remove();},[slotOpen]);
+ // Slots with nothing at this tier stay in the picker, dimmed, so the grid does not jump around.
+ const slotsHere=new Set([...[...full.sets,...full.rare].flatMap(set=>set.pieces),...full.weapons,...full.drops].map(p=>p.slot));
  const allSets=[...codex.sets,...codex.rare];
- const tab:WorkshopTabV2=v.tab==='rare'?'sets':v.tab==='weapons'&&!codex.weapons.length?'sets':v.tab==='drops'&&!codex.drops.length?'sets':v.tab;
- const list=tab==='sets'?allSets:[];
- const loose=tab==='weapons'?codex.weapons:tab==='drops'?codex.drops:[];
+ // A picked slot skips the sets: one list of the pieces to craft, weapons included.
+ const slotPieces=v.slot?workshopSlotPiecesV2(codex,v.slot):null;
+ // Never leave an empty tab open while another has matches.
+ const counts={sets:slotPieces?slotPieces.length:allSets.length,weapons:slotPieces?0:codex.weapons.length,drops:slotPieces?0:codex.drops.length};
+ const wanted=v.tab==='rare'?'sets':v.tab;
+ const tab:WorkshopTabV2=counts[wanted]?wanted:(['sets','weapons','drops'] as const).find(id=>counts[id])??'sets';
+ const list=tab==='sets'&&!slotPieces?allSets:[];
+ const loose=tab==='weapons'?codex.weapons:tab==='drops'?codex.drops:slotPieces??[];
+ const region=tier.region+' ';
  const sorted=[...list].sort((a,b)=>Number(locked(a,player))-Number(locked(b,player))||b.pieces.length-a.pieces.length||a.name.localeCompare(b.name));
  return <>
   <View style={[s.banner,{borderLeftColor:tierTone(tier.tier,C)}]}>
    <View style={s.rowBetween}>
-    <Text numberOfLines={1} style={[typography.title,s.shrink,{color:tierTone(tier.tier,C)}]}>{tier.region}</Text>
-    <Text style={[typography.caption,{color:C.muted}]}>{w('Craft Lv {craft} · Wear Lv {wear}',{craft:tier.professionLevel,wear:tier.wearLevel})}</Text>
+    <Text numberOfLines={1} style={[typography.title,{flexShrink:0,color:tierTone(tier.tier,C)}]}>{contentText(language,tier.region)}</Text>
+    <Text style={[typography.caption,s.shrink,{color:C.muted,textAlign:'right'}]}>{w('Craft Lv {craft} · Wear Lv {wear}',{craft:tier.professionLevel,wear:tier.wearLevel})}</Text>
    </View>
    {xp?<View style={s.xpRow}><View accessibilityRole="progressbar" accessibilityLabel={w('{skill} XP',{skill:w(cap(scope!))})} accessibilityValue={{min:0,max:100,now:Math.round(xp.ratio*100)}} style={[s.xpTrack,{backgroundColor:C.line}]}><View style={{height:'100%',width:(xp.ratio*100)+'%' as `${number}%`,backgroundColor:accent}}/></View><Text style={[s.tiny,{color:C.muted,fontVariant:['tabular-nums']}]}>{w('Lv {level}',{level})} · {xp.mastered?w('Mastered'):xp.label}</Text></View>:null}
    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
-    {tiers.map(t=>{const on=t.tier===v.tier,lockedTier=level<t.professionLevel;return <Pressable key={t.tier} accessibilityRole="button" accessibilityLabel={w('Tier {tier}, {region}',{tier:t.tier,region:t.region})+(lockedTier?', '+w('needs level {level}',{level:t.professionLevel}):'')} accessibilityState={{selected:on}} onPress={()=>go({tier:t.tier,tab:'sets'})}
+    {tiers.map(t=>{const on=t.tier===v.tier,lockedTier=level<t.professionLevel;return <Pressable key={t.tier} accessibilityRole="button" accessibilityLabel={w('Tier {tier}, {region}',{tier:t.tier,region:contentText(language,t.region)})+(lockedTier?', '+w('needs level {level}',{level:t.professionLevel}):'')} accessibilityState={{selected:on}} onPress={()=>go({tier:t.tier,tab:'sets'})}
      style={({pressed})=>[s.tierChip,{borderColor:on?C.selectionLine:C.line,borderBottomColor:tierTone(t.tier,C),backgroundColor:on?C.selection:C.panel2},lockedTier&&!on&&s.lockedChip,pressed&&s.pressed]}>
-     <Text style={[typography.bodyStrong,{color:lockedTier?C.muted:tierTone(t.tier,C)}]}>T{t.tier}</Text><Text numberOfLines={1} style={[s.tiny,{color:C.muted}]}>{lockedTier?'🔒 '+t.professionLevel:t.region}</Text>
+     <Text style={[typography.bodyStrong,{color:lockedTier?C.muted:tierTone(t.tier,C)}]}>T{t.tier}</Text><Text numberOfLines={1} style={[s.tiny,{color:C.muted}]}>{lockedTier?'🔒 '+t.professionLevel:contentText(language,t.region)}</Text>
     </Pressable>;})}
    </ScrollView>
    {scope?null:<View accessibilityRole="radiogroup" accessibilityLabel={w('Profession')} style={[s.segment,{borderColor:C.line,backgroundColor:C.stage}]}>
@@ -207,12 +236,18 @@ function Codex({v,go,tiers,player,scope,xp,s,C,accent}:{v:View_;go:(p:Partial<Vi
     </Pressable>;})}
    </View>}
   </View>
-  <View style={s.chips}><FilterChipV2 label={w(v.equippable?'✓ Equippable':'All classes')} selected={v.equippable} onPress={()=>v.equippable?go({equippable:false}):go({equippable:true,screen:'codex',setId:undefined,pieceId:undefined,material:undefined})} domain="crafting"/><FilterChipV2 label={w('Sets · {count}',{count:allSets.length})} selected={tab==='sets'} onPress={()=>go({tab:'sets'})} domain="crafting"/><FilterChipV2 label={w('Weapons · {count}',{count:codex.weapons.length})} selected={tab==='weapons'} onPress={()=>go({tab:'weapons'})} domain="crafting" disabled={!codex.weapons.length}/>{codex.drops.length?<FilterChipV2 label={w('Drops · {count}',{count:codex.drops.length})} selected={tab==='drops'} onPress={()=>go({tab:'drops'})} domain="crafting"/>:null}</View>
+  <View style={s.chips}><FilterChipV2 icon={v.slot?SLOT_ICONS[v.slot]:undefined} label={v.slot?'▾':w('All')+' ▾'} accessibilityLabel={w('Filter by slot: {slot}',{slot:w(v.slot?WORKSHOP_SLOT_LABELS_V2[v.slot]:'All')})} selected={!!v.slot||slotOpen} onPress={()=>setSlotOpen(open=>!open)} domain="crafting"/><FilterChipV2 label={w(v.equippable?'✓ Equippable':'All classes')} selected={v.equippable} onPress={()=>v.equippable?go({equippable:false}):go({equippable:true,screen:'codex',setId:undefined,pieceId:undefined,material:undefined})} domain="crafting"/><FilterChipV2 label={v.slot?w(WORKSHOP_SLOT_LABELS_V2[v.slot])+' · '+counts.sets:w('Sets · {count}',{count:allSets.length})} selected={tab==='sets'} onPress={()=>go({tab:'sets'})} domain="crafting"/>{v.slot?null:<FilterChipV2 label={w('Weapons · {count}',{count:codex.weapons.length})} selected={tab==='weapons'} onPress={()=>go({tab:'weapons'})} domain="crafting" disabled={!codex.weapons.length}/>}{!v.slot&&codex.drops.length?<FilterChipV2 label={w('Drops · {count}',{count:codex.drops.length})} selected={tab==='drops'} onPress={()=>go({tab:'drops'})} domain="crafting"/>:null}</View>
+  {slotOpen?<View testID="workshop-slot-picker" accessibilityRole="radiogroup" style={[s.card,s.slotGrid]}>
+   {[undefined,...SLOT_ORDER].map(slot=>{const on=v.slot===slot,empty=!!slot&&!slotsHere.has(slot);return <Pressable key={slot??'all'} accessibilityRole="radio" accessibilityState={{checked:on,disabled:empty}} disabled={empty} onPress={()=>{go({slot});setSlotOpen(false);}}
+    style={({pressed})=>[s.slotOption,{borderColor:on?C.selectionLine:C.line,backgroundColor:on?C.selection:C.panel2},empty&&s.slotEmpty,pressed&&s.pressed]}>
+    {slot?<Image source={SLOT_ICONS[slot]} style={[s.slotIcon,{tintColor:on?C.text:C.muted}]}/>:<Text style={[s.slotGlyph,{color:on?C.text:C.muted}]}>✦</Text>}<Text numberOfLines={1} style={[typography.caption,s.shrink,{color:C.text,fontWeight:on?'800':'600'}]}>{w(slot?WORKSHOP_SLOT_LABELS_V2[slot]:'All')}</Text>
+   </Pressable>;})}
+  </View>:null}
   {tab==='drops'?<Text style={[typography.caption,s.note,{color:C.muted}]}>{w("Found in dungeons at this tier. These can't be crafted.")}</Text>:null}
-  {tab==='sets'&&codex.rare.length?<Text style={[typography.caption,s.note,{color:C.muted}]}>{w('Sets with a Blueprint badge need a rare blueprint drop from hunts.')}</Text>:null}
+  {tab==='sets'&&!slotPieces&&codex.rare.length?<Text style={[typography.caption,s.note,{color:C.muted}]}>{w('Sets with a Blueprint badge need a rare blueprint drop from hunts.')}</Text>:null}
   {sorted.map(set=><SetRow key={set.id} set={set} player={player} s={s} C={C} onPress={()=>go({screen:'set',setId:set.id})}/>)}
-  {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={p.name} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex'})}/>)}
-  {(tab==='weapons'||tab==='drops'?loose.length:sorted.length)===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{scope?w('Nothing to craft at this tier for {skill}.',{skill:w(cap(scope))}):w('Nothing to craft at this tier.')}</Text>:null}
+  {loose.map(p=><PieceRow key={p.id} piece={p} player={player} s={s} C={C} name={language==='en'&&p.name.startsWith(region)?p.name.slice(region.length):contentText(language,p.name)} onPress={()=>go({screen:'piece',pieceId:p.id,from:'codex'})}/>)}
+  {sorted.length+loose.length===0?<Text style={[typography.body,s.empty,{color:C.muted,borderColor:C.line}]}>{scope?w('Nothing to craft at this tier for {skill}.',{skill:w(cap(scope))}):w('Nothing to craft at this tier.')}</Text>:null}
  </>;
 }
 
@@ -226,14 +261,17 @@ function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlaye
  const badge=rare&&set.rareBlueprint?{label:w('RARE · BLUEPRINT'),fg:rare.fg,bg:rare.bg}:prof<set.professionLevel?{label:'🔒 '+w('LV {level}',{level:set.professionLevel}),fg:C.muted,bg:C.panel2}:owned?{label:w('{owned}/{total} OWNED',{owned,total:set.pieces.length}),fg:C.good,bg:C.goodSurface}:rare?{label:w('RARE'),fg:rare.fg,bg:rare.bg}:null;
  const thumbs=[...new Map(set.pieces.map(p=>[p.slot,p])).values()].slice(0,3);
  const stats=setBonusStats(set),role=setRole(set,stats),summary=setSummary(stats);
- return <Pressable accessibilityRole="button" accessibilityLabel={w('{name}, {role} set, {count} pieces',{name:set.name,role:w(ROLE_META[role].label),count:set.pieces.length})+(summary.length?', '+summary.map(([,label])=>lowerLabel(w(label),language)).join(' '+w('and')+' '):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,rare&&{borderColor:rare.fg},pressed&&s.pressed]}>
+ // Set pieces share one wear level and no class lock, so the first piece speaks for the set.
+ const tooLow=workshopWearBlockV2(set.pieces[0],player)==='level'?w('Can\'t equip yet · Wear Lv {level}',{level:set.wearLevel!}):null;
+ return <Pressable accessibilityRole="button" accessibilityLabel={w('{name}, {role} set, {count} pieces',{name:contentText(language,set.name),role:w(ROLE_META[role].label),count:set.pieces.length})+(summary.length?', '+summary.map(([,label])=>lowerLabel(w(label),language)).join(' '+w('and')+' '):'')+(tooLow?', '+tooLow:'')} onPress={onPress} style={({pressed})=>[s.card,s.row,s.setCard,rare&&{borderColor:rare.fg},pressed&&s.pressed]}>
   <View style={s.thumbs}>{thumbs.map((p,i)=><View key={p.id} style={[s.thumb,i>0&&s.thumbFan,{zIndex:3-i}]}><Art id={p.id} slot={p.slot} tier={p.tier} size={32} C={C}/></View>)}</View>
   <View style={s.flex}>
    <View style={s.rowTight}>
-    <Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:rare?rare.fg:C.text}]}>{set.shortName}</Text>
+    <Text numberOfLines={2} style={[typography.bodyStrong,s.shrink,{color:rare?rare.fg:C.text}]}>{setTitle(language,set)}</Text>
     <Text numberOfLines={1} style={[typography.caption,{color:C.muted}]}><RoleLabel role={role} C={C}/> · {w('{count} pc',{count:set.pieces.length})}</Text>
    </View>
    {summary.length?<Text numberOfLines={1} style={[typography.caption,s.statLine]}>{summary.map(([g,label,tone],i)=><Text key={g}>{i?<Text style={{color:C.muted}}> {w('and')} </Text>:null}<Text style={{color:C[tone] as string}}>{i?lowerLabel(w(label),language):w(label)}</Text></Text>)}</Text>:null}
+   {tooLow?<Text style={[typography.caption,{color:C.warning}]}>🔒 {tooLow}</Text>:null}
   </View>
   {badge?<Text style={[s.badge,{color:badge.fg,backgroundColor:badge.bg}]}>{badge.label}</Text>:null}
  </Pressable>;
@@ -241,16 +279,17 @@ function SetRow({set,player,s,C,onPress}:{set:WorkshopSetV2;player:WorkshopPlaye
 
 function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;open:(id:string)=>void}){
  const owned=set.pieces.filter(p=>player.owns(p.id)).length,prof=set.profession==='smithing'?player.smithing:player.tailoring;
- const total=workshopSumStatsV2(set.pieces.map(p=>workshopStatsV2(p,42)));
+ const total=workshopSumStatsV2(set.pieces.map(p=>workshopCraftStatsV2(p,42)));
  const {w,language}=useWorkshopCopy();
  const [beforeRole,afterRole]=w('{role} set').split('{role}');
  return <>
   <View style={[s.card,s.gap]}>
    <Text style={[typography.bodyStrong,{color:C.text}]}><Text style={{color:profColor(set.profession,C)}}>{w(cap(set.profession))}</Text> · {beforeRole}<RoleLabel role={setRole(set,setBonusStats(set))} C={C}/>{afterRole} · <Text style={{color:tierTone(set.tier,C)}}>T{set.tier}</Text></Text>
    <Text style={[typography.caption,{color:C.muted}]}>{w('Tier {tier} · Craft at Lv {craft} · Wear from Lv {wear} · {count} pieces · {owned} owned',{tier:set.tier,craft:set.professionLevel,wear:set.wearLevel??'—',count:set.pieces.length,owned})}</Text>
-   {set.rare?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>{w('Rare set. Stronger base stats and a bigger set bonus than other Tier {tier} sets. Each piece costs more materials and needs {material}, a rare hunt drop.',{tier:set.tier,material:workshopRareMaterialV2(set.tier)?.name??w('a rare material')})}</Text>:null}
+   {set.rare?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>{w('Rare set. Stronger base stats and a bigger set bonus than other Tier {tier} sets. Each piece costs more materials and needs {material}, a rare hunt drop.',{tier:set.tier,material:contentText(language,workshopRareMaterialV2(set.tier)?.name)||w('a rare material')})}</Text>:null}
    {set.rareBlueprint?<Text style={[s.notice,{color:rareSetTone(C).fg,backgroundColor:rareSetTone(C).bg}]}>{w('Rare set. Needs its blueprint, a rare drop from Frostmarch hunts. One copy teaches the whole set. You can still compare stats.')}</Text>
     :prof<set.professionLevel?<Text style={[s.notice,{color:C.muted,backgroundColor:C.panel2}]}>{w('🔒 Needs {skill} Lv {level} (you are Lv {current}). You can still compare stats.',{skill:w(cap(set.profession)),level:set.professionLevel,current:prof})}</Text>:null}
+   {workshopWearBlockV2(set.pieces[0],player)==='level'?<Text testID="workshop-set-wear-block" style={[s.notice,{color:C.warning,backgroundColor:C.panel2}]}>{w('Your character can\'t equip this yet. Wear from Lv {level} (you are Lv {current}).',{level:set.wearLevel!,current:player.characterLevel})}</Text>:null}
    <Text style={[typography.bodyStrong,{color:C.text}]}>{w('Set bonus')}</Text>
    {set.bonuses?set.bonuses.map(b=>{const on=owned>=b.pieces;return <View key={b.pieces} style={[s.bonusRow,{backgroundColor:on?C.goodSurface:C.panel2}]}>
     <Text style={[s.badge,{color:C.accent,backgroundColor:C.accentSurface}]}>{w('{count}pc',{count:b.pieces})}</Text>
@@ -269,14 +308,17 @@ function SetPage({set,player,s,C,open}:{set:WorkshopSetV2;player:WorkshopPlayerV
 }
 
 function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;s:S;C:ThemeColors;name:string;onPress:()=>void}){
+ const language=useGameLanguage();
  const r=piece.recipe,own=player.owns(piece.id);
  const {w}=useWorkshopCopy();
- return <Pressable accessibilityRole="button" accessibilityLabel={piece.name+(own?', '+w('owned'):'')} onPress={onPress} style={({pressed})=>[s.card,s.row,pressed&&s.pressed]}>
+ const block=workshopWearBlockV2(piece,player);
+ const blockLabel=block==='class'?w('OTHER CLASS'):block==='level'?'🔒 '+w('Wear Lv {level}',{level:piece.wearLevel!}):null;
+ return <Pressable accessibilityRole="button" accessibilityLabel={contentText(language,piece.name)+(own?', '+w('owned'):'')+(blockLabel?', '+blockLabel:'')} onPress={onPress} style={({pressed})=>[s.card,s.row,pressed&&s.pressed]}>
   <View style={[s.artBox,{borderColor:own?C.good:C.line}]}><Art id={piece.id} slot={piece.slot} tier={piece.tier} size={44} C={C}/></View>
   <View style={s.flex}>
-   <View style={s.rowTight}><Text numberOfLines={1} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>{w('OWNED')}</Text>:null}</View>
-   <StatChips stats={workshopStatsV2(piece,50)} s={s} C={C}/>
-   <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+' g · '+workshopDurationV2(r.seconds)+' · '+w(r.inputs.length===1?'{count} material':'{count} materials',{count:r.inputs.length}):w(WORKSHOP_SLOT_LABELS_V2[piece.slot])+' · '+w('dungeon drop')+(piece.wearLevel?' · '+w('wear Lv {level}',{level:piece.wearLevel}):'')}</Text>
+   <View style={s.rowTight}><Text numberOfLines={2} style={[typography.bodyStrong,s.shrink,{color:C.text}]}>{name}</Text>{own?<Text style={[s.badge,{color:C.good,backgroundColor:C.goodSurface}]}>{w('OWNED')}</Text>:null}{blockLabel?<Text numberOfLines={1} style={[s.badge,s.noShrink,{color:C.warning,backgroundColor:C.panel2}]}>{blockLabel}</Text>:null}</View>
+   <StatChips stats={workshopCraftStatsV2(piece,50)} s={s} C={C}/>
+   <Text style={[s.tiny,{color:C.muted}]}>{r?r.gold.toLocaleString()+goldUnit(language)+' · '+timeUnits(language,workshopDurationV2(r.seconds))+' · '+w(r.inputs.length===1?'{count} material':'{count} materials',{count:r.inputs.length}):w(WORKSHOP_SLOT_LABELS_V2[piece.slot])+' · '+w('Dungeon chest drop')+(piece.wearLevel?' · '+w('wear Lv {level}',{level:piece.wearLevel}):'')}</Text>
   </View>
   <Text style={[typography.title,{color:C.disabled}]}>›</Text>
  </Pressable>;
@@ -284,18 +326,20 @@ function PieceRow({piece,player,s,C,name,onPress}:{piece:WorkshopPieceV2;player:
 
 function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece:WorkshopPieceV2;player:WorkshopPlayerV2;forge?:Forge;state:GameState;onNavigate?:(destination:WorkingTowardDestination)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
  // Q50 Common is the neutral roll every craft starts from, and the stats the live item carries.
- const recipe=workshopRecipeV2(piece,player),stats=workshopStatsV2(piece,50),odds=workshopOddsV2(),bonus=workshopBonusStatsV2(piece);
- // Bars compare this piece's own stats against each other, so the profile reads at a glance.
- const peak=Math.max(...STAT_KEYS.map(k=>stats[k]),1);
- const {w}=useWorkshopCopy();
+ // A craft started now keeps this Forge rarity bonus until it is claimed, so the shown chances include it.
+ const rarityBonus=forgeRarityBonusPercent(forgeLevel(state));
+ const recipe=workshopRecipeV2(piece,player),stats=workshopCraftStatsV2(piece,50),odds=workshopOddsV2(rarityBonus),bonus=workshopBonusStatsV2(piece);
+ const {w,language}=useWorkshopCopy();
  const [oddsOpen,setOddsOpen]=useState(false);
  // Met = green; not yet = muted with a lock (locked content is not an error).
+ // Bars compare this piece's own stats against each other, so the profile reads at a glance.
+ const statPeak=Math.max(...STAT_KEYS.map(k=>stats[k]),1);
  const req=(ok:boolean,label:string)=><Text key={label} style={[s.badge,{color:ok?C.good:C.muted,backgroundColor:ok?C.goodSurface:C.panel2}]}>{ok?'✓ ':'🔒 '}{label}</Text>;
  return <>
   <View style={s.row}>
    <View style={[s.artBox,s.artLarge]}><Art id={piece.id} slot={piece.slot} tier={piece.tier} size={80} C={C}/></View>
    <View style={[s.flex,s.gapSm]}>
-    <Text style={[typography.caption,{color:C.muted}]}><Text style={{color:tierTone(piece.tier,C),fontWeight:'800'}}>T{piece.tier}</Text> {w(WORKSHOP_SLOT_LABELS_V2[piece.slot])} · <RoleLabel role={piece.role} C={C}/> · {recipe?w(cap(recipe.profession)):w('Dungeon drop')}{piece.setName?' · '+piece.setName:''}</Text>
+    <Text style={[typography.caption,{color:C.muted}]}><Text style={{color:tierTone(piece.tier,C),fontWeight:'800'}}>T{piece.tier}</Text> {w(WORKSHOP_SLOT_LABELS_V2[piece.slot])} · <RoleLabel role={piece.role} C={C}/> · {recipe?w(cap(recipe.profession)):w('Dungeon drop')}{piece.setName?' · '+w(piece.setName):''}</Text>
     <View style={s.miniChips}>
      {recipe?req(recipe.profLevel>=recipe.professionLevel,w(cap(recipe.profession))+' '+recipe.professionLevel):null}
      {piece.wearLevel?req(player.characterLevel>=piece.wearLevel,w('Wear Lv {level}',{level:piece.wearLevel})):null}
@@ -304,17 +348,19 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
    </View>
   </View>
 
+  {workshopWearBlockV2(piece,player)==='class'?<Text testID="workshop-piece-class-block" style={[s.notice,{color:C.warning,backgroundColor:C.panel2}]}>{w('This gear belongs to another class. Your character can\'t equip it.')}</Text>:null}
+
   <View style={[s.card,s.gap]}>
    <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('Stats')}</Text><Text style={[typography.caption,{color:C.muted}]}>{w('Common · Q50')}</Text></View>
    {STAT_KEYS.filter(k=>stats[k]>0).map(k=><View key={k} style={s.gapXs}>
     <View style={s.rowBetween}><Text style={[typography.body,{color:C.muted}]}>{w(STAT_META[k].label)}</Text><Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{displayStat(stats[k])}</Text></View>
-    <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:(stats[k]/peak*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/></View>
+    <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:(stats[k]/statPeak*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/></View>
    </View>)}
-   <Text style={[typography.caption,{color:C.muted}]}>{w('The base roll every craft starts from. Quality (Q0–Q100) moves these ×0.75–×1.25 and higher rarity raises them further, up to ×1.85.')}</Text>
+   {recipe?<Text style={[typography.caption,{color:C.muted}]}>{w('The base roll every craft starts from. Open Craft odds to see what quality and rarity do to it.')}</Text>:null}
   </View>
 
   {recipe?<RecipeCard recipe={recipe} player={player} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
-   :<View style={[s.card,s.gapXs]}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('How to get it')}</Text><Text style={[typography.body,{color:C.muted}]}>{w("Dungeon drop at Tier {tier}. It can't be crafted.",{tier:piece.tier})}</Text></View>}
+   :<View style={[s.card,s.gapXs]}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('How to get it')}</Text><Text style={[typography.body,{color:C.muted}]}>{w("Found in Regional Chests from Tier {tier} dungeons. It can't be crafted.",{tier:piece.tier})}</Text></View>}
 
   <View style={[s.card,s.gap]}>
    <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('Bonus stats')}</Text><Text style={[typography.caption,{color:C.muted}]}>{w('1 random at Common')}</Text></View>
@@ -322,14 +368,7 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
   </View>
 
   {recipe?<DisclosureV2 title={w('Craft odds')} summary={w('Common {common} · Rare or better {rare} · Q75+ {good}',{common:workshopPercentV2(odds.rarities[0].chance),rare:workshopPercentV2(odds.rareOrBetter),good:workshopPercentV2(odds.goodOrBetter)})} expanded={oddsOpen} onToggle={()=>setOddsOpen(o=>!o)}>
-   <View style={s.gapXs}>
-    {odds.rarities.map(r=>{const tone=rarityTone(r.rarity,C);return <View key={r.rarity} style={s.gapXs}>
-     <View style={s.rowBetween}><Text style={[typography.body,{color:tone}]}>{w(RARITY_LABEL[r.rarity])}</Text><Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{workshopPercentV2(r.chance)}</Text></View>
-     {/* Scaled against the likeliest outcome, so the rare tail stays visible instead of vanishing. */}
-     <View style={[s.bar,{backgroundColor:C.panel2}]}><View style={{height:'100%',borderRadius:3,width:Math.max(2,r.chance/odds.rarities[0].chance*100)+'%' as `${number}%`,backgroundColor:tone}}/></View>
-    </View>;})}
-    <Text style={[typography.caption,{color:C.muted}]}>{w('Every craft rolls rarity and quality (Q0–Q100) separately. Quality changes base stats from ×0.75 to ×1.25.')}</Text>
-   </View>
+   <StatRollCardV2 piece={piece} base={stats} rarityBonus={rarityBonus} w={w} language={language} s={s} C={C}/>
   </DisclosureV2>:null}
 
   {recipe?<View style={[s.card,s.gapXs,{borderColor:recipe.blockers.length?C.warning:C.good}]}>
@@ -342,9 +381,105 @@ function PiecePage({piece,player,forge,state,onNavigate,openMaterial,s,C}:{piece
  </>;
 }
 
+/** The Workshop's stat roll, read as the arithmetic the Forge actually performs:
+ * one base budget, times a quality roll, times a rarity roll. Both legs are
+ * explorable, because the question this screen answers is "what might I get?".
+ *
+ * The multipliers come from equipment-roll-outcome, the single module that reads
+ * what the Forge mints, so this preview cannot drift from the claimed item.
+ */
+const ROLL_QUALITY_PRESETS=[0,25,50,75,100] as const;
+function StatRollCardV2({piece,base,rarityBonus,w,language,s,C}:{piece:WorkshopPieceV2;base:EquipmentV2BaseStats;rarityBonus:number;w:Copy;language:Language;s:S;C:ThemeColors}){
+ // Q50 Common is the neutral roll: both multipliers are exactly 1.
+ const [quality,setQuality]=useState<number>(50);
+ const [rarity,setRarity]=useState<ItemRarity>('common');
+ const ribbon=useMemo(()=>rollOutcomeRibbon(piece.id,rarityBonus),[piece.id,rarityBonus]);
+ const stack=useMemo(()=>rollMultiplierStack(piece.id,1,rarity,quality),[piece.id,rarity,quality]);
+ // Within the previewed rarity, so the figure keeps discriminating at the top end.
+ const luck=useMemo(()=>rollQualityLuck(quality),[quality]);
+ const tone=rarityTone(rarity,C);
+ const keys=STAT_KEYS.filter(k=>base[k]>0);
+ const neutral=(k:typeof keys[number])=>base[k];
+ const rolled=(k:typeof keys[number])=>base[k]*stack.total;
+ // Bars compare this piece's own stats against each other, so the profile reads at a
+ // glance, exactly as before. Scaling to the piece's best possible roll instead would
+ // leave the common case a sliver and lose the profile. The roll's size is carried by
+ // the ghost: at Q50 Common it sits under the bar, a good roll pushes past it, and a
+ // poor one leaves it sticking out behind.
+ const peak=Math.max(...keys.map(k=>Math.max(rolled(k),neutral(k))),1);
+ const mult=(value:number)=>germanPercentSpacing(language,rollMultiplierLabel(value)),pct=(share:number)=>germanPercentSpacing(language,workshopPercentV2(share));
+ // The disclosure around this already supplies the frame and the "Craft odds" title,
+ // so the card chrome and a second heading would only nest one box inside another.
+ return <View style={s.gap}>
+  <View style={s.rowBetween}>
+   <Text style={[typography.body,{color:C.muted}]}>{w('If this craft rolls')}</Text>
+   <Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{w(RARITY_LABEL[rarity])} · Q{quality}</Text>
+  </View>
+
+  {keys.map(k=><View key={k} style={s.gapXs}>
+   <View style={s.rowBetween}>
+    <Text style={[typography.body,{color:C.muted}]}>{w(STAT_META[k].label)}</Text>
+    <Text style={[typography.bodyStrong,{color:C.text,fontVariant:['tabular-nums']}]}>{displayStat(rolled(k))}</Text>
+   </View>
+   <View style={[s.bar,{backgroundColor:C.panel2}]}>
+    <View style={{height:'100%',borderRadius:3,width:(rolled(k)/peak*100)+'%' as `${number}%`,backgroundColor:statColor(k,C)}}/>
+    {/* The neutral Q50 Common roll, edged and drawn over the bar so it stays visible whether this
+        roll is above it or below it. A filled band behind would vanish on a good roll. */}
+    <View style={[s.rollGhost,{left:(neutral(k)/peak*100)+'%' as `${number}%`,backgroundColor:C.text}]}/>
+   </View>
+  </View>)}
+  <Text style={[typography.caption,{color:C.muted}]}>{w('The tick is a Q50 Common craft — the neutral roll every other outcome is measured against.')}</Text>
+
+  <View style={[s.stackRow,{borderTopColor:C.line}]}>
+   <Text style={[typography.body,{color:C.muted}]}>{w('Base roll')}</Text>
+   <Text style={[typography.bodyStrong,{color:C.muted,fontVariant:['tabular-nums']}]}>{mult(1)}</Text>
+  </View>
+
+  <View style={s.gapXs}>
+   <View style={s.rowBetween}>
+    <Text style={[typography.body,{color:C.text}]}>{w('× Quality')} <Text style={{color:C.accent,fontVariant:['tabular-nums']}}>Q{quality}</Text></Text>
+    <Text style={[typography.bodyStrong,{color:C.accent,fontVariant:['tabular-nums']}]}>{mult(stack.qualityMultiplier)}</Text>
+   </View>
+   <View style={s.miniChips}>
+    {ROLL_QUALITY_PRESETS.map(q=><Pressable key={q} accessibilityRole="button" accessibilityState={{selected:q===quality}}
+      accessibilityLabel={w('Preview quality {quality}',{quality:q})} onPress={()=>setQuality(q)}
+      style={({pressed})=>[s.rollChip,{borderColor:q===quality?C.accent:C.line,backgroundColor:q===quality?C.accentSurface:C.panel2},pressed&&s.pressed]}>
+     <Text style={[typography.caption,{color:q===quality?C.accent:C.muted,fontWeight:'700',fontVariant:['tabular-nums']}]}>Q{q}</Text>
+    </Pressable>)}
+   </View>
+   <Text style={[typography.caption,{color:C.muted}]}>{quality===0?w('The floor. Every craft rolls at least this.')
+     :w('{percent} of crafts reach Q{quality} or better.',{percent:pct(workshopQualityChanceV2(quality)),quality})}</Text>
+  </View>
+
+  <View style={s.gapXs}>
+   <View style={s.rowBetween}>
+    <Text style={[typography.body,{color:C.text}]}>{w('× Rarity')} <Text style={{color:tone}}>{w(RARITY_LABEL[rarity])}</Text></Text>
+    <Text style={[typography.bodyStrong,{color:tone,fontVariant:['tabular-nums']}]}>{mult(stack.rarityMultiplier)}</Text>
+   </View>
+   <View style={s.miniChips}>
+    {ribbon.lanes.map(lane=>{const on=lane.rarity===rarity,laneTone=rarityTone(lane.rarity,C);
+     return <Pressable key={lane.rarity} accessibilityRole="button" accessibilityState={{selected:on}}
+       accessibilityLabel={w('Preview {rarity}, {percent} of crafts',{rarity:w(RARITY_LABEL[lane.rarity]),percent:pct(lane.chance)})} onPress={()=>setRarity(lane.rarity)}
+       style={({pressed})=>[s.rollChip,{borderColor:on?laneTone:C.line,backgroundColor:on?C.panelRaised:C.panel2},pressed&&s.pressed]}>
+      <Text style={[typography.caption,{color:on?laneTone:C.muted,fontWeight:'700'}]}>{w(RARITY_LABEL[lane.rarity])}</Text>
+      <Text style={[typography.caption,{color:C.muted,fontSize:10,fontVariant:['tabular-nums']}]}>{pct(lane.chance)}</Text>
+     </Pressable>;})}
+   </View>
+  </View>
+
+  <View style={[s.stackRow,{borderTopColor:C.lineStrong}]}>
+   <Text style={[typography.bodyStrong,{color:C.text}]}>{w('= This craft')}</Text>
+   <Text style={[typography.bodyStrong,{color:C.good,fontVariant:['tabular-nums']}]}>{mult(stack.total)}</Text>
+  </View>
+  <Text style={[typography.caption,{color:C.muted}]}>
+   {w('Q{quality} beats {percent} of {rarity} crafts.',{quality,percent:pct(luck),rarity:w(RARITY_LABEL[rarity])})}
+  </Text>
+ </View>;
+}
+
 function blueprintHint(blueprintId:string,owned:boolean,w:Copy){
  if(owned)return w('Your first craft from this set uses the blueprint and teaches every piece for good.');
- const names=eq2BlueprintSources(blueprintId).map(id=>MONSTERS.find(m=>m.id===id)?.name??id);
+ const names=eq2BlueprintSources(blueprintId).map(id=>w(MONSTERS.find(m=>m.id===id)?.name??id));
  return w('Rare drop from {sources}. One copy teaches the whole set.',{sources:names.length?names.join(', '):w('Frostmarch hunts')});
 }
 
@@ -359,6 +494,7 @@ function useForgeNow(forge:Forge){
 }
 
 function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:string;gold:number;seconds:number;s:S;C:ThemeColors}){
+ const language=useGameLanguage();
  const [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
  const now=useForgeNow(forge);
  const {w}=useWorkshopCopy();
@@ -372,17 +508,17 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
  const craft=async()=>{
   setBusy(true);setError(null);
   try{await forge.onCraft(recipeId,1);}
-  catch(cause){setError(cause instanceof Error?cause.message:w('Could not start this craft.'));}
+  catch(cause){setError(gameErrorText(language,cause,'Could not start this craft.'));}
   finally{setBusy(false);}
  };
- const cost=gold.toLocaleString()+' g · '+workshopDurationV2(seconds);
+ const cost=gold.toLocaleString()+goldUnit(language)+' · '+timeUnits(language,workshopDurationV2(seconds));
  return <View style={s.gapXs}>
   {queued?<View testID="workshop-piece-jobs" accessibilityLiveRegion="polite" style={[s.pieceJobs,{borderColor:jobs[0].ready?C.good:C.lineStrong,backgroundColor:jobs[0].ready?C.goodSurface:C.panel2}]}>
    <Text style={[typography.caption,{color:jobs[0].ready?C.good:C.muted,fontWeight:'800'}]}>{w('IN THE FORGE · {count}',{count:jobs.length})}</Text>
    {jobs.map(job=>{const progress=Math.max(.02,Math.min(1,1-job.remainingSeconds/Math.max(1,job.durationSeconds)));return <View key={job.id} style={s.gapXs}>
     <View style={s.rowBetween}>
      <Text style={[typography.body,s.flex,{color:job.ready?C.good:C.text,fontVariant:['tabular-nums']}]}>{job.ready?w('Ready · rarity revealed on claim'):job.waiting?w('Waiting · starts in {time}',{time:workshopDurationV2(job.startInSeconds)}):w('Crafting · {time} left',{time:workshopDurationV2(job.remainingSeconds)})}</Text>
-     {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={w('Claim {name}',{name:job.name})} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{w('Claim')}</Text></Pressable>:null}
+     {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={w('Claim {name}',{name:contentText(language,job.name)})} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{w('Claim')}</Text></Pressable>:null}
     </View>
     {job.active?<View accessibilityRole="progressbar" accessibilityValue={{min:0,max:100,now:Math.round(progress*100)}} style={[s.bar,{backgroundColor:C.bg}]}><View style={{height:'100%',borderRadius:3,width:(progress*100)+'%' as `${number}%`,backgroundColor:C.selectionLine}}/></View>:null}
    </View>;})}
@@ -401,37 +537,39 @@ function CraftButton({forge,pieceId,gold,seconds,s,C}:{forge:Forge;pieceId:strin
 
 /** One row that follows the player through the Workshop: what the Forge is doing, and Claim the moment something is ready. */
 function ForgeStrip({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
+ const language=useGameLanguage();
+ const {w}=useWorkshopCopy();
  const now=useForgeNow(forge);
  const model=equipmentCraftQueueModel(forge.state,now);
  if(!model.jobs.length)return null;
- const {w}=useWorkshopCopy();
  const ready=model.jobs.filter(job=>job.ready),next=model.jobs.filter(job=>job.active).sort((a,b)=>a.completesAtMs-b.completesAtMs)[0];
- const summary=[model.ready?w('{count} ready',{count:model.ready}):'',model.active?w('{count} crafting',{count:model.active})+(next?' · '+workshopDurationV2(next.remainingSeconds):''):'',model.waiting?w('{count} waiting',{count:model.waiting}):''].filter(Boolean).join(' · ');
+ const summary=[model.ready?w('{count} ready',{count:model.ready}):'',model.active?w('{count} crafting',{count:model.active})+(next?' · '+timeUnits(language,workshopDurationV2(next.remainingSeconds)):''):'',model.waiting?w('{count} waiting',{count:model.waiting}):''].filter(Boolean).join(' · ');
  return <View testID="workshop-forge-strip" style={[s.forgeStrip,{borderColor:ready.length?C.good:C.line,backgroundColor:ready.length?C.goodSurface:C.panel}]}>
   <Pressable accessibilityRole="button" accessibilityLabel={w('Forge · {summary}',{summary})} disabled={!forge.onOpenForge} onPress={forge.onOpenForge} style={({pressed})=>[s.forgeStripMain,pressed&&s.pressed]}>
    <Text style={[typography.bodyStrong,{color:C.text}]}>{w('Forge')}</Text>
    <Text numberOfLines={1} style={[typography.caption,s.flex,{color:ready.length?C.good:C.muted,fontVariant:['tabular-nums']}]}>{summary}</Text>
    {!ready.length&&forge.onOpenForge?<Text style={{color:C.muted}}>›</Text>:null}
   </Pressable>
-  {ready.length?<Pressable accessibilityRole="button" accessibilityLabel={ready.length>1?w('Claim all {count}',{count:ready.length}):w('Claim {name}',{name:ready[0].name})} onPress={()=>ready.length>1?forge.onClaimAllCrafts():forge.onClaimCraft(ready[0].id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{ready.length>1?w('Claim all {count}',{count:ready.length}):w('Claim')}</Text></Pressable>:null}
+  {ready.length?<Pressable accessibilityRole="button" accessibilityLabel={ready.length>1?w('Claim all {count}',{count:ready.length}):w('Claim {name}',{name:contentText(language,ready[0].name)})} onPress={()=>ready.length>1?forge.onClaimAllCrafts():forge.onClaimCraft(ready[0].id)} style={({pressed})=>[s.claimChip,{borderColor:C.primaryButtonBorder,backgroundColor:C.primaryButton},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.primaryButtonText}]}>{ready.length>1?w('Claim all {count}',{count:ready.length}):w('Claim')}</Text></Pressable>:null}
  </View>;
 }
 
 function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
+ const language=useGameLanguage();
+ const {w}=useWorkshopCopy();
  const now=useForgeNow(forge);
  const model=equipmentCraftQueueModel(forge.state,now);
  if(!model.jobs.length)return null;
  const jobs=[...model.jobs].sort((a,b)=>Number(b.ready)-Number(a.ready)||a.completesAtMs-b.completesAtMs).slice(0,4);
- const {w}=useWorkshopCopy();
  return <View style={[s.card,s.gapSm]}>
   <View style={s.rowBetween}>
    <Text style={[typography.bodyStrong,{color:C.text}]}>{w('Forge')}</Text>
    <Text style={[typography.caption,{color:C.muted}]}>{[model.active?w('{count} crafting',{count:model.active}):'',model.waiting?w('{count} waiting',{count:model.waiting}):'',model.ready?w('{count} ready',{count:model.ready}):''].filter(Boolean).join(' · ')}</Text>
   </View>
   {jobs.map(job=><View key={job.id} style={s.rowBetween}>
-   <Text numberOfLines={1} style={[typography.body,s.flex,{color:C.text}]}>{job.name}</Text>
-   {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={w('Claim {name}',{name:job.name})} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.good},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>{w('Claim')}</Text></Pressable>
-    :<Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{job.waiting?w('Starts in {time}',{time:workshopDurationV2(job.startInSeconds)}):workshopDurationV2(job.remainingSeconds)}</Text>}
+   <Text numberOfLines={1} style={[typography.body,s.flex,{color:C.text}]}>{contentText(language,job.name)}</Text>
+   {job.ready?<Pressable accessibilityRole="button" accessibilityLabel={w('Claim {name}',{name:contentText(language,job.name)})} onPress={()=>forge.onClaimCraft(job.id)} style={({pressed})=>[s.claimChip,{borderColor:C.good},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>{w('Claim')}</Text></Pressable>
+    :<Text style={[typography.caption,{color:C.muted,fontVariant:['tabular-nums']}]}>{job.waiting?w('Starts in {time}',{time:workshopDurationV2(job.startInSeconds)}):timeUnits(language,workshopDurationV2(job.remainingSeconds))}</Text>}
   </View>)}
   {model.ready>1?<Pressable accessibilityRole="button" onPress={forge.onClaimAllCrafts} style={({pressed})=>[s.craftButton,{backgroundColor:C.goodSurface},pressed&&s.pressed]}><Text style={[typography.bodyStrong,{color:C.good}]}>{w('Claim all {count}',{count:model.ready})}</Text></Pressable>:null}
  </View>;
@@ -439,28 +577,29 @@ function ForgeQueue({forge,s,C}:{forge:Forge;s:S;C:ThemeColors}){
 
 type RecipeView=NonNullable<ReturnType<typeof workshopRecipeV2>>;
 function RecipeCard({recipe,player,state,onNavigate,openMaterial,s,C}:{recipe:RecipeView;player:WorkshopPlayerV2;state:GameState;onNavigate?:(destination:WorkingTowardDestination)=>void;openMaterial:(id:string)=>void;s:S;C:ThemeColors}){
+ const language=useGameLanguage();
  const [openInput,setOpenInput]=useState<string|null>(null);
  const {w}=useWorkshopCopy();
  return <View style={[s.card,s.gap]}>
    <View style={s.rowBetween}><Text style={[typography.bodyStrong,{color:C.text}]}>{w('Recipe')}</Text><Text style={[typography.caption,{color:recipe.missing?C.warning:C.good}]}>{(n=>n?w(n===1?'{count} material short':'{count} materials short',{count:n}):w('All materials on hand'))(recipe.inputs.filter(i=>i.missing).length)}</Text></View>
    <View style={s.strip}>
     <Stat label={w('Gold')} value={recipe.gold.toLocaleString()} tone={player.gold<recipe.gold?C.bad:C.accent} s={s} C={C}/>
-    <Stat label={w('Time')} value={workshopDurationV2(recipe.seconds)} tone={C.text} s={s} C={C}/>
+    <Stat label={w('Time')} value={timeUnits(language,workshopDurationV2(recipe.seconds))} tone={C.text} s={s} C={C}/>
     <Stat label={w('{skill} XP',{skill:w(cap(recipe.profession))})} value={'+'+recipe.xp.toLocaleString()} tone={C.good} s={s} C={C}/>
    </View>
    {recipe.inputs.map(i=>{const open=openInput===i.itemId;return <View key={i.itemId} style={[s.inputWrap,{borderTopColor:C.line}]}>
-    <Pressable accessibilityRole="button" accessibilityLabel={w('{name}, have {have} of {need}',{name:i.name,have:i.have,need:i.need})} accessibilityState={{expanded:open}} onPress={()=>setOpenInput(open?null:i.itemId)} style={({pressed})=>[s.inputRow,pressed&&s.pressed]}>
-     <MaterialIcon itemId={i.itemId} name={i.name} size={24} box={30} C={C}/>
-     <View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{i.name}</Text><Text style={[s.tiny,{color:C.muted}]}>{sourceText(i.source,w)}{i.region?' · '+i.region:''}</Text></View>
+    <Pressable accessibilityRole="button" accessibilityLabel={w('{name}, have {have} of {need}',{name:contentText(language,i.name),have:i.have,need:i.need})} accessibilityState={{expanded:open}} onPress={()=>setOpenInput(open?null:i.itemId)} style={({pressed})=>[s.inputRow,pressed&&s.pressed]}>
+     <MaterialIcon itemId={i.itemId} name={contentText(language,i.name)} size={24} box={30} C={C}/>
+     <View style={s.flex}><Text style={[typography.bodyStrong,{color:C.text}]}>{contentText(language,i.name)}</Text><Text style={[s.tiny,{color:C.muted}]}>{sourceText(i.source,w)}{i.region?' · '+i.region:''}</Text></View>
      <View style={s.right}><Text style={[typography.bodyStrong,{color:i.missing?C.warning:C.good,fontVariant:['tabular-nums']}]}>{i.have} / {i.need}</Text><Text style={[s.tiny,{color:C.muted}]}>{i.missing?w('need {count}',{count:i.missing}):w('ready')}</Text></View>
      <Text style={[typography.body,{color:C.disabled}]}>{open?'⌃':'⌄'}</Text>
     </Pressable>
-    {open?<View style={[s.parts,{backgroundColor:C.stage}]}>{i.parts.length?<Text style={[s.tiny,{color:C.muted}]}>{w('Made from')}</Text>:null}{i.parts.map(p=><Pressable key={p.itemId} disabled={!resourceCodexEntryById(p.itemId)} accessibilityRole="button" accessibilityLabel={p.name} onPress={()=>openMaterial(p.itemId)} style={s.rowTight}>
-     <MaterialIcon itemId={p.itemId} name={p.name} size={16} box={22} C={C}/>
-     <Text style={[typography.caption,s.flex,{color:C.text}]}>{p.name}</Text>
+    {open?<View style={[s.parts,{backgroundColor:C.stage}]}>{i.parts.length?<Text style={[s.tiny,{color:C.muted}]}>{w('Made from')}</Text>:null}{i.parts.map(p=><Pressable key={p.itemId} disabled={!resourceCodexEntryById(p.itemId)} accessibilityRole="button" accessibilityLabel={contentText(language,p.name)} onPress={()=>openMaterial(p.itemId)} style={s.rowTight}>
+     <MaterialIcon itemId={p.itemId} name={contentText(language,p.name)} size={16} box={22} C={C}/>
+     <Text style={[typography.caption,s.flex,{color:C.text}]}>{contentText(language,p.name)}</Text>
      <Text style={[typography.caption,{color:i.missing&&p.have<Math.ceil(p.perOutput*i.missing)?C.warning:C.muted}]}>{i.missing?p.have+' / '+Math.ceil(p.perOutput*i.missing):w('{count} each',{count:fmtPer(p.perOutput)})}</Text>
     </Pressable>)}
-     <MaterialSourceLink itemId={i.itemId} name={i.name} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
+     <MaterialSourceLink itemId={i.itemId} name={contentText(language,i.name)} state={state} onNavigate={onNavigate} openMaterial={openMaterial} s={s} C={C}/>
     </View>:null}
    </View>;})}
   </View>;
@@ -494,19 +633,17 @@ function Stat({label,value,tone,s,C}:{label:string;value:string;tone:string;s:S;
 }
 function Art({id,slot,tier,size,C}:{id:string;slot:GearSlot;tier:number;size:number;C:ThemeColors}):ReactNode{
  const {w}=useWorkshopCopy();
- const src=Object.prototype.hasOwnProperty.call(equipmentV2RuntimeArtworkById,id)?equipmentV2RuntimeArtworkById[id]:undefined;
+ const src=(Object.prototype.hasOwnProperty.call(equipmentV2RuntimeArtworkById,id)?equipmentV2RuntimeArtworkById[id]:undefined)??equipmentStandInIconSource(id);
  if(src)return <Image source={src} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
- const weaponSrc=equipmentV2WeaponArtworkSource(id);
+ const weaponSrc=equipmentV2WeaponArtworkSource(id)??equipmentStandInWeaponArtSource(id);
  if(weaponSrc)return <Image source={weaponSrc} resizeMode="contain" fadeDuration={0} style={{width:size,height:size}}/>;
- // Art pending: a slot glyph in the tier colour, so the card still reads as gear of that tier.
+ // Art pending: a slot icon in the tier colour, so the card still reads as gear of that tier.
  const tone=tierTone(tier,C);
  return <View accessibilityLabel={w(WORKSHOP_SLOT_LABELS_V2[slot])} style={{alignItems:'center',justifyContent:'center',gap:size>=60?4:0}}>
-  <Text style={{color:tone,fontSize:Math.round(size*.5),lineHeight:Math.round(size*.6),opacity:.85}}>{SLOT_GLYPH[slot]}</Text>
+  <Image source={SLOT_ICONS[slot]} style={{width:Math.round(size*.55),height:Math.round(size*.55),tintColor:tone,opacity:.85}}/>
   {size>=44?<Text style={{color:C.muted,fontSize:size>=60?12:9,fontWeight:'800',letterSpacing:.4}}>{size>=60?w(WORKSHOP_SLOT_LABELS_V2[slot]):SLOT_SHORT[slot]}</Text>:null}
  </View>;
 }
-// Plain text glyphs only (no emoji presentation), so every placeholder takes the tier colour.
-const SLOT_GLYPH:Record<GearSlot,string>={helmet:'◓',chest:'⛊',gloves:'☰',legs:'⫴',boots:'⩍',weapon:'⚔',offhand:'⛨',cape:'⏚',amulet:'◈',ring:'◎'};
 /** One colour per tier, shared with tool and material icons: T1 grey, T2 green, T3 blue, T4 purple, T5 orange. */
 function tierTone(tier:number,C:ThemeColors){return [C.muted,C.muted,C.good,C.info,C.special,C.warning][tier]??C.muted;}
 /** Role colours echo the stat colours: damage ↔ Attack, tank ↔ Defense, support ↔ Health. */
@@ -606,12 +743,17 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  rail:{gap:spacing.xs,paddingTop:spacing.xs},
  tierChip:{minHeight:36,flexDirection:'row',gap:6,borderWidth:1,borderBottomWidth:3,borderRadius:radii.md,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.sm+2},
  chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
+ slotGrid:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
+ slotOption:{width:'31%',flexGrow:1,minHeight:touchTargetMin,flexDirection:'row',alignItems:'center',gap:spacing.xs,paddingHorizontal:spacing.sm,borderWidth:1,borderRadius:radii.md},
+ slotIcon:{width:20,height:20},
+ slotGlyph:{fontSize:18,lineHeight:22,width:20,textAlign:'center'},
+ slotEmpty:{opacity:.4},
  card:{padding:spacing.md,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  row:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
  rowTight:{flexDirection:'row',alignItems:'center',gap:spacing.xs},
  rowBetween:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:spacing.sm},
  gap:{gap:spacing.sm},gapSm:{gap:spacing.xs},gapXs:{gap:spacing.xs},
- flex:{flex:1,minWidth:0},shrink:{flexShrink:1},right:{alignItems:'flex-end'},
+ flex:{flex:1,minWidth:0},shrink:{flexShrink:1},noShrink:{flexShrink:0},right:{alignItems:'flex-end'},
  pressed:{opacity:.75},
  thumbs:{flexDirection:'row'},
  thumbFan:{marginLeft:-10},
@@ -631,6 +773,9 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  sectionLabel:{fontSize:12,fontWeight:'800',letterSpacing:.8,marginTop:spacing.xs,paddingHorizontal:spacing.xs},
  empty:{padding:spacing.lg,borderWidth:1,borderStyle:'dashed',borderRadius:radii.lg,textAlign:'center'},
  bar:{height:6,borderRadius:3,overflow:'hidden'},
+ rollGhost:{position:'absolute',top:0,bottom:0,width:4,marginLeft:-4,borderLeftWidth:1,borderRightWidth:1,borderColor:C.bg},
+ rollChip:{minHeight:touchTargetMin,minWidth:52,alignItems:'center',justifyContent:'center',gap:1,borderWidth:1,borderRadius:radii.md,paddingHorizontal:spacing.sm,paddingVertical:spacing.xs},
+ stackRow:{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:spacing.sm,borderTopWidth:1,paddingTop:spacing.sm},
  strip:{flexDirection:'row',gap:spacing.xs},
  stat:{flex:1,alignItems:'center',paddingVertical:spacing.sm,borderRadius:radii.md},
  inputWrap:{borderTopWidth:1,paddingTop:spacing.xs},

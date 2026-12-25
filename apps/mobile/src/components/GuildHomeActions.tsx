@@ -6,6 +6,7 @@ import type {ThemeColors} from '../theme/theme';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {useSocialText} from '../i18n/social';
 import {guildGuideLibraryText} from '../i18n/guild-guide-library';
+import {appText} from '../i18n/app-shell';
 import {ThemedIcon} from './ThemedNavigationIcon';
 import {LineworkIcon} from './LineworkIcon';
 import {GuildWeekGoals,GuildWeekTodos,guildWeekResetLabel,useGuildWeek} from './GuildWeekBoard';
@@ -14,9 +15,9 @@ import {GuildWeekGoals,GuildWeekTodos,guildWeekResetLabel,useGuildWeek} from './
  * Guild Home as "This week": what you can do now first, then the guild's shared
  * goals, activity, the notice board and the rest of the guild as plain rows.
  */
-export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread=0,canManage=false,characterId,onProjects,onQuests,onMuster,onShop,onPve,onRoster,onChat,onManage,onGuide}:{
+export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread=0,canManage=false,characterId,onProjects,onQuests,onMuster,onShop,onPve,onRoster,onChat,onManage,onGuide,onRankings}:{
  activity:ReactNode;board?:ReactNode;summary?:ReactNode;voteReminder?:ReactNode;chatUnread?:number;canManage?:boolean;characterId?:string;
- onProjects:()=>void;onQuests:()=>void;onMuster?:()=>void;onShop:()=>void;onPve:()=>void;onRoster:()=>void;onChat:()=>void;onManage:()=>void;onGuide?:()=>void;
+ onProjects:()=>void;onQuests:()=>void;onMuster?:()=>void;onShop:()=>void;onPve:()=>void;onRoster:()=>void;onChat:()=>void;onManage:()=>void;onGuide?:()=>void;onRankings?:()=>void;
 }){
  const C=useGameTheme(),st=useSocialText(),language=useGameLanguage(),s=useMemo(()=>makeStyles(C),[C]);
  const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');
@@ -46,6 +47,9 @@ export function GuildHomeActions({activity,board,summary,voteReminder,chatUnread
    <Pressable accessibilityRole="button" accessibilityLabel={st('Members')} onPress={onRoster} style={({pressed})=>[s.link,pressed&&s.pressed]}>
     <ThemedIcon name="friends" size={20} tint={social}/><Text style={s.linkTitle}>{st('Members')}</Text><Text style={s.chevron}>›</Text>
    </Pressable>
+   {onRankings?<Pressable accessibilityRole="button" accessibilityLabel={appText(language,'Leaderboards')} onPress={onRankings} style={({pressed})=>[s.link,pressed&&s.pressed]}>
+    <LineworkIcon name="collection" size={20} tint={social}/><Text style={s.linkTitle}>{appText(language,'Leaderboards')}</Text><Text style={s.chevron}>›</Text>
+   </Pressable>:null}
    {more.map(row=>({...row,icon:row.title==='Token Shop'?'store' as const:row.title==='Manage'?'settings' as const:'codex' as const,title:st(row.title)})).map(item=><Pressable key={item.title} accessibilityRole="button" accessibilityLabel={item.title} onPress={item.action} style={({pressed})=>[s.link,pressed&&s.pressed]}>
     <LineworkIcon name={item.icon} size={20} tint={social}/><Text style={s.linkTitle}>{item.title}</Text><Text style={s.chevron}>›</Text>
    </Pressable>)}

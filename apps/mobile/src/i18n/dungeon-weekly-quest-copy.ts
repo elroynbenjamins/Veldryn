@@ -11,7 +11,7 @@ const QUEST_COPY:Record<DungeonWeeklyQuestId,Record<Language,readonly [string,st
   it:['Incarico nel dungeon','Sconfiggi un boss del dungeon questa settimana.'],
   fr:['Mission de donjon','Vainquez un boss de donjon cette semaine.'],
   ru:['Задание подземелья','Победи босса подземелья на этой неделе.'],
-  tr:['Zindan Görevi','Bu hafta bir zindan patronunu yen.'],pt:['Dever de masmorra','Derrote um chefe de masmorra esta semana.'],
+  tr:['Zindan Görevi','Bu hafta bir zindan bossunu yen.'],pt:['Dever de masmorra','Derrote um chefe de masmorra esta semana.'],
  }),
  deep15:withIndonesian({
   en:['Deep Delver','Reach room 15 in a single dungeon run this week.'],

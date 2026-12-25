@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {localizedItemName} from '../i18n/starter-item-names';
 import {useRef,useState} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {itemDef} from '../content/items';
@@ -21,6 +23,7 @@ function statEffect(multiplier:number){
 
 /** Shared by Smithing and Tailoring. The only odds source is the selected recipe output. */
 export function ForgeOddsGuide({itemId,forgeLevel=1,alwaysOpen=false,textScale=1}:{itemId:string;forgeLevel?:number;alwaysOpen?:boolean;textScale?:number}){
+ const language=useGameLanguage();
  const C=useGameTheme(),{gt}=useGameplayText(),{width,fontScale}=useWindowDimensions();
  const [open,setOpen]=useState(false);
  const [selectedRarity,setSelectedRarity]=useState<ItemRarity>('rare');
@@ -66,7 +69,7 @@ export function ForgeOddsGuide({itemId,forgeLevel=1,alwaysOpen=false,textScale=1
   {alwaysOpen||open?<View style={[s.content,{borderTopColor:C.line},alwaysOpen&&s.directContent]}>
     <View style={s.sectionHead}>
      <Text style={[s.sectionTitle,{color:C.text}]}>{gt('Rarity')}</Text>
-     <Text style={[s.sectionItem,{color:C.muted}]}>{item.name}</Text>
+     <Text style={[s.sectionItem,{color:C.muted}]}>{localizedItemName(language,item.id)}</Text>
     </View>
     <View style={s.chanceGrid}>
      {outcomes.map(row=>{

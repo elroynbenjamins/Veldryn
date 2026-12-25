@@ -14,7 +14,7 @@ export function projectLoadedScoutRecovery(scope:ScoutRecoveryScope,quest:Scoped
  if(!quest||!same(scope,quest)||!same(scope,load.scope)||load.status!=='ready')return {status:'unverified'};
  return scoutingStoryRecovery({...scope,host:quest.host,snapshot:load.snapshot,nowMs});
 }
-export function createScoutRecoveryLoader(fetchSnapshot:(characterId:string)=>Promise<ScoutingSnapshotProjection>,publish:(load:ScoutRecoveryLoad)=>void){
+export function createScoutRecoveryLoader(fetchSnapshot:(characterId:string)=>Promise<ScoutingSnapshotProjection>,publish:(load:ScoutRecoveryLoad)=>void,onGameplayRevisionChanged?:()=>void){
  let generation=0;
  return {
   invalidate(){generation++;},
@@ -29,6 +29,8 @@ export function createScoutRecoveryLoader(fetchSnapshot:(characterId:string)=>Pr
    publish({status:'loading',scope});
    try{
     const snapshot=await fetchSnapshot(scope.characterId);
+    // The server reports this once, so a superseded read must still pass it on.
+    if(snapshot?.gameplayRevisionChanged===true&&snapshot.account?.accountId===scope.accountId)onGameplayRevisionChanged?.();
     if(ticket!==generation)return;
     if(snapshot?.account?.accountId!==scope.accountId||snapshot?.character?.characterId!==scope.characterId){publish({status:'unavailable',scope});return;}
     publish({status:'ready',scope,snapshot});

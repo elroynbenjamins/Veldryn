@@ -10,6 +10,8 @@
  * chosen here is saved to the character or sent to the server unless a server
  * tree is injected; the local board is a draft kept while the app is open.
  */
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {textD} from '../i18n/screen-copy-d';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
@@ -65,7 +67,7 @@ export function StatTreeScreen({
   if(!loadoutRepository||pendingRef.current)return;
   const gen=epochRef.current;pendingRef.current=true;setRepoBusy(true);setRepoError('');
   try{const v=await loadoutRepository.refresh();if(epochRef.current===gen)setRepoView(v);}
-  catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Could not load stat tree.');}
+  catch(e){if(epochRef.current===gen)setRepoError(gameErrorText(language,e,'Could not load stat tree.'));}
   finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
  },[loadoutRepository]);
  useEffect(()=>{
@@ -118,7 +120,7 @@ export function StatTreeScreen({
    // which build is live; the banner below offers that as a choice instead.
    if(v.activeSlot===null){const row=v.slots.find(x=>x.slot===repoSlot);
     if(row?.activationAllowed){const a=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:v.revision});if(epochRef.current===gen)setRepoView(a);}}
-  }catch(e){if(epochRef.current===gen)setRepoError(e instanceof Error?e.message:'Stat allocation not confirmed.');void repoRefresh();}
+  }catch(e){if(epochRef.current===gen)setRepoError(gameErrorText(language,e,'Stat allocation not confirmed.'));void repoRefresh();}
   finally{if(epochRef.current===gen){pendingRef.current=false;setRepoBusy(false);}}
  },[loadoutRepository,repoSlot,repoRefresh]);
 
@@ -184,7 +186,7 @@ export function StatTreeScreen({
   showsVerticalScrollIndicator={false}>
   <View style={s.topRow}>
    <View style={s.flex}><Text accessibilityRole="header" style={s.title}>{t('Stats')}</Text>
-    <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{data.name} · {t(data.role)} · {t('Lv {level}',{level})}</Text></View>
+    <Text style={s.subtitle}>{characterLabel&&characterLabel!==data.name?characterLabel+' · ':''}{contentText(language,data.name)} · {t(data.role)} · {t('Lv {level}',{level})}</Text></View>
    {onClose?<GameButton title={t('Close')} tone="secondary" compact onPress={onClose}/>:null}
   </View>
   <LoadoutTabStrip state={state} slots={repoTabSlots} selectedIndex={loadoutIndex} onSelect={setLoadoutIndex}/>
@@ -220,7 +222,7 @@ export function StatTreeScreen({
         and say plainly why it cannot be edited, rather than offering a board
         that would describe a different tree. */}
     <View style={s.between}><Text style={s.sectionLabel}>{t('STAT TREE')}</Text><Text style={s.pointCount}>{t('{available} available / {earned} earned',{available:scopedTree.pointsAvailable,earned:scopedTree.pointsTotal})}</Text></View>
-    {scopedTree.effects.length?confirmedTreeDisplayTotalsV2(scopedTree.effects).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{t(effect.label)}</Text><Text style={s.statValue}>{effect.value}</Text></View>)
+    {scopedTree.effects.length?confirmedTreeDisplayTotalsV2(scopedTree.effects).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{t(effect.label)}</Text><Text style={s.statValue}>{contentText(language,effect.value)}</Text></View>)
       :<Text style={s.mutedSmall}>{t('No stat nodes allocated yet.')}</Text>}
     <Text accessibilityRole="alert" style={s.helper}>{t('Your saved stat tree uses a newer layout than this version of the game can show. Your bonuses above are active. Update the app to spend points here.')}</Text>
    </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError||activityBlocked} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>

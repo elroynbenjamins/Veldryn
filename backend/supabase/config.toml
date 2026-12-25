@@ -437,6 +437,12 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/gameplay/index.ts"
 
+[functions.world-boss]
+enabled = true
+# The handler verifies every bearer token with Supabase Auth and checks the server-only release gate itself.
+verify_jwt = false
+entrypoint = "./functions/world-boss/index.ts"
+
 [functions.coop]
 enabled = true
 # Every request is authenticated against Supabase Auth inside the handler.
@@ -478,8 +484,3 @@ enabled = true
 # Scheduler-only. The handler requires the x-veldryn-worker-secret header.
 verify_jwt = false
 entrypoint = "./functions/apple-notification-worker/index.ts"
-
-[functions.translate-chat-message]
-enabled = true
-verify_jwt = true
-entrypoint = "./functions/translate-chat-message/index.ts"

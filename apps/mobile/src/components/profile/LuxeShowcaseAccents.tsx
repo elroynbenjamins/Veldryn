@@ -20,7 +20,9 @@ type Props={clock:Animated.Value;ratio:number;theme:LuxeAccentTheme;layer:LuxeAc
  /** The frame artwork, for the frame layer's bloom. Tracks that need it are skipped without it. */
  frame?:ImageSourcePropType;
  /** Leave out tracks whose key starts with this (e.g. the portrait orbit when there is no portrait). */
- omit?:string};
+ omit?:string;
+ /** Draw only these track families (the key before its `:`), e.g. a set's weather without its painting. */
+ only?:readonly string[]};
 
 const SHARED:Partial<Record<LuxeAccentTrack['texture'],ImageSourcePropType>>={sparkle:SPARKLE,sheen:SHEEN,streak:STREAK,ray:RAY,ring:RING,flare:FLARE};
 const AccentNode=memo(function AccentNode({clock,track,ratio,origin,glow,particle,particleB,particleC,radius,frame}:{clock:Animated.Value;track:LuxeAccentTrack;ratio:number;origin:{x:number;y:number};glow:ImageSourcePropType;particle:ImageSourcePropType;particleB?:ImageSourcePropType;particleC?:ImageSourcePropType;radius:number;frame?:ImageSourcePropType}){
@@ -43,10 +45,10 @@ const AccentNode=memo(function AccentNode({clock,track,ratio,origin,glow,particl
 });
 /** One themed layer of the shared showcase choreography. The parent owns the clock and
  * lifecycle and mounts this only while motion is running. Decorative and non-interactive. */
-export const LuxeShowcaseAccents=memo(function LuxeShowcaseAccents({clock,ratio,theme,layer,plate,glow,particle,particleB,particleC,radius=6,pet,frame,omit}:Props){
+export const LuxeShowcaseAccents=memo(function LuxeShowcaseAccents({clock,ratio,theme,layer,plate,glow,particle,particleB,particleC,radius=6,pet,frame,omit,only}:Props){
  const {x,y,w,h}=plate,px=pet?.x,py=pet?.y,pw=pet?.w,ph=pet?.h;
  const tracks=useMemo(()=>luxeShowcaseAccentTracks(theme,{x,y,w,h},px==null||py==null||pw==null||ph==null?undefined:{x:px,y:py,w:pw,h:ph})
-  .filter(track=>track.layer===layer&&!(omit&&track.key.startsWith(omit))),[theme,layer,x,y,w,h,px,py,pw,ph,omit]);
+  .filter(track=>track.layer===layer&&!(omit&&track.key.startsWith(omit))&&(!only||only.includes(track.key.split(':')[0]))),[theme,layer,x,y,w,h,px,py,pw,ph,omit,only]);
  // Plate tracks are authored in stage space and drawn inside the plate's own clip.
  const origin=useMemo(()=>layer==='plate'?{x,y}:{x:0,y:0},[layer,x,y]);
  return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>

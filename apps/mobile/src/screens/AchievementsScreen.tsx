@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {progressionT,progressionText,progressionError,type ProgressionKey} from '../i18n/progression';
 import {useEffect,useRef,useState,useMemo} from 'react';
@@ -86,7 +87,7 @@ function AchievementsViewer({reduceMotion=false,onProfile}:AchievementScreenProp
       <GameButton compact title={t("Claim")} loading={busy===`claim:${firstReady.id}`} disabled={busy!==null} onPress={()=>claim(firstReady.id)}/>
     </View>:null}
     <View accessibilityRole="tablist" style={s.filters}>{([['all',t("All"),entries.length],['ready',t("Ready"),readyEntries.length],['claimed',t("Claimed"),claimedCount]] as const).map(([value,label,count])=><Pressable key={value} accessibilityRole="tab" accessibilityState={{selected:filter===value}} onPress={()=>setFilter(value)} style={({pressed})=>[s.filter,filter===value&&s.filterSelected,pressed&&s.pressed]}><Text style={[s.filterText,filter===value&&s.filterTextSelected]}>{label} · {count}</Text></Pressable>)}</View>
-    <View style={s.tools}><Pressable accessibilityRole="button" accessibilityLabel={p("Filter achievement category")} onPress={()=>setCategoryOpen(true)} style={s.categoryButton}><Text numberOfLines={1} style={s.categoryText}>{category==='all'?p("All categories"):category} ▾</Text></Pressable><Text style={s.count}>{visibleEntries.length} {p("shown")}</Text></View>
+    <View style={s.tools}><Pressable accessibilityRole="button" accessibilityLabel={p("Filter achievement category")} onPress={()=>setCategoryOpen(true)} style={s.categoryButton}><Text numberOfLines={1} style={s.categoryText}>{category==='all'?p("All categories"):category} ▾</Text></Pressable><Text style={s.count}>{countText(language,visibleEntries.length,p("shown"))}</Text></View>
     {busy==='load'&&!snapshot&&<LoadingState label={t("Loading achievements")} detail={t("Syncing server-calculated progress and showcase status.")}/>}
     {claimMoment&&<AchievementClaimMomentCard moment={claimMoment} reduceMotion={reduceMotion} onProfile={onProfile}/>}
     {!!notice&&<ActionFeedback message={notice} tone="success" reduceMotion={reduceMotion}/>}

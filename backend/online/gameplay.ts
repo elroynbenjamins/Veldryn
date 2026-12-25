@@ -19,8 +19,9 @@ import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGamepl
 import type {SoloHuntTreeContextV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
 import {validateWinterHearthBonusWindows,validateFrostfallRedeemWindow} from '../../apps/mobile/src/core/winter-hearth-bonus-windows';
-import type {GameState} from '../../apps/mobile/src/core/types';
+import type {GameState,RewardBundle} from '../../apps/mobile/src/core/types';
 import type {SoloTalentRuntimeFactoryV2} from '../../apps/mobile/src/core/game';
+import {reportHuntRepairsV2,type HuntRepairReasonV2} from '../../apps/mobile/src/core/hunt-checkpoint-repair-v2';
 import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
 import {snapshotEarnedLegacySeasonalClaims} from '../../apps/mobile/src/core/legacy-seasonal-claim';
@@ -31,6 +32,8 @@ import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-
 import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/gem-progression-v1';
 
 export interface GameplayServices{
+ /** Hidden modes this account may see in its menu. Presentation only: each mode's own function checks its gate again. */
+ liveModes?:(accountId:string)=>Promise<readonly string[]|null>;
  authenticate(token:string):Promise<string|null>;
  /** Only enable after the verified grant-aware RPC migration is installed. Server configuration, not client input. */
  ultraLuxeGrantAuthority?:boolean;
@@ -86,19 +89,38 @@ export interface GameplayServices{
 export class GameplayError extends Error{constructor(message:string,readonly status=400){super(message);}}
 /** Deleted Luxe collections whose grant rows may still exist. Never equippable. */
 const DELETED_ULTRA_LUXE_COLLECTION_IDS=new Set(['ascendant-draconic-dominion','ascendant-paradox-eternal','ascendant-celestial-sovereign','ascendant-abyssal-majesty']);
+/** Refusals of the save trigger that protects companions and characters on a scouting trip.
+ * Players get a stable code the app translates, never the raw database text. */
+const SCOUTING_CUSTODY_CODES:Readonly<Record<string,string>>={SCOUTING_COMPANION_RESERVED:'scouting_companion_reserved',SCOUTING_COMPANION_OWNERSHIP_RESERVED:'scouting_companion_ownership_reserved',SCOUTING_CHARACTER_RESERVED:'scouting_character_reserved'};
 interface LoadedGame {combatPowerAdjustment?:unknown;frostfallRedeemWindow?:unknown;ultraLuxeCollectionIds?:unknown;state:GameState|null;version:number;serverNow:number;characterId:string|null;walletGold:number|null;guildMember:boolean;liveEvent?:GameState['account']['liveEvent'];communityProgress:Record<string,number>}
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const hash=async(value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+/** A fixed snake_case code is safe to log; every other message is not. */
+const rejectionCodeV2=(message:string)=>message.length<=96&&/^[a-z][a-z0-9]*(?:_[a-z0-9,]+)+$/.test(message)?message:undefined;
 function canonical(value:unknown):string{if(value===null||typeof value!=='object')return JSON.stringify(value);if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}';}
 
 /** The same eligibility predicate protects both the GET hint and claim read. */
+/** Seconds of one settled hunt spent on a boss, or on its champions. Read by Party Events only. */
+function partyEventEliteSeconds(activity:{targetId?:string},earned:RewardBundle):number{
+ const effort=earned.combatEffort;
+ if(!effort)return 0;
+ const seconds=Math.max(0,(effort.endsAtMs-effort.startsAtMs)/1000);
+ if(MONSTERS.find(row=>row.id===activity.targetId)?.boss)return Math.floor(seconds);
+ return Math.floor(seconds*Math.min(1,(earned.championEncounters?.count??0)/Math.max(1,earned.kills)));
+}
 function canRefreshSoloStatTreeV2(services:GameplayServices,state:GameState,nowMs:number,adminQa:boolean){
  const a=state.activity;
  return !adminQa&&services.soloStatTreeLiveRefresh===true&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.soloStatTreeAuthorityFromMs},nowMs)&&a?.kind==='combat'&&!a.guardCheckpointReviewV2&&a.startedAtMs>=services.soloStatTreeAuthorityFromMs!&&MONSTERS.some(m=>m.id===a.targetId&&!m.boss);
 }
 
 type AuthenticatePlayer=(token:string)=>Promise<{accountId:string;adminQa:boolean}|null>;
+/** A damaged hunt value was repaired while loading. One line per reason and minute: a saved row is read many times per command. */
+const huntRepairLoggedAt=new Map<HuntRepairReasonV2,number>();
+reportHuntRepairsV2(reason=>{
+ const now=Date.now();if(now-(huntRepairLoggedAt.get(reason)??-Infinity)<60_000)return;
+ huntRepairLoggedAt.set(reason,now);console.warn('gameplay_hunt_value_repaired',{reason});
+});
 export function gameplayHandler(services:GameplayServices,authenticatePlayer:AuthenticatePlayer=async token=>{
  const accountId=await services.authenticate(token);
  return accountId?{accountId,adminQa:false}:null;
@@ -111,7 +133,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
  if(!['GET','POST'].includes(request.method))return json({error:'method_not_allowed'},405);
  const startedAt=Date.now();let telemetryCommandType:string|undefined;
- let failureStage='request_validation';
+ let failureStage='request_validation',rejectionCode:string|undefined,rejectionLogged=false;
  // Telemetry never decides the response. With a host hook it finishes after the reply is sent.
  const afterResponse=(work:Promise<unknown>):Promise<unknown>|undefined=>{if(!services.background)return work;services.background(work);return undefined;};
  const recordOutcome=(outcome:'committed'|'replayed'|'conflict'|'rejected'|'retryable_failure')=>{
@@ -143,8 +165,9 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    const view=await buildRemembranceFestivalView({accountId,state,context:{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent},chronicleRepository:services.remembranceChronicleRepository});
    return json({accountId,view});
   }
-  // Activity recording is best effort and independent of the authoritative read.
-  const recordActivity=(kind:string)=>services.rpc('record_player_activity_server_v1',{p_account_id:accountId,p_kind:kind}).catch(()=>undefined);
+  // Activity recording is best effort and independent of the authoritative read. It starts
+  // together with that read, and the reply does not wait for it when the host has a background hook.
+  const recordActivity=(kind:string)=>afterResponse(services.rpc('record_player_activity_server_v1',{p_account_id:accountId,p_kind:kind}).catch(()=>undefined));
   let body:Record<string,unknown>|undefined,command:ReturnType<typeof validateGameCommand>|undefined,requestHash:string|undefined;
   if(request.method==='POST'){
    const raw=await request.text();if(raw.length>16384)return json({error:'request_too_large'},413);
@@ -186,9 +209,10 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    if(prior){if(prior.requestHash!==requestHash){await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}await recordOutcome('replayed');return json(prior.response);}
   }
   failureStage='save_load';
-  const [loaded]=await Promise.all([
+  const [loaded,,liveModes]=await Promise.all([
    services.rpc<LoadedGame>(loadRpc,{p_account_id:accountId}),
-   request.method==='GET'?recordActivity('foreground'):Promise.resolve(),
+   request.method==='GET'?recordActivity('foreground'):undefined,
+   request.method==='GET'&&services.liveModes?services.liveModes(accountId).catch(()=>null):Promise.resolve<readonly string[]|null>([]),
   ]);
   // A stored legacy claim must be frozen using trusted server data BEFORE the
   // old account projection is migrated to the currently active character.
@@ -252,7 +276,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     }catch{/* Fail closed: no unverified XP or gathering-speed bonus. */}}})(),
    ]);
   }
-  const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId};
+  const readSnapshot={state,version:loaded.version,serverNow:loaded.serverNow,accountId,...(liveModes===null?{liveModesUnknown:true}:liveModes.length?{liveModes}:{})};
   if(!body||!command){
    // Metadata only: do not persist effects in GameState or a command receipt.
    // The existing revision fence binds this read to the same authoritative save.
@@ -283,9 +307,11 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    throw new GameplayError('legacy_exploration_dispatch_closed');
    }
   }
+  let scoutingReserved:readonly string[]|undefined;
   if((services.scoutingCustodyAuthority===true||services.scoutingHostedCustodyAuthority===true)&&command.type.startsWith('companion_')){
    const reserved=await services.rpc<unknown>(services.scoutingHostedCustodyAuthority===true?'scouting_reserved_ids_server_v1':'scouting_reserved_ids_review_v1',{p_account_id:accountId});
    if(!Array.isArray(reserved)||reserved.some(id=>typeof id!=='string'))throw new GameplayError('scouting_custody_unavailable',503);
+   scoutingReserved=reserved;
    if(reserved.length){
     // Transient Trial fights may start and finish without leaving an active run
     // in the saved state. Fence them before simulation as well as at commit.
@@ -294,9 +320,13 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     const safe=['companion_equip','companion_unequip','companion_assignment_claim','companion_trial_abandon','companion_essence'];
     const args=command.args??{};
     if(!safe.includes(command.type)){
-     const selected=[...(typeof args.id==='string'?[args.id]:[]),...(Array.isArray(args.ids)?args.ids:[])];
-     const implicitTeam=command.type==='companion_trial_fight'||command.type==='companion_trial_floor'||command.type==='companion_training'||command.type==='companion_special';
-     if(implicitTeam||selected.length===0||selected.some(id=>reserved.includes(id)))throw new GameplayError('scouting_companion_reserved');
+     // Check the companions a command really uses, so one that is away does not
+     // also close the Trials, daily Companion XP and rematches for all others.
+     // An active Trial run keeps its own team; without one a fight names it or uses the saved formation.
+     const trial=command.type==='companion_trial_fight'||command.type==='companion_trial_floor';
+     const team=trial?state.account.companionTrialProgress?.season.activeRun?.teamCompanionIds??(Array.isArray(args.ids)?args.ids:state.account.companionTrialFormationIds??[]):[];
+     const selected=[...(typeof args.id==='string'?[args.id]:[]),...(Array.isArray(args.ids)?args.ids:[]),...team];
+     if(selected.some(id=>reserved.includes(id)))throw new GameplayError('scouting_companion_reserved');
     }
    }
   }
@@ -336,25 +366,34 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     // A semantic build error cannot authorize a new encounter. For an
     // automatic queue boundary defer it to the launch, which retains the
     // queued entry and previously earned rewards. Never swallow ownership,
-    // revision, database or unexpected runtime errors.
+    // revision, database or unexpected runtime errors. The compile stage reads
+    // nothing: whatever it refuses, the same retry would refuse again.
     const buildInvalid=/^choice_stats_(skill_selection(?:_|$)|budget_or_class$|node_identity$|disconnected_nodes$|invalid_stat$|skill_character_level_mismatch$)|^invalid_compact_(?:skill|support)_profile$/.test(reason);
-    if(!buildInvalid)throw error;
+    if(!buildInvalid&&failureStage!=='combat_tree_compile')throw error;
+    rejectionCode=rejectionCodeV2(reason);
     // These are deterministic, pre-commit semantic rejections, not a lost write.
     // A definitive 400 lets the existing mobile journal release this request;
     // the player can repair the saved build and issue a new command.
     if(explicitCombat)throw new GameplayError('Review Stats & Skills before starting combat.');
     if(!needsSolo)throw error;
+    console.warn('gameplay_combat_build_deferred',{command:command.type,reason:rejectionCode??'other:'+(await hash(reason)).slice(0,8)});rejectionCode=undefined;
     soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,blockedReason:'Review Stats & Skills before starting queued combat.'};
    }
   }
+  // Transient, removed again below: who is away scouting, for daily Companion XP. A saved build
+  // may put such a companion on, so builds need no extra read. They report a companion they skipped here.
+  const simulated:GameState={...state,scoutingCustody:{reservedCompanionIds:scoutingReserved??[]}};
   failureStage='command_simulation';
+  // A worker stopped by the CPU limit cannot log afterwards. No account, character or request id.
+  const running=state.activity;
+  console.info('gameplay_simulation_start',{command:command.type,activity:running?.kind??'none',seconds:running?Math.max(0,Math.floor((loaded.serverNow-running.lastClaimAtMs)/1000)):0,goal:Boolean(running?.queueGoal),queued:state.character?.activityQueue?.length??0});
   let result:GameCommandResult;
   if(command.type==='event_remembrance_redeem'){
    // Resolve only the authenticated account, using the fresh runtime (never the retained display event).
    const authority=await services.remembranceAuthority!(accountId);
    if(authority.festivalReleased!==true)throw new GameplayError('remembrance_unavailable',403);
    try{
-    const next=redeemRemembranceReward(state,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
+    const next=redeemRemembranceReward(simulated,command.args!.id as string,{...authority,serverNowMs:loaded.serverNow,liveEvent:loaded.liveEvent});
     result={state:migrateRetiredCompanionSupplies(next),activity:next.activity,contributions:[]};
    }catch(e){throw new GameplayError(e instanceof Error?e.message:'remembrance_rejected');}
   }else try{
@@ -362,14 +401,16 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     // Server-only, and only for the authenticated account. A hunt out of
     // talent scope gets undefined back from the factory and settles as today.
     soloTalents:adminQa?undefined:services.soloTalentRuntimeFactory?.(services,accountId,loaded.serverNow)};
-   result=executeWithPartialHuntRecovery(state,command.type,input=>executeGameCommand(input,command,loaded.serverNow,executionOptions),event=>{
+   result=executeWithPartialHuntRecovery(simulated,command.type,input=>executeGameCommand(input,command,loaded.serverNow,executionOptions),event=>{
     console.warn('gameplay_partial_hunt_recovery',{command:command.type,event});
    });
   }catch(e){
    const reason=soloHuntCheckpointReason(e);
-   if(reason)console.warn('gameplay_combat_checkpoint_rejected',{command:command.type,reason});
+   if(reason){console.warn('gameplay_combat_checkpoint_rejected',{command:command.type,reason});rejectionLogged=true;}
    throw new GameplayError(e instanceof Error?e.message:'invalid_command');
   }
+  const skippedCompanionId=result.state.scoutingCustody?.skippedCompanionId;
+  if(result.state.scoutingCustody){const {scoutingCustody:_transient,...saved}=result.state;result={...result,state:saved};}
   // Translate verified actions using the same current content as the simulation, never client weights.
   failureStage='contribution_projection';
   const contributions=(adminQa?[]:result.contributions).map(event=>{
@@ -394,11 +435,12 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // Every verified weekly path contributes to the SAME 20-effort/minute pool and daily cap.
   // Crafting is counted only from server-verified contribution events, never client-provided units.
   const guildProjectEffort=adminQa?[]:[
-   ...projectSegments.flatMap(({activity,reward:earned})=>earned.combatEffort?[{kind:'combat',...earned.combatEffort}]:['mining','woodcutting','fishing','herbalism'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'skilling',activity:'gathering',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:['alchemy','processing'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'crafting',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:[]),
+   // eliteSeconds: the part of a hunt spent on a boss or on champions, for the Party Event's elite goals.
+   ...projectSegments.flatMap(({activity,reward:earned})=>earned.combatEffort?[{kind:'combat',...earned.combatEffort,eliteSeconds:partyEventEliteSeconds(activity,earned)}]:['mining','woodcutting','fishing','herbalism'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'skilling',activity:'gathering',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:['alchemy','processing'].includes(activity.kind)&&earned.elapsedSeconds>0?[{kind:'crafting',startsAtMs:activity.lastClaimAtMs,endsAtMs:activity.lastClaimAtMs+earned.elapsedSeconds*1000}]:[]),
    // Count verified instant crafts only when no timed crafting lane was settled.
    ...(projectSegments.some(({activity})=>activity.kind==='alchemy'||activity.kind==='processing')?[]:contributions.filter(event=>event.kind==='crafting'&&event.units>0).map(event=>({kind:'crafting',units:Math.min(100,event.units)}))),
   ];
-  const response={guildProjectEffort,guildPveEffort,state:restoreCumulativeMonsterUnlocks(result.state),version:loaded.version+1,serverNow:loaded.serverNow,accountId,reward:result.reward,activity:result.activity,message:result.message,won:result.won,storyBossBattle:result.storyBossBattle,upgrade:result.upgrade,forgeResults:result.forgeResults};
+  const response={guildProjectEffort,guildPveEffort,state:restoreCumulativeMonsterUnlocks(result.state),version:loaded.version+1,serverNow:loaded.serverNow,accountId,reward:result.reward,activity:result.activity,message:result.message,won:result.won,storyBossBattle:result.storyBossBattle,upgrade:result.upgrade,forgeResults:result.forgeResults,...(skippedCompanionId?{skippedCompanionId}:{})};
   const commitRpc=privateGrants?'commit_online_game_ultra_luxe_v1':'commit_online_game_guild_pve_v1';
   failureStage='transaction_commit';
   const committed=await services.rpc(commitRpc,{p_account_id:accountId,p_expected_version:loaded.version,p_expected_gold:loaded.walletGold,p_request_id:body.requestId,p_request_hash:requestHash,p_response:response,p_contributions:contributions,...(privateGrants?{p_expected_grants:trustedCollectionIds}:{}),...(command.type==='roster_delete'?{p_deleted_character_id:(command.args as {id:string}).id}: {})});
@@ -412,9 +454,13 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   // Compact only the HTTP response after the full authoritative receipt commits.
   // Earlier replay/conflict/private-view branches retain their existing wire shapes.
   return json(compactWire?await encodeGameplayWireV1(committed,accountId,knownWireToken,wireBase,true,hash):committed);
- }catch(error){const message=error instanceof Error?error.message:'server_error';const conflict=/stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);const status=conflict?409:error instanceof GameplayError||error instanceof FullSetCommandError?error.status:503;if(status===503){
+ }catch(error){const raw=error instanceof Error?error.message:'server_error',custody=SCOUTING_CUSTODY_CODES[raw],message=custody??raw;const conflict=/stale_state|idempotency_key_conflict|^STALE_ULTRA_LUXE_|^ULTRA_LUXE_REQUEST_HASH_MISMATCH$/.test(message);const status=conflict?409:custody?400:error instanceof GameplayError||error instanceof FullSetCommandError?error.status:503;if(status===503){
   // Never emit raw RPC messages, command arguments, auth tokens or player data.
   const reason=/^(choice_stats_[a-z_]+|invalid_compact_(?:skill|support)_profile|unknown_recipe|unknown_gathering|unknown_monster|ultra_luxe_grant_projection_(?:missing|invalid))$/.test(message)?message:'unexpected';
   console.error('gameplay_retryable_failure',{command:telemetryCommandType??'read',stage:failureStage,reason});
+ }else if(status===400&&!rejectionLogged){
+  // One line per refused command. Only fixed codes are readable: any other
+  // message may name an item, a player or a balance, so it is logged as a hash.
+  console.warn('gameplay_command_rejected',{command:telemetryCommandType??'invalid',stage:failureStage,reason:rejectionCode??rejectionCodeV2(message)??'other:'+(await hash(message)).slice(0,8)});
  }await recordOutcome(conflict?'conflict':status===503?'retryable_failure':'rejected');return json({error:status===503?'Server temporarily unavailable. Retry the pending action.':message},status);}
 };}

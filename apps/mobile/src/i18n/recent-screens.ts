@@ -1,13 +1,16 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
-import {createTranslator,interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,createTranslator,interpolateTranslation,type TranslationParams} from './translator';
 import {accountText} from './account';
 
 /** New player-facing copy in Roadmap, Market Inbox and badges. Columns DE/ES/NL/IT/FR/RU/TR.
  * Only fixed product-authored UI strings belong here; never translate player or server content. */
 export const recentScreenTranslationRows = {
+  "Scouting report ready": ["Spähbericht bereit","Informe de exploración listo","Verkenningsrapport klaar","Rapporto di ricognizione pronto","Rapport d’éclaireur prêt","Отчёт разведки готов","Keşif raporu hazır"],
+  "Scouting reports ready": ["Spähberichte bereit","Informes de exploración listos","Verkenningsrapporten klaar","Rapporti di ricognizione pronti","Rapports d’éclaireur prêts","Отчёты разведки готовы","Keşif raporları hazır"],
+  "Collect your rewards in Exploration": ["Hol deine Belohnungen unter Erkundung ab","Recoge tus recompensas en Exploración","Haal je beloningen op bij Verkenning","Ritira le ricompense in Esplorazione","Récupère tes récompenses dans Exploration","Заберите награды в разделе «Исследование»","Ödüllerini Keşif bölümünden al"],
   "Early practice: routes finish {percent}% faster until Exploration Lv {level}.": ["Frühe Übung: Routen enden {percent} % schneller, bis Erkundung St. {level} erreicht.","Práctica inicial: las rutas terminan un {percent} % más rápido hasta Exploración niv. {level}.","Vroege oefening: routes zijn {percent}% sneller klaar tot Verkenning niv. {level}.","Pratica iniziale: i percorsi terminano il {percent}% più velocemente fino a Esplorazione liv. {level}.","Entraînement initial : les itinéraires se terminent {percent} % plus vite jusqu'à Exploration niv. {level}.","Начальная практика: маршруты завершаются на {percent}% быстрее до ур. {level} Исследования.","Erken pratik: rotalar Keşif Sv. {level} olana kadar %{percent} daha hızlı biter."],
   "Early practice: actions finish {percent}% faster until this skill reaches Lv {level}.": ["Frühe Übung: Aktionen enden {percent} % schneller, bis diese Fertigkeit St. {level} erreicht.","Práctica inicial: las acciones terminan un {percent} % más rápido hasta que esta habilidad alcance el niv. {level}.","Vroege oefening: acties zijn {percent}% sneller klaar tot deze vaardigheid niv. {level} bereikt.","Pratica iniziale: le azioni terminano il {percent}% più velocemente finché questa abilità non raggiunge il liv. {level}.","Entraînement initial : les actions se terminent {percent} % plus vite jusqu'à ce que cette compétence atteigne le niv. {level}.","Начальная практика: действия завершаются на {percent}% быстрее, пока навык не достигнет ур. {level}.","Erken pratik: bu beceri Sv. {level} olana kadar eylemler %{percent} daha hızlı biter."],
   "Dismiss": ["Schließen","Descartar","Sluiten","Chiudi","Fermer","Закрыть","Kapat"],
@@ -21,7 +24,7 @@ export const recentScreenTranslationRows = {
   "Matches found": ["Passende Gruppen","Coincidencias encontradas","Overeenkomsten gevonden","Corrispondenze trovate","Correspondances trouvées","Группы найдены","Eşleşmeler bulundu"],
   "Profile unavailable": ["Profil nicht verfügbar","Perfil no disponible","Profiel niet beschikbaar","Profilo non disponibile","Profil indisponible","Профиль недоступен","Profil kullanılamıyor"],
   "Limited profile": ["Eingeschränktes Profil","Perfil limitado","Beperkt profiel","Profilo limitato","Profil limité","Ограниченный профиль","Sınırlı profil"],
-  "Coming events": ["Kommende Ereignisse","Próximos eventos","Komende evenementen","Prossimi eventi","Événements à venir","Ближайшие события","Yaklaşan etkinlikler"],
+  "Coming events": ["Kommende Events","Próximos eventos","Komende evenementen","Prossimi eventi","Événements à venir","Ближайшие события","Yaklaşan etkinlikler"],
   "Dates set": ["Termine festgelegt","Fechas fijadas","Data vastgelegd","Date fissate","Dates fixées","Даты определены","Tarihler belirlendi"],
   "Claimed": ["Abgeholt","Reclamado","Geclaimd","Riscattato","Récupéré","Получено","Alındı"],
   "Weekly activities": ["Wöchentliche Aktivitäten","Actividades semanales","Wekelijkse activiteiten","Attività settimanali","Activités hebdomadaires","Еженедельные задания","Haftalık etkinlikler"],
@@ -29,10 +32,10 @@ export const recentScreenTranslationRows = {
   "Community rewards": ["Community-Belohnungen","Recompensas comunitarias","Communitybeloningen","Ricompense della comunità","Récompenses communautaires","Награды сообщества","Topluluk ödülleri"],
   "Folklore discoveries": ["Entdeckungen aus Sagen","Descubrimientos de folclore","Folklore-ontdekkingen","Scoperte del folclore","Découvertes du folklore","Фольклорные находки","Folklor keşifleri"],
   "Featured activities": ["Besondere Aktivitäten","Actividades destacadas","Uitgelichte activiteiten","Attività in evidenza","Activités à la une","Избранные занятия","Öne çıkan etkinlikler"],
-  "Guild event boss": ["Gilden-Ereignisboss","Jefe del evento del gremio","Gilde-evenementbaas","Boss dell'evento di gilda","Boss d'événement de guilde","Гильдейский босс события","Lonca etkinlik boss'u"],
+  "Guild event boss": ["Gilden-Eventboss","Jefe del evento del gremio","Gilde-evenementbaas","Boss dell'evento di gilda","Boss d'événement de guilde","Гильдейский босс события","Lonca etkinlik boss'u"],
   "Seasonal expedition": ["Saisonale Expedition","Expedición de temporada","Seizoensexpeditie","Spedizione stagionale","Expédition saisonnière","Сезонная экспедиция","Sezonluk sefer"],
   "Daily festival gift · day": ["Tägliches Festgeschenk · Tag","Regalo diario del festival · día","Dagelijks festivalgeschenk · dag","Dono giornaliero del festival · giorno","Cadeau quotidien du festival · jour","Ежедневный подарок фестиваля · день","Günlük festival hediyesi · gün"],
-  "Event overview": ["Ereignisübersicht","Resumen del evento","Evenementoverzicht","Panoramica dell'evento","Aperçu de l'événement","Обзор события","Etkinlik özeti"],
+  "Event overview": ["Eventübersicht","Resumen del evento","Evenementoverzicht","Panoramica dell'evento","Aperçu de l'événement","Обзор события","Etkinlik özeti"],
   "Today": ["Heute","Hoy","Vandaag","Oggi","Aujourd'hui","Сегодня","Bugün"],
   "Current": ["Aktuell","Actual","Huidig","Attuale","Actuel","Текущий","Mevcut"],
   "No paid premium currency · no paid PvP power": ["Keine bezahlte Premiumwährung · keine bezahlte PvP-Stärke","Sin moneda prémium de pago · sin poder JcJ de pago","Geen betaalde premiumvaluta · geen betaalde PvP-kracht","Nessuna valuta premium a pagamento · nessun potere PvP a pagamento","Aucune monnaie premium payante · aucune puissance JcJ payante","Без платной премиум-валюты · без платной силы в PvP","Ücretli premium para yok · ücretli PvP gücü yok"],
@@ -53,7 +56,7 @@ export const recentScreenTranslationRows = {
   "Saving settings…": ["Einstellungen werden gespeichert…","Guardando ajustes…","Instellingen opslaan…","Salvataggio impostazioni…","Enregistrement des paramètres…","Сохранение настроек…","Ayarlar kaydediliyor…"],
   "Settings save was not confirmed. Please try again.": ["Das Speichern der Einstellungen wurde nicht bestätigt. Bitte versuche es erneut.","No se confirmó el guardado de los ajustes. Inténtalo de nuevo.","Het opslaan van de instellingen is niet bevestigd. Probeer het opnieuw.","Il salvataggio delle impostazioni non è stato confermato. Riprova.","L’enregistrement des paramètres n’a pas été confirmé. Réessaie.","Сохранение настроек не подтверждено. Повтори попытку.","Ayarların kaydedildiği doğrulanamadı. Tekrar dene."],
   "Setting not saved": ["Einstellung nicht gespeichert","Ajuste no guardado","Instelling niet opgeslagen","Impostazione non salvata","Paramètre non enregistré","Настройка не сохранена","Ayar kaydedilmedi"],
-  "Emote tray could not be saved. Please try again.": ["Die Emote-Leiste konnte nicht gespeichert werden. Bitte versuche es erneut.","No se pudo guardar la bandeja de emoticonos. Inténtalo de nuevo.","De emote-balk kon niet worden opgeslagen. Probeer het opnieuw.","Impossibile salvare la barra delle emote. Riprova.","Impossible d’enregistrer la barre d’émotes. Réessaie.","Не удалось сохранить панель эмоций. Повтори попытку.","İfade tepsisi kaydedilemedi. Tekrar dene."],
+  "Emote tray could not be saved. Please try again.": ["Die Emote-Leiste konnte nicht gespeichert werden. Bitte versuche es erneut.","No se pudo guardar la bandeja de emoticonos. Inténtalo de nuevo.","De emote-balk kon niet worden opgeslagen. Probeer het opnieuw.","Impossibile salvare la barra delle emote. Riprova.","Impossible d’enregistrer la barre d’émotes. Réessaie.","Не удалось сохранить панель эмоций. Повторите попытку.","İfade tepsisi kaydedilemedi. Tekrar dene."],
   "Choose five different available shortcuts and try again.": ["Wähle fünf verschiedene verfügbare Verknüpfungen und versuche es erneut.","Elige cinco accesos directos disponibles distintos e inténtalo de nuevo.","Kies vijf verschillende beschikbare snelkoppelingen en probeer het opnieuw.","Scegli cinque scorciatoie disponibili diverse e riprova.","Choisis cinq raccourcis disponibles différents et réessaie.","Выбери пять разных доступных ярлыков и повтори попытку.","Beş farklı kullanılabilir kısayol seçip tekrar dene."],
   "Choose five different available emotes and try again.": ["Wähle fünf verschiedene verfügbare Emotes und versuche es erneut.","Elige cinco emoticonos disponibles distintos e inténtalo de nuevo.","Kies vijf verschillende beschikbare emotes en probeer het opnieuw.","Scegli cinque emote disponibili diverse e riprova.","Choisis cinq émotes disponibles différentes et réessaie.","Выбери пять разных доступных эмоций и повтори попытку.","Beş farklı kullanılabilir ifade seçip tekrar dene."],
   "Choose one of the available auto-eat thresholds.": ["Wähle einen der verfügbaren Schwellenwerte für automatisches Essen.","Elige uno de los umbrales de alimentación automática disponibles.","Kies een van de beschikbare drempels voor automatisch eten.","Scegli una delle soglie disponibili per il consumo automatico.","Choisis un des seuils disponibles de consommation automatique.","Выбери один из доступных порогов автоматического питания.","Mevcut otomatik yeme eşiklerinden birini seç."],
@@ -75,8 +78,8 @@ export const recentScreenTranslationRows = {
   "Ascendant collection entitlement.": ["Berechtigung für die Ascendant-Sammlung.","Acceso a la colección Ascendant.","Recht op de Ascendant-collectie.","Diritto alla collezione Ascendant.","Droit à la collection Ascendant.","Право на коллекцию Ascendant.","Ascendant koleksiyonu hakkı."],
   "Sakura Blossom Crest": ["Sakura-Blütenwappen","Emblema de flor de sakura","Sakura-bloesemwapen","Stemma del fiore di sakura","Blason de fleur de sakura","Герб цветущей сакуры","Sakura Çiçeği Arması"],
   "Stormforged Wolf Crest": ["Sturmgeschmiedetes Wolfswappen","Emblema del lobo forjado en la tormenta","Stormgesmeed wolfswapen","Stemma del lupo forgiato nella tempesta","Blason du loup forgé par la tempête","Герб волка, выкованного бурей","Fırtınada Dövülmüş Kurt Arması"],
-  "Ascendant badge from the Sakura Enchantment collection.": ["Ascendant-Abzeichen aus der Sammlung Sakura Enchantment.","Insignia Ascendant de la colección Sakura Enchantment.","Ascendant-badge uit de Sakura Enchantment-collectie.","Distintivo Ascendant della collezione Sakura Enchantment.","Badge Ascendant de la collection Sakura Enchantment.","Значок Ascendant из коллекции Sakura Enchantment.","Sakura Enchantment koleksiyonundan Ascendant rozeti."],
-  "Ascendant badge from the Stormforged Sovereign collection.": ["Ascendant-Abzeichen aus der Sammlung Stormforged Sovereign.","Insignia Ascendant de la colección Stormforged Sovereign.","Ascendant-badge uit de Stormforged Sovereign-collectie.","Distintivo Ascendant della collezione Stormforged Sovereign.","Badge Ascendant de la collection Stormforged Sovereign.","Значок Ascendant из коллекции Stormforged Sovereign.","Stormforged Sovereign koleksiyonundan Ascendant rozeti."],
+  "Ascendant badge from the Sakura Enchantment collection.": ["Ascendant-Abzeichen aus der Sammlung „Sakura-Zauber“.","Insignia Ascendant de la colección «Encanto de sakura».","Ascendant-badge uit de collectie ‘Sakura-betovering’.","Distintivo Ascendant della collezione Incanto di Sakura.","Badge Ascendant de la collection Enchantement de Sakura.","Значок Ascendant из коллекции «Чары сакуры».","Sakura Büyüsü koleksiyonundan Ascendant rozeti."],
+  "Ascendant badge from the Stormforged Sovereign collection.": ["Ascendant-Abzeichen aus der Sammlung „Sturmgeschmiedeter Herrscher“.","Insignia Ascendant de la colección «Soberano forjado en la tormenta».","Ascendant-badge uit de collectie ‘Stormgesmede heerser’.","Distintivo Ascendant della collezione Sovrano della Tempesta.","Badge Ascendant de la collection Souverain de la Tempête.","Значок Ascendant из коллекции «Повелитель бури».","Fırtına Hükümdarı koleksiyonundan Ascendant rozeti."],
   // Saturday 10:00 local-time charge reminder.
   "Saturday dungeon reminder": ["Samstags-Erinnerung für Dungeons","Recordatorio de mazmorra del sábado","Kerkermelding op zaterdag","Promemoria dungeon del sabato","Rappel de donjon du samedi","Напоминание о подземелье в субботу","Cumartesi zindan hatırlatıcısı"],
   "Remind me at 10:00 AM local time on Saturday when dungeon charges and enhanced rewards remain.": ["Erinnere mich samstags um 10:00 Uhr Ortszeit, wenn noch Dungeon-Versuche oder verbesserte Belohnungen übrig sind.","Avísame los sábados a las 10:00, hora local, si aún me quedan intentos de mazmorra o recompensas mejoradas.","Herinner me zaterdag om 10.00 uur lokale tijd als ik nog kerkerpogingen of verbeterde beloningen heb.","Ricordamelo sabato alle 10:00 ora locale se restano cariche dungeon o ricompense migliorate.","Rappelle-moi le samedi à 10 h, heure locale, s’il me reste des charges de donjon ou des récompenses améliorées.","Напоминайте мне по субботам в 10:00 по местному времени, если остались попытки подземелья или улучшенные награды.","Cumartesi günü yerel saatle 10.00'da zindan hakkım veya geliştirilmiş ödüllerim kaldığında beni hatırlat."],
@@ -919,12 +922,12 @@ export const recentScreenTranslationRows = {
 
 export type RecentScreenKey=keyof typeof recentScreenTranslationRows;
 const catalogs=Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
- language,Object.fromEntries(Object.entries(recentScreenTranslationRows).map(([source,translations])=>[source,language==='id'?idText(source):language==='pt'?portuguese(source):index===0?source:translations[index-1]??source])),
+ language,Object.fromEntries(Object.entries(recentScreenTranslationRows).map(([source,translations])=>[source,language==='id'?idText(source):isPackLanguage(language)?packText(language,source):index===0?source:translations[index-1]??source])),
 ])) as Record<Language,Record<RecentScreenKey,string>>;
 const t=createTranslator<RecentScreenKey>(catalogs);
 
 /** Prefer reviewed new screen copy, then the established account dictionary. */
-export function recentScreenText(language:Language,source:string,params:TranslationParams={}):string{
+function recentScreenTextBase(language:Language,source:string,params:TranslationParams={}):string{
  if(!Object.prototype.hasOwnProperty.call(recentScreenTranslationRows,source))
   return accountText(language,source,params);
  // This is a screen-specific, reviewed catalog. Its explicit RU/TR copy
@@ -943,6 +946,7 @@ const journalAchievementBases=new Set(['Combatant','Well-Rounded','Artisan','Mas
 const journalAchievementTiers=new Set(['Novice','Adventurer','Veteran','Master','Grandmaster']);
 export function journalAchievementDisplayTitle(language:Language,source:string):string{
  const parts=source.split(' — ');
- if(parts.length!==2||!journalAchievementBases.has(parts[0])||!journalAchievementTiers.has(parts[1]))return source;
+ if(parts.length!==2||!journalAchievementBases.has(parts[0])||!journalAchievementTiers.has(parts[1]))return recentScreenText(language,source);
  return recentScreenText(language,parts[0])+' — '+recentScreenText(language,parts[1]);
 }
+export function recentScreenText(language:Language,source:string,params:TranslationParams={}):string{return fillGap(language,source,recentScreenTextBase(language,source,params),params);}

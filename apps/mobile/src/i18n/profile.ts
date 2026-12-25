@@ -1,11 +1,13 @@
+import {gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {rewardSourceLabel} from '../core/activity-target-label';
 import type {EquipmentDecisionModel} from '../core/equipment-decision';
 import {itemDef} from '../content/items';
 import {personalRecordDefinition} from '../core/personal-records-v43';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
-import {createTranslator} from './translator';
+import {fillGap,createTranslator} from './translator';
+import {worldBossSourceText} from './world-boss-live';
 
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
@@ -31,7 +33,7 @@ export const profileTranslationRows = {
   "Cosmetic name styles": ["Kosmetische Namensstile","Estilos de nombre cosméticos","Cosmetische naamstijlen","Stili del nome cosmetici","Styles de nom cosmétiques"],
   "Restore standard name style": ["Standard-Namensstil wiederherstellen","Restaurar estilo de nombre estándar","Standaard naamstijl herstellen","Ripristina stile del nome standard","Rétablir le style de nom standard"],
   "Largest craft result": ["Größtes Herstellungsergebnis","Mayor resultado de fabricación","Grootste vervaardigingsresultaat","Maggior risultato di creazione","Plus grand résultat de fabrication"],
-  "Complete Beyond the Green and break the Fallen Knight’s oath.": ["Schließe Beyond the Green ab und brich den Eid des Gefallenen Ritters.","Completa Beyond the Green y rompe el juramento del Caballero Caído.","Voltooi Beyond the Green en verbreek de eed van de Gevallen Ridder.","Completa Beyond the Green e infrangi il giuramento del Cavaliere Caduto.","Terminez Beyond the Green et brisez le serment du Chevalier déchu."],
+  "Complete Beyond the Green and break the Fallen Knight’s oath.": ["Schließe „Jenseits des Grünen“ ab und brich den Eid des Gefallenen Ritters.","Completa «Más allá del verdor» y rompe el juramento del Caballero Caído.","Voltooi ‘Voorbij het groen’ en verbreek de eed van de Gevallen Ridder.","Completa Beyond the Green e infrangi il giuramento del Cavaliere Caduto.","Terminez Beyond the Green et brisez le serment du Chevalier déchu."],
   // Equipped gear detail viewer.
   "Equipment details unavailable": ["Ausrüstungsdetails nicht verfügbar","Detalles del equipo no disponibles","Uitrustingsdetails niet beschikbaar","Dettagli equipaggiamento non disponibili","Détails de l'équipement indisponibles"],
   "BASE ITEM STATS": ["BASISWERTE DES GEGENSTANDS","ATRIBUTOS BASE DEL OBJETO","BASISSTATISTIEKEN ITEM","STATISTICHE BASE OGGETTO","STATS DE BASE DE L'OBJET"],
@@ -107,7 +109,7 @@ export const profileTranslationRows = {
   "View enhancement": ["Verbesserung ansehen","Ver mejora","Bekijk verbetering","Vedi potenziamento","Voir l'amélioration"],
   "Ready": ["Bereit","Listo","Gereed","Pronto","Prêt"],
   "Materials needed": ["Materialien fehlen","Faltan materiales","Materialen nodig","Servono materiali","Matériaux requis"],
-  "Tempering Dust": ["Härtungsstaub","Polvo de temple","Hardingsstof","Polvere di tempra","Poussière de trempe"],
+  "Tempering Dust": ["Härtungsstaub","Polvo de templado","Hardingsstof","Polvere da tempra","Poussière de trempe"],
   "materials": ["Materialien","materiales","materialen","materiali","matériaux"],
   "Open Enhancement": ["Verbesserung öffnen","Abrir mejora","Open verbeteren","Apri potenziamento","Ouvrir l'amélioration"],
   "View requirements": ["Anforderungen ansehen","Ver requisitos","Bekijk vereisten","Vedi requisiti","Voir les prérequis"],
@@ -228,8 +230,8 @@ export const profileTranslationRows = {
   "All character stats": ["Alle Charakterwerte","Todos los atributos","Alle personagestatistieken","Tutte le statistiche","Toutes les statistiques"],
   "Hide": ["Ausblenden","Ocultar","Verbergen","Nascondi","Masquer"],
   "Show": ["Anzeigen","Mostrar","Tonen","Mostra","Afficher"],
-  "Max HP": ["Max. LP","PV máximos","Max. HP","PV massimi","PV max"],
-  "Current HP": ["Aktuelle LP","PV actuales","Huidige HP","PV attuali","PV actuels"],
+  "Max HP": ["Max. LP","PV máximos","Max. HP","PS massimi","PV max"],
+  "Current HP": ["Aktuelle LP","PV actuales","Huidige HP","PS attuali","PV actuels"],
   "Power": ["Kraft","Poder","Kracht","Potenza","Puissance"],
   "Crit chance": ["Kritische Trefferchance","Probabilidad crítica","Kritieke kans","Probabilità critica","Chances de critique"],
   "Crit damage": ["Kritischer Schaden","Daño crítico","Kritieke schade","Danni critici","Dégâts critiques"],
@@ -249,7 +251,7 @@ export const profileTranslationRows = {
   "Ability Damage": ["Fähigkeitsschaden","Daño de habilidad","Vaardigheidsschade","Danni delle abilità","Dégâts des compétences"],
   "Healing Power": ["Heilkraft","Poder de curación","Genezingskracht","Potere curativo","Puissance de soin"],
   "ADDITIONAL": ["ZUSÄTZLICH","ADICIONALES","AANVULLEND","AGGIUNTIVE","SUPPLÉMENTAIRES"],
-  "Fallen Knight readiness": ["Bereitschaft für Fallen Knight","Preparación para Fallen Knight","Gereedheid voor Fallen Knight","Preparazione per Fallen Knight","Préparation pour Fallen Knight"],
+  "Fallen Knight readiness": ["Bereitschaft für den Gefallenen Ritter","Preparación para el Caballero Caído","Gereedheid voor de Gevallen Ridder","Preparazione per il Cavaliere Caduto","Préparation au Chevalier déchu"],
   "Equipped slots": ["Belegte Plätze","Ranuras equipadas","Uitgeruste plaatsen","Spazi equipaggiati","Emplacements équipés"],
   "BUILD GUIDES · {count}": ["BUILD-LEITFÄDEN · {count}","GUÍAS DE EQUIPO · {count}","UITRUSTINGSGIDSEN · {count}","GUIDE EQUIPAGGIAMENTO · {count}","GUIDES D'ÉQUIPEMENT · {count}"],
   "Recommended {name} loadouts": ["Empfohlene Ausrüstung für {name}","Equipos recomendados para {name}","Aanbevolen uitrusting voor {name}","Equipaggiamenti consigliati per {name}","Équipements conseillés pour {name}"],
@@ -312,7 +314,7 @@ export const profileTranslationRows = {
   "Gradient color three": ["Verlaufsfarbe drei","Tercer color del degradado","Derde verloopkleur","Terzo colore sfumatura","Troisième couleur du dégradé"],
   "Static gradient": ["Statischer Verlauf","Degradado estático","Statisch kleurverloop","Sfumatura statica","Dégradé statique"],
   "Slow flow": ["Langsames Fließen","Flujo lento","Langzame stroming","Flusso lento","Flux lent"],
-  "Supporter adds multi-color gradients, Prismatic/Aurora-style presets and slow-flow animation. Reduced Motion always shows a static gradient.": ["Supporter ergänzt mehrfarbige Verläufe, Prismatic/Aurora-Vorlagen und langsame Animationen. Reduzierte Bewegung zeigt stets einen statischen Verlauf.","Supporter añade degradados multicolor, preajustes Prismatic/Aurora y animaciones lentas. Movimiento reducido siempre muestra un degradado estático.","Supporter voegt meerkleurige verlopen, Prismatic/Aurora-voorinstellingen en trage animaties toe. Verminderde beweging toont altijd een statisch verloop.","Supporter aggiunge sfumature multicolore, preimpostazioni Prismatic/Aurora e animazioni lente. Movimento ridotto mostra sempre una sfumatura statica.","Supporter ajoute des dégradés multicolores, des préréglages Prismatic/Aurora et une animation lente. Mouvement réduit affiche toujours un dégradé statique."],
+  "Supporter adds multi-color gradients, Prismatic/Aurora-style presets and slow-flow animation. Reduced Motion always shows a static gradient.": ["Supporter ergänzt mehrfarbige Verläufe, Prismatisch/Aurora-Vorlagen und langsame Animationen. Reduzierte Bewegung zeigt stets einen statischen Verlauf.","Supporter añade degradados multicolor, preajustes Prismático/Aurora y animaciones lentas. Movimiento reducido siempre muestra un degradado estático.","Supporter voegt meerkleurige verlopen, Prismatisch/Aurora-voorinstellingen en trage animaties toe. Verminderde beweging toont altijd een statisch verloop.","Supporter aggiunge sfumature multicolore, preimpostazioni Prismatic/Aurora e animazioni lente. Movimento ridotto mostra sempre una sfumatura statica.","Supporter ajoute des dégradés multicolores, des préréglages Prismatic/Aurora et une animation lente. Mouvement réduit affiche toujours un dégradé statique."],
   "Default name": ["Standardname","Nombre predeterminado","Standaardnaam","Nome predefinito","Nom par défaut"],
   "Apply name style": ["Namensstil anwenden","Aplicar estilo de nombre","Naamstijl toepassen","Applica stile nome","Appliquer le style du nom"],
   "CUSTOM TITLE": ["EIGENER TITEL","TÍTULO PERSONALIZADO","AANGEPASTE TITEL","TITOLO PERSONALIZZATO","TITRE PERSONNALISÉ"],
@@ -761,7 +763,7 @@ export const profileTranslationRows = {
   "last-stand tank": ["Tank für den letzten Widerstand","Tanque de última resistencia","Laatste-standtank","Tank ultima resistenza","Tank de dernier recours"],
   "Briar/root ecology": ["Briar-/Wurzelökologie","Ecología de Briar/raíces","Briar-/wortelecologie","Ecologia Briar/radici","Écologie Briar/racines"],
   "sustain bruiser": ["Ausdauernder Kämpfer","Luchador sostenido","Volhardende vechter","Combattente sostenuto","Combattant endurant"],
-  "Oathglass revenant": ["Oathglass revenant","Oathglass revenant","Oathglass revenant","Oathglass revenant","Oathglass revenant"],
+  "Oathglass revenant": ["Eidglas-Wiedergänger","Retornado de cristal jurado","Eedglaswederganger","Redivivo di vetro del giuramento","Revenant de verre du serment"],
   "crit pressure tank": ["Tank mit Krit-Druck","Tanque de presión crítica","Tank met kritieke druk","Tank a pressione critica","Tank à pression critique"],
   "Mire ecology": ["Sumpfökologie","Ecología del pantano","Moerasecologie","Ecologia palude","Écologie du marais"],
   "precision hunter": ["Präzisionsjäger","Cazador preciso","Precisiejager","Cacciatore preciso","Chasseur précis"],
@@ -772,7 +774,7 @@ export const profileTranslationRows = {
   "durable breaker": ["Robuster Brecher","Rompedor resistente","Stevige breker","Spezzatore resistente","Briseur résistant"],
   "crit frenzy": ["Kritischer Rausch","Frenesí crítico","Kritieke razernij","Frenesia critica","Frénésie critique"],
   "execution": ["Hinrichtung","Ejecución","Executie","Esecuzione","Exécution"],
-  "Rootbound runes": ["Rootbound-Runen","Runas de Rootbound","Rootbound-runen","Rune di Rootbound","Runes de Rootbound"],
+  "Rootbound runes": ["Wurzelbund-Runen","Runas arraigadas","Wortelrunen","Rune radicate","Runes enracinées"],
   "curse": ["Fluch","Maldición","Vloek","Maledizione","Malédiction"],
   "debuff accuracy": ["Schwächungsgenauigkeit","Precisión de perjuicios","Verzwakkingsnauwkeurigheid","Precisione penalità","Précision d'affaiblissement"],
   "ward break": ["Schutzbruch","Ruptura de resguardo","Afweerbreuk","Rottura protezione","Rupture de protection"],
@@ -784,12 +786,12 @@ export const profileTranslationRows = {
   "buff": ["Stärkung","Mejora","Versterking","Potenziamento","Renforcement"],
   "barrier support": ["Barrierenunterstützung","Apoyo de barreras","Barrièreondersteuning","Supporto barriere","Soutien de barrières"],
   "anti-burst support": ["Unterstützung gegen Schadensspitzen","Apoyo contra ráfagas","Ondersteuning tegen piekschade","Supporto contro picchi","Soutien contre les pics"],
-  "Runebound mine": ["Runebound-Mine","Mina de Runebound","Runebound-mijn","Miniera di Runebound","Mine de Runebound"],
+  "Runebound mine": ["Runenbund-Mine","Mina rúnica","Runenmijn","Miniera runica","Mine runique"],
   "rootstone": ["Wurzelstein","Piedra raíz","Wortelsteen","Pietra radice","Pierre-racine"],
   "ward resonance": ["Schutzresonanz","Resonancia de resguardo","Afweerresonantie","Risonanza protezione","Résonance de protection"],
   "haste utility": ["Tempounterstützung","Utilidad de celeridad","Haastondersteuning","Utilità celerità","Utilité de hâte"],
   "Reliable desert mitigation": ["Verlässlicher Wüstenschutz","Mitigación desértica fiable","Betrouwbare woestijnbescherming","Mitigazione desertica affidabile","Atténuation désertique fiable"],
-  "Glasswind control": ["Glasswind-Kontrolle","Control de Glasswind","Glasswind-controle","Controllo Glasswind","Contrôle de Glasswind"],
+  "Glasswind control": ["Glaswind-Kontrolle","Control del viento de cristal","Glaswindcontrole","Controllo Glasswind","Contrôle de Glasswind"],
   "accuracy response": ["Präzise Reaktion","Respuesta precisa","Nauwkeurige reactie","Risposta precisa","Réponse précise"],
   "elemental defense": ["Elementarverteidigung","Defensa elemental","Elementaire verdediging","Difesa elementale","Défense élémentaire"],
   "Recovery": ["Erholung","Recuperación","Herstel","Recupero","Récupération"],
@@ -893,6 +895,7 @@ export const profileTranslationRows = {
   "Add to {label}": ["Zu {label} hinzufügen","Añadir a {label}","Toevoegen aan {label}","Aggiungi a {label}","Ajouter à {label}"],
   "Add": ["Hinzufügen","Añadir","Toevoegen","Aggiungi","Ajouter"],
   "Expand": ["Ausklappen","Ampliar","Uitklappen","Espandi","Déplier"],
+  "Collapse": ["Einklappen","Contraer","Inklappen","Comprimi","Replier"],
   "Expand the profile stage": ["Profilbühne ausklappen","Ampliar el escenario del perfil","Profielpodium uitklappen","Espandi il palco del profilo","Déplier la scène du profil"],
   "Collapse the profile stage": ["Profilbühne einklappen","Contraer el escenario del perfil","Profielpodium inklappen","Comprimi il palco del profilo","Replier la scène du profil"],
   "Close the unlock details": ["Freischaltdetails schließen","Cerrar los detalles de desbloqueo","Ontgrendeldetails sluiten","Chiudi i dettagli di sblocco","Fermer les détails de déverrouillage"],
@@ -911,7 +914,7 @@ export const profileTranslationRows = {
 } as const satisfies Record<string,readonly [string,string,string,string,string]>;
 export type ProfileKey = keyof typeof profileTranslationRows;
 export const profileCatalogs = Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):language==='pt'?portuguese(key):index===0?key:values[index-1]??key])),
+  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):isPackLanguage(language)?packText(language,key):index===0?key:values[index-1]??key])),
 ])) as Record<Language,Record<ProfileKey,string>>;
 export const profileT = createTranslator(profileCatalogs);
 
@@ -936,11 +939,11 @@ export const germanCosmeticStoreCopy:Readonly<Record<string,string>>={
   "Full set equipped, including animated name.": "Komplettes Set einschließlich animiertem Namen ausgerüstet.",
   "Full set equip could not be confirmed.": "Das Ausrüsten des kompletten Sets konnte nicht bestätigt werden.",
   "Unlock this Pet through its collection source.": "Schalte dieses Haustier über seine Sammlungsquelle frei.",
-  "Frostbound Chime Collection": "Frostbound Chime-Sammlung",
-  "Amberglass Loop Collection": "Amberglass Loop-Sammlung",
-  "Briarbound Collection": "Briarbound-Sammlung",
-  "Tideborne Collection": "Tideborne-Sammlung",
-  "Crimson Oath Collection": "Crimson Oath-Sammlung",
+  "Frostbound Chime Collection": "Sammlung: Frostgebundenes Glockenspiel",
+  "Amberglass Loop Collection": "Sammlung: Bernsteinglas-Rahmen",
+  "Briarbound Collection": "Sammlung: Dornengebunden",
+  "Tideborne Collection": "Sammlung: Gezeitengeboren",
+  "Crimson Oath Collection": "Sammlung: Purpureid",
   "Profile Cosmetics": "Profilkosmetik",
   "Standard cosmetic sets · Account-wide ownership · Per-character equipment": "Standard-Kosmetiksets · Kontoweiter Besitz · Pro Charakter ausrüstbar",
   "CHECKOUT OFF": "KAUF DEAKTIVIERT",
@@ -1007,7 +1010,7 @@ export const germanCosmeticStoreCopy:Readonly<Record<string,string>>={
 };
 
 /** Only use with authored content fields; proper names and unknown content pass through. */
-export function profileText(language:Language,source:string):string{
+function profileTextBase(language:Language,source:string):string{
   if(language==='en')return source;
   if(language==='de'&&Object.prototype.hasOwnProperty.call(germanCosmeticStoreCopy,source))return germanCosmeticStoreCopy[source];
   // Preserve capitalization-specific variants such as Character vs CHARACTER.
@@ -1019,6 +1022,7 @@ export function profileText(language:Language,source:string):string{
 const profileKeyByLowerCase = new Map(Object.keys(profileTranslationRows).map(key=>[key.toLowerCase(),key as ProfileKey]));
 export function profileBadge(language:Language,source:string):string{
   if(Object.prototype.hasOwnProperty.call(profileTranslationRows,source))return profileText(language,source);
+  if(language==='zh'){const whole=profileText(language,source);return whole!==source?whole:source.split(' ').map(part=>profileText(language,part)).join('').toUpperCase();}
   return source.split(' ').map(part=>profileText(language,part)).join(' ').toUpperCase();
 }
 export function profileUpgradeSummary(language:Language,model:EquipmentDecisionModel):string{
@@ -1048,11 +1052,13 @@ export function profileError(language:Language,error:unknown,fallback:ProfileKey
   const message=error instanceof Error?error.message:'';
   if(Object.prototype.hasOwnProperty.call(profileTranslationRows,message))return profileText(language,message);
   const missing=/^Missing (.+) in Inventory or Bank$/.exec(message);
-  return missing?profileT(language,'Missing {name} in Inventory or Bank',{name:missing[1]}):profileT(language,fallback);
+  return missing?profileT(language,'Missing {name} in Inventory or Bank',{name:properName(language,missing[1])}):profileT(language,fallback);
 }
 /** Adapts only generated unlock-source and set-description fields, never a profile bio/title. */
 export function profileSourceText(language:Language,source:string):string{
   source=rewardSourceLabel(source);
+  const worldBoss=worldBossSourceText(language,source);
+  if(worldBoss)return worldBoss;
   if(language==='de'&&Object.prototype.hasOwnProperty.call(germanCosmeticStoreCopy,source))return germanCosmeticStoreCopy[source];
   const known=profileKeyByLowerCase.get(source.toLowerCase());
   if(known)return profileT(language,known);
@@ -1071,7 +1077,6 @@ export function profileSourceText(language:Language,source:string):string{
   }
   // Separators belong to authored catalog fragments, including preserved region/event names.
   const parts=source.split(/( · | \/ | — )/);
-  return parts.length>1?parts.map((part,index)=>index%2?part:profileSourceText(language,part)).join(''):source;
+  return parts.length>1?parts.map((part,index)=>index%2?part:profileSourceText(language,part)).join(''):gapText(language,source)??source;
 }
-
-
+export function profileText(language:Language,source:string):string{return fillGap(language,source,profileTextBase(language,source));}

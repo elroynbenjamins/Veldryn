@@ -27,6 +27,8 @@ function load(filename){
  new Function('require','module','exports',compiled)(localRequire,mod,mod.exports);
  return mod.exports;
 }
+// It reads sources relative to the app folder.
+process.chdir(app);
 // Execute the real data-projection tests without waiting on unrelated core type errors.
 load(path.join(app,'tests/guild-chat-message-safety'));
 const {ChatRowErrorBoundary}=load(path.join(app,'src/components/ChatRowErrorBoundary'));

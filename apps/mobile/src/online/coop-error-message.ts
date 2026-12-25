@@ -3,7 +3,7 @@
  * Kept free of dependencies so the co-op surfaces, and the sandboxed sync tests,
  * can share one definition without pulling in the co-op network client.
  */
-const COOP_ERROR_LABELS:Record<string,string>={
+export const COOP_ERROR_LABELS:Record<string,string>={
  dungeon_level_requirement:'Your Combat level is too low for this dungeon. Review the entry requirements.',
  dungeon_power_requirement:'Your Combat Power is too low for this Live difficulty. Upgrade your combat gear or try Solo.',
  chapter_one_required:'Defeat the Fallen Knight to unlock Sunscar dungeons.',
@@ -35,12 +35,16 @@ const COOP_ERROR_LABELS:Record<string,string>={
  equipped_copy_custody_conflict:'Your equipment has an identity conflict. Try re-equipping your gear or moving it between Inventory and Bank.',
  choice_canonical_inventory_conflict:'Your equipment inventory has a conflict. Try re-equipping your gear or moving it between Inventory and Bank.',
 };
-export function coopErrorMessage(error:unknown,fallback='Dungeons are temporarily unavailable. Try again.'){
- if(error instanceof Error&&error.message.trim())return COOP_ERROR_LABELS[error.message]??error.message;
- if(typeof error==='string'&&error.trim())return COOP_ERROR_LABELS[error]??error;
+/** A code without a text of its own. Showing it would help nobody. */
+const RAW_CODE=/^[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+$/;
+export const DUNGEONS_UNAVAILABLE='Dungeons are temporarily unavailable. Try again.';
+export function coopErrorMessage(error:unknown,fallback=DUNGEONS_UNAVAILABLE){
+ const readable=(value:string)=>COOP_ERROR_LABELS[value]??(RAW_CODE.test(value.trim())?fallback:value);
+ if(error instanceof Error&&error.message.trim())return readable(error.message);
+ if(typeof error==='string'&&error.trim())return readable(error);
  if(error&&typeof error==='object'){
   const row=error as Record<string,unknown>;
-  for(const key of ['message','error','code']){const value=row[key];if(typeof value==='string'&&value.trim())return COOP_ERROR_LABELS[value]??value;}
+  for(const key of ['message','error','code']){const value=row[key];if(typeof value==='string'&&value.trim())return readable(value);}
  }
  return fallback;
 }

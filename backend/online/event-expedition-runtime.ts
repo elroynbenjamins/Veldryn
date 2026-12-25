@@ -92,7 +92,7 @@ export class OnlineEventExpeditionRuntime{
   if(!Number.isInteger(dailyBudget)||dailyBudget<0||dailyBudget>2)throw new GameplayError('event_reward_budget_unavailable',503);
   const practiceOnly=prelaunchPractice||(frostfall&&dailyBudget===0);
   if(!game.state?.character)throw new GameplayError('character_required');
-  const record=await deriveOnlineCoopSavedLoadout(this.services,accountId,game.state,game.version,game.serverNow);
+  const record=await deriveOnlineCoopSavedLoadout(this.services,accountId,game.state,game.version,game.serverNow,null);
   if(record.characterId!==request.characterId||request.loadoutId!=='current')throw new GameplayError('loadout_not_owned',403);
   // A stale preview after unrelated activity must not block an otherwise eligible run.
   // Freeze and validate the current server-derived character, never the preview revision.

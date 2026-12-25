@@ -1,3 +1,5 @@
+import {countText} from '../i18n/context-text';
+import {timeUnits} from '../i18n/duration-format';
 import {useEffect,useState} from 'react';
 import {Image,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {EventCandyKind,LiveEventDef} from '../content/live-events';
@@ -25,7 +27,7 @@ export function CandyCard({state,kind,now,compact=false,twoColumns=false,inlineA
  const C=useGameTheme(),language=useGameLanguage(),gl=(text:string)=>localizeGameplay(language,text),duration=(seconds:number)=>gl(durationLabel(seconds));
  const {candy,name,charges:owned,activeSeconds}=candyRow(state,kind,now),active=activeSeconds>0,timed=kind!=='companion',bulk=frostfallChristmasTimedKind(kind),maxUse=bulk?candyActivationMaximum(state,kind,now):0,durationFull=timed&&(bulk?maxUse===0&&owned>0:activeSeconds+candy.secondsPerUse>candy.maxSeconds);
  const disabled=busy||owned<1||durationFull;
- const button=owned<1?gl('None owned'):durationFull?gl('Duration full'):gl('Use · add')+' '+duration(candy.secondsPerUse);
+ const button=owned<1?gl('None owned'):durationFull?gl('Duration full'):gl('Use · add')+' '+timeUnits(language,duration(candy.secondsPerUse));
  const visuals=liveEventVisuals(candy.visualKey);
  return <View style={[s.card,compact&&s.compactCard,twoColumns&&s.cardHalf,{borderColor:active?C.good:C.line,backgroundColor:active?C.goodSurface:C.panel2}]}>
     <View style={s.row}>{visuals.candyIcon?<Image accessible={false} source={visuals.candyIcon} resizeMode="contain" style={[s.candy,compact&&s.compactCandy]}/>:null}<View style={s.flex}><View style={s.nameRow}><Text style={[s.name,{color:C.text}]}>{gl(name)}</Text><View style={[s.count,{backgroundColor:C.accentSurface}]}><Text style={[s.countText,{color:C.accent}]}>×{owned}</Text></View></View>{!compact||candy.kind==='skill'||timed?<Text style={[s.kind,{color:C.accent}]}>{gl(kindLabels[candy.kind])}{timed?' · '+consumableDurationLabel(candy.secondsPerUse,language).toLocaleUpperCase(language):''}</Text>:null}</View></View>
@@ -33,9 +35,9 @@ export function CandyCard({state,kind,now,compact=false,twoColumns=false,inlineA
     {candy.kind==='companion'
      ?<EventBondCandySelector state={state} eventId={candySourceEventId(state,'companion',now)??candy.id.split(':candy:')[0]} ownedCharges={owned} active busy={busy} onUse={id=>onUse('companion',id)}/>
      :<>
-       <View style={inlineActions?s.inlineActions:s.stackedActions}><View style={inlineActions?s.inlineStatus:undefined}>{active?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.good}]} >{gl('ACTIVE')} · {duration(activeSeconds)} {gl('remaining')}</Text>:<Text style={[s.status,{color:C.muted}]} >{gl('Up to')} {duration(candy.maxSeconds)} {gl('active time')}</Text>}</View>
+       <View style={inlineActions?s.inlineActions:s.stackedActions}><View style={inlineActions?s.inlineStatus:undefined}>{active?<Text accessibilityLiveRegion="polite" style={[s.status,{color:C.good}]} >{gl('ACTIVE')} · {countText(language,timeUnits(language,duration(activeSeconds)),gl('remaining'))}</Text>:<Text style={[s.status,{color:C.muted}]} >{gl('Up to')} {timeUnits(language,duration(candy.maxSeconds))} {gl('active time')}</Text>}</View>
        <GameButton style={inlineActions?s.inlineButton:undefined} compact title={pendingKind===kind?gl('Using…'):button} loading={pendingKind===kind} disabled={disabled} onPress={()=>onUse(candy.kind)}/></View>
-       {bulk&&maxUse>1?<GameButton compact tone="secondary" title={gl('Use max')+' · '+maxUse+' × '+duration(candy.secondsPerUse)} disabled={disabled} onPress={()=>onUse(candy.kind,undefined,maxUse)}/>:null}
+       {bulk&&maxUse>1?<GameButton compact tone="secondary" title={gl('Use max')+' · '+maxUse+' × '+timeUnits(language,duration(candy.secondsPerUse))} disabled={disabled} onPress={()=>onUse(candy.kind,undefined,maxUse)}/>:null}
       </>}
    </View>;
 }

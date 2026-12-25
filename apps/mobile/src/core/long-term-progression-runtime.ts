@@ -3,13 +3,15 @@ import type {GameState,RewardBundle} from './types';
 import {grantProfessionMastery,professionMasteryRank,type ProfessionMasteryRecord} from './profession-mastery-v40';
 import {DEFAULT_WEEKLY_ORDER_POLICY,applyWeeklyOrderProgress,claimWeeklyCompletion,claimWeeklyOrder,generateWeeklyOrders,weeklyOrderWindow,type WeeklyOrdersState} from './weekly-orders-v41';
 import {weeklyOrderCandidatesFromCurrentContent} from './launch-readiness-v47';
+import {weeklyOrderIdleRuleId} from './weekly-order-integrations-v41';
 import {applyCrossSkillSnapshot,newCrossSkillState,type CrossSkillState} from './cross-skill-discoveries-v45';
 import {applyCollectionSetSnapshot,collectionMemberKey,newCollectionSetState,type CollectionOwnershipSnapshot,type CollectionSetState} from './collection-sets-v45';
 import {applyRareDiscoverySettlement,newRareDiscoveryState,type RareDiscoveryState,type RareDiscoverySource} from './rare-idle-discoveries-v46';
 import {applyJournalSnapshot,newJournalState,type JournalState} from './adventurers-journal-v42';
 import {applyPersonalRecord,type PersonalRecordEvent} from './personal-records-v43';
 import {bestiaryProjection} from './bestiary-v40';
-import {COMBAT_COMPANIONS} from '../content/combat-companions';
+import {COMBAT_COMPANIONS,PARTY_SIGIL_COMPANIONS_DISCOVERABLE} from '../content/combat-companions';
+import {PARTY_EVENT_COMPANION_IDS} from '../content/party-event-companions-v1';
 import {MONSTERS} from '../content/monsters';
 import {GATHERING} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
@@ -137,7 +139,8 @@ function combinedAccountSkillLevels(state:GameState){
  const active=state.skills.reduce((sum,row)=>sum+row.level,0)+(state.character?.classSkills??[]).reduce((sum,row)=>sum+row.level,0);
  return active+(state.otherCharacters??[]).reduce((sum,row)=>sum+row.skills.reduce((a,b)=>a+b.level,0)+(row.character.classSkills??[]).reduce((a,b)=>a+b.level,0),0);
 }
-function companionCollectionPercent(state:GameState){const total=COMBAT_COMPANIONS.length,owned=state.account.unlockedCombatCompanionIds?.length??0;return total?Math.min(100,Math.round(owned/total*100)):100}
+/** A companion of a closed shop counts only once it is owned, so the collection can be completed without it. */
+function companionCollectionPercent(state:GameState){const ids=state.account.unlockedCombatCompanionIds,total=COMBAT_COMPANIONS.filter(def=>PARTY_SIGIL_COMPANIONS_DISCOVERABLE||!PARTY_EVENT_COMPANION_IDS.has(def.id)||!!ids?.includes(def.id)).length,owned=ids?.length??0;return total?Math.min(100,Math.round(owned/total*100)):100}
 /** Shared read-only achievement metrics, identical to trusted journal settlement projections. */
 export function journalMetrics(state:GameState){
  const metrics={...(state.account.longTermMetrics??{})};
@@ -184,6 +187,15 @@ export function applyTrustedLongTermProgression(input:GameState,events:TrustedPr
  for(const order of weekly.orders){if(order.progress>=order.target&&!wasComplete.has(order.id)){weeklyCompleted.push(order.id);metrics['weekly_orders.completed']=(metrics['weekly_orders.completed']??0)+1}if(order.progress>=order.target&&!order.claimed){const claim=claimWeeklyOrder(weekly,order.id);if(!pendingKeys.has(claim.claimKey)){pending.push({claimKey:claim.claimKey,rewardRef:claim.reward.rewardRef,label:claim.reward.label,weekKey:claim.weekKey,orderId:claim.orderId});pendingKeys.add(claim.claimKey)}}}
  if(weekly.orders.length&&weekly.orders.every(row=>row.progress>=row.target)&&!weekly.completionClaimed){const claim=claimWeeklyCompletion(weekly);if(!pendingKeys.has(claim.claimKey)){pending.push({claimKey:claim.claimKey,rewardRef:claim.reward.rewardRef,label:claim.reward.label,weekKey:claim.weekKey});pendingKeys.add(claim.claimKey)}}
  state={...state,account:{...state.account,weeklyOrders:weekly,weeklyOrderPendingRewards:pending.slice(-100),longTermMetrics:metrics,professionMasteryByAction:mastery}};
+ // Remove idle rules for completed weekly orders so they stop blocking new activities.
+ if(state.character){
+  const completedRuleIds=new Set(weekly.orders.filter(o=>o.progress>=o.target).map(o=>weeklyOrderIdleRuleId(o)));
+  if(completedRuleIds.size&&(state.character.idleRulesV40??[]).some(rule=>completedRuleIds.has(rule.id))){
+   const idleRulesV40=(state.character.idleRulesV40??[]).filter(rule=>!completedRuleIds.has(rule.id));
+   const activeIdleRuleIdV40=idleRulesV40.some(rule=>rule.id===state.character!.activeIdleRuleIdV40)?state.character.activeIdleRuleIdV40:undefined;
+   state={...state,character:{...state.character,idleRulesV40,activeIdleRuleIdV40}};
+  }
+ }
 
  const cross=ensureCrossSkill(state,options.accountId),crossResult=state.character?applyCrossSkillSnapshot(cross,state.character.id,{skillLevels:Object.fromEntries(state.skills.map(row=>[row.skillId,row.level]))},nowMs):{newlyUnlockedDiscoveryIds:[],grants:[]};
  const knowledge=unique([...(state.account.unlockedKnowledgeIds??[]),...crossResult.grants.map(row=>row.reward.ref)]);

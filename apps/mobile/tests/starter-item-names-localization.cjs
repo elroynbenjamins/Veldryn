@@ -9,7 +9,7 @@ const {itemDef}=require('../src/content/items.ts');
 const {NOVICE_ITEMS}=require('../src/content/novice-sets.ts');
 const {starterItemNames,allItemNames,localizedItemName}=require('../src/i18n/starter-item-names.ts');
 const {SUPPORTED_LANGUAGES}=require('../src/i18n/languages.ts');
-const languages=['en','de','es','nl','it','fr','ru','tr','id','pt'];
+const languages=['en','de','es','nl','it','fr','ru','tr','id','pt','zh'];
 assert.deepEqual([...SUPPORTED_LANGUAGES],languages);
 const ids=Object.keys(starterItemNames);
 assert.equal(ids.length,41,'first pass covers 41 vetted source IDs');
@@ -24,8 +24,9 @@ for(const id of ids){
 }
 const uncovered=NOVICE_ITEMS.find(row=>!Object.hasOwn(allItemNames,row.id));
 assert.ok(uncovered,'an unlocalized unique item must be available for fallback coverage');
-for(const language of ['ru','tr']){
- assert.equal(localizedItemName(language,uncovered.id),itemDef(uncovered.id).name,'non-base item names must remain canonical English '+uncovered.id);
+assert.equal(itemDef(uncovered.id).name,'Ironwarden Recruit Armor');
+for(const [language,name] of [['en','Ironwarden Recruit Armor'],['ru','Доспех новобранца Ironwarden'],['tr','Ironwarden Acemisi Zırhı']]){
+ assert.equal(localizedItemName(language,uncovered.id),name,'gear names come from the gear name table '+uncovered.id);
 }
 assert.equal(localizedItemName('en','UNRELEASED_CAPE'),'UNRELEASED CAPE','unknown future reward IDs must never crash name presentation');
 const uiFiles={

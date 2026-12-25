@@ -1,0 +1,89 @@
+{
+ "note": "Database functions that code names but players cannot reach yet. Each entry says which gate keeps the call closed. Opening the gate means applying the function first and removing the entry. Read by tools/check-rpc-exists.mjs.",
+ "functions": {
+  "attempt_guild_pve_gear_server_v1": {
+   "gate": "release-candidates/guild_boss_gear_v1.sql",
+   "reason": "Applied by the owner later. Until then the function answers 503 and the app falls back to attempt_guild_pve_v3."
+  },
+  "market_inbox_state_v4": {
+   "gate": "PLAYER_MARKET_RELEASED",
+   "reason": "The app refuses before the call while Player Market is closed."
+  },
+  "market_inbox_claim_v4": {
+   "gate": "PLAYER_MARKET_RELEASED",
+   "reason": "The app refuses before the call while Player Market is closed."
+  },
+  "market_equipment_inbox_claim_v12": {
+   "gate": "PLAYER_MARKET_RELEASED",
+   "reason": "The app refuses before the call while Player Market is closed."
+  },
+  "scouting_ironwood_story_evidence_review_v1": {
+   "gate": "services.scoutingIronwoodStoryAuthority",
+   "reason": "No deployed function sets this service flag."
+  },
+  "guild_contribute": {
+   "gate": "not wired",
+   "reason": "guildContribute in online/social.ts has no caller."
+  },
+  "transfer_storage_item": {
+   "gate": "not wired",
+   "reason": "online/storage.ts is not imported by any screen."
+  },
+  "upgrade_storage_capacity": {
+   "gate": "not wired",
+   "reason": "online/storage.ts is not imported by any screen."
+  },
+  "winter_hearth_2026_donate_v1": {
+   "gate": "not wired",
+   "reason": "donateWinterHearthGuild has no caller; the app donates with winter_hearth_2026_donate_v2."
+  },
+  "equipment_crafting_v2_shadow_read": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "equipment_crafting_v2_shadow_commit": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "guild_self_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "guild_directory_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "guild_leaderboard_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "guild_create_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "guild_update_profile_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "guild_allocate_skill_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "guild_contribute_project_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "profile_self_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "profile_public_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  },
+  "profile_update_server_v1": {
+   "gate": "not wired",
+   "reason": "Repository class without a caller; no entry point creates it."
+  }
+ }
+}

@@ -30,7 +30,7 @@ Consequences, all covered by `__tests__/world-boss-service-v109.ts` with real fi
 - An attempt reserved before the event ends still settles (inside the event window); a new one afterwards is refused.
 - Only IDs are taken from the client. Account, clock, seed and phase are the server's.
 
-The matching storage is now the V110 release candidate `backend/supabase/release-candidates/world_boss_runtime_v110.sql` (see [V110](world-boss-go-live-v110.md)), which replaces the V109 proposal. It has not been applied to any database.
+The matching storage is now the migration `backend/supabase/migrations/20261224170100_world_boss_runtime_v110.sql` (see [V110](world-boss-go-live-v110.md)), which replaces the V109 proposal.
 
 ### 2. Fights for any compiled character (`world-boss-fight-v109.ts`)
 The attempt (full party, every smaller subset for the credit floor, replay export) moved out of the test harness into a production module that takes compiled characters as input. The synthetic fixture and a player's saved characters now go through the same code; the V108 balance benchmarks are unchanged.

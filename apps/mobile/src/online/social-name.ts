@@ -1,4 +1,5 @@
 import {supabase} from './supabase';
+import {chatNameCache} from '../core/chat-name-cache';
 
 /** One public name per account. Character identity is intentionally not modified. */
 export interface AccountSocialName {
@@ -18,6 +19,7 @@ export async function accountSocialNameSelf():Promise<AccountSocialName>{
 export async function setAccountSocialName(name:string):Promise<AccountSocialName>{
  const {data,error}=await client().rpc('set_account_social_name_v1',{p_name:name.trim()});
  if(error)throw error;
+ chatNameCache.clear();
  return data as AccountSocialName;
 }
 /** Availability is advisory; the write RPC still wins if another player claims first. */

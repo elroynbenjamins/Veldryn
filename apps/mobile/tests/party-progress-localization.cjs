@@ -14,7 +14,7 @@ require.extensions['.tsx']=compile;
 const {SUPPORTED_LANGUAGES:ALL_LANGUAGES}=require('../src/i18n/languages.ts'),SUPPORTED_LANGUAGES=ALL_LANGUAGES.filter(l=>l!=='id'); // dictionary locale: indonesian-localization.cjs
 const {partyProgressUiRows,partyProgressUiText,partyWeeklyTierText,partyEventStatusText,partyProgressNumber}=require('../src/i18n/party-progress-ui.ts');
 const languages=['de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),['en',...languages]);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),['en',...languages]);
 assert.ok(Object.keys(partyProgressUiRows).length>=59,'Keep original Party progress messages and new contract contribution/reward copy');
 const fields=value=>[...value.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(x=>x[1]).sort();
 for(const [source,translations] of Object.entries(partyProgressUiRows)){
@@ -63,3 +63,5 @@ assert.ok(hub.includes('<PartyContractContributions')&&hub.includes('partyContra
 const social=fs.readFileSync(path.join(root,'src/screens/SocialScreen.tsx'),'utf8');
 assert.ok(social.includes("partyContractClaimableRewardIds(social.contracts)")&&social.includes("switchParty('Contracts')"),'Party Overview shows a direct claim-ready entry to Contracts');
 console.log('PASS: Party Weekly/Event/Contract translations and contribution/claim UI integration');
+require('./party-events-localization.cjs');
+require('./party-event-panel-taps.cjs');

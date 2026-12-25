@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useRef,useState} from 'react';
 import {ActivityIndicator,Text,View} from 'react-native';
 import {DungeonMarksShopView} from './coop/DungeonMarksShopView';
@@ -33,7 +34,7 @@ export function ExpeditionShopPanel({onRewardsChanged,onCommand,api=expeditionSh
    const next=await api.load();
    if(mounted.current)setSnapshot(next);
   }catch(cause){
-   if(mounted.current)setError(cause instanceof Error?cause.message:t('The Expedition Shop is temporarily unavailable.'));
+   if(mounted.current)setError(gameErrorText(language,cause,'The Expedition Shop is temporarily unavailable.'));
   }finally{if(mounted.current)setLoading(false);}
  };
  useEffect(()=>{mounted.current=true;void refresh();return()=>{mounted.current=false};},[]);

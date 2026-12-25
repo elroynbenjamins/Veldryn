@@ -22,9 +22,11 @@ import {craftedGearDisplayQuality,craftedGearInstances,craftedInstancesForItem,e
 import {acquisitionEstimateLabel,acquisitionProjectionForDestination} from './balance-projection';
 import {displayStat} from './stat-display';
 import {materialAcquisitionPlanForDestination,materialAcquisitionPlanSummary} from './material-acquisition-plan';
+import {craftedCopyRoll} from './equipment-roll-outcome';
 import {equipmentBonusLine} from './equipment-bonus-rolls';
 import {weaponBonusLine} from './weapon-bonus-rolls';
 import {validateGatheringToolRoll,gatheringToolBonusLabel} from './gathering-tool-rolls';
+import {worldBossGatheringRollLines} from './world-boss-gathering-gear';
 
 export type ItemInspectSourceKind='gathering'|'crafting'|'combat'|'dungeon'|'dismantling'|'starting';
 export interface ItemInspectSource{kind:ItemInspectSourceKind;typeLabel?:string;title:string;detail:string;navigation?:WorkingTowardDestination;availability?:WorkingTowardDestinationAvailability;estimatedSeconds?:number;estimateLabel?:string;chainLabel?:string;chainBlockedReason?:string;}
@@ -205,6 +207,7 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
     if(selectedCopy?.weaponBonuses?.length){
       for(const bonus of selectedCopy.weaponBonuses)effectLines.push(`Weapon roll · ${weaponBonusLine(itemId,selectedCopy.rarity,bonus,selectedCopy.weaponBonusRollVersion)}`);
     }
+    if(selectedCopy?.gatheringRoll)effectLines.push(...worldBossGatheringRollLines(selectedCopy.gatheringRoll));
     if(item.passive)effectLines.push(item.passive);
   }else if(item.type==='food'){
     effectLines.push(`Restores ${displayStat(item.heal??0)} HP`);
@@ -234,5 +237,5 @@ export function itemInspectModel(state:GameState,itemId:string,instanceId?:strin
       :workingTowardDestinationAvailability(state,recipe.navigation)};
   });
   const craftedInstances=item.type==='gear'?craftedInstancesForItem(state,itemId):[];
-  return {item,rarityId,rarity,selectedQuality:selectedToolCopy?.quality??(selectedCopy?craftedGearDisplayQuality(selectedCopy):undefined),inventoryQuantity,bankQuantity,pouchQuantity,totalQuantity:inventoryQuantity+bankQuantity+pouchQuantity,craftedCopies:craftedInstances.length,craftedRarities:[...new Set(craftedInstances.map(row=>row.rarity))],effectLines,stats,upgrade,sockets,gearDecision,sources:actionableSources,usedIn:actionableUses};
+  return {item,rarityId,rarity,selectedQuality:selectedToolCopy?.quality??(selectedCopy?craftedGearDisplayQuality(selectedCopy):undefined),copyRoll:craftedCopyRoll(selectedCopy),inventoryQuantity,bankQuantity,pouchQuantity,totalQuantity:inventoryQuantity+bankQuantity+pouchQuantity,craftedCopies:craftedInstances.length,craftedRarities:[...new Set(craftedInstances.map(row=>row.rarity))],effectLines,stats,upgrade,sockets,gearDecision,sources:actionableSources,usedIn:actionableUses};
 }

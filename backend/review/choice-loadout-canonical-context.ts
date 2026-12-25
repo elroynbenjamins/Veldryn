@@ -9,7 +9,7 @@ import {isReleasedEquipmentItemId} from '../../apps/mobile/src/content/equipment
 import {auditCraftedGearOwnership} from '../../apps/mobile/src/core/crafted-gear-ownership';
 import {enhancedGearStatsAtRank} from '../../apps/mobile/src/core/equipment-enhancement';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../src/server/combat/v2/stat-tree-constellation-authority';
-import {isValidCraftedGearQuality} from '../../apps/mobile/src/core/crafted-gear-instances';
+import {craftedGearInstances,isValidCraftedGearQuality} from '../../apps/mobile/src/core/crafted-gear-instances';
 import {EQUIPMENT_V2_CLASS_WEAPONS,EQUIPMENT_V2_CLASS_ALT_WEAPONS} from '../../apps/mobile/src/content/equipment-v2-catalog';
 import {withServerCommerceEntitlements} from '../../apps/mobile/src/core/account-entitlements';
 import {CHARACTER_LOADOUT_SLOT_COUNT} from '../../apps/mobile/src/core/character-loadouts';
@@ -73,6 +73,9 @@ export function projectCanonicalChoiceInventoryV2(game:LockedChoiceGameV2,scope:
   if(!entry||typeof entry.id!=='string'||!entry.id||byId.has(entry.id))return fail('inventory_conflict');
   byId.set(entry.id,entry);
  }
+ // Chest records are stored without a rarity, which every other reader takes
+ // from the item. The raw list above stays the source for duplicate checks.
+ for(const row of craftedGearInstances(state)){const entry=byId.get(row.id);if(entry)byId.set(row.id,{...entry,rarity:row.rarity});}
  const owned=new Set<string>(),equipment:Record<string,EquipmentInstanceV2>=Object.create(null),gearDisplayById:Record<string,GearDisplayV2>=Object.create(null);
  const exactCopies: {instanceId:string;itemId:string;location:string}[]=[];
  const unresolved:string[]=[];
@@ -99,6 +102,9 @@ export function projectCanonicalChoiceInventoryV2(game:LockedChoiceGameV2,scope:
     ...(hands?{hands}:{}),primary,bonus:[],innate:[]};
   exactCopies.push({instanceId:entry.id,itemId:entry.itemId,location:loc.place});
  }
+ // An item newer than this bundle leaves only that copy out of the choice.
+ for(const loc of audit.unknownItemCopies)
+  if(loc.place==='bank'||(loc.place!=='overflow'&&loc.holderCharacterId===scope.characterId))unresolved.push(loc.instanceId);
  const equipped=record(selected.equipment)?selected.equipment:fail('equipment');
  const markers=selected.equipmentInstanceIds===undefined?{}:record(selected.equipmentInstanceIds)?selected.equipmentInstanceIds:fail('equipment');
  const unresolvedEquipped=Object.entries(equipped).filter(([slot,itemId])=>typeof itemId==='string'&&(!id(markers[slot])||!owned.has(markers[slot] as string))).map(([slot,itemId])=>({slot,itemId}));

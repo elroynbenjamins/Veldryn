@@ -1,3 +1,4 @@
+import {countText} from '../i18n/context-text';
 import {StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import type {GameState} from '../core/types';
 import type {EventActivitySource} from '../content/live-events';
@@ -35,7 +36,7 @@ export function EventActivityBoard({state,now,currencyName,prestigeName,busy,pen
     {frostfall&&earningOpen&&event&&objective.source==='crafting'?<Text style={[s.copy,{color:C.muted}]}>{eventRewardText(language,'Crafting event earnings: {remaining}/{limit} recipes left today (UTC). Weekly progress continues.',{remaining:frostfallCraftReputationUnitsRemaining(state,event.definition.id,now),limit:FROSTFALL_DAILY_CRAFT_REPUTATION_LIMIT})}</Text>:null}
     <StatBar rounded label={gl('Activity progress')} current={Math.min(contract.progress,objective.required)} max={objective.required} reduceMotion={state.settings.reduceMotion}/>
     <Text style={[s.copy,{color:C.text}]}>{objective.rewardCurrency.toLocaleString(language)} {currencyName}{objective.rewardPrestige>0?` · ${objective.rewardPrestige} ${prestigeName}`:''}</Text>
-    {contract.claimed?<StatusDotV2 label={recentScreenText(language,'Claimed')} color={C.good}/>:ready?<GameButton title={gl(pendingId===objective.id?'Claiming…':'Claim reward')} disabled={busy} onPress={()=>{return onClaim(objective.id)}}/>:!earningOpen?<Text style={[s.copy,{color:C.muted}]}>{t('Not earned · event ended')}</Text>:open?<GameButton title={gl(objective.source==='combat'?'Go hunting':objective.source==='gathering'?'Open gathering':objective.source==='crafting'?'Open crafting':'Open event boss')} tone="secondary" onPress={open}/>:<Text style={[s.copy,{color:C.muted}]}>{Math.max(0,objective.required-contract.progress).toLocaleString(language)} {gl('remaining')}</Text>}
+    {contract.claimed?<StatusDotV2 label={recentScreenText(language,'Claimed')} color={C.good}/>:ready?<GameButton title={gl(pendingId===objective.id?'Claiming…':'Claim reward')} disabled={busy} onPress={()=>{return onClaim(objective.id)}}/>:!earningOpen?<Text style={[s.copy,{color:C.muted}]}>{t('Not earned · event ended')}</Text>:open?<GameButton title={gl(objective.source==='combat'?'Go hunting':objective.source==='gathering'?'Open gathering':objective.source==='crafting'?'Open crafting':'Open event boss')} tone="secondary" onPress={open}/>:<Text style={[s.copy,{color:C.muted}]}>{countText(language,Math.max(0,objective.required-contract.progress).toLocaleString(language),gl('remaining'))}</Text>}
    </QuestPosting>;
   })}
  </QuestBoard>;

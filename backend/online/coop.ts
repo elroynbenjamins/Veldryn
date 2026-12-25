@@ -15,6 +15,8 @@ import {GameplayError,type GameplayServices} from './gameplay';
 import {validateSocialEchoCandidates} from '../../apps/mobile/src/core/coop-social-echoes';
 import {prepareSocialEchoCandidates} from './coop-social-echoes';
 import {parseCoopRunRequest,parseCoopDecisionCommand,parseCoopReadyCommand} from '../src/server/coop/api-contracts';
+import {makePartyEventController,routePartyEvent} from './party-events';
+import {rankingsHandler} from './rankings';
 
 const headers={'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
 const json=(value:unknown,status=200)=>new Response(JSON.stringify(value),{status,headers});
@@ -22,8 +24,10 @@ const uuid='[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 
 export function coopHandler(services:GameplayServices){
  const dungeonShop=makeDungeonShopController(services);
+ const partyEvents=makePartyEventController(services);
   const weeklyDungeonQuest=makeDungeonWeeklyQuestController(services);
  const regionalChests=makeRegionalChestController(services);
+ const rankings=rankingsHandler(services);
  const entry=coopEntryHandler(services),runtime=new OnlineQModeRuntime(services),liveRuntime=new OnlineLiveRuntime(services),eventRuntime=new OnlineEventExpeditionRuntime(services),queue=new OnlineLiveQueue(services),lfg=new OnlineCoopLfg(services);
  // Routing hints only: never cache snapshots, permissions, or mutation results.
  // Q-mode's own SQL loader still checks the controller and active membership
@@ -37,6 +41,7 @@ export function coopHandler(services:GameplayServices){
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
   const path=new URL(request.url).pathname;
   if(/\/coop\/entry$/.test(path))return entry(request);
+  if(/\/coop\/rankings$/.test(path))return rankings(request);
   try{
    const bearer=request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
    if(!bearer)return json({error:'auth_required'},401);
@@ -64,6 +69,10 @@ export function coopHandler(services:GameplayServices){
        typeof row.weekKey!=='string'||typeof row.requestId!=='string')throw new GameplayError('invalid_dungeon_weekly_request');
      return json(await weeklyDungeonQuest.claim(accountId,row.weekKey,row.requestId));
     }
+
+    // Party Events own every path under /coop/party-event; null means "not mine".
+    const partyEventResponse=await routePartyEvent(partyEvents,accountId,request,path,json);
+    if(partyEventResponse)return partyEventResponse;
 
     if(path.endsWith('/coop/shop')){
     if(request.method==='GET')return json(await dungeonShop.snapshot(accountId));

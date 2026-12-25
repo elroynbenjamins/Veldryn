@@ -1,3 +1,6 @@
+import {contentText} from '../i18n/content-text';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useMemo,useRef,useState} from 'react';
 import {Image,Keyboard,KeyboardAvoidingView,Platform,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {GooglePlayCommercePanel,type CosmeticCommerce} from '../components/GooglePlayCommercePanel';
@@ -31,11 +34,12 @@ const STORE_COSMETICS_VISIBLE=PROFILE_COSMETICS_STORE_RELEASED;
 /** Store remains independent of Settings. Billing stays mounted when switching
  * categories so purchase and restoration callbacks are never lost. */
 export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRedeemCode}:Props){
+ const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(text:string)=>accountText(state.settings.language,text);
  const {width,fontScale}=useWindowDimensions();
  const stackRedeem=state.settings.language==='de'&&(width<=380||Math.max(fontScale,state.settings.textScale)>=1.2);
- const cosmeticCopy=(source:string)=>state.settings.language==='de'?profileText('de',source):source;
+ const cosmeticCopy=(source:string)=>profileText(state.settings.language,source);
  const [section,setSection]=useState<StoreSection>('Memberships');
  const scrollRef=useRef<ScrollViewInstance>(null);
  const changeSection=(next:StoreSection)=>{setSection(next);scrollRef.current?.scrollTo({y:0,animated:false});};
@@ -54,7 +58,7 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
    const result=await onRedeemCode(normalized);
    if(result)setReceipt(result);else setStatus(a('Code submitted.'));
    setCode('');
-  }catch(error){setStatus(error instanceof Error?error.message:a('Unable to redeem this code.'));}
+  }catch(error){setStatus(gameErrorText(language,error,'Unable to redeem this code.'));}
   finally{redeemFlight.current=false;setRedeeming(false);}
  };
  return <>
@@ -88,12 +92,12 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
   <GameModalSurface visible={receipt!==null} presentation="dialog" reduceMotion={state.settings.reduceMotion} onClose={()=>setReceipt(null)} backdropLabel={a('Close rewards')}>
    <GameModalHeader eyebrow={a('Redeem code')} title={a('Rewards claimed')} domain="events" onClose={()=>setReceipt(null)}/>
    {receipt?<View style={s.receiptBody}>
-    <Text accessibilityLiveRegion="polite" style={s.receiptMessage}>{receipt.message}</Text>
+    <Text accessibilityLiveRegion="polite" style={s.receiptMessage}>{contentText(language,receipt.message)}</Text>
     {receipt.rewards.length?<View style={s.rewardList}>{receipt.rewards.map(reward=>{
      const icon=resourceIconSource(reward.iconId);
-     return <View key={reward.id} accessibilityLabel={`${reward.label}, ${reward.quantity}`} style={s.rewardRow}>
+     return <View key={reward.id} accessibilityLabel={`${contentText(language,reward.label)}, ${reward.quantity}`} style={s.rewardRow}>
       <View style={s.rewardIconShell}>{icon?<Image source={icon} resizeMode="contain" style={s.rewardIcon}/>:<LineworkIcon name="inventory" size={30} tint={gameplayAccentV2(C,'events')}/>}</View>
-      <Text style={s.rewardLabel}>{reward.label}</Text>
+      <Text style={s.rewardLabel}>{contentText(language,reward.label)}</Text>
       <Text style={s.rewardQuantity}>×{reward.quantity.toLocaleString()}</Text>
      </View>;
     })}</View>:null}

@@ -3,8 +3,9 @@ import {craftedGearRarity,craftedRarityStatMultiplier,deterministicCraftRarityRo
 import {itemDef} from '../content/items';
 import {itemRarity,type ItemRarity} from './item-rarity';
 import {normalizeGemRollPercentV1} from '../content/gems-v1';
-import {normalizeWeaponBonuses,rollWeaponBonuses,WEAPON_BONUS_ROLL_VERSION,type WeaponBonusRollVersion} from './weapon-bonus-rolls';
-import {normalizeEquipmentBonuses,rollEquipmentBonuses,equipmentBonusMintVersion} from './equipment-bonus-rolls';
+import {isWeaponBonusRollVersion,normalizeWeaponBonuses,rollWeaponBonuses,WEAPON_BONUS_ROLL_VERSION,type WeaponBonusRollVersion} from './weapon-bonus-rolls';
+import {isEquipmentBonusRollVersion,normalizeEquipmentBonuses,rollEquipmentBonuses,equipmentBonusMintVersion} from './equipment-bonus-rolls';
+import {isWorldBossGatheringItemId,normalizeWorldBossGatheringRoll} from './world-boss-gathering-gear';
 
 export const MAX_CRAFTED_GEAR_INSTANCES=500;
 /** Existing Forge records have no quality roll. Show them at the neutral midpoint without rewriting their receipts or treating them as safe auto-sale candidates. */
@@ -63,19 +64,23 @@ export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]
         const rarity=(['common','uncommon','rare','epic','legendary','mythic'].includes(row.rarity)?row.rarity:itemRarity(item)) as ItemRarity;
         const enhancement=row.enhancement&&typeof row.enhancement==='object'?row.enhancement:{};
         // Draft v1 receipts may predate a version marker. Unknown explicit versions fail closed.
-        const version:WeaponBonusRollVersion|undefined=row.weaponBonusRollVersion===1||row.weaponBonusRollVersion===2||row.weaponBonusRollVersion===3||row.weaponBonusRollVersion===4||row.weaponBonusRollVersion===5||row.weaponBonusRollVersion===6||row.weaponBonusRollVersion===7||row.weaponBonusRollVersion===8||row.weaponBonusRollVersion===9||row.weaponBonusRollVersion===10||row.weaponBonusRollVersion===11
+        const version:WeaponBonusRollVersion|undefined=isWeaponBonusRollVersion(row.weaponBonusRollVersion)
           ?row.weaponBonusRollVersion:row.weaponBonusRollVersion===undefined&&Array.isArray(row.weaponBonuses)?1:undefined;
+        // A World Boss piece keeps its source and roll; a record whose roll does not validate stays owned but inert.
+        const quality=isValidCraftedGearQuality(row.quality)?row.quality:undefined;
+        const gatheringRoll=normalizeWorldBossGatheringRoll(item.id,rarity,quality,row.gatheringRoll);
         return [{
           id:String(row.id).slice(0,180),itemId:item.id,ownerCharacterId:String(row.ownerCharacterId).slice(0,120),rarity,
           // Preserve absence as a legacy marker. In particular, do not invent an authoritative Forge roll.
-          quality:isValidCraftedGearQuality(row.quality)?row.quality:undefined,
+          quality,
           locked:row.locked===true,
           statRoll:clampStatRoll(row.statRoll),
           weaponBonuses:version?normalizeWeaponBonuses(item.id,rarity,row.weaponBonuses,version):undefined,
           weaponBonusRollVersion:version,
           equipmentBonuses:normalizeEquipmentBonuses(item.id,rarity,row.equipmentBonuses,row.equipmentBonusRollVersion),
-          equipmentBonusRollVersion:row.equipmentBonusRollVersion===1||row.equipmentBonusRollVersion===2||row.equipmentBonusRollVersion===3||row.equipmentBonusRollVersion===4||row.equipmentBonusRollVersion===5||row.equipmentBonusRollVersion===6||row.equipmentBonusRollVersion===7||row.equipmentBonusRollVersion===8||row.equipmentBonusRollVersion===9||row.equipmentBonusRollVersion===10||row.equipmentBonusRollVersion===11?row.equipmentBonusRollVersion:undefined,
-          acquireSource:'craft' as const,sourceReceiptKey:String(row.sourceReceiptKey??row.id).slice(0,200),
+          equipmentBonusRollVersion:isEquipmentBonusRollVersion(row.equipmentBonusRollVersion)?row.equipmentBonusRollVersion:undefined,
+          acquireSource:row.acquireSource==='world_boss_chest'&&isWorldBossGatheringItemId(item.id)?'world_boss_chest' as const:'craft' as const,
+          ...(gatheringRoll?{gatheringRoll}:{}),sourceReceiptKey:String(row.sourceReceiptKey??row.id).slice(0,200),
           createdAtMs:Math.max(0,Math.floor(Number(row.createdAtMs)||0)),
           enhancement:{rank:Math.max(0,Math.min(4,Math.floor(Number(enhancement.rank)||0))),failures:Math.max(0,Math.floor(Number(enhancement.failures)||0)),statGemId:typeof enhancement.statGemId==='string'?enhancement.statGemId:undefined,effectGemId:typeof enhancement.effectGemId==='string'?enhancement.effectGemId:undefined,statGemRollPercent:normalizeGemRollPercentV1(enhancement.statGemRollPercent),effectGemRollPercent:normalizeGemRollPercentV1(enhancement.effectGemRollPercent),gemIds:Array.isArray(enhancement.gemIds)?enhancement.gemIds.filter((x:any)=>typeof x==='string').slice(0,2):[]},
         }];
@@ -84,6 +89,17 @@ export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]
 }
 
 export function craftedGearInstances(state:GameState){return normalizeCraftedGearInstances(state.account.craftedGearInstances);}
+const catalogued=(itemId:string)=>{try{itemDef(itemId);return true}catch{return false}};
+/** Raw records of items this bundle does not know yet, for example a new chest
+ * item read by an older function. They cannot be used here, only kept. */
+export function unknownItemCopyRecords<T extends {id:string;itemId:string;ownerCharacterId:string}=CraftedGearInstance>(raw:unknown):T[]{
+  if(!Array.isArray(raw))return [];
+  return raw.filter((row:any)=>row&&typeof row==='object'&&typeof row.id==='string'&&!!row.id&&typeof row.itemId==='string'&&!!row.itemId&&typeof row.ownerCharacterId==='string'&&!catalogued(row.itemId));
+}
+/** Writes the usable records back and carries over the ones this bundle cannot read. */
+export function withCraftedGearInstances(state:GameState,records:CraftedGearInstance[]):GameState{
+  return {...state,account:{...state.account,craftedGearInstances:[...records,...unknownItemCopyRecords(state.account.craftedGearInstances)]}};
+}
 export function craftedInstancesForItem(state:GameState,itemId:string,ownerCharacterId=state.character?.id){return craftedGearInstances(state).filter(row=>row.itemId===itemId&&(!ownerCharacterId||row.ownerCharacterId===ownerCharacterId));}
 /** Read-only capacity projection until inventory/bank/equipped items select instance IDs for safe disposal. */
 export function craftedGearCopyCapacity(state:GameState,itemId:string){
@@ -170,10 +186,10 @@ export function draftCraftedGearInstance(args:{itemId:string;ownerCharacterId:st
 }
 export function createCraftedGearInstance(state:GameState,args:{itemId:string;ownerCharacterId:string;jobId:string;createdAtMs:number;roll:number;forgeRarityBonusPercent?:number}){
   const previous=craftedGearInstances(state);
-  if(previous.some(row=>row.sourceReceiptKey===args.jobId))throw new Error('Crafting receipt has already been claimed');
+  if([...previous,...unknownItemCopyRecords(state.account.craftedGearInstances)].some(row=>row.sourceReceiptKey===args.jobId))throw new Error('Crafting receipt has already been claimed');
   if(previous.length>=MAX_CRAFTED_GEAR_INSTANCES)throw new Error('Crafted equipment storage is full; existing equipment was not removed');
   const instance=draftCraftedGearInstance(args);
-  return {state:{...state,account:{...state.account,craftedGearInstances:[...previous,instance]}},instance};
+  return {state:withCraftedGearInstances(state,[...previous,instance]),instance};
 }
 
 export function craftClaimSubRoll(trustedRoll:number,jobId:string){

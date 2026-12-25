@@ -1,3 +1,5 @@
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {itemDef} from '../content/items';
@@ -9,8 +11,8 @@ import {previewEquipment} from '../core/equipment-preview';
 import {equipmentComparison} from '../core/equipment-comparison';
 import {equipmentTradeOff} from '../core/equipment-trade-off';
 import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity} from '../core/crafted-gear-instances';
-import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange,type WeaponBonusStat} from '../core/weapon-bonus-rolls';
-import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange,type EquipmentBonusStat} from '../core/equipment-bonus-rolls';
+import {weaponBonusConfig,weaponBonusRange,type WeaponBonusStat} from '../core/weapon-bonus-rolls';
+import {equipmentBonusConfig,equipmentBonusRange,type EquipmentBonusStat} from '../core/equipment-bonus-rolls';
 import {weaponBonusComparisonRows,weaponBonusDisplayPercent,weaponBonusDisplayDelta} from '../core/weapon-bonus-display';
 import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
 import {equipmentBonusDisplayText,germanPercentSpacing,weaponBonusStatText,weaponBonusUiText} from '../i18n/weapon-bonus-ux';
@@ -24,6 +26,7 @@ import {equipmentTheme,radii,spacing,typography,type ThemeColors} from '../theme
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameplayText} from '../i18n/gameplay';
 import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
+import {craftedCopyRoll,rollLuckLabel,rollMultiplierLabel,type CraftedCopyRoll} from '../core/equipment-roll-outcome';
 import {EquipmentArtwork} from './EquipmentArtwork';
 import {InventoryItemHeaderControls} from './InventoryItemHeaderControls';
 import {GameButton} from './GameButton';
@@ -52,7 +55,11 @@ function statColor(C:ThemeColors,delta:number){return delta>0?C.good:delta<0?C.b
 export function EquipmentPreview({state,itemId,instanceId,source='inventory',onClose,onEquip,onInspect,favorite,locked,onToggleFavorite,onToggleLock,onSell,onSalvage,canSell=false,canSalvage=false,sellBlockReason,salvageBlockReason,onStoreInGear,canStoreInGear=false,onMoveToBank,onMoveToInventory}:Props){
  const {gt,gl,language}=useGameplayText();
  const formatBonus=(value:string)=>germanPercentSpacing(language,value);
- const gearText=(source:string)=>equipmentPouchText(state.settings.language,source);
+ const gearText=(source:string,params?:Record<string,string|number>)=>equipmentPouchText(state.settings.language,source,params);
+ /** How a forged copy rolled, in the words the inspect sheet uses. The equip decision is
+  * made here, so the multiplier sits beside each copy's quality bar for a direct
+  * comparison; the percentile reads once, below, where there is room to name its rarity. */
+ const multiplierText=(roll:CraftedCopyRoll)=>gearText('{multiplier} of base',{multiplier:formatBonus(rollMultiplierLabel(roll.multiplier))});
  const C=useGameTheme(),E=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
  const {height,width,fontScale}=useWindowDimensions();
  const compactGermanNames=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
@@ -71,13 +78,13 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   if(!onMoveToBank||busy)return;
   setBusy(true);setBusyAction('bank');setError('');
   try{await onMoveToBank()}catch(cause){
-   setError(cause instanceof Error?cause.message:gl('Action failed. Please try again.'));
+   setError(gameErrorText(language,cause,'Action failed. Please try again.'));
   }finally{setBusyAction(null);setBusy(false)}
  } async function moveToInventory(){
   if(!onMoveToInventory||busy)return;
   setBusy(true);setBusyAction('inventory');setError('');
   try{await onMoveToInventory()}catch(cause){
-   setError(cause instanceof Error?cause.message:gl('Action failed. Please try again.'));
+   setError(gameErrorText(language,cause,'Action failed. Please try again.'));
   }finally{setBusyAction(null);setBusy(false)}
  }
  let projected:GameState;
@@ -85,7 +92,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   return <GameModalSurface visible reduceMotion={state.settings.reduceMotion} onClose={onClose}>
    <GameModalHeader domain="inventory" title={gl('Compare equipment')} onClose={onClose}/>
    <View style={s.errorBox}>
-    <Text style={s.note}>{gl(cause instanceof Error?cause.message:'Equipment unavailable')}</Text>
+    <Text style={s.note}>{gl(gameErrorText(language,cause,'Equipment unavailable'))}</Text>
     {!!error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
     {onMoveToInventory?<GameButton title={gearText('To Inventory')} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onPress={()=>void moveToInventory()}/>:null}
     {onMoveToBank?<GameButton title={gearText('To Bank')} tone="secondary" loading={busy&&busyAction==='bank'} disabled={busy} onPress={()=>void moveToBank()}/>:null}
@@ -104,13 +111,10 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const oldInstanceId=state.character?.equipmentInstanceIds?.[slot];
  const oldRecord=oldInstanceId?craftedGearInstances(state).find(row=>row.id===oldInstanceId):undefined;
  const oldRarity=old?rarityMeta(equippedCraftedGearRarity(state,slot)??itemRarity(old)):undefined;
+ const newRoll=craftedCopyRoll(instance),oldRoll=craftedCopyRoll(oldRecord);
  const weaponChanges=slot==='weapon'?weaponBonusComparisonRows(oldRecord?.weaponBonuses,instance?.weaponBonuses):[];
- const currentRolls=slot==='weapon'
-   ?oldRecord?.weaponBonuses?.map(bonus=>({...bonus,short:weaponBonusCompactLine(bonus)}))??[]
-   :oldRecord?.equipmentBonuses?.map(bonus=>({...bonus,short:equipmentBonusCompactLine(bonus)}))??[];
- const newRolls=slot==='weapon'
-   ?instance?.weaponBonuses?.map(bonus=>({...bonus,short:weaponBonusCompactLine(bonus)}))??[]
-   :instance?.equipmentBonuses?.map(bonus=>({...bonus,short:equipmentBonusCompactLine(bonus)}))??[];
+ const currentRolls=(slot==='weapon'?oldRecord?.weaponBonuses:oldRecord?.equipmentBonuses)??[];
+ const newRolls=(slot==='weapon'?instance?.weaponBonuses:instance?.equipmentBonuses)??[];
  const bonusChanges=weaponBonusComparisonRows(currentRolls,newRolls).map(row=>({stat:row.stat,before:row.beforeBps,after:row.afterBps}));
  const oldRank=oldId?gearEnhancement(state,oldId).rank:0;
  const oldSockets=oldId?gemSocketState(state,oldId):undefined;
@@ -129,14 +133,14 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   if(!onEquip||alreadyEquipped||blocked||busy)return;
   setBusy(true);setBusyAction('equip');setError('');
   try{await onEquip()}catch(cause){
-   setError(cause instanceof Error?cause.message:gl('Action failed. Please try again.'));
+   setError(gameErrorText(language,cause,'Action failed. Please try again.'));
   }finally{setBusyAction(null);setBusy(false)}
  }
  async function storeInGear(){
   if(!onStoreInGear||!canStoreInGear||busy)return;
   setBusy(true);setBusyAction('gear');setError('');
   try{await onStoreInGear()}catch(cause){
-   setError(cause instanceof Error?cause.message:gl('Action failed. Please try again.'));
+   setError(gameErrorText(language,cause,'Action failed. Please try again.'));
   }finally{setBusyAction(null);setBusy(false)}
  }
  const shortScreen=height<690||fontScale>=1.3;
@@ -216,7 +220,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  };
  // Only what actually moves between the two copies: an unenhanced replacement
  // and gems that drop out of their sockets are the surprises worth a warning.
- const gemName=(id:string|undefined)=>id?itemDef(id).name:gl('Empty');
+ const gemName=(id:string|undefined)=>id?localizedItemName(language,id):gl('Empty');
  const carryRows=[
   {key:'enhance',icon:'enhance' as const,label:gl('Enhancement'),value:'+'+oldRank+' → +'+enhancement.rank,warn:oldRank>enhancement.rank,show:oldRank>0||enhancement.rank>0},
   {key:'statGem',icon:'gems' as const,label:gl('Stat gem'),value:gemName(oldSockets?.statGemId)+' → '+gemName(sockets.statGemId),warn:!!oldSockets?.statGemId&&!sockets.statGemId,show:!!oldSockets?.statGemId||!!sockets.statGemId},
@@ -245,8 +249,8 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   <View style={s.compactHeader}>
     <View style={s.headerCopy}>
      <Text style={s.headerEyebrow}>{gl('COMPARISON')}</Text>
-     <Text numberOfLines={language==='de'?undefined:2} style={[s.headerTitle,(width<355||fontScale>=1.25||compactGermanNames)&&{fontSize:16,lineHeight:21}]}>{language==='de'?localizedItemName(language,item.id):item.name}</Text>
-     <Text numberOfLines={1} style={s.headerSub}>{slotTitle(slot)}{old?' · '+gearText('Replacing {name}').replace('{name}',language==='de'?localizedItemName(language,old.id):old.name):' · '+gl('Empty slot')}</Text>
+     <Text numberOfLines={language!=='en'?undefined:2} style={[s.headerTitle,(width<355||fontScale>=1.25||compactGermanNames)&&{fontSize:16,lineHeight:21}]}>{localizedItemName(language,item.id)}</Text>
+     <Text numberOfLines={2} style={s.headerSub}>{slotTitle(slot)}{old?' · '+gearText('Replacing {name}').replace('{name}',localizedItemName(language,old.id)):' · '+gl('Empty slot')}</Text>
     </View>
     <InventoryItemHeaderControls favorite={favorite} locked={locked} onFavorite={onToggleFavorite} onLock={onToggleLock} onClose={onClose} disabled={busy} closeLabel={gl('Close equipment comparison')}/>
    </View>
@@ -263,7 +267,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      </View>
     </View>
     {changedRows.length===0?<Text style={s.verdictNote}>{gl('No visible Attack, Defense or Health change.')}</Text>:null}
-    {oldSockets?.effectGemId!==sockets.effectGemId?<Text style={s.verdictNote}>{gl('Effect gem')}: {oldSockets?.effectGemId?itemDef(oldSockets.effectGemId).name:gl('Empty')} → {sockets.effectGemId?itemDef(sockets.effectGemId).name:gl('Empty')}</Text>:null}
+    {oldSockets?.effectGemId!==sockets.effectGemId?<Text style={s.verdictNote}>{gl('Effect gem')}: {oldSockets?.effectGemId?localizedItemName(language,oldSockets.effectGemId):gl('Empty')} → {sockets.effectGemId?localizedItemName(language,sockets.effectGemId):gl('Empty')}</Text>:null}
     <View style={s.tallyRow}>
      {([[gainCount,gearText('Stats up'),C.good],[lossCount,gearText('Stats down'),C.bad],[bonusChangeCount,gearText('Roll changes'),C.info],[setChangeCount,gearText('Set changes'),C.warning]] as const)
       .filter(([count])=>count>0)
@@ -275,25 +279,30 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     <View style={s.gearCard}>
      <Text style={s.kicker}>{gl('CURRENTLY EQUIPPED')}</Text>
      {old?<EquipmentArtwork item={old} rarity={oldRarity?.id} size={gearSize} framed={false}/>:<View style={[s.emptyArt,{height:gearSize,width:gearSize}]}><Text style={s.emptyMark}>+</Text></View>}
-     <Text numberOfLines={language==='de'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,oldRarity&&{color:rarityNameColor(oldRarity.id,C.dark,C.text)}]}>{old?(language==='de'?localizedItemName(language,old.id):old.name):gl('Empty slot')}{oldRank?' +'+oldRank:''}</Text>
-     <Text style={s.meta}>{oldRarity?.label??slotTitle(slot)}</Text>
+     <Text numberOfLines={language!=='en'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,oldRarity&&{color:rarityNameColor(oldRarity.id,C.dark,C.text)}]}>{old?localizedItemName(language,old.id):gl('Empty slot')}{oldRank?' +'+oldRank:''}</Text>
+     <Text style={s.meta}>{contentText(language,oldRarity?.label??slotTitle(slot))}</Text>
      {oldRecord?<View style={s.qualityBlock}>
       <View style={s.qualityHead}><Text style={s.qualityLabel}>{gl('Quality')}</Text><Text style={[s.qualityValue,{color:C.accent}]}>{craftedGearDisplayQuality(oldRecord)}</Text></View>
       <View style={s.qualityTrack}><View style={[s.qualityFill,{width:Math.max(2,Math.min(100,craftedGearDisplayQuality(oldRecord)))+'%',backgroundColor:C.accent}]}/></View>
+      {oldRoll?<Text style={s.rollMultiplier}>{multiplierText(oldRoll)}</Text>:null}
      </View>:null}
     </View>
-    <View style={s.vsColumn}><Text style={s.vsMark}>{gl('vs')}</Text></View>
+    <View style={s.vsColumn}><Text style={s.vsMark}>VS</Text></View>
     <View style={[s.gearCard,s.newGearCard]}>
      <Text style={[s.kicker,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
      <EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>
-     <Text numberOfLines={language==='de'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{language==='de'?localizedItemName(language,item.id):item.name}{enhancement.rank?' +'+enhancement.rank:''}</Text>
-     <Text style={s.meta}>{rarity.label}</Text>
+     <Text numberOfLines={language!=='en'?undefined:2} style={[s.gearName,compactGermanNames&&s.compactGermanName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{localizedItemName(language,item.id)}{enhancement.rank?' +'+enhancement.rank:''}</Text>
+     <Text style={s.meta}>{contentText(language,rarity.label)}</Text>
      {instance?<View style={s.qualityBlock}>
       <View style={s.qualityHead}><Text style={s.qualityLabel}>{gl('Quality')}</Text><Text style={[s.qualityValue,{color:E.goldSoft}]}>{craftedGearDisplayQuality(instance)}</Text></View>
       <View style={s.qualityTrack}><View style={[s.qualityFill,{width:Math.max(2,Math.min(100,craftedGearDisplayQuality(instance)))+'%',backgroundColor:E.goldSoft}]}/></View>
+      {newRoll?<Text style={[s.rollMultiplier,{color:E.goldSoft}]}>{multiplierText(newRoll)}</Text>:null}
      </View>:null}
     </View>
    </View>
+   {/* Once, full width: the percentile needs room to name the rarity it is measured
+       against, and saying it per card would claim it twice. */}
+   {newRoll?.luck!==undefined?<Text style={s.rollNote}>{gearText('Better than {percent} of {rarity} crafts',{percent:formatBonus(rollLuckLabel(newRoll.luck)),rarity:gl(rarity.label)})}</Text>:null}
 
    <View style={s.statPanel}>
     <StatHelpDisclosure key={itemId+':'+instanceId+':'+source} label={gl('LOADOUT CHANGE')} entries={[...stats.filter(row=>row.id!=='combatPower').map(row=>({id:row.id as StatHelpId,label:row.label})),...([{id:'armor',stat:'armor'},{id:'critChance',stat:'critRate'},{id:'critDamage',stat:'critDamage'},{id:'accuracy',stat:'accuracy'},{id:'speed',stat:'haste'}] as const).map(row=>({id:row.id,label:weaponBonusStatText(language,row.stat)}))]}/>
@@ -358,14 +367,14 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      <View style={s.rollSide}>
       <Text style={s.rollGroupLabel}>{gl('CURRENTLY EQUIPPED')}</Text>
       {currentRolls.length?currentRolls.map((roll,index)=><View key={index} style={s.rollEntry}>
-       <Text style={s.rollValue}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>
+       <Text style={s.rollValue}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints)}</Text>
        {rollMeter(roll.basisPoints,armorRollRange(oldRecord,oldId,roll.stat))}
       </View>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
      </View>
      <View style={[s.rollSide,s.rollSideNew]}>
       <Text style={[s.rollGroupLabel,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
       {newRolls.length?newRolls.map((roll,index)=><View key={index} style={s.rollEntry}>
-       <Text style={[s.rollValue,{color:C.good}]}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints,roll.short)}</Text>
+       <Text style={[s.rollValue,{color:C.good}]}>{equipmentBonusDisplayText(language,roll.stat,roll.basisPoints)}</Text>
        {rollMeter(roll.basisPoints,armorRollRange(instance,itemId,roll.stat))}
       </View>):<Text style={s.note}>{gl('No bonus stats')}</Text>}
      </View>
@@ -387,16 +396,16 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
      const gained=row.after>row.before,tone=gained?C.good:C.warning;
      return <View key={row.id} style={s.setBlock}>
       <View style={s.setHead}>
-       <Text style={s.setTier}>{row.tier}</Text>
-       <Text numberOfLines={language==='de'?undefined:1} style={s.setName}>{row.name}</Text>
+       <Text style={s.setTier}>{contentText(language,row.tier)}</Text>
+       <Text numberOfLines={language!=='en'?undefined:1} style={s.setName}>{contentText(language,row.name)}</Text>
        <Text style={[s.setCount,{color:tone}]}>{row.before} → {row.after}/{row.total}</Text>
       </View>
       <EquipmentSetStripes count={Math.min(row.before,row.after)} total={row.total} next={Math.max(row.before,row.after)}
-       accent={C.lineStrong} marker={tone} empty={C.line} label={row.name+': '+row.before+' → '+row.after+'/'+row.total}/>
+       accent={C.lineStrong} marker={tone} empty={C.line} label={contentText(language,row.name)+': '+row.before+' → '+row.after+'/'+row.total}/>
       {row.milestones.map(milestone=><Text key={milestone.threshold} style={[s.setLine,{color:milestone.direction==='gained'?C.good:C.warning}]}>
        {milestone.threshold===6&&milestone.status==='pending'
-        ?milestone.threshold+(language==='de'?' Teile · ':'pc · ')+gl('6-piece trigger not active')
-        :milestone.threshold+(language==='de'?' Teile · ':'pc · ')+(milestone.direction==='gained'?gl('bonus active'):gl('bonus lost'))}</Text>)}
+        ?contentText(language,'{count} pieces',{count:milestone.threshold})+' · '+gl('6-piece trigger not active')
+        :contentText(language,'{count} pieces',{count:milestone.threshold})+' · '+(milestone.direction==='gained'?gl('bonus active'):gl('bonus lost'))}</Text>)}
      </View>;
     })}
    </View>:null}
@@ -412,7 +421,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
 
    <View style={s.closingPanel}>
     <Text style={s.note}>{gl('Includes upgrades, socketed gems and set bonuses. Equip to apply.')}</Text>
-    {onInspect?<GameButton compact tone="secondary" title={gl('Sources & crafting uses')} onPress={onInspect}/>:null}
+    {onInspect?<GameButton compact tone="secondary" title={gl('Item details')} onPress={onInspect}/>:null}
    </View>
 
    {scrollWithActions?footer:null}
@@ -436,6 +445,8 @@ function makeStyles(C:ThemeColors){
   qualityHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
   qualityLabel:{...typography.caption,fontSize:10,color:C.muted,letterSpacing:.3},
   qualityValue:{...typography.caption,fontSize:11,fontWeight:'900',fontVariant:['tabular-nums']},
+  rollMultiplier:{...typography.caption,fontSize:10,lineHeight:14,color:C.muted,fontWeight:'700',fontVariant:['tabular-nums'],textAlign:'center'},
+  rollNote:{...typography.caption,color:C.muted,textAlign:'center',marginTop:2},
   qualityTrack:{height:4,borderRadius:2,backgroundColor:C.line,overflow:'hidden'},
   qualityFill:{height:'100%',borderRadius:2},
   vsColumn:{width:26,alignItems:'center',justifyContent:'center'},

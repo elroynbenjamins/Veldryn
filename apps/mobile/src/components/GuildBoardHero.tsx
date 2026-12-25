@@ -1,8 +1,11 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
 import {ImageBackground,Pressable,StyleSheet,Text,View} from 'react-native';
 
 export function GuildBoardHero({title,subtitle,compact=false,onBack,backLabel='Back'}:{title:string;subtitle:string;compact?:boolean;onBack?:()=>void;backLabel?:string}){
+ const language=useGameLanguage();
  return <ImageBackground source={require('../../assets/card-backgrounds/guild_plaza_wide_v2.webp')} resizeMode="cover" style={[s.hero,compact&&{minHeight:100},onBack&&{paddingTop:52}]}>
-  <View style={s.shade}/><View style={[s.copy,compact&&{padding:12,gap:3}]}>{!compact?<Text style={s.eyebrow}>GUILD</Text>:null}<Text accessibilityRole="header" style={[s.title,compact&&{fontSize:22,lineHeight:28}]}>{title}</Text><Text style={s.subtitle}>{subtitle}</Text></View>
+  <View style={s.shade}/><View style={[s.copy,compact&&{padding:12,gap:3}]}>{!compact?<Text style={s.eyebrow}>{contentText(language,"GUILD")}</Text>:null}<Text accessibilityRole="header" style={[s.title,compact&&{fontSize:22,lineHeight:28}]}>{title}</Text><Text style={s.subtitle}>{subtitle}</Text></View>
   {onBack?<Pressable accessibilityRole="button" accessibilityLabel={backLabel} onPress={onBack} style={({pressed})=>[s.back,pressed&&{opacity:.7}]}><Text accessible={false} style={s.backText}>‹</Text></Pressable>:null}
  </ImageBackground>;
 }

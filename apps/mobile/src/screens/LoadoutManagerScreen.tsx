@@ -1,3 +1,6 @@
+import {contentText} from '../i18n/content-text';
+import {localizedItemName} from '../i18n/starter-item-names';
+import {gameErrorText} from '../i18n/game-error-text';
 import React,{useMemo,useState,useCallback,useEffect,useRef} from 'react';
 import {Image,Pressable,ScrollView,StyleSheet,Text,View,Modal,TextInput,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import type {GameState,ActivityLoadoutCategory,ClassId} from '../core/types';
@@ -39,12 +42,13 @@ import {textB} from '../i18n/screen-copy-b';
 import {useGameplayText} from '../i18n/gameplay';
 import {battleText} from '../i18n/battle';
 import {companionLabel} from '../i18n/companions';
+import {worldBossLoadoutOffered} from '../core/world-boss-live';
 
 const MODE_LABELS:Record<ActivityLoadoutCategory,string>={combat:'Combat',dungeon:'Dungeons',region_boss:'Region boss',
- guild_boss:'Guild boss',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
-/** Combat first, then the three set-piece fights that want a build of their own,
+ guild_boss:'Guild boss',world_boss:'World Bosses',mining:'Mining',woodcutting:'Woodcutting',fishing:'Fishing',herbalism:'Herbalism'};
+/** Combat first, then the set-piece fights that want a build of their own,
  * then the gathering skills. */
-const MODE_ORDER:ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','mining','woodcutting','fishing','herbalism'];
+const MODE_ORDER:ActivityLoadoutCategory[]=['combat','dungeon','region_boss','guild_boss','world_boss','mining','woodcutting','fishing','herbalism'];
 const CLASS_LABELS:Record<ClassId,string>={
  IRONWARDEN:'Ironwarden',BASTION:'Bastion',DREADGUARD:'Dreadguard',WAYFINDER:'Wayfinder',
  RAVAGER:'Ravager',HEXWEAVER:'Hexweaver',KNIFE_DANCER:'Knife Dancer',DAWNKEEPER:'Dawnkeeper',
@@ -104,6 +108,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   * and are never printed here as though they were. */
  const unsavedSlot=!selected;
  const bindings=character.activityLoadoutBindings??[];
+ const modes=MODE_ORDER.filter(cat=>cat!=='world_boss'||worldBossLoadoutOffered(state));
 
  // Equipment, food and faith live on the character's saved slots; the stat tree
  // and skills live on the server build slots. Show a tab per available build.
@@ -120,7 +125,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    else await onChange(local());
    return true;
   }catch(error){
-   setRepoError(error instanceof Error?error.message:tx('That loadout change was not saved.'));
+   setRepoError(gameErrorText(language,error,'That loadout change was not saved.'));
    return false;
   }
  },[onCommand,onChange,tx]);
@@ -172,8 +177,8 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
   const option=repoView?.skillOptions?.skills.find(s=>s.id===entry.skillId);
   const authored=option?content.skills.find(s=>s.name===option.label):undefined;
   const variantLabel=option?.variants.find(v=>v.id===entry.variantId)?.label;
-  return {id:entry.skillId,name:option?.label??entry.skillId,variant:variantLabel,
-   description:authored?.description,known:!!authored};
+  return {id:entry.skillId,name:contentText(language,option?.label??entry.skillId),variant:variantLabel&&contentText(language,variantLabel),
+   description:authored&&contentText(language,authored.description),known:!!authored};
  });
  const activeSlotTotal=repoView?.skillOptions?.activeSlots??loadoutSkills.length;
  const talentPoints=Object.values(repoSlotView?.skills?.talentRanks??{}).reduce((sum,v)=>sum+v,0);
@@ -271,7 +276,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    const id=faithSelections?.[group.id as keyof typeof faithSelections];
    const blessing=id?FAITH_BLESSINGS.find(b=>b.id===id):undefined;
    return {key:'faith:'+group.id,kind:'faith' as const,group:group.id,label:tx('{group} blessing',{group:tx(group.label)}),
-    name:blessing?.name??tx('None'),info:blessing?gl(faithBlessingEffectLabel(blessing)):undefined};
+    name:contentText(language,blessing?.name)||tx('None'),info:blessing?gl(faithBlessingEffectLabel(blessing)):undefined};
   }),
  ];
 
@@ -286,13 +291,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    const owned=new Set(state.account.unlockedCombatCompanionIds??[]);
    return [{id:null,name:tx('None')},...COMBAT_COMPANIONS.filter(c=>owned.has(c.id)).map(c=>{
     const role=c.role.charAt(0).toUpperCase()+c.role.slice(1);
-    return {id:c.id as string|null,name:c.name,info:tx('Lv {level}',{level:state.account.combatCompanionProgress?.[c.id]?.level??1})+' · '+tx(role),art:companionArtSource(c.id)};
+    return {id:c.id as string|null,name:contentText(language,c.name),info:tx('Lv {level}',{level:state.account.combatCompanionProgress?.[c.id]?.level??1})+' · '+tx(role),art:companionArtSource(c.id)};
    })];
   }
   if(picker.kind==='pet')
-   return [{id:null,name:tx('None')},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:p.name,info:'+'+(p.activeBps/100).toFixed(1)+'% '+companionLabel(language,COLLECTIBLE_TARGET_LABELS[p.target]),art:petArtSource(p.id)}))];
+   return [{id:null,name:tx('None')},...pets.filter(p=>p.owned).map(p=>({id:p.id as string|null,name:contentText(language,p.name),info:'+'+(p.activeBps/100).toFixed(1)+'% '+companionLabel(language,COLLECTIBLE_TARGET_LABELS[p.target]),art:petArtSource(p.id)}))];
   return [{id:null,name:tx('None')},...FAITH_BLESSINGS.filter(b=>faithBlessingGroup(b)===picker.group).map(b=>
-   ({id:b.id as string|null,name:b.name,
+   ({id:b.id as string|null,name:contentText(language,b.name),
      info:gl(faithBlessingEffectLabel(b))+(b.level>level?' · '+tx('Faith Lv {level}',{level:b.level}):''),
      locked:b.level>level}))];
  },[picker,pets,level,state.account,language,tx,gl]);
@@ -306,7 +311,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     {type:'loadout_selection',args:{id:selected.id,kind:'pet',value}});
    else if(picker.group)await runLoadout(()=>setCharacterLoadoutFaith(state,selected.id,picker.group!,value),
     {type:'loadout_selection',args:{id:selected.id,kind:'faith',group:picker.group,value}});
-  }catch(e){setRepoError(e instanceof Error?e.message:tx('Could not save that selection.'));}
+  }catch(e){setRepoError(gameErrorText(language,e,'Could not save that selection.'));}
   setPicker(null);
  },[selected,picker,state,runLoadout,tx]);
 
@@ -353,13 +358,13 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     const report=applyCharacterLoadoutFullWithReport(state,selected.id);
     if(!await runLoadout(()=>report.state,{type:'loadout_apply',args:{id:selected.id}}))return;
     if(report.skipped.length)setRepoError(tx('Not available, so left as it is: {items}',
-     {items:report.skipped.map(id=>{try{return itemDef(id).name}catch{return id}}).join(', ')}));
+     {items:report.skipped.map(id=>{try{return localizedItemName(language,itemDef(id).id)}catch{return id}}).join(', ')}));
    }
    if(loadoutRepository&&repoView&&repoSlot!==undefined){
     const v=await loadoutRepository.execute({action:'activate',slot:repoSlot,expectedRevision:repoView.revision});
     if(repoEpoch.current===gen)setRepoView(v);
    }
-  }catch(e){if(repoEpoch.current===gen)setRepoError(e instanceof Error?e.message:tx('Could not equip this build.'));}
+  }catch(e){if(repoEpoch.current===gen)setRepoError(gameErrorText(language,e,'Could not equip this build.'));}
   finally{if(repoEpoch.current===gen)setRepoBusy(false);}
  },[loadoutRepository,repoView,repoSlot,repoBusy,selected,state,runLoadout,tx]);
  const toggleMode=useCallback(async(category:ActivityLoadoutCategory)=>{
@@ -486,7 +491,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
          :<Text style={s.gearEmptyMark}>—</Text>}
         {entry.tier?<Text style={s.tier}>T{entry.tier}</Text>:null}
        </View>
-       <Text numberOfLines={1} style={s.gearSlotName}>{profileText(language,entry.label)}</Text>
+       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.gearSlotName}>{profileText(language,entry.label)}</Text>
       </View>)}</View>
      <View style={s.gearFooter}>
       <Text numberOfLines={1} style={s.gearSet}>{tx(guidance.weapon)} · {guidance.stats.split(' · ').map(stat=>tx(stat)).join(' · ')}</Text>
@@ -494,7 +499,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
      </View>
      {unsavedSlot?<Text style={s.footnote}>{tx("No gear is saved here, so this build has no stats of its own. Equipping it keeps what you are wearing and applies only this build's Stat Tree and Skills.")}</Text>:null}
     </Panel>
-    <Text style={s.footnote}>{tx('Role-set families: {sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.',{sets:guidance.sets})}</Text>
+    <Text style={s.footnote}>{tx('Role-set families: {sets}. Suggestions, not mandatory builds. Actual gear eligibility and owned item instances are checked by the server. Existing items are never rerolled here.',{sets:guidance.sets.split(' · ').map(name=>contentText(language,name)).join(' · ')})}</Text>
    </View>
 
    {/* Active skills */}
@@ -544,7 +549,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
     {sectionHead(tx('Allies & Faith'),<LineworkIcon name="companions" size={16} tint={gameplayAccentV2(C,'quests')}/>)}
     <Panel style={s.flatPanel}>
      {bondRows.map((row,i)=><Pressable key={row.key} accessibilityRole="button"
-      accessibilityLabel={tx('{label}: {name}. Change.',{label:row.label,name:row.name})}
+      accessibilityLabel={tx('{label}: {name}. Change.',{label:row.label,name:contentText(language,row.name)})}
       disabled={!selected}
       onPress={()=>setPicker({kind:row.kind,group:row.group,label:row.label})}
       style={({pressed})=>[s.bondRow,i>0&&s.bondRowDivided,pressed&&{opacity:.74},!selected&&{opacity:.5}]}>
@@ -554,7 +559,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
          tint={gameplayAccentV2(C,row.kind==='faith'?'magic':'companions')}/>}
       </View>
       <View style={s.flex}><Text style={s.bondKind}>{row.label}</Text>
-       <Text numberOfLines={1} style={s.bondName}>{row.name}</Text></View>
+       <Text numberOfLines={1} style={s.bondName}>{contentText(language,row.name)}</Text></View>
       {row.info?<Text style={s.bondInfo}>{row.info}</Text>:null}
       <Text style={s.chevron}>›</Text>
      </Pressable>)}
@@ -566,7 +571,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    {selected?<View style={s.section}>
     {sectionHead(tx('Used for'),<LineworkIcon name="events" size={16} tint={gameplayAccentV2(C,'quests')}/>,undefined,tx('Multiple allowed'))}
     <Panel style={s.flatPanel}>
-     {MODE_ORDER.map(cat=>{
+     {modes.map(cat=>{
       const bound=bindings.find(b=>b.category===cat);
       const on=bound?.slotIndex===selectedIndex;
       const boundName=bound?presets[bound.slotIndex]?.name??loadoutLabel(bound.slotIndex):undefined;
@@ -637,7 +642,7 @@ export function LoadoutManagerScreen({state,onClose,onEditStats,onEditSkills,onE
    <View style={s.overlay}><View style={s.dialog}>
     <Text style={s.dialogTitle}>{tx('Activity mapping')}</Text>
     <Text style={s.dialogSub}>{tx('The equipped build is used for combat activities. Viewing another build does not equip it.')}</Text>
-    {MODE_ORDER.map(cat=>{
+    {modes.map(cat=>{
      const bound=bindings.find(b=>b.category===cat);
      return <View key={cat} style={s.statLine}>
       <Text style={s.assignLabel}>{tx(MODE_LABELS[cat])}</Text>

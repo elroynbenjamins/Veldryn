@@ -1,9 +1,10 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 import type {CoopCombatReplayCueView} from '../core/coop-presentation';
 import {playbackCueLabel} from '../core/dungeon-combat-playback';
 import {dungeonEnemyAbilityDisplayName,dungeonEnemyDisplayName} from '../core/dungeon-enemy-display';
@@ -44,7 +45,7 @@ export const dungeonDynamicUiRows={
  "target": ["Ziel","objetivo","doelwit","bersaglio","cible","цели","hedef"],
  "Boss": ["Boss","Jefe","Baas","Boss","Boss","Босс","Boss"],
  "Party": ["Gruppe","Grupo","Groep","Squadra","Équipe","Отряд","Grup"],
- "Companion": ["Begleiter","Compañero","Metgezel","Compagno","Compagnon","Спутник","Yoldaş"],
+ "Companion": ["Gefährten","Compañero","Metgezel","Compagno","Compagnon","Спутник","Yoldaş"],
  "ACTION": ["AKTION","ACCIÓN","ACTIE","AZIONE","ACTION","ДЕЙСТВИЕ","EYLEM"],
  "PHASE": ["PHASE","FASE","FASE","FASE","PHASE","ФАЗА","AŞAMA"],
  "CAST": ["ZAUBER","CONJURO","SPREUK","INCANTESIMO","INCANTATION","ЗАКЛИНАНИЕ","BÜYÜ"],
@@ -88,8 +89,8 @@ export const dungeonDynamicUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type DungeonDynamicUiKey=keyof typeof dungeonDynamicUiRows;
 const indexes:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
-export function dungeonDynamicUiText(language:Language,key:DungeonDynamicUiKey,params:TranslationParams={}):string{
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+function dungeonDynamicUiTextBase(language:Language,key:DungeonDynamicUiKey,params:TranslationParams={}):string{
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const i=indexes[language];return interpolateTranslation(language==='id'?idText(key):i===undefined?key:dungeonDynamicUiRows[key][i],params);
 }
 export function useDungeonDynamicUiText(){
@@ -98,12 +99,13 @@ export function useDungeonDynamicUiText(){
 }
 const render=(language:Language,key:DungeonDynamicUiKey,params:TranslationParams={})=>dungeonDynamicUiText(language,key,params);
 /** The English live combat label remains byte-for-byte identical to the original formatter.
- * For other languages, only fixed verbs/suffixes change. All cue state and data remain untouched.
+ * For other languages, the fixed verbs/suffixes and the names of enemies change; names of players never do. All cue state and data remain untouched.
  */
-export function localizedDungeonPlaybackCue(language:Language,cue:CoopCombatReplayCueView):string{
+export function localizedDungeonPlaybackCue(language:Language,cue:CoopCombatReplayCueView,isEnemy:(id:string|undefined)=>boolean=()=>false):string{
  if(language==='en')return playbackCueLabel(cue);
- const actor=cue.actorName?dungeonEnemyDisplayName(cue.actorName.trim()):undefined;
- const target=cue.targetName?dungeonEnemyDisplayName(cue.targetName.trim()):undefined;
+ const who=(name:string|undefined,id:string|undefined)=>{const shown=name?dungeonEnemyDisplayName(name.trim()):undefined;return shown&&isEnemy(id)?gapText(language,shown)??shown:shown;};
+ const actor=who(cue.actorName,cue.actorId);
+ const target=who(cue.targetName,cue.targetId);
  const ability=cue.abilityName?seasonalBossDisplayName(language,dungeonEnemyAbilityDisplayName(cue.abilityName.trim())):undefined;
  const amount=cue.amount===undefined?'':' · '+Math.round(cue.amount);
  const suffix=cue.outcome==='critical'?' · '+render(language,'CRIT'):'';
@@ -134,3 +136,4 @@ export function localizedDungeonCueType(language:Language,type:CoopCombatReplayC
  const keys={action:'ACTION',phase:'PHASE',cast:'CAST',interrupt:'INTERRUPT',assist:'ASSIST',down:'DOWN',victory:'VICTORY',wipe:'WIPE',timeout:'TIMEOUT'} as const;
  return type?render(language,keys[type]):render(language,'LIVE');
 }
+export function dungeonDynamicUiText(language:Language,key:DungeonDynamicUiKey,params:TranslationParams={}):string{return fillGap(language,key,dungeonDynamicUiTextBase(language,key,params),params);}

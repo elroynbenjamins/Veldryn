@@ -1,3 +1,5 @@
+import {battleText} from './battle';
+import {fillGap} from './translator';
 import type {Language} from './languages';
 
 /**
@@ -17,11 +19,12 @@ export const germanPartySurfaceCopy:Readonly<Record<string,string>>={
   'No active weekly contract.':'Kein aktiver Wochenauftrag.',
 } as const;
 
-export function germanPartySurfaceText(language:Language,source:string):string{
+function germanPartySurfaceTextBase(language:Language,source:string):string{
   return language==='de'&&Object.prototype.hasOwnProperty.call(germanPartySurfaceCopy,source)
     ?germanPartySurfaceCopy[source]:source;
 }
 
 export function partyMinimumLevelLabel(language:Language,minimumLevel:number):string{
-  return (language==='de'?'St. ':'Lv. ')+minimumLevel+'+';
+  return battleText(language,'Lv. {level}',{level:minimumLevel})+'+';
 }
+export function germanPartySurfaceText(language:Language,source:string):string{return fillGap(language,source,germanPartySurfaceTextBase(language,source));}

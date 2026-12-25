@@ -89,7 +89,7 @@ export const dungeonPreparationEarlyRows={
   ],
   "rooms before the boss": [
     "комнат до босса",
-    "patrondan önceki odalar"
+    "bossdan önceki odalar"
   ],
   "Prepare expedition": [
     "Подготовить экспедицию",
@@ -137,11 +137,11 @@ export const dungeonPreparationEarlyRows={
   ],
   "themed stages + final boss": [
     "тематические этапы + финальный босс",
-    "temalı aşamalar + son patron"
+    "temalı aşamalar + son boss"
   ],
   "non-boss rooms · final boss follows": [
     "комнаты без босса · затем финальный босс",
-    "patronsuz odalar · ardından son patron"
+    "bosssuz odalar · ardından son boss"
   ],
   "Your verified character + three eligible Echo recruits": [
     "Ваш проверенный персонаж и три подходящих Эхо-союзника",

@@ -4,7 +4,7 @@
  * One account-wide, untradeable World Sigil wallet shared by every boss. The
  * shop has a PERMANENT utility shelf with per-event purchase limits and a
  * FEATURED collection of four Epic collectibles themed on the current boss
- * (icon 120, border 180, background 240, pet 360 — identical prices for every
+ * (emote 120, border 180, background 240, pet 360 — identical prices for every
  * boss). Collectibles are bought once per account and are kept forever; a past
  * theme is preview-only until that boss returns.
  *
@@ -15,7 +15,7 @@ import {WORLD_BOSS_ROTATION_V108,type WorldBossIdV108} from './world-boss-season
 
 export const WORLD_SIGIL_SHOP_V108_LIVE=false as const;
 export const WORLD_SIGIL_SHOP_CATALOG_VERSION_V108='wb_shop_v108' as const;
-export type WorldSigilCollectibleSlotV108='icon'|'border'|'background'|'pet';
+export type WorldSigilCollectibleSlotV108='emote'|'border'|'background'|'pet';
 export interface WorldSigilGrantV108{readonly kind:'item'|'companion_essence'|'bondstones';readonly itemId?:string;readonly name:string;readonly quantity:number;}
 export interface WorldSigilUtilityItemV108{
  readonly itemId:string;readonly shelf:'utility';readonly name:string;readonly description:string;
@@ -26,12 +26,12 @@ export interface WorldSigilUtilityItemV108{
 export interface WorldSigilCollectibleItemV108{
  readonly itemId:string;readonly shelf:'featured';readonly bossId:WorldBossIdV108;readonly slot:WorldSigilCollectibleSlotV108;
  readonly name:string;readonly description:string;readonly rarity:'epic';readonly price:number;
- /** Ordinary Veldryn collectible formula; icons are cosmetic only. Display copy, not applied by this module. */
+ /** Ordinary Veldryn collectible formula; emotes are cosmetic only. Display copy, not applied by this module. */
  readonly activeBonus:string|null;readonly ownedBonus:string|null;
 }
 export type WorldSigilShopItemV108=WorldSigilUtilityItemV108|WorldSigilCollectibleItemV108;
 
-export const WORLD_SIGIL_COLLECTIBLE_PRICES_V108:Readonly<Record<WorldSigilCollectibleSlotV108,number>>={icon:120,border:180,background:240,pet:360};
+export const WORLD_SIGIL_COLLECTIBLE_PRICES_V108:Readonly<Record<WorldSigilCollectibleSlotV108,number>>={emote:120,border:180,background:240,pet:360};
 const material=(optionId:string,itemId:string,name:string,quantity:number)=>({optionId,kind:'item' as const,itemId,name,quantity});
 /** Candidate quantities: modest bundles of existing main crafting materials; no exclusive item and no Market bypass. */
 export const WORLD_SIGIL_UTILITY_SHELF_V108:readonly WorldSigilUtilityItemV108[]=[
@@ -52,25 +52,28 @@ export const WORLD_SIGIL_UTILITY_SHELF_V108:readonly WorldSigilUtilityItemV108[]
 ];
 const THEMES:Readonly<Record<WorldBossIdV108,Readonly<Record<WorldSigilCollectibleSlotV108,{name:string;description:string;active:string|null}>>>>={
  hollowroot:{
-  icon:{name:'Amber Heartwood Icon',description:'A glowing amber heartwood core.',active:null},
+  emote:{name:'Rooted',description:'A chat emote: an adventurer wrapped to the chin in roots, shrugging.',active:null},
   border:{name:'Living Roots Border',description:'Living roots and drifting amber sparks.',active:'+2% Herbalism Speed'},
   background:{name:'Heartwood Sanctuary',description:'An ancient, overgrown grove lit in amber.',active:'+2% Gathering Yield'},
-  pet:{name:'Heartwood Sprout',description:'A miniature forest guardian.',active:'+3% Healing Effectiveness'},
+  pet:{name:'Heartwood Sprout',description:'A miniature forest guardian.',active:'+3% Maximum HP'},
  },
  sunscar:{
-  icon:{name:'Desert Wyrm Icon',description:'An ember-eyed desert wyrm sigil.',active:null},
+  emote:{name:'Sunforged Flex',description:'A chat emote: the titan flexing a molten arm.',active:null},
   border:{name:'Bronze and Ember Border',description:'Bronze plates and sunfire embers.',active:'+2% Crafting Speed'},
   background:{name:'Scorched Dominion',description:'Sunscar dunes beneath a blazing sky.',active:'+2% combat Gold'},
   pet:{name:'Sunscale Hatchling',description:'A small armoured desert wyrmling.',active:'+3% Attack'},
  },
  frostmarch:{
-  icon:{name:'Frost Rune Icon',description:'A frost-blue rune and sentinel eye.',active:null},
+  emote:{name:'Frozen Tears',description:'A chat emote: an adventurer crying tears that freeze as they fall.',active:null},
   border:{name:'Ice Rune Border',description:'Glacial runes and drifting frost.',active:'+2% Fishing Speed'},
   background:{name:'Frozen Citadel',description:'A silent, snow-covered glacial stronghold.',active:'+2% Action Speed'},
   pet:{name:'Rimebound Wisp',description:'A floating ice sentinel.',active:'+3% Defense'},
  },
 };
-const SLOTS:readonly WorldSigilCollectibleSlotV108[]=['icon','border','background','pet'];
+const SLOTS:readonly WorldSigilCollectibleSlotV108[]=['emote','border','background','pet'];
+/** The chat emote each emote item unlocks (the id typed as `:id:` in chat). */
+export const WORLD_SIGIL_EMOTE_IDS_V108:Readonly<Record<string,string>>={
+ WBS_HOLLOWROOT_EMOTE:'emote_rooted',WBS_SUNSCAR_EMOTE:'emote_sunforged_flex',WBS_FROSTMARCH_EMOTE:'emote_frozen_tears'};
 export const WORLD_SIGIL_COLLECTIBLES_V108:readonly WorldSigilCollectibleItemV108[]=WORLD_BOSS_ROTATION_V108.flatMap(bossId=>SLOTS.map(slot=>{
  const t=THEMES[bossId][slot];
  return {itemId:'WBS_'+bossId.toUpperCase()+'_'+slot.toUpperCase(),shelf:'featured' as const,bossId,slot,name:t.name,description:t.description,

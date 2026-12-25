@@ -1,5 +1,6 @@
+import {gapRow,properName} from './gap-fill';
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 
 /** Authored dynamic Companion guidance. Names and numbers are interpolated without translation. */
@@ -203,7 +204,7 @@ export const companionDynamicRows={
     "Bağ {level} ödülünü al"
   ],
   "Companion portrait · {name}": [
-    "Begleiterporträt · {name}",
+    "Gefährtenporträt · {name}",
     "Retrato de compañero · {name}",
     "Metgezelportret · {name}",
     "Ritratto compagno · {name}",
@@ -212,7 +213,7 @@ export const companionDynamicRows={
     "Yoldaş portresi · {name}"
   ],
   "Companion title · {name}": [
-    "Begleitertitel · {name}",
+    "Gefährtentitel · {name}",
     "Título de compañero · {name}",
     "Metgezeltitel · {name}",
     "Titolo compagno · {name}",
@@ -257,7 +258,7 @@ export const companionDynamicRows={
     "Unvan · {name}"
   ],
   "Companion Essence milestone": [
-    "Meilenstein für Begleiteressenz",
+    "Meilenstein für Gefährtenessenz",
     "Hito de esencia de compañero",
     "Mijlpaal voor metgezelessentie",
     "Traguardo Essenza compagno",
@@ -282,6 +283,15 @@ export const companionDynamicRows={
     "Expédition terminée",
     "Экспедиция завершена",
     "Sefer tamamlandı"
+  ],
+  "On scouting trip": [
+    "Auf Erkundung",
+    "De exploración",
+    "Op verkenning",
+    "In esplorazione",
+    "En exploration",
+    "В разведке",
+    "Keşifte"
   ],
   "On Expedition": [
     "Auf Expedition",
@@ -329,7 +339,7 @@ export const companionDynamicRows={
     "3 Prestij savaş yoldaşına sahip ol."
   ],
   "Own 5 annual Event Companions.": [
-    "Besitze 5 jährliche Event-Begleiter.",
+    "Besitze 5 jährliche Event-Gefährten.",
     "Posee 5 compañeros de eventos anuales.",
     "Bezit 5 jaarlijkse evenementmetgezellen.",
     "Possiedi 5 compagni degli eventi annuali.",
@@ -338,7 +348,7 @@ export const companionDynamicRows={
     "5 yıllık etkinlik yoldaşına sahip ol."
   ],
   "Own 3 companions earned from special Companion challenges.": [
-    "Besitze 3 Begleiter aus besonderen Begleiterherausforderungen.",
+    "Besitze 3 Gefährten aus besonderen Gefährtenherausforderungen.",
     "Posee 3 compañeros obtenidos en desafíos especiales.",
     "Bezit 3 metgezellen uit speciale metgezeluitdagingen.",
     "Possiedi 3 compagni ottenuti da sfide speciali.",
@@ -359,11 +369,13 @@ const templates=Object.entries(companionDynamicRows).map(([source,translations])
 });
 /** Match complete authored strings only. Fallback on unknown text and unlisted names. */
 export function companionDynamicText(language:Language,source:string):string|undefined{
+ const written=language==='zh'?gapRow(language,source):undefined;
+ if(written!==undefined)return written;
  for(const template of templates){
   const match=template.matcher.exec(source);if(!match)continue;
-  const index=languageIndex[language];if(index===undefined&&language!=='id'&&language!=='pt')return source;
-  const values=Object.fromEntries(template.names.map((name,i)=>[name,match[i+1]]));
-  return (language==='id'?idText(template.source):index===undefined?portuguese(template.source):template.translations[index]).replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(token,name:string)=>
+  const index=languageIndex[language];if(index===undefined&&language!=='id'&&!isPackLanguage(language))return source;
+  const values=Object.fromEntries(template.names.map((name,i)=>[name,properName(language,match[i+1])]));
+  return (language==='id'?idText(template.source):isPackLanguage(language)?packText(language,template.source):template.translations[index!]).replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(token,name:string)=>
     Object.prototype.hasOwnProperty.call(values,name)?values[name]:token);
  }
  return undefined;

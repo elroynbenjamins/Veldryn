@@ -1,3 +1,6 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {SectionHeadingV2} from './GameUiV2';
 import {useGameplayText} from '../i18n/gameplay';
@@ -38,7 +41,7 @@ const upgradeError:Record<string,string>={
 export function OnlineGuildSkillsPanel({onViewBank}:{onViewBank?:()=>void}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {gl,language}=useGameplayText();
- const de=(value:string)=>language==='de'?gl(value):value;
+ const de=(value:string)=>contentText(language,value);
  const [snapshot,setSnapshot]=useState<GuildSkillsSnapshot|null>(null);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[noticeSuccess,setNoticeSuccess]=useState(false);
  const mounted=useRef(true),upgradeFlight=useRef(false);
@@ -49,7 +52,7 @@ export function OnlineGuildSkillsPanel({onViewBank}:{onViewBank?:()=>void}){
   try{
    const next=await loadOnlineGuildSkills();
    if(mounted.current){setSnapshot(next);setError('');}
-  }catch(reason){if(mounted.current)setError(reason instanceof Error?reason.message:'Unable to load Guild Skills.');}
+  }catch(reason){if(mounted.current)setError(gameErrorText(language,reason,'Unable to load Guild Skills.'));}
   finally{if(mounted.current)setLoading(false);}
  };
 
@@ -76,7 +79,7 @@ export function OnlineGuildSkillsPanel({onViewBank}:{onViewBank?:()=>void}){
   const requestKey=`${skillId}-r${node.rank+1}`;
   try{
    const result=await upgradeOnlineGuildSkill(skillId,requestKey);
-   setNotice(result.alreadyProcessed?de('Already applied. Synced your ranks.'):language==='de'?`${de(node.name)} auf Rang ${result.rank} verbessert.`:`${node.name} upgraded to rank ${result.rank}.`);
+   setNotice(result.alreadyProcessed?de('Already applied. Synced your ranks.'):contentText(language,'{name} upgraded to rank {rank}.',{name:de(node.name),rank:result.rank}));
    setNoticeSuccess(true);
    await load();
   }catch(reason){

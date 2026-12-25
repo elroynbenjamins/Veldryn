@@ -1,3 +1,5 @@
+import {contentText} from '../i18n/content-text';
+import {unitLabel} from '../i18n/unit-labels';
 import {memo,useEffect,useRef,useState} from 'react';
 import {useMusicOverride} from '../storage/audio';
 import {AccessibilityInfo,ActivityIndicator,Animated,AppState,Easing,Image,ImageBackground,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
@@ -86,8 +88,8 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
  const [feed,setFeed]=useState<Array<{key:number;time:string;text:string;tone:'hero'|'companion'|'boss'|'done'}>>([]);
  useEffect(()=>{
   if(!animating||pulse===0)return;
-  const line=pulse%5===4?{tone:'boss' as const,text:st('{boss} uses {ability}',{boss:present.bossName,ability})}
-   :companionTurn?{tone:'companion' as const,text:st('{name} attacks',{name:companionName})}
+  const line=pulse%5===4?{tone:'boss' as const,text:st('{boss} uses {ability}',{boss:contentText(language,present.bossName),ability})}
+   :companionTurn?{tone:'companion' as const,text:st('{name} attacks',{name:contentText(language,companionName)})}
    :{tone:'hero' as const,text:st('{name} attacks',{name:characterName})};
   // Returning from the background re-runs this effect for the same pulse; a
   // second line would repeat its key and the narration.
@@ -98,14 +100,14 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
  const characterDamage=row.lastAttemptDamage!=null?row.lastAttemptCharacterDamage??Math.max(0,row.lastAttemptDamage-(row.lastAttemptCompanionDamage??0)):null;
  const recap=!pending&&row.lastAttemptDamage!=null?[
   {key:1,time:'3:00',tone:'hero' as const,text:st('{name} dealt {amount}',{name:characterName,amount:n(characterDamage??0)})},
-  ...(row.lastAttemptCompanionDamage?[{key:2,time:'3:00',tone:'companion' as const,text:st('{name} dealt {amount}',{name:row.lastAttemptCompanionId?combatCompanionDef(row.lastAttemptCompanionId)?.name??companionName:companionName,amount:n(row.lastAttemptCompanionDamage)})}]:[]),
+  ...(row.lastAttemptCompanionDamage?[{key:2,time:'3:00',tone:'companion' as const,text:st('{name} dealt {amount}',{name:row.lastAttemptCompanionId?contentText(language,combatCompanionDef(row.lastAttemptCompanionId)?.name)||contentText(language,companionName):contentText(language,companionName),amount:n(row.lastAttemptCompanionDamage)})}]:[]),
   {key:3,time:'3:00',tone:'done' as const,text:st('Attempt resolved')},
  ]:[];
  const lines=pending?feed:recap;
  const toneColor={hero:C.text,companion:C.info,boss:C.bad,done:accent};
  const stacked=fontScale>=1.4||width<420;
  const hpLeft=Math.max(0,Math.min(100,100-view.percent));
- return <CombatTheaterModal visible onClose={onClose} eyebrow={st(row.kind==='event'?'EVENT BOSS':'WEEKLY BOSS')} title={present.bossName} compactHeader closeLabel={st('Minimize battle')} tone={row.kind==='event'?'event':'guild'} reduceMotion={reduceMotion||!foreground}
+ return <CombatTheaterModal visible onClose={onClose} eyebrow={st(row.kind==='event'?'EVENT BOSS':'WEEKLY BOSS')} title={contentText(language,present.bossName)} compactHeader closeLabel={st('Minimize battle')} tone={row.kind==='event'?'event':'guild'} reduceMotion={reduceMotion||!foreground}
   footer={<View style={s.footerRow}>
    <View style={[s.timer,{backgroundColor:C.panel2}]} accessible accessibilityLabel={pending?(remaining>0?st('Raid in progress · {time}',{time:countDown}):st('Resolving attempt…')):st('Battle recap')}>
     {pending?<ActivityIndicator color={accent} size="small"/>:null}
@@ -114,15 +116,15 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
    <View style={s.flex}><Text style={[s.meta,{color:C.muted,textAlign:'right'}]}>{st('This attempt')}</Text><Text style={[s.attemptTotal,{color:accent}]} numberOfLines={1}>{pending?'—':row.lastAttemptDamage!=null?`${n(row.lastAttemptDamage)}`:'—'}</Text></View>
   </View>}>
   <View style={s.content}>
-   <View style={s.sectionHead}><Text style={[s.section,{color:C.muted}]}>{st('ENEMIES')}</Text><Text style={[s.meta,{color:C.text,fontWeight:'700'}]}>{n(view.remaining)} / {n(row.maxHp)} HP</Text></View>
-   <View accessibilityRole="progressbar" accessibilityLabel={st('Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(hpLeft),text:`${n(view.remaining)} / ${n(row.maxHp)} HP`}} style={[s.hpTrack,{backgroundColor:C.panel2}]}>
+   <View style={s.sectionHead}><Text style={[s.section,{color:C.muted}]}>{st('ENEMIES')}</Text><Text style={[s.meta,{color:C.text,fontWeight:'700'}]}>{n(view.remaining)} / {n(row.maxHp)} {unitLabel(language,'HP')}</Text></View>
+   <View accessibilityRole="progressbar" accessibilityLabel={st('Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(hpLeft),text:`${n(view.remaining)} / ${n(row.maxHp)} ${unitLabel(language,'HP')}`}} style={[s.hpTrack,{backgroundColor:C.panel2}]}>
     <View style={{height:'100%',width:`${hpLeft}%` as `${number}%`,backgroundColor:C.bad}}/>
    </View>
    <ImageBackground source={stageArt} fadeDuration={0} resizeMode="cover" style={[s.arena,{height:arenaHeight,borderColor:arenaTint}]} imageStyle={s.arenaArt}>
     <View style={s.shade}/>
     <Animated.Image source={bossArt} fadeDuration={0} resizeMode="contain" style={[s.bossArt,{width:bossSize,height:bossSize},{transform:[{translateX:recoil.interpolate({inputRange:[0,1],outputRange:[0,4]})},{scale:recoil.interpolate({inputRange:[0,1],outputRange:[1,.98]})}]}]} accessible={false}/>
     {animating?<RaidStrikeEffects encounterId={row.id} pulse={pulse} companionTurn={companionTurn} motion={fx?.damageMotion??'lunge'} accent={fx?.damageAccent??'gold'}/>:null}
-    {bossCasting?<View style={[s.cast,{borderColor:C.bad}]} accessibilityLiveRegion="polite"><Text style={s.castText} numberOfLines={1}>{st('{boss} uses {ability}',{boss:present.bossName,ability})}</Text></View>:null}
+    {bossCasting?<View style={[s.cast,{borderColor:C.bad}]} accessibilityLiveRegion="polite"><Text style={s.castText} numberOfLines={1}>{st('{boss} uses {ability}',{boss:contentText(language,present.bossName),ability})}</Text></View>:null}
    </ImageBackground>
    <View style={[s.log,pending&&s.logLive,{backgroundColor:C.panel,borderColor:C.line}]} accessibilityLabel={st('Combat log')}>
     <Text style={[s.section,{color:C.muted}]}>{st(pending?'Combat log':'Battle recap')}</Text>
@@ -137,7 +139,7 @@ export function GuildRaidTheater({row,state,language,numberMode,stageArt,bossArt
     </View>
     <View style={[s.member,stacked&&s.memberStacked,{backgroundColor:C.panel,borderColor:C.line}]}>
      <View style={[s.portrait,{backgroundColor:C.panel2,borderColor:C.line}]}>{companionArt?<Image source={companionArt} resizeMode="contain" style={s.portraitArt} accessible={false}/>:<UiIcon name="companions" size={30} muted/>}</View>
-     <View style={s.flex}><Text style={[s.name,{color:C.text}]} numberOfLines={1}>{companionName}</Text><Text style={[s.meta,{color:C.muted}]} numberOfLines={1}>{st('Companion damage')}</Text>{!pending&&row.lastAttemptDamage!=null?<Text style={[s.memberValue,{color:C.text}]}>{n(row.lastAttemptCompanionDamage??0)}</Text>:null}</View>
+     <View style={s.flex}><Text style={[s.name,{color:C.text}]} numberOfLines={1}>{contentText(language,companionName)}</Text><Text style={[s.meta,{color:C.muted}]} numberOfLines={1}>{st('Companion damage')}</Text>{!pending&&row.lastAttemptDamage!=null?<Text style={[s.memberValue,{color:C.text}]}>{n(row.lastAttemptCompanionDamage??0)}</Text>:null}</View>
     </View>
    </View>
    {!pending&&row.lastAttemptDamage!=null?<View style={s.result}>

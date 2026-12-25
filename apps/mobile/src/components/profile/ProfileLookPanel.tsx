@@ -1,3 +1,4 @@
+import {contentText} from '../../i18n/content-text';
 import {reviewGrantAllowsFullSet,type ReviewGrantSnapshot} from '../../core/ultra-luxe-review-integration';
 import {ULTRA_LUXE_FULL_SET_DEFINITIONS,verifiedUltraLuxeFullSetPlan,validLuxeEquipReceipt,type LuxeUndoToken} from '../../core/ultra-luxe-full-set-command';
 import {usePlayerBadges} from '../../online/PlayerBadgeProvider';
@@ -22,7 +23,8 @@ import {profileBorderSourceById} from '../../theme/profile-border-assets';
 import {BASE_PROFILE_BACKGROUNDS} from '../../core/profile-cosmetics';
 import {petArtSource} from '../../theme/pet-art';
 import {useAuthSession} from '../../online/AuthSessionProvider';
-import {ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
+import {LuxeEffectThumbnail} from './VerifiedCandidateShowcase';
+import {canonicalLuxeEffect,luxeSignatureEffect,wardrobeRowsOnOffer,wornProfileEffect,NEW_ULTRA_LUXE_WARDROBE,ownedNewUltraLuxeQuickSets,newUltraLuxeQuickSelection,newUltraLuxePatchAllowed} from '../../core/ultra-luxe-owned-wardrobe';
 import {newLuxeBackground,newLuxeBorder} from '../../theme/ultra-luxe-candidate-art';
 
 import {radii,typography,type ThemeColors} from '../../theme/theme';
@@ -73,6 +75,8 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  const grantScope=useMemo(()=>({accountId,characterId:character?.id??''}),[accountId,character?.id]);
  const [tryOn,setTryOn]=useState<WardrobeRow|null>(null),[sheet,setSheet]=useState<WardrobeRow|null>(null);
  const [fullSetBusy,setFullSetBusy]=useState(false),[fullSetStatus,setFullSetStatus]=useState('');
+ /** The set the last Luxe message belongs to, so it shows beside the button that was pressed. */
+ const [fullSetTarget,setFullSetTarget]=useState<string|null>(null);
  const [undoToken,setUndoToken]=useState<LuxeUndoToken|null>(null);
  const fullSetInFlight=useRef(false),mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
@@ -176,7 +180,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  const picked=active&&selectionScopeRef.current===scope?category?.rows.find(row=>row.kind===tryOn?.kind&&row.id===tryOn?.id):undefined;
  const live=useMemo(()=>({...selection,title:customTitle.trim()||selection.title}),[selection,customTitle]);
  const preview=useMemo(()=>{
-  const equipped=picked?wardrobeSelection(live,picked):live;
+  const equipped=picked?canonicalLuxeEffect(wardrobeSelection(live,picked)):live;
   return applyWardrobeEquipped(state,equipped);
  },[state,live,picked]);
  useEffect(()=>{onPreviewStateChange?.(preview)},[preview,onPreviewStateChange]);
@@ -187,7 +191,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  const equip=(row:WardrobeRow)=>{
   if(fullSetInFlight.current)return;
   if(!row.unlocked){setSheet(row);return}
-  const before=selectionRef.current,next=wardrobeSelection(before,row);
+  const before=selectionRef.current,next=canonicalLuxeEffect(wardrobeSelection(before,row));
   if(!newUltraLuxePatchAllowed(stateRef.current,{accountId:accountRef.current,characterId:stateRef.current.character?.id??''},verifiedRef.current,wardrobeChanges(before,next)))return;
   setTryOn(null);
   if(row.kind==='title')setCustomTitle(next.title);
@@ -204,7 +208,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  const undoSet=()=>{
   const token=undoToken,undo=fullSetPort?.undo;
   if(!token||!undo||fullSetInFlight.current||pendingRef.current||sentRef.current||badges.busy||accountRef.current!==token.accountId||stateRef.current.character?.id!==token.characterId)return;
-  fullSetInFlight.current=true;setFullSetBusy(true);setFullSetStatus('');setTryOn(null);setSheet(null);onNotice?.(null);
+  setFullSetTarget(null);fullSetInFlight.current=true;setFullSetBusy(true);setFullSetStatus('');setTryOn(null);setSheet(null);onNotice?.(null);
   void undo(token).then(next=>{
    if(!mounted.current||accountRef.current!==token.accountId||stateRef.current.character?.id!==token.characterId)return;
    const confirmed=wardrobeEquipped(next.state);
@@ -216,6 +220,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
   if(fullSetInFlight.current)return;
   if(fullSetEnabled&&!fullSetPort&&ultraLuxeFullSetNamePreset(setId))return;
   if(fullSetPort&&ultraLuxeFullSetNamePreset(setId)){
+   setFullSetTarget(setId);
    const owner=accountRef.current,characterId=stateRef.current.character?.id;
    if(!characterId||selectionScopeRef.current!==scope||pendingRef.current||sentRef.current||badges.busy){setFullSetStatus('Finish saving your current look first.');return;}
    if(!reviewGrantAllowsFullSet(verifiedRef.current,{accountId:owner,characterId},setId)){setFullSetStatus('Full set ownership could not be confirmed.');return;}
@@ -229,7 +234,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
     selectionRef.current=confirmed;setSelection(confirmed);setCustomTitle(confirmed.title);
     setUndoToken(validLuxeEquipReceipt(next.ultraLuxeUndoEquipRequestId)?{accountId:owner,characterId,equipRequestId:next.ultraLuxeUndoEquipRequestId}:null);
     void badges.refresh();
-    setFullSetStatus('Luxe set equipped, including badge and animated name.');
+    setFullSetStatus('Luxe set equipped, including title, badge and animated name.');
    }).catch(()=>{if(mounted.current&&accountRef.current===owner&&stateRef.current.character?.id===characterId)setFullSetStatus('Full set equip could not be confirmed.');}).finally(()=>{fullSetInFlight.current=false;if(mounted.current)setFullSetBusy(false);});
    return;
   }
@@ -274,7 +279,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
   }});
  };
 
- const pickedEquipped=!!picked&&!Object.keys(wardrobeChanges(selection,wardrobeSelection(selection,picked))).length;
+ const pickedEquipped=!!picked&&!Object.keys(wardrobeChanges(selection,canonicalLuxeEffect(wardrobeSelection(selection,picked)))).length;
  const choiceActionRef=useRef(()=>{});
  choiceActionRef.current=()=>{if(picked?.unlocked&&!pickedEquipped&&!fullSetInFlight.current)equip(picked)};
  const pickedKey=picked?picked.kind+':'+picked.id:null;
@@ -284,7 +289,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
  },[pickedKey,pickedName,pickedUnlocked,pickedEquipped,onPreviewChoice]);
  useEffect(()=>()=>onPreviewChoice?.(null),[onPreviewChoice]);
  if(!character)return null;
- const visibleRows=(category?.rows??[]).filter(row=>showAll||row.unlocked).sort((a,b)=>Number(b.equipped)-Number(a.equipped)||Number(b.unlocked)-Number(a.unlocked));
+ const visibleRows=wardrobeRowsOnOffer(category?.rows??[],live).filter(row=>showAll||row.unlocked).sort((a,b)=>Number(b.equipped)-Number(a.equipped)||Number(b.unlocked)-Number(a.unlocked));
  const sections=wardrobeVisualSections(visibleRows);
  const selectRow=(row:WardrobeRow)=>{
   if(fullSetInFlight.current)return;
@@ -301,35 +306,38 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
    if(source&&isOrnatePremiumFrame(row.id))return <View style={s.premiumFrameThumb}><View style={s.premiumFrameLandscape}><RegionArtwork regionId="KINGS_ROAD" muted/><Image accessible={false} source={source} resizeMode="contain" fadeDuration={0} style={s.fill}/></View></View>;
    return source?<View style={s.fill}><RegionArtwork regionId="KINGS_ROAD" muted/><ProfileFrameOverlay source={source}/></View>:<View style={s.blank}><Text style={s.blankMark}>◇</Text></View>}
   if(row.kind==='effect'){const art=cosmeticArtByEffect.get(row.id),runtime=profileCosmeticRuntimeByEffect.get(row.id);
+   const luxe=NEW_ULTRA_LUXE_WARDROBE.find(set=>set.effectId===row.id);
+   if(luxe)return <LuxeEffectThumbnail setId={luxe.id}/>;
    return art?<Image source={art.staticEffect} resizeMode="stretch" style={s.fill}/>:runtime?<ProfileEffectThumbnail runtime={runtime}/>:<View style={s.blank}><Text style={s.effectMark}>✦</Text></View>}
   if(row.kind==='pet'){const source=petArtSource(row.id);
    return source?<Image source={source} resizeMode="contain" style={s.petImage}/>:<View style={s.blank}><Text style={s.blankMark}>{row.clear?profileT(language,"Solo"):"—"}</Text></View>}
   return null;
  };
  const tileWidth=gridWidth>0?Math.floor((gridWidth-2*8)/3):104;
- const selectedId=chip==='icon'?live.icon:chip==='scene'?live.scene:chip==='frame'?live.frame:chip==='effect'?live.effect:chip==='pet'?live.pet:'';
+ const selectedId=chip==='icon'?live.icon:chip==='scene'?live.scene:chip==='frame'?live.frame:chip==='effect'?wornProfileEffect(live):chip==='pet'?live.pet:'';
 
  return <View style={s.root}>
   {chip==='badge'?<PlayerBadgeSettings/>:chip==='set'?<View style={s.quickSets}>
     <Text style={s.rowName}>{profileT(language,"Sets")} · {quickSets.length+pendingLuxe.length}</Text>
     {quickSets.length===0&&pendingLuxe.length===0?<Text style={s.rowMeta}>{profileT(language,"No complete sets owned yet.")}</Text>:null}
-    <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Luxe sets equip their matching badge and animated name. Pets and titles stay unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
-    {fullSetBusy||fullSetStatus?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
+    <Text style={s.rowMeta}>{fullSetPort?profileText(language,'Luxe sets equip their matching title, badge and animated name. Your pet stays unchanged.'):profileT(language,"Equip owned matching pieces on this character. Badges stay unchanged.")}</Text>
+    {!fullSetTarget&&(fullSetBusy||fullSetStatus)?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     {undoToken&&fullSetPort?.undo?<Pressable accessibilityRole="button" disabled={fullSetBusy||badges.busy} onPress={undoSet} style={[s.quickChoice,s.tileOn]}><Text style={s.rowName}>{profileText(language,'Undo last Luxe equip')}</Text></Pressable>:null}
-    {pendingLuxe.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}><Text style={s.rowName}>{set.name}</Text><Text style={s.rowMeta}>{profileText(language,'Ownership verified. Equip unavailable until the server appearance is synchronized.')}</Text></View>)}
+    {pendingLuxe.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}><Text style={s.rowName}>{contentText(language,set.name)}</Text><Text style={s.rowMeta}>{profileText(language,'Ownership verified. Equip unavailable until the server appearance is synchronized.')}</Text></View>)}
     {quickSets.map(set=><View key={set.id} style={[s.quickRow,{borderColor:set.accent}]}>
-     <Text style={s.rowName}>{set.name}</Text>
+     <Text style={s.rowName}>{contentText(language,set.name)}</Text>
      <View style={s.quickChoices}>
       {set.choices.map(choice=>{
        const equipped=fullSetPort&&choice.namePresetId?(ultraLuxeFullSetEquipped(selection,choice.patch,set.id,fullSetPort.names,{accountId,characterId:character.id})&&badges.accountId===accountId&&badges.equippedBadgeId===luxeFullSetBadge(set.id)):quickSetEquipped(selection,choice);
-       return <Pressable key={choice.id} accessibilityRole="button" accessibilityLabel={set.name+', '+choice.name+', '+profileT(language,equipped?"Equipped":"Equip set")}
+       return <Pressable key={choice.id} accessibilityRole="button" accessibilityLabel={contentText(language,set.name)+', '+contentText(language,choice.name)+', '+profileT(language,equipped?"Equipped":"Equip set")}
         accessibilityState={{selected:equipped,disabled:equipped||fullSetBusy}} disabled={equipped||fullSetBusy} onPress={()=>equipSet(set.id,choice.id,set.name)}
         style={({pressed})=>[s.quickChoice,equipped&&s.tileOn,pressed&&s.pressed]}>
-        {set.choices.length>1?<Text style={s.quickChoiceName}>{choice.name}</Text>:null}
+        {set.choices.length>1?<Text style={s.quickChoiceName}>{contentText(language,choice.name)}</Text>:null}
         <Text style={equipped?s.equippedMark:s.useMark}>{profileT(language,equipped?"Equipped":"Equip set")}</Text>
        </Pressable>;
       })}
      </View>
+     {fullSetTarget===set.id&&(fullSetBusy||fullSetStatus)?<Text accessibilityLiveRegion="polite" style={s.rowMeta}>{profileText(language,fullSetBusy?'Saving full set…':fullSetStatus)}</Text>:null}
     </View>)}
    </View>:category?<>
    <View style={s.filterRow}>
@@ -338,6 +346,7 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
     <Pressable accessibilityRole="button" accessibilityState={{selected:showAll}} onPress={()=>{setShowAll(true);setTryOn(null)}} style={[s.filter,showAll&&s.tileOn]}><Text style={s.rowMeta}>{profileT(language,"All")}</Text></Pressable>
    </View>
    {visibleRows.length===0?<Text style={s.rowMeta}>{profileT(language,"No entries unlocked for this showcase yet.")}</Text>:null}
+   {chip==='effect'&&luxeSignatureEffect(live.scene,live.frame)?<Text style={s.rowMeta}>{profileText(language,'A matching Luxe scene and frame bring their own effect. To show no effect, change the scene or the frame.')}</Text>:null}
    {chip==='icon'?<Text style={s.label}>{profileText(language,'Account-wide')}</Text>:null}
    {chip==='title'?<View style={s.titleList}>
     <View style={s.customTitle}>
@@ -349,12 +358,12 @@ export function ProfileLookPanel({state,chip,categories,verifiedCollections,onCh
       accessibilityHint={row.unlocked?profileT(language,"Try it on"):profileT(language,"Open the unlock source")} onPress={()=>selectRow(row)}
       style={({pressed})=>[s.titleRow,(live.title===row.name||picked?.id===row.id)&&s.titleRowOn,pressed&&s.pressed]}>
      <View style={s.flex}>
-      <Text style={[s.rowName,!row.unlocked&&s.lockedText,row.unlocked&&ownedUltraLuxeTitleColor(state,row.name,C.dark)?{color:ownedUltraLuxeTitleColor(state,row.name,C.dark)}:undefined]}>{row.name}</Text>
+      <Text style={[s.rowName,!row.unlocked&&s.lockedText,row.unlocked&&ownedUltraLuxeTitleColor(state,row.name,C.dark)?{color:ownedUltraLuxeTitleColor(state,row.name,C.dark)}:undefined]}>{contentText(language,row.name)}</Text>
       <Text numberOfLines={2} style={s.rowMeta}>{row.unlocked?profileText(language,row.group):profileSourceText(language,row.sourceLabel??'')+' · '+profileSourceText(language,row.sourceDetail??'')}</Text>
      </View>
      {live.title===row.name?<Text style={s.equippedMark}>{profileT(language,"EQUIPPED")}</Text>
       :row.unlocked?<Text style={s.useMark}>{profileT(language,"PREVIEW")}</Text>
-      :<Text style={s.sourceMark}>{row.lockTag} ›</Text>}
+      :<Text style={s.sourceMark}>{contentText(language,row.lockTag)} ›</Text>}
     </Pressable>)}
    </View>:<View style={s.wardrobeSections} onLayout={({nativeEvent:{layout}})=>setGridWidth(previous=>previous===layout.width?previous:layout.width)}>
     {sections.standard.length>0?<>
@@ -403,17 +412,17 @@ const WardrobeTile=memo(function WardrobeTile({row,width,equipped,tryingOn,onPre
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const collection=wardrobeCollectionLabel(row);
  const status=equipped?profileT(language,"Equipped"):tryingOn?profileT(language,"Trying on"):row.unlocked?profileT(language,"Available"):profileT(language,"Locked");
- return <Pressable accessibilityRole="button" accessibilityLabel={(collection?.fullName??row.name)+', '+status} accessibilityState={{selected:equipped||tryingOn}} onPress={onPress}
+ return <Pressable accessibilityRole="button" accessibilityLabel={contentText(language,collection?.fullName??row.name)+', '+status} accessibilityState={{selected:equipped||tryingOn}} onPress={onPress}
    style={({pressed})=>[s.tile,{width},equipped&&s.tileOn,tryingOn&&s.tileTry,pressed&&s.pressed]}>
   <View style={s.tileArt}>
    <View style={[s.artLayer,!row.unlocked&&s.dim]}>{children}</View>
    {equipped?<View style={s.tick}><Text style={s.tickMark}>✓</Text></View>:null}
-   {!row.unlocked&&row.lockTag?<View style={s.source}><Text numberOfLines={1} style={s.sourceText}>{row.lockTag}</Text></View>:null}
+   {!row.unlocked&&row.lockTag?<View style={s.source}><Text numberOfLines={1} style={s.sourceText}>{contentText(language,row.lockTag)}</Text></View>:null}
   </View>
   {collection?<View style={s.tileName}>
-   <Text numberOfLines={1} style={s.tileCollection}>{collection.short}</Text>
-   <Text numberOfLines={1} style={[s.tilePiece,!row.unlocked&&s.lockedText]}>{collection.item}</Text>
-  </View>:<Text numberOfLines={2} style={[s.tileName,!row.unlocked&&s.lockedText]}>{row.name}</Text>}
+   <Text numberOfLines={1} style={s.tileCollection}>{contentText(language,collection.short)}</Text>
+   <Text numberOfLines={1} style={[s.tilePiece,!row.unlocked&&s.lockedText]}>{contentText(language,collection.item)}</Text>
+  </View>:<Text numberOfLines={2} style={[s.tileName,!row.unlocked&&s.lockedText]}>{contentText(language,row.name)}</Text>}
   {equipped||tryingOn||!row.unlocked?<Text numberOfLines={1} style={s.tileMeta}>{status}</Text>:null}
  </Pressable>;
 },(previous,next)=>previous.row===next.row&&previous.width===next.width&&previous.equipped===next.equipped&&previous.tryingOn===next.tryingOn&&previous.children===next.children);

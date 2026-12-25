@@ -87,6 +87,38 @@ export const NextPremiumShowcaseReview=memo(function NextPremiumShowcaseReview(p
  if(!background||!border||!art)return <>{props.fallback}</>;
  return <Stage set={set} props={props} background={background} border={border} art={art}/>;
 });
+/** What each signature effect brings to another scene: its weather. Lanterns, torches and
+ * water belong to the set's own painting, and the card events need the showcase card. */
+const LUXE_EFFECT_WEATHER={sakura:['petal','petal-curl','blossom','shower','shower-blossom','mist'],
+ stormforged:['rain','squall','sky-flash','bolt-main','bolt-ground','bolt-fork','sky-flash-far','bolt-far','bolt-far-ground']} as const;
+const LUXE_EFFECT_PLATE=luxeShowcaseCard('center').plate;
+/** The set's signature effect on an ordinary profile stage, when it is worn without the
+ * matching scene and frame. The caller verifies ownership; this only draws. */
+export function LuxeSignatureSceneEffect({setId,active,reduceMotion=false}:{setId:string;active:boolean;reduceMotion?:boolean}){
+ const [width,setWidth]=useState(0),set=NEXT_PREMIUM_SETS.find(row=>row.id===setId),art=getNextPremiumReviewDecoration(setId);
+ const theme=set?.motion==='petal-waltz'?'sakura':'stormforged';
+ const {running}=useCosmeticMotionPolicy(active&&!!set&&!!art&&width>0,reduceMotion);
+ const clock=useLoopProgress(NEXT_PREMIUM_STAGE.loopMs,running),ratio=width/NEXT_PREMIUM_STAGE.width;
+ return <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill,{overflow:'hidden'}]}
+  onLayout={({nativeEvent:{layout}})=>setWidth(old=>Math.abs(old-layout.width)<.5?old:layout.width)}>
+  {running&&set&&art?<>
+   <LuxeSignatureLighting clock={clock} ratio={ratio} theme={theme} primary={art.glow} secondary={set.motion==='petal-waltz'?art.haze:art.particle}/>
+   <FxLayer set={set} art={art} clock={clock} ratio={ratio} fullSet environment/>
+   <LuxeShowcaseAccents clock={clock} ratio={ratio} theme={theme} layer="scene" plate={LUXE_EFFECT_PLATE} only={LUXE_EFFECT_WEATHER[theme]} glow={art.glow} particle={art.particle} particleB={art.particleB} particleC={art.particleC}/>
+  </>:null}
+ </View>;
+}
+/** Still wardrobe tile for a signature effect, from the set's own three sprites. */
+export function LuxeEffectThumbnail({setId}:{setId:string}){
+ const art=getNextPremiumReviewDecoration(setId);
+ if(!art)return null;
+ return <View pointerEvents="none" accessible={false} style={s.thumb}>
+  <Image source={art.glow} resizeMode="contain" fadeDuration={0} style={[s.thumbSprite,{left:'15%',top:'15%',width:'70%',height:'70%',opacity:.55}]}/>
+  <Image source={art.particle} resizeMode="contain" fadeDuration={0} style={[s.thumbSprite,{left:'14%',top:'16%',width:'32%',height:'32%'}]}/>
+  <Image source={art.particleC} resizeMode="contain" fadeDuration={0} style={[s.thumbSprite,{left:'52%',top:'34%',width:'30%',height:'30%'}]}/>
+  <Image source={art.particleB} resizeMode="contain" fadeDuration={0} style={[s.thumbSprite,{left:'26%',top:'58%',width:'26%',height:'26%'}]}/>
+ </View>;
+}
 /** Ordinary profile frame: only six native nodes, mapped to the same
  * segmented artwork and safe rails as ProfileFrameOverlay. */
 export function NextPremiumStandardBorderEffects({set,active,reduceMotion=false}:{set:NextPremiumSet;active:boolean;reduceMotion?:boolean}){
@@ -108,4 +140,6 @@ const s=StyleSheet.create({
  stage:{position:'relative',overflow:'hidden'},
  cover:{position:'absolute',top:0,left:0,width:'100%',height:'100%'},
  fx:{position:'absolute',top:0,left:0},
+ thumb:{width:'100%',height:'100%',overflow:'hidden',backgroundColor:'rgba(0,0,0,.12)'},
+ thumbSprite:{position:'absolute'},
 });

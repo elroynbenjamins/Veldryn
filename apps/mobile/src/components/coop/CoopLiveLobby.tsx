@@ -1,14 +1,18 @@
+import {DUNGEONS_UNAVAILABLE} from '../../online/coop-error-message';
+import {gameErrorText} from '../../i18n/game-error-text';
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {CoopLiveLobbyView,type LobbyIdentity} from './CoopLobbyPresentation';
 export {CoopLiveLobbyView} from './CoopLobbyPresentation';
 import {useEffect,useRef,useState} from 'react';
 import {AppState} from 'react-native';
-import {coopClient,coopErrorMessage,coopRequestId} from '../../online/coop-client';
+import {coopClient,coopRequestId} from '../../online/coop-client';
 import {noCoopProfileIcon,useCoopProfileIcons} from '../../online/coop-profile-icons';
 import {type LiveQueueView,type LiveReadyView} from '../../core/coop-live-lobby';
 
 /** Available only behind the internal Live lobby gate. Closing/backgrounding
  * stops heartbeats; the database owns expiry and ready acceptance deadlines. */
 export function CoopLiveLobby({onBack,onRunReady,dungeons,selfPortrait,setupState,tonicPreference,onTonicPreferenceChange,onSelectHealingPotion}:LobbyIdentity&{onBack:()=>void;onRunReady?:(runId:string)=>void}){
+ const language=useGameLanguage();
  const [queue,setQueue]=useState<LiveQueueView>(),[ready,setReady]=useState<LiveReadyView>();
  const icons=useCoopProfileIcons('ready',ready?[ready.readyCheckId]:[],true,ready?.rosterRevision);
  const readyWithIcons=ready?{...ready,members:ready.members.map(member=>({...member,...(icons.get(member.characterId)??noCoopProfileIcon)}))}:undefined;
@@ -24,7 +28,7 @@ export function CoopLiveLobby({onBack,onRunReady,dungeons,selfPortrait,setupStat
     const current=next.ticket?.status==='reserved'&&next.ticket.reservationId?await coopClient.liveReady(next.ticket.reservationId):undefined;
     const hasPending=await coopClient.hasPending();if(!stopped){setReady(current);setPending(hasPending);}
     if(current?.runId&&onRunReady)onRunReady(current.runId);
-   }catch(error){if(!stopped)setNotice(coopErrorMessage(error));}finally{if(!stopped)setLoading(false);inFlight=false;}
+   }catch(error){if(!stopped)setNotice(gameErrorText(language,error,DUNGEONS_UNAVAILABLE));}finally{if(!stopped)setLoading(false);inFlight=false;}
   };
   refresh.current=update;void update();const timer=setInterval(()=>void update(),2500);
   const listener=AppState.addEventListener('change',status=>{if(status==='active')void update();});
@@ -32,7 +36,7 @@ export function CoopLiveLobby({onBack,onRunReady,dungeons,selfPortrait,setupStat
  },[onRunReady]);
  const act=async(work:()=>Promise<unknown>)=>{
   if(busy)return undefined;setBusy(true);setNotice('');let result:unknown;
-  try{result=await work();await refresh.current();}catch(error){if(mounted.current)setNotice(coopErrorMessage(error));}
+  try{result=await work();await refresh.current();}catch(error){if(mounted.current)setNotice(gameErrorText(language,error,DUNGEONS_UNAVAILABLE));}
   finally{if(mounted.current){setBusy(false);setPending(await coopClient.hasPending().catch(()=>false));}}
   return result;
  };

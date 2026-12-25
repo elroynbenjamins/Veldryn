@@ -1,6 +1,6 @@
 import type {CompanionRarity,CompanionRole} from './policy';
-import {companionAffinityById} from '../../shared/companion-affinity-catalog';
-import type {CompanionCodexMilestoneDefinition,CompanionIdentityProfile,CompanionMissionDefinition,CompanionProvingGroundChallengeDefinition,CompanionServerDefinition,CompanionSpecialChallengeDefinition,CompanionTechniqueDefinition,CompanionTrialSeasonDefinition,CompanionWeeklyChallengeDefinition} from './domain';
+import {companionAffinityById,COMPANION_AFFINITY_IDS,type CompanionAffinity} from '../../shared/companion-affinity-catalog';
+import type {CompanionCodexMilestoneDefinition,CompanionIdentityProfile,CompanionMissionDefinition,CompanionMissionRequirement,CompanionProvingGroundChallengeDefinition,CompanionServerDefinition,CompanionSpecialChallengeDefinition,CompanionTechniqueDefinition,CompanionTrialSeasonDefinition,CompanionWeeklyChallengeDefinition} from './domain';
 
 const raw:Array<[string,string,CompanionRole,CompanionRarity,string,number,number,number,number,string,number]>= [
  ['UNIT_001','Ironwood Hound','damage','standard','REG_001',180,22,12,2,'damage',1.00],['UNIT_002','Runebound Sentry','tank','standard','REG_001',260,14,24,2.6,'shield',.06],['UNIT_003','Silverbrook Sprite','support','standard','REG_001',150,12,10,2.2,'heal',.04],
@@ -13,6 +13,8 @@ const raw:Array<[string,string,CompanionRole,CompanionRarity,string,number,numbe
  ['GUILD_UNIT_001','Stormwatch Sentinel','tank','elite','GUILD_TOKEN_SHOP',205,18,25,2.2,'mitigation',.07],
  ['GUILD_UNIT_002','Oathbound Seeker','damage','elite','GUILD_TOKEN_SHOP',205,27,15,2.0,'damage',1.08],
  ['GUILD_UNIT_003','Dawncall Herald','support','elite','GUILD_TOKEN_SHOP',205,18,15,2.2,'utility',.05],
+ // Party Sigil shop companion. Stand-in kit: the Dawncall Herald's numbers under its own names, to be rebalanced.
+ ['PARTY_COMPANION_WARDLING','Runebound Wardling','support','elite','PARTY_SIGIL_SHOP',205,18,15,2.2,'utility',.05],
  ['EVT_UNIT_001','Keeper of First Dawn','support','elite','EVENT_TURNING_OF_THE_AGE',205,18,15,2.2,'utility',.05],
  ['EVT_UNIT_002','Vowbound Cherub','support','prestige','EVENT_HEARTBOND_FESTIVAL',225,18,15,2.2,'utility',.05],
  ['EVT_UNIT_003','Bloomwarden','tank','elite','EVENT_BLOOMWAKE',205,18,24,2.2,'mitigation',.06],
@@ -58,6 +60,7 @@ const COMPANION_IDENTITY_PROFILES:Record<string,CompanionIdentityProfile>={
  GUILD_UNIT_001:{activeName:'Stormwatch Aegis',mitigationMultiplier:1.12,defenseMultiplier:1.04,bond:{mitigationMultiplier:1.06,defenseMultiplier:1.02}},
  GUILD_UNIT_002:{activeName:'Oathstrike',activeDamageMultiplier:1.06,activeExecuteBonus:.055,bond:{activeExecuteBonus:.025}},
  GUILD_UNIT_003:{activeName:'Dawncall',utilityMultiplier:1.06,hasteBonus:.018,bond:{utilityMultiplier:1.04}},
+ PARTY_COMPANION_WARDLING:{activeName:'Wardlight Pulse',utilityMultiplier:1.06,hasteBonus:.018,bond:{utilityMultiplier:1.04}},
  EVT_UNIT_001:{activeName:'First Dawn',utilityMultiplier:1.08,activeHealMultiplier:1.05,activeCooldownMultiplier:.95,hasteBonus:.02,bond:{utilityMultiplier:1.04,hasteBonus:.01}},
  EVT_UNIT_002:{activeName:'Vow Link',utilityMultiplier:1.06,activeHealMultiplier:1.12,defenseMultiplier:1.02,bond:{activeHealMultiplier:1.05,defenseMultiplier:1.02}},
  EVT_UNIT_003:{activeName:'Living Bastion',mitigationMultiplier:1.12,defenseMultiplier:1.04,bond:{mitigationMultiplier:1.06,defenseMultiplier:1.02}},
@@ -173,6 +176,9 @@ const CUSTOM_TECHNIQUE_SEEDS:Record<string,readonly TechniqueSeed[]>={
   ],
   GUILD_UNIT_003:[
     {suffix:'DAWNCALL',name:'Dawncall',description:'Carry a brighter restorative refrain through the party.',effects:[{kind:'heal_strength',value:.08},{kind:'haste',value:.06}]},
+  ],
+  PARTY_COMPANION_WARDLING:[
+    {suffix:'UNBROKEN_SEAL',name:'Unbroken Seal',description:'Hold the Wardling’s restoring ward open for longer.',effects:[{kind:'heal_strength',value:.08},{kind:'haste',value:.06}]},
   ],
   EVT_UNIT_001:[
     {suffix:'FIRST_LIGHT',name:'First Light',description:'Strengthen the Keeper’s opening protection.',effects:[{kind:'shield_strength',value:.12},{kind:'haste',value:.04}]},
@@ -308,7 +314,31 @@ export const COMPANION_WEEKLY_CHALLENGES:CompanionWeeklyChallengeDefinition[]=[
  {id:'PRIMAL_WILD_PAIR',name:'Untamed Company',description:'Clear Floor 10+ with at least one Primal and one Wild companion.',minimumFloor:10,restrictions:[{type:'require_affinity',affinity:'primal',count:1},{type:'require_affinity',affinity:'wild',count:1}],rewards:{companionEssence:135,bondstones:0,gold:2900}},
 ];
 
-export const COMPANION_MISSIONS:CompanionMissionDefinition[]=[
+const REQUIREMENT_ROLES=['tank','damage','support'] as const;
+/** Seeded xorshift stream: the same seed always yields the same requirement roll on client and server. */
+function requirementRng(seed:string){let s=2166136261>>>0;for(const ch of seed){s^=ch.charCodeAt(0);s=Math.imul(s,16777619)>>>0;}if(!s)s=1;return ()=>{s^=s<<13;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+/** Role and affinity requirements for one mission or contract. Slot count grows with length and difficulty, capped by the team floor. */
+export function generatedRoleAffinityRequirements(input:{seed:string;durationMs:number;minCompanions:number;elite?:boolean;excludeRoles?:readonly CompanionRole[]}):CompanionMissionRequirement[]{
+ const hours=input.durationMs/3_600_000;
+ const slots=Math.min(3,input.minCompanions,1+(hours>=4?1:0)+(hours>=8?1:0)+(input.elite?1:0));
+ if(slots<=0)return [];
+ const next=requirementRng(input.seed);
+ const roles:CompanionRole[]=REQUIREMENT_ROLES.filter(r=>!input.excludeRoles?.includes(r)) as CompanionRole[];
+ const affinities:CompanionAffinity[]=[...COMPANION_AFFINITY_IDS];
+ const roleSlots=Math.min(roles.length,Math.floor(next()*(slots+1)));
+ const out:CompanionMissionRequirement[]=[];
+ for(let i=0;i<roleSlots;i++)out.push({type:'role_count',role:roles.splice(Math.floor(next()*roles.length),1)[0],count:1});
+ for(let i=roleSlots;i<slots;i++)out.push({type:'affinity_count',affinity:affinities.splice(Math.floor(next()*affinities.length),1)[0],count:1});
+ return out;
+}
+/** Adds generated slots only to missions that author no role or affinity requirement of their own. */
+function withGeneratedRequirements(m:CompanionMissionDefinition):CompanionMissionDefinition{
+ // The starter mission stays open so onboarding is never blocked by a roll.
+ if(m.id==='MISSION_SCOUT_2H'||(m.requirements??[]).some(r=>r.type==='role_count'||r.type==='affinity_count'))return m;
+ const generated=generatedRoleAffinityRequirements({seed:m.id,durationMs:m.durationMs,minCompanions:m.minCompanions,excludeRoles:Object.keys(m.requiredRoles??{}) as CompanionRole[]});
+ return generated.length?{...m,generatedRequirements:generated}:m;
+}
+export const COMPANION_MISSIONS:CompanionMissionDefinition[]=([
  {id:'MISSION_SCOUT_2H',name:'Asterfall Perimeter Patrol',originId:'REG_001',durationMs:2*3600_000,missionVersion:2,minCompanions:1,maxCompanions:2,minimumPenLevel:1,minimumLevel:5,recommendedPower:1050,requirements:[{type:'min_level',value:5}],bonusRequirements:[{type:'origin_count',originId:'REG_001',count:1},{type:'affinity_count',affinity:'wild',count:1}],costs:{gold:300},baseRewards:{companionEssence:6,gold:448,companionXp:128,bondXp:24,materials:{IRONWOOD_FANG:2,COPPER_ORE:20}},bonusRewards:{companionEssence:4},bonusRewardChanceByGrade:{B:.08,A:.15,S:.20}},
  {id:'MISSION_APPRENTICE_3H',name:'Apprentice Field Survey',originId:'REG_001',durationMs:3*3600_000,missionVersion:1,minCompanions:2,maxCompanions:2,minimumPenLevel:1,minimumLevel:8,recommendedPower:1650,requirements:[{type:'max_rarity',rarity:'rare'},{type:'min_level',value:8}],bonusRequirements:[{type:'role_count',role:'support',count:1},{type:'affinity_diversity',count:2}],specialtyBonus:{label:'Mentorship: +15% Companion XP with the bonus team.',companionXpMultiplier:1.15},costs:{gold:430},baseRewards:{companionEssence:10,gold:624,companionXp:180,bondXp:32,materials:{WISP_DUST:2,GREENWOOD_LOG:25}},bonusRewards:{companionEssence:4},bonusRewardChanceByGrade:{B:.06,A:.12,S:.18}},
  {id:'MISSION_SILVERBROOK_4H',name:'Silverbrook Relief Run',originId:'REG_001',durationMs:4*3600_000,missionVersion:1,minCompanions:2,maxCompanions:3,minimumPenLevel:1,minimumLevel:10,recommendedPower:2100,requirements:[{type:'role_count',role:'support',count:1},{type:'min_level',value:10}],bonusRequirements:[{type:'origin_count',originId:'REG_001',count:2},{type:'affinity_count',affinity:'arcane',count:1}],costs:{gold:600},baseRewards:{companionEssence:14,gold:832,companionXp:233,bondXp:40,materials:{WISP_DUST:3,SILVERFIN:35}},bonusRewards:{companionEssence:6,materials:{ECHO_QUARTZ:1}},bonusRewardChanceByGrade:{B:.06,A:.14,S:.20}},
@@ -326,7 +356,7 @@ export const COMPANION_MISSIONS:CompanionMissionDefinition[]=[
  {id:'MISSION_FROST_RESONANCE_6H',name:'Frostmarch Resonance Survey',originId:'REG_FROSTMARCH',durationMs:6*3600_000,missionVersion:1,minCompanions:2,maxCompanions:3,minimumPenLevel:2,minimumLevel:18,recommendedPower:3250,requirements:[{type:'role_count',role:'tank',count:1},{type:'min_bond',value:5,count:2},{type:'origin_count',originId:'REG_FROSTMARCH',count:1}],bonusRequirements:[{type:'origin_count',originId:'REG_FROSTMARCH',count:2},{type:'affinity_count',affinity:'arcane',count:1}],specialtyBonus:{label:'Resonant bonding: +30% Bond XP with the regional bonus team.',bondXpMultiplier:1.30},costs:{gold:940},baseRewards:{companionEssence:16,gold:1280,companionXp:338,bondXp:56,materials:{CHOIR_BLOOM:2,FROSTIRON:6,ICEFIN:4}},bonusRewards:{companionEssence:10,materials:{FROSTIRON:2}},bonusRewardChanceByGrade:{A:.11,S:.20}},
  {id:'MISSION_ASHLANDS_SALVAGE_8H',name:'Blackglass Salvage Run',originId:'REG_ASHLANDS',durationMs:8*3600_000,missionVersion:1,minCompanions:2,maxCompanions:3,minimumPenLevel:2,minimumLevel:20,recommendedPower:3600,requirements:[{type:'role_count',role:'damage',count:1},{type:'min_ascension',tier:1,count:2},{type:'origin_count',originId:'REG_ASHLANDS',count:1}],bonusRequirements:[{type:'origin_count',originId:'REG_ASHLANDS',count:2},{type:'affinity_count',affinity:'construct',count:1}],specialtyBonus:{label:'Salvage expertise: +30% base material yield with the regional bonus team.',materialMultiplier:1.30},costs:{gold:1250},baseRewards:{companionEssence:24,gold:1680,companionXp:465,bondXp:72,materials:{BLACKGLASS_CORE:2,BLACKGLASS_ORE:7}},bonusRewards:{companionEssence:14,materials:{BANNER_ASH:2}},bonusRewardChanceByGrade:{A:.09,S:.20}},
  {id:'MISSION_OLD_FRIENDS_8H',name:'Old Friends Patrol',originId:'REG_001',durationMs:8*3600_000,missionVersion:1,minCompanions:3,maxCompanions:3,minimumPenLevel:2,minimumBondLevel:6,recommendedPower:2850,requirements:[{type:'max_rarity',rarity:'standard'},{type:'min_bond',value:6}],bonusRequirements:[{type:'origin_count',originId:'REG_001',count:3},{type:'affinity_unique'}],specialtyBonus:{label:'Veteran bond: +35% Bond XP when the full Asterfall Standard trio qualifies.',bondXpMultiplier:1.35},costs:{gold:950},baseRewards:{companionEssence:20,gold:1312,companionXp:420,bondXp:76,materials:{WISP_DUST:5,COPPER_ORE:35,GREENWOOD_LOG:35}},bonusRewards:{companionEssence:16,materials:{TRIAL_SANCTUARY_MATERIAL:1}},bonusRewardChanceByGrade:{A:.12,S:.20}},
- {id:'MISSION_PRESTIGE_VIGIL_12H',name:'Sanctuary Prestige Vigil',durationMs:12*3600_000,missionVersion:1,minCompanions:3,maxCompanions:3,minimumPenLevel:3,minimumLevel:20,recommendedPower:4250,requirements:[{type:'min_rarity',rarity:'elite',count:2},{type:'min_ascension',tier:2,count:3},{type:'min_bond',value:7,count:3}],bonusRequirements:[{type:'min_rarity',rarity:'prestige',count:1},{type:'affinity_diversity',count:3}],specialtyBonus:{label:'Prestige mentorship: +20% Companion XP and +10% Essence when a Prestige companion joins.',companionXpMultiplier:1.20,essenceMultiplier:1.10},costs:{gold:1750},baseRewards:{companionEssence:36,gold:2320,companionXp:630,bondXp:96,materials:{TRIAL_SANCTUARY_MATERIAL:2,SUNSTONE_ORE:6,FROSTIRON:5,BLACKGLASS_ORE:4}},bonusRewards:{companionEssence:24,materials:{TRIAL_SANCTUARY_MATERIAL:1}},bonusRewardChanceByGrade:{A:.08,S:.18},bondstoneEligible:true},];
+ {id:'MISSION_PRESTIGE_VIGIL_12H',name:'Sanctuary Prestige Vigil',durationMs:12*3600_000,missionVersion:1,minCompanions:3,maxCompanions:3,minimumPenLevel:3,minimumLevel:20,recommendedPower:4250,requirements:[{type:'min_rarity',rarity:'elite',count:2},{type:'min_ascension',tier:2,count:3},{type:'min_bond',value:7,count:3}],bonusRequirements:[{type:'min_rarity',rarity:'prestige',count:1},{type:'affinity_diversity',count:3}],specialtyBonus:{label:'Prestige mentorship: +20% Companion XP and +10% Essence when a Prestige companion joins.',companionXpMultiplier:1.20,essenceMultiplier:1.10},costs:{gold:1750},baseRewards:{companionEssence:36,gold:2320,companionXp:630,bondXp:96,materials:{TRIAL_SANCTUARY_MATERIAL:2,SUNSTONE_ORE:6,FROSTIRON:5,BLACKGLASS_ORE:4}},bonusRewards:{companionEssence:24,materials:{TRIAL_SANCTUARY_MATERIAL:1}},bonusRewardChanceByGrade:{A:.08,S:.18},bondstoneEligible:true},] as CompanionMissionDefinition[]).map(withGeneratedRequirements);
 export const companionMission=(id:string)=>COMPANION_MISSIONS.find(x=>x.id===id);
 
 export const COMPANION_PROVING_GROUNDS:CompanionProvingGroundChallengeDefinition[]=[

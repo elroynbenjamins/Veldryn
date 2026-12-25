@@ -52,14 +52,15 @@ for(const collection of PROFILE_COSMETIC_WARDROBE_COLLECTIONS){
   ok(profileText('de',source)!==source,'Missing German cosmetic description: '+collection.id);
   equal(profileText('en',source),source,'English cosmetic copy unchanged');
  }
- equal(profileText('de',collection.name),collection.name,'Canonical collection name unchanged');
+ ok(profileText('de',collection.name)!==collection.name,'Missing German collection name: '+collection.name);
+ equal(profileText('en',collection.name),collection.name,'English collection name unchanged');
 }
 for(const [source,german] of Object.entries(germanCosmeticStoreCopy)){
  equal(profileText('de',source),german,'German cosmetic UI exact source');
  equal(profileText('en',source),source,'English cosmetic UI unchanged');
  ok(german.trim(),'No empty German cosmetic copy');
 }
-equal(profileSourceText('de','Frostbound Chime Collection'),'Frostbound Chime-Sammlung','Set unlock source localized');
+equal(profileSourceText('de','Frostbound Chime Collection'),'Sammlung: Frostgebundenes Glockenspiel','Set unlock source localized');
 equal(profileSourceText('de','Animated showcase effect · Account-wide cosmetic ownership.'),'Animierter Showeffekt · Kontoweiter Besitz.','Animated effect unlock source localized');
 equal(profileText('de','Full set equipped, including animated name.'),'Komplettes Set einschließlich animiertem Namen ausgerüstet.','Premium equip confirmation localized');
 equal(profileText('de','Unlisted player content {name}'),'Unlisted player content {name}','Unknown content unchanged');

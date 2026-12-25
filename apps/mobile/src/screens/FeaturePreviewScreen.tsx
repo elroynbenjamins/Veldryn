@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,type ComponentRef,type ReactNode} from 'react';
-import {ImageBackground,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
+import {AppState,ImageBackground,Modal,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {GameModalSurface} from '../components/GameModalSurface';
 import {useGameTheme} from '../theme/ThemeContext';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
@@ -105,7 +105,7 @@ export function FeaturePreviewScreen({route,onClose,onOpenParty,onOpenPartyChat,
    if(!alive)return;
    setLoadedBoss(null);setBossReadState('error');
   });
-  const refreshTimer=setInterval(()=>setBossRetry(v=>v+1),60000);
+  const refreshTimer=setInterval(()=>{if(AppState.currentState==='active')setBossRetry(v=>v+1);},60000);
   return ()=>{alive=false;clearInterval(refreshTimer)};
  },[feature,worldBossAccountId,worldBossReadCurrent,bossRetry]);
  // Developer-only bridge for a future approved authenticated V39 GET route.
@@ -133,7 +133,7 @@ export function FeaturePreviewScreen({route,onClose,onOpenParty,onOpenPartyChat,
    if(!alive)return;
    setLoadedParty(null);setPartyReadState('error');
   });
-  const refreshTimer=setInterval(()=>setPartyRetry(v=>v+1),60000);
+  const refreshTimer=setInterval(()=>{if(AppState.currentState==='active')setPartyRetry(v=>v+1);},60000);
   return ()=>{alive=false;clearInterval(refreshTimer)};
  },[feature,partyEventAccountId,partyEventReadCurrent,partyRetry]);
  const partyProviderReady=feature==='party'&&Boolean(partyEventAccountId)&&Boolean(partyEventReadCurrent);

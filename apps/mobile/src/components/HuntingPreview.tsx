@@ -1,3 +1,6 @@
+import {contentText} from '../i18n/content-text';
+import {levelLabel,unitLabel} from '../i18n/unit-labels';
+import {localizedItemName} from '../i18n/starter-item-names';
 import {Animated,Easing,Image,Platform,StyleSheet,Text,View} from 'react-native';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {GameState} from '../core/types';
@@ -126,7 +129,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
    <View style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(3,7,10,.35)'}]}/>
    {/* Regional weather sits between the backdrop and the fighters. */}
    <SceneWeather biome={gatheringSceneBiome(regionId)} enabled={animate}/>
-   <View style={{position:'absolute',top:10,left:12,right:12,alignItems:'center',gap:2}}><Text style={{fontFamily:font,color:'#ADC8BC',fontSize:10,fontWeight:'700',letterSpacing:1}}>{active?progressionT(state.settings.language,'HUNTING'):tr(paused?'Paused preview':'Combat preview')}</Text><Text style={{fontFamily:font,color:'#F0F3F4',fontSize:21,fontWeight:'700'}}>{monster.name}</Text><Text numberOfLines={1} style={{fontFamily:font,color:'#BAC3CA',fontSize:12}}>{active?tr(fight?.searching?'Searching for an encounter...':'Live combat'):'Lv '+monster.level+' · HP '+hpText(monster.hp)+' · ATK '+hpText(monster.attack)+' · DEF '+hpText(monster.defense)}</Text></View>
+   <View style={{position:'absolute',top:10,left:12,right:12,alignItems:'center',gap:2}}><Text style={{fontFamily:font,color:'#ADC8BC',fontSize:10,fontWeight:'700',letterSpacing:1}}>{active?progressionT(state.settings.language,'HUNTING'):tr(paused?'Paused preview':'Combat preview')}</Text><Text style={{fontFamily:font,color:'#F0F3F4',fontSize:21,fontWeight:'700'}}>{contentText(state.settings.language,monster.name)}</Text><Text numberOfLines={1} style={{fontFamily:font,color:'#BAC3CA',fontSize:12}}>{active?tr(fight?.searching?'Searching for an encounter...':'Live combat'):levelLabel(state.settings.language,monster.level)+' · '+unitLabel(state.settings.language,'HP')+' '+hpText(monster.hp)+' · '+unitLabel(state.settings.language,'ATK')+' '+hpText(monster.attack)+' · '+unitLabel(state.settings.language,'DEF')+' '+hpText(monster.defense)}</Text></View>
    <Animated.View onLayout={event=>{const width=Math.round(event.nativeEvent.layout.width);setArenaWidth(current=>current===width?current:width);}} style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around',padding:10,gap:8,transform:[{translateX:shake}]}}>
     <View style={{flex:1,alignItems:'center',gap:5}}><View pointerEvents="none" style={{position:'absolute',bottom:-3,width:78,height:12,borderRadius:39,backgroundColor:'rgba(0,0,0,.42)'}}/><Animated.View style={{padding:5,position:'relative',transform:[
       {translateX:playerStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,-strike.windUpPx,strike.lungePx,0]})},
@@ -135,7 +138,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
      ]}}><CharacterPortrait state={state} style={{width:72,height:72}}/><Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:50,backgroundColor:'#FF8995',opacity:playerImpact.interpolate({inputRange:[0,1],outputRange:[0,.35]})}]}/>
       {strike.castGlow?<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:50,borderWidth:2,borderColor:accent,opacity:playerStrike.interpolate({inputRange:[0,.15,.6,1],outputRange:[0,.9,.5,0]}),transform:[{scale:playerStrike.interpolate({inputRange:[0,1],outputRange:[.92,1.14]})}]}]}/>:null}
       <View pointerEvents="none" style={[fx.center,{transform:[{scaleX:-1}]}]}><PixelFx name="slash" color={C.bad} eventKey={enemyHitKey} delayMs={90} enabled={animate} preload/></View>
-      <Animated.View pointerEvents="none" style={{position:'absolute',top:9,left:-6,right:-6,alignItems:'center',opacity:playerImpact,transform:[{translateY:playerImpact.interpolate({inputRange:[0,1],outputRange:[-18,0]})}]}}><Text style={{fontSize:16,fontWeight:'900',color:'#FF8995',textShadowColor:'#210809',textShadowRadius:4}}>{lastHit?.actor==='enemy'?damageFloat(lastHit.damage):null}</Text></Animated.View></Animated.View><Text style={{fontFamily:font,color:'#E8ECEF',fontSize:11,fontWeight:'700',marginTop:-12,paddingHorizontal:7,paddingVertical:2,borderRadius:5,borderWidth:1,borderColor:'#758D88',backgroundColor:'#111B20'}}>Lv {state.character?.level}</Text></View>
+      <Animated.View pointerEvents="none" style={{position:'absolute',top:9,left:-6,right:-6,alignItems:'center',opacity:playerImpact,transform:[{translateY:playerImpact.interpolate({inputRange:[0,1],outputRange:[-18,0]})}]}}><Text style={{fontSize:16,fontWeight:'900',color:'#FF8995',textShadowColor:'#210809',textShadowRadius:4}}>{lastHit?.actor==='enemy'?damageFloat(lastHit.damage):null}</Text></Animated.View></Animated.View><Text style={{fontFamily:font,color:'#E8ECEF',fontSize:11,fontWeight:'700',marginTop:-12,paddingHorizontal:7,paddingVertical:2,borderRadius:5,borderWidth:1,borderColor:'#758D88',backgroundColor:'#111B20'}}>{levelLabel(state.settings.language,state.character?.level)}</Text></View>
     <Text style={{color:'#C9CED2',fontWeight:'800',alignSelf:'center'}}>VS</Text>
     <Animated.View style={{flex:1,alignItems:'center',gap:5,position:'relative',transform:[
       {translateX:enemyStrike.interpolate({inputRange:[0,.18,.45,1],outputRange:[0,3,-9,0]})},
@@ -157,7 +160,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
    </Animated.View>
   </View>
   {sceneOnly&&showVitals&&fight?<View style={{paddingHorizontal:12,paddingVertical:8,flexDirection:'row',gap:12,borderTopWidth:1,borderColor:C.line,backgroundColor:C.panel}}>
-   {[{id:'player',label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good,available:true},{id:'enemy',label:monster.name,hp:fight.enemyHp,max:fight.enemyMaxHp,color:C.bad,available:!fight.searching&&!fight.stoppedReason}].map(row=><View key={row.id} style={{flex:1,minWidth:0,gap:3}}>
+   {[{id:'player',label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good,available:true},{id:'enemy',label:contentText(state.settings.language,monster.name),hp:fight.enemyHp,max:fight.enemyMaxHp,color:C.bad,available:!fight.searching&&!fight.stoppedReason}].map(row=><View key={row.id} style={{flex:1,minWidth:0,gap:3}}>
     <Text numberOfLines={1} style={{fontFamily:font,color:C.text,fontSize:11,fontWeight:'700'}}>{row.label}</Text>
     <Text numberOfLines={1} style={{fontFamily:font,color:C.muted,fontSize:11,fontVariant:['tabular-nums']}}>{row.available?hpText(row.hp)+' / '+hpText(row.max):'—'}</Text>
     <View accessible={row.available} accessibilityRole={row.available?'progressbar':undefined} accessibilityLabel={row.label+' HP'} accessibilityValue={row.available?{min:0,max:Math.max(1,row.max),now:Math.max(0,Math.min(row.max,row.hp))}:undefined} style={{height:6,borderRadius:3,overflow:'hidden',backgroundColor:C.line}}>
@@ -169,7 +172,7 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
    <Text style={{fontFamily:font,color:C.text,fontSize:12,fontWeight:'800'}}>{tr(fight.stoppedReason?'Combat stopped':fight.searching?'Searching for an encounter...':'Live combat')}</Text>
    {(fight.searching
       ?[{label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good}]
-      :[{label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good},{label:monster.name,hp:fight.enemyHp,max:fight.enemyMaxHp,color:C.bad}]
+      :[{label:state.character?.name??'You',hp:fight.playerHp,max:fight.playerMaxHp,color:C.good},{label:contentText(state.settings.language,monster.name),hp:fight.enemyHp,max:fight.enemyMaxHp,color:C.bad}]
    ).map(row=><View key={row.label} style={{gap:3}}>
     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8}}>
      <Text numberOfLines={1} style={{fontFamily:font,color:C.text,fontSize:11,fontWeight:'700',flex:1}}>{row.label}</Text>
@@ -184,12 +187,12 @@ export function HuntingPreview({state,monster,regionId,sceneOnly=false,paused=fa
     {tr(narration.key,narration.params)}{narration.critical&&fight.lastHit?.actor==='player'?` · ${tr('CRITICAL!')}`:''}
    </Text>:null}
    {state.character?<View style={{gap:4,borderTopWidth:1,borderTopColor:C.line,paddingTop:6}}>
-    {equippedCompanion?<Text numberOfLines={1} style={{fontFamily:font,fontSize:10,color:C.muted}}>{tr('COMPANION · PASSIVE BONUS')} · {equippedCompanion.name}</Text>:null}
+    {equippedCompanion?<Text numberOfLines={1} style={{fontFamily:font,fontSize:10,color:C.muted}}>{tr('COMPANION · PASSIVE BONUS')} · {contentText(state.settings.language,equippedCompanion.name)}</Text>:null}
    </View>:null}
   </View>:null}
   {!sceneOnly&&!monster.boss&&!hideRewards?<View accessibilityLabel={progressionT(state.settings.language,sustain?'ESTIMATED REWARDS':'BASELINE REWARDS')} style={{margin:8,marginTop:0,padding:11,gap:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel}}>
    <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:6}}>{[[pace.killsPerHour,'kills/hr'],[pace.xpPerHour,'XP/hr'],[pace.goldPerHour,'Gold/hr']].map(([value,label],index)=><Text key={label} style={{fontFamily:font,color:C.text,fontWeight:'600',fontSize:13}}>{index?'·  ':''}~{number(Math.floor(value as number))} {textC(state.settings.language,label as string)}</Text>)}</View>
-   <Text style={{fontFamily:font,color:C.muted,fontSize:11,lineHeight:15,textAlign:'center'}}>{sustain?.foodId?textC(state.settings.language,'{name} · ~{rate} food/hr',{name:itemDef(sustain.foodId).name,rate:sustain.foodPerHour.toFixed(1)}):progressionT(state.settings.language,'Equip cooked food for sustained hunts.')}</Text>
+   <Text style={{fontFamily:font,color:C.muted,fontSize:11,lineHeight:15,textAlign:'center'}}>{sustain?.foodId?textC(state.settings.language,'{name} · ~{rate} food/hr',{name:localizedItemName(state.settings.language,sustain.foodId),rate:sustain.foodPerHour.toFixed(1)}):progressionT(state.settings.language,'Equip cooked food for sustained hunts.')}</Text>
   </View>:null}
  </View>;
 }

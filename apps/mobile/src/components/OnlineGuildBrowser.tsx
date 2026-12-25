@@ -1,3 +1,7 @@
+import {levelBadge} from '../i18n/unit-labels';
+import {contentText} from '../i18n/content-text';
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {gameErrorText} from '../i18n/game-error-text';
 import {gameAlert} from '../core/game-alerts';
 import {useSocialText} from '../i18n/social';
 import {useEffect,useMemo,useState} from 'react';
@@ -17,15 +21,16 @@ import {GuildTaggedPlayerName} from './GuildTaggedPlayerName';
 import {GUILD_NAME_COLORS,normalizeGuildNameColorId} from '../core/guild-customization';
 
 export function OnlineGuildBrowser(){
+ const language=useGameLanguage();
  const st=useSocialText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [guilds,setGuilds]=useState<OnlineGuild[]>([]),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[name,setName]=useState(''),[tag,setTag]=useState(''),[tagStatus,setTagStatus]=useState<GuildTagAvailability|null>(null),[showCreate,setShowCreate]=useState(false),[policy,setPolicy]=useState<'open'|'apply'>('open');
- const load=async()=>{if(!onlineConfigured)return;setBusy(true);try{setGuilds(await browseGuilds());setLoaded(true)}catch(error){gameAlert.alert(st("Guilds"),error instanceof Error?error.message:st("Unable to load guilds."))}finally{setBusy(false)}};
+ const load=async()=>{if(!onlineConfigured)return;setBusy(true);try{setGuilds(await browseGuilds());setLoaded(true)}catch(error){gameAlert.alert(st("Guilds"),gameErrorText(language,error,"Unable to load guilds."))}finally{setBusy(false)}};
  useEffect(()=>{void load()},[]);useEffect(()=>setTagStatus(null),[tag]);if(!onlineConfigured)return null;
  const nameIssue=name?guildNameError(name):'';
- const checkTag=async()=>{setBusy(true);try{const result=await guildTagAvailability(tag);setTagStatus(result);return result}catch(error){gameAlert.alert(st("Guild tag"),error instanceof Error?error.message:st("Unable to check that tag."));return null}finally{setBusy(false)}};
- const join=async(guild:OnlineGuild)=>{if(busy||(typeof guild.member_count==='number'&&guild.member_count>=guild.member_cap))return;setBusy(true);try{const result=await requestGuildMembership(guild.id);gameAlert.alert(result==='joined'?'Guild joined':'Application sent',result==='joined'?`You joined ${guild.name}.`:`${guild.name} will review your application.`);await load()}catch(error){gameAlert.alert(st("Guilds"),error instanceof Error?error.message:st("Unable to join guild."))}finally{setBusy(false)}};
- const create=async()=>{setBusy(true);try{const status=tagStatus?.normalizedTag===normalizeGuildTag(tag)?tagStatus:await guildTagAvailability(tag);setTagStatus(status);if(!status.available)throw new Error(guildTagAvailabilityMessage(status));await createOnlineGuild(normalizeGuildName(name),status.normalizedTag!,policy,1);setName('');setTag('');setTagStatus(null);setShowCreate(false);gameAlert.alert(st("Guild created"),st("Your guild tag is permanently reserved and visible with your guild identity."));await load()}catch(error){gameAlert.alert(st("Create guild"),error instanceof Error?error.message:st("Unable to create guild."))}finally{setBusy(false)}};
+ const checkTag=async()=>{setBusy(true);try{const result=await guildTagAvailability(tag);setTagStatus(result);return result}catch(error){gameAlert.alert(st("Guild tag"),gameErrorText(language,error,"Unable to check that tag."));return null}finally{setBusy(false)}};
+ const join=async(guild:OnlineGuild)=>{if(busy||(typeof guild.member_count==='number'&&guild.member_count>=guild.member_cap))return;setBusy(true);try{const result=await requestGuildMembership(guild.id);gameAlert.alert(contentText(language,result==='joined'?'Guild joined':'Application sent'),contentText(language,result==='joined'?'You joined {name}.':'{name} will review your application.',{name:guild.name}));await load()}catch(error){gameAlert.alert(st("Guilds"),gameErrorText(language,error,"Unable to join guild."))}finally{setBusy(false)}};
+ const create=async()=>{setBusy(true);try{const status=tagStatus?.normalizedTag===normalizeGuildTag(tag)?tagStatus:await guildTagAvailability(tag);setTagStatus(status);if(!status.available)throw new Error(guildTagAvailabilityMessage(status));await createOnlineGuild(normalizeGuildName(name),status.normalizedTag!,policy,1);setName('');setTag('');setTagStatus(null);setShowCreate(false);gameAlert.alert(st("Guild created"),st("Your guild tag is permanently reserved and visible with your guild identity."));await load()}catch(error){gameAlert.alert(st("Create guild"),gameErrorText(language,error,"Unable to create guild."))}finally{setBusy(false)}};
 
  return <Panel>
   <View style={s.header}><View style={s.flex}><Text style={s.eyebrow}>{st("GUILD DIRECTORY")}</Text><Text style={s.title}>{st("Find a Guild")}</Text><Text style={s.sub}>{st("Browse live Guild identities and join policies. Three-letter tags are globally unique.")}</Text></View><View style={s.headerAction}><GameButton compact title={showCreate?st("Close create"):st("Create")} tone="secondary" onPress={()=>setShowCreate(v=>!v)}/></View></View>
@@ -34,9 +39,9 @@ export function OnlineGuildBrowser(){
    <View style={s.sectionHead}><Text style={s.section}>{st("CREATE GUILD")}</Text><Text style={s.sectionMeta}>{st("Tag reserved permanently")}</Text></View>
    <TextInput accessibilityLabel={st("New guild name")} value={name} onChangeText={setName} maxLength={GUILD_NAME_MAX_LENGTH} placeholder={st("Guild name")} placeholderTextColor={C.muted} style={s.input}/>
    <Text style={s.helper}>{name.length}/{GUILD_NAME_MAX_LENGTH}</Text>
-   {name?<Text style={[s.helper,nameIssue&&s.invalid]}>{nameIssue||'Latin letters, spaces, apostrophes and hyphens only.'}</Text>:null}
+   {name?<Text style={[s.helper,nameIssue&&s.invalid]}>{contentText(language,nameIssue||'Latin letters, spaces, apostrophes and hyphens only.')}</Text>:null}
    <View style={s.tagRow}><TextInput accessibilityLabel={st("Guild tag")} autoCapitalize="characters" value={tag} onChangeText={value=>setTag(normalizeGuildTag(value).slice(0,3))} maxLength={3} placeholder={st("TAG")} placeholderTextColor={C.muted} style={[s.input,s.tagInput]}/><View style={s.check}><GameButton compact title={st("Check tag")} tone="secondary" disabled={busy||tag.length!==3} onPress={()=>checkTag()}/></View></View>
-   <Text style={[s.helper,tagStatus?.available&&s.available,tagStatus&&!tagStatus.available&&s.invalid]}>{tagStatus?guildTagAvailabilityMessage(tagStatus):'Exactly three letters. A claimed tag can never be reused.'}</Text>
+   <Text style={[s.helper,tagStatus?.available&&s.available,tagStatus&&!tagStatus.available&&s.invalid]}>{contentText(language,tagStatus?guildTagAvailabilityMessage(tagStatus):'Exactly three letters. A claimed tag can never be reused.')}</Text>
    <View style={s.sectionHead}><Text style={s.section}>{st("JOIN POLICY")}</Text><Text style={s.sectionMeta}>{policy==='open'?st("Instant join"):st("Officer review")}</Text></View>
    <View style={s.actions}><PolicyChip label={st("Open")} selected={policy==='open'} disabled={busy} onPress={()=>setPolicy('open')}/><PolicyChip label={st("Applications")} selected={policy==='apply'} disabled={busy} onPress={()=>setPolicy('apply')}/></View>
    <GameButton title={st("Create Guild")} disabled={busy||!!nameIssue||normalizeGuildName(name).length<3||tag.length!==3||!tagStatus?.available} onPress={()=>create()}/>
@@ -53,7 +58,7 @@ export function OnlineGuildBrowser(){
     <GuildCrest size={44} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/>
     <View style={s.copy}>
      <GuildTaggedPlayerName name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} style={[s.name,{color:readableAccent(C,nameColor)}]}/>
-     <View style={s.metaRow}><View style={s.levelPill}><Text style={s.levelText}>LV. {guild.level}</Text></View><View style={[s.policyPill,guild.join_policy==='open'?s.policyOpen:guild.join_policy==='apply'?s.policyApply:s.policyInvite]}><Text style={[s.policyPillText,guild.join_policy==='open'?s.policyOpenText:guild.join_policy==='apply'?s.policyApplyText:s.policyInviteText]}>{policyLabel}</Text></View><Text style={s.meta}>{typeof guild.member_count==='number'?guild.member_count+'/'+guild.member_cap:String(guild.member_cap)+' cap'} · Min Lv. {guild.minimum_level}</Text></View>
+     <View style={s.metaRow}><View style={s.levelPill}><Text style={s.levelText}>{levelBadge(language,guild.level)}</Text></View><View style={[s.policyPill,guild.join_policy==='open'?s.policyOpen:guild.join_policy==='apply'?s.policyApply:s.policyInvite]}><Text style={[s.policyPillText,guild.join_policy==='open'?s.policyOpenText:guild.join_policy==='apply'?s.policyApplyText:s.policyInviteText]}>{policyLabel}</Text></View><Text style={s.meta}>{typeof guild.member_count==='number'?guild.member_count+'/'+guild.member_cap:String(guild.member_cap)+' cap'} · Min Lv. {guild.minimum_level}</Text></View>
      {guild.motto?<Text numberOfLines={1} style={s.motto}>“{guild.motto}”</Text>:null}
     </View>
     <View style={s.joinAction}><GameButton compact title={full?st("Full"):guild.join_policy==='open'?st("Join"):guild.join_policy==='apply'?st("Apply"):st("Invite only")} tone="secondary" disabled={busy||full||guild.join_policy==='invite'} onPress={()=>join(guild)}/></View>

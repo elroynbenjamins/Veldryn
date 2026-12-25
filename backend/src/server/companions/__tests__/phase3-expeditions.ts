@@ -44,7 +44,8 @@ ok(validateCompanionMissionTeam({missionId:'MISSION_ASH_RESCUE_8H',companionIds:
 // 1: 1-3 companions may be sent when the mission permits.
 ok(validateCompanionMissionTeam({missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:1}).ok,'One-companion mission rejected');
 ok(validateCompanionMissionTeam({missionId:'MISSION_SUNSCAR_4H',companionIds:['UNIT_015','UNIT_014'],owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:1}).ok,'Two-companion mission rejected');
-ok(validateCompanionMissionTeam({missionId:'MISSION_ASTERFALL_SHRINE_8H',companionIds:['UNIT_006','UNIT_007','UNIT_004'],owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:2}).ok,'Three-companion mission rejected');
+// The 8h shrine rolls damage + tank + support requirements (see content.ts generated slots), so the team covers all three roles.
+ok(validateCompanionMissionTeam({missionId:'MISSION_ASTERFALL_SHRINE_8H',companionIds:['UNIT_004','UNIT_002','UNIT_003'],owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:2}).ok,'Three-companion mission rejected');
 // 2 role requirements.
 ok(!validateCompanionMissionTeam({missionId:'MISSION_SUNSCAR_4H',companionIds:['UNIT_013','UNIT_014'],owned,assignments:[],equippedCompanionIds:new Set(),expeditionPensLevel:1}).ok,'Role requirement ignored');
 // 3 level requirements.

@@ -15,6 +15,9 @@ export interface EquipmentBonusRoll{stat:EquipmentBonusStat;basisPoints:number;}
  * WEAPON_BONUS_CURRENT_POOL for why, and for what stays readable. */
 export const EQUIPMENT_BONUS_ROLL_VERSION=11 as const;
 export type EquipmentBonusRollVersion=1|2|3|4|5|6|7|8|9|10|11;
+/** The one check for a stored version; it follows the mint version (see isWeaponBonusRollVersion). */
+export const isEquipmentBonusRollVersion=(version:unknown):version is EquipmentBonusRollVersion=>
+  typeof version==='number'&&Number.isInteger(version)&&version>=1&&version<=EQUIPMENT_BONUS_ROLL_VERSION;
 const TIER_ONE_BONUS_ROLL_VERSIONS:readonly EquipmentBonusRollVersion[]=[5,6,7,9,10,11];
 export const SHARED_OFFHAND_BONUS_ROLL_VERSION=8 as const;
 const sharedCandidates=new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map(p=>[p.id,p] as const));
@@ -175,7 +178,7 @@ export function rollSharedOffhandBonuses(itemId:string,rarity:ItemRarity,receipt
 
 /** Missing receipts remain unrolled. Reject any malformed/version-mismatched stat set. */
 export function normalizeEquipmentBonuses(itemId:string,rarity:ItemRarity,raw:unknown,version:unknown):EquipmentBonusRoll[]|undefined{
-  if(version!==1&&version!==2&&version!==3&&version!==4&&version!==5&&version!==6&&version!==7&&version!==8&&version!==9&&version!==10&&version!==11)return undefined;
+  if(!isEquipmentBonusRollVersion(version))return undefined;
   const cfg=equipmentBonusConfig(itemId,rarity,version);
   if(!cfg||!Array.isArray(raw)||raw.length!==cfg.count)return undefined;
   if(version===8&&raw[0]?.stat!==sharedOffhandBonusConfig(itemId,rarity)?.preferred)return undefined;

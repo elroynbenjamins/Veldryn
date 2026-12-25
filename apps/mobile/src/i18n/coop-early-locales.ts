@@ -96,15 +96,15 @@ export const coopEarlyRows={
   ],
   "event.finalBoss": [
     "Финальный босс",
-    "Son patron"
+    "Son boss"
   ],
   "event.suncrest": [
-    "Suncrest Games",
-    "Suncrest Games"
+    "Игры Солнечного гребня",
+    "Güneş Doruğu Oyunları"
   ],
   "event.starfall": [
-    "Starfall Convergence",
-    "Starfall Convergence"
+    "Схождение звездопада",
+    "Yıldız Yağmuru Buluşması"
   ],
   "event.shatteredDescription": [
     "Островные арены, пиратские лагеря и солнечные святилища образуют летний маршрут.",
@@ -156,7 +156,7 @@ export const coopEarlyRows={
   ],
   "details.roomsValue": [
     "5 комнат без босса · затем финальный босс",
-    "5 patronsuz oda · ardından son patron"
+    "5 bosssuz oda · ardından son boss"
   ],
   "details.difficulty": [
     "Сложность",
@@ -195,7 +195,7 @@ export const coopEarlyRows={
     "{mode} seçildi · Kademe {tier}"
   ],
   "details.liveAutoSelected": [
-    "Выбран Live · автоматическая ступень {tier}",
+    "Бой в реальном времени · автоступень {tier}",
     "Canlı seçildi · Otomatik Kademe {tier}"
   ],
   "details.liveAutoCopy": [
@@ -276,7 +276,7 @@ export const coopEarlyRows={
   ],
   "room.boss": [
     "Босс",
-    "Patron"
+    "Boss"
   ],
   "fixture.rootbound": [
     "Спуститесь под Asterfall через живые корни и охраняемые подземные залы.",

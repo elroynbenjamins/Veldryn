@@ -82,10 +82,21 @@ export function accountTokenNeedsRefresh(session:AccountAuthSession,user:Account
   ||(typeof token?.is_anonymous==='boolean'&&token.is_anonymous!==Boolean(user.is_anonymous))
   ||(typeof token?.email==='string'&&token.email!==(user.email??''));
 }
+/** The device clock decides when auth-js renews a token, so a clock that was wrong can leave
+ * an expired token in use for hours. The auth server's own refusal is the reliable signal. */
+function accessTokenRefused(error:unknown){
+ const row=error as {status?:unknown;code?:unknown}|null;
+ return Boolean(row&&typeof row==='object'&&(row.status===401||row.status===403)&&row.code==='bad_jwt');
+}
 /** Reconcile external email verification without trusting the cached session user. */
 export async function reconcileAccountSession<Session extends AccountAuthSession>(source:AccountSessionSource<Session>):Promise<Session|null>{
  const before=await source.readSession();if(!before)return null;
- const beforeUser=JSON.stringify(before.user),user=await source.readUser(before.access_token);
+ const beforeUser=JSON.stringify(before.user);let user:Session['user'];
+ try{user=await source.readUser(before.access_token);}
+ catch(error){
+  if(!accessTokenRefused(error))throw error;
+  await source.refreshSession();return source.readSession();
+ }
  const current=await source.readSession();
  // A sign-out, account switch, refresh, or local user update wins over an older
  // in-flight network read. Never resurrect the guest or attach another user.

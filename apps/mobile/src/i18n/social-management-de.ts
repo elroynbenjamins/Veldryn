@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import type {Language} from './languages';
 
 /**
@@ -48,7 +49,7 @@ export const germanSocialManagementCopy:Readonly<Record<string,string>>={
  'posted by':'von',
 } as const;
 
-export function germanSocialManagementText(language:Language,source:string):string{
+function germanSocialManagementTextBase(language:Language,source:string):string{
  return language==='de'&&Object.prototype.hasOwnProperty.call(germanSocialManagementCopy,source)
   ?germanSocialManagementCopy[source]:source;
 }
@@ -60,3 +61,4 @@ export function germanSocialManagementFormat(
  const template=germanSocialManagementText(language,source);
  return template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(match,key)=>Object.prototype.hasOwnProperty.call(values,key)?values[key]??match:match);
 }
+export function germanSocialManagementText(language:Language,source:string):string{return fillGap(language,source,germanSocialManagementTextBase(language,source));}

@@ -1,3 +1,4 @@
+import {formatLocalizedDate} from '../i18n/translator';
 import {useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameButton} from '../components/GameButton';
@@ -136,7 +137,7 @@ function ReleaseDetails({note,upcoming,latestVersion,onUpdate,s,C}:{
   const [expanded,setExpanded]=useState<ReadonlySet<DisplayCategory>>(()=>new Set());
   const allExpanded=sections.length>0&&sections.every(section=>expanded.has(section.category));
   const count=sections.reduce((sum,section)=>sum+section.entries.length,0);
-  const date=formatReleaseNoteDate(note.publishedAt);
+  const date=formatReleaseNoteDate(note.publishedAt,date=>formatLocalizedDate(language,date,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}));
   function toggle(category:DisplayCategory){
     setExpanded(previous=>{
       const next=new Set(previous);

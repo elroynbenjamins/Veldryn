@@ -12,6 +12,10 @@ assert.match(browser,/NativeVisualReview/, 'Native game fixtures must be reachab
 assert.match(browser,/CompanionScreenReview/, 'Companion fixtures must be reachable');
 assert.match(browser,/GuildPveReview/, 'Guild boss fixtures must be reachable');
 const routes=[...browser.matchAll(/\{id:'[a-z0-9-]+',label:/g)];
+for(const id of ['party-event','party-cosmetics','market','world-boss','party-events','market-live'])
+ assert.ok(browser.includes(`{id:'${id}',unreleased:true,`),`${id} belongs to a hidden mode and must stay off the public review page`);
+assert.match(browser,/allRoutes\.filter\(row=>SHOW_UNRELEASED\|\|!row\.unreleased\)/,'Hidden-mode screens are filtered out');
+assert.doesNotMatch(workflow,/EXPO_PUBLIC_REVIEW_UNRELEASED/,'The public page must never show hidden modes');
 assert.ok(routes.length>=50,'Review should expose at least 50 named screen/flow entries');
 assert.match(browser,/window\.history\.pushState/, 'Selections must have shareable deep links');
 assert.match(browser,/window\.addEventListener\('popstate'/, 'Browser history must work');

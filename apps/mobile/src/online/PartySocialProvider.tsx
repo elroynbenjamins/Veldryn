@@ -16,6 +16,9 @@ export function PartySocialProvider({children}:{children:React.ReactNode}){
  activeAccount.current=accountId;
  partyRef.current=state.accountId===accountId?state.party:null;
  const rearmPoll=useRef<(()=>void)|null>(null),lastSuccess=useRef<{accountId:string;at:number}|null>(null);
+ // Scheduled polls reuse the character read last. The app forces a refresh after every
+ // character switch, and foreground returns and actions are forced as well.
+ const knownCharacter=useRef<{accountId:string;characterId:string}|null>(null);
  const refresh=useCallback((force=true)=>{
   if(activeAccount.current!==accountId||(AppState.currentState!=='active'&&AppState.currentState!==null))return Promise.resolve();
   if(!supabase||!accountId){setState({...empty,accountId,characterId:null,error:!supabase?'Online services are not configured.':'',loading:false});return Promise.resolve();}
@@ -27,11 +30,12 @@ export function PartySocialProvider({children}:{children:React.ReactNode}){
   inFlight.current=request;
   const promise=(async()=>{
    do{
+    const reuse=!force&&!request.refreshAgain&&knownCharacter.current?.accountId===accountId?knownCharacter.current.characterId:undefined;
     request.refreshAgain=false;
    try{
-    const {identity,snapshot}=await partySocialProjection(accountId);
+    const {identity,snapshot}=await partySocialProjection(accountId,reuse);
     if(identity.accountId!==accountId)throw new Error('Account session changed while refreshing social details.');
-    if(current===generation.current&&activeAccount.current===accountId){const changed=!!partyRef.current!==!!snapshot.party;partyRef.current=snapshot.party;lastSuccess.current={accountId,at:Date.now()};if(changed)rearmPoll.current?.();setState({...snapshot,accountId,characterId:identity.characterId,error:'',loading:false});}
+    if(current===generation.current&&activeAccount.current===accountId){const changed=!!partyRef.current!==!!snapshot.party;partyRef.current=snapshot.party;knownCharacter.current=identity.characterId?{accountId,characterId:identity.characterId}:null;lastSuccess.current={accountId,at:Date.now()};if(changed)rearmPoll.current?.();setState({...snapshot,accountId,characterId:identity.characterId,error:'',loading:false});}
    }catch(error){
     // A refresh failure or token renewal is not evidence that the player left a party.
     if(current===generation.current&&activeAccount.current===accountId){lastSuccess.current=null;setState(previous=>({...previous,error:error instanceof Error?error.message:'Social service unavailable.',loading:false}));}

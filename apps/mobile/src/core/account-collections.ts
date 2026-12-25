@@ -24,7 +24,7 @@ export function reconcileAccountCollections(state:GameState):GameState{
  const characters=[state.character,...(state.otherCharacters??[]).map(entry=>entry.character)].filter((c):c is CharacterState=>!!c);
  const highestLevel=characters.reduce((level,c)=>Math.max(level,c.level||0),0);
  const pets=normalizeOwnedPetIds(state.account.unlockedCosmeticPetIds,...characters.map(c=>c.ownedPetIds));
- const titles=union(state.account.unlockedTitleIds,PROFILE_TITLES.filter(t=>!t.requiredGuild&&highestLevel>=(t.requiredLevel??1)).map(t=>t.id));
+ const titles=union(state.account.unlockedTitleIds,PROFILE_TITLES.filter(t=>!t.grantedOnly&&!t.requiredGuild&&highestLevel>=(t.requiredLevel??1)).map(t=>t.id));
  const backgrounds=union(state.account.unlockedProfileBackgroundIds,PROFILE_BACKGROUNDS.filter(b=>highestLevel>=b.requiredLevel).map(b=>b.id));
  const icons=(state.account.unlockedProfileIconIds??[]).filter(id=>!isRetiredProfileIcon(id));
  const nextAccount={...state.account};

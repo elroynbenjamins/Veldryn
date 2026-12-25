@@ -1,3 +1,5 @@
+import {reviewLanguage} from './review-language';
+import {GameLanguageProvider} from '../i18n/GameLanguageProvider';
 import {WorldChatReview} from './WorldChatReview';
 import {seedStatTreePicksForReview} from '../screens/StatTreeScreen';
 import {statTreeV2,statTreeRouteV2} from '../core/stat-tree-concept-v2';
@@ -54,7 +56,7 @@ const captureMessages:GuildChatMessage[]=[
 for(const message of captureMessages){message.guild_tag='BLM';message.guild_tag_color_id='tag_emerald';}
 function fixture(){
  let state=debugSetLevel(debugPrepareDungeonLab(createCharacter(newGame(now),'IRONWARDEN','Aster','female')),28);
- state={...state,currentRegionId:'IRONWOOD',exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'],settings:{...state.settings,language:'en',reduceMotion:true},
+ state={...state,currentRegionId:'IRONWOOD',exploredRouteIds:['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'],settings:{...state.settings,language:reviewLanguage(),reduceMotion:true},
   character:{...state.character!,gold:6840,profileIconId:'starter:armored-sentinel',equippedToolIds:{mining:'OATHSTONE_PICKAXE'}},
   inventory:{capacity:2000,stacks:[...ITEMS.filter(i=>i.type==='material').map((i,n)=>({itemId:i.id,quantity:48+n%70})),{itemId:'T2P_195',quantity:1}]},
   skills:state.skills.map((s,n)=>({...s,level:24+n%9,xp:totalXpAtLevel(24+n%9)+6800})),
@@ -79,7 +81,7 @@ function storeStatBuild(classId:import('../core/types').ClassId,budget:number):s
  return [...taken];
 }
 export default function StoreCaptureReview(){
- const C=useGameTheme();
+ const C=useGameTheme(),language=reviewLanguage();
  const [state,setState]=useState(fixture);
  const equipPreview=(id:string)=>setState(current=>{const slot=itemDef(id).slot;if(!slot||!current.character)return current;const previous=current.character.equipment[slot];return {...current,character:{...current.character,equipment:{...current.character.equipment,[slot]:id}},inventory:{...current.inventory,stacks:[...current.inventory.stacks.filter(stack=>stack.itemId!==id),...(previous?[{itemId:previous,quantity:1}]:[])]}}});
  const [previewDecision,setPreviewDecision]=useState<'accepted'|'declined'>();
@@ -95,25 +97,25 @@ export default function StoreCaptureReview(){
  const captureDungeon=presentCoopDungeon({id:'EXP_001',name:'Rootbound Vault',region:'Asterfall',description:'Descend beneath the ancient forest. Choose your route, overcome elite encounters and confront the heart of the vault.',minLevel:15,recommendedLevel:25,syncLevel:25,available:true,difficulties:[1,2,3,4,5],tierMinLevels:{1:15,2:20,3:25,4:30,5:35},enabledRoomTypes:['battle','elite','camp','treasure','boss']});
  const ready:LiveReadyView={readyCheckId:'store-ready',rosterRevision:1,status:previewDecision==='declined'?'cancelled' as const:fixtureStatus,closesAtMs:now+42000,refillEndsAtMs:fixtureStatus==='refilling'?now+60000:null,serverNow:now,dungeonId:'EXP_001',tier:2,members:[{characterId:'store-aster',role:'tank' as const,self:true,accepted:previewDecision==='accepted'||fixtureStatus==='refilling'||fixtureStatus==='committed'},{characterId:'store-elowen',role:'support' as const,self:false,accepted:fixtureStatus!=='refilling'},{characterId:'store-brann',role:'damage' as const,self:false,accepted:true},{characterId:'store-lyra',role:'damage' as const,self:false,accepted:true}]};
  const sharedSkills={state,now,onGather:noop,onQueueGather:noop,onQueueRemove:noop,onQueueMove:noop,onQueueClear:noop,onQueueStart:noop,onCraft:noop,onClaimCraft:noop,onClaimAllCrafts:noop,onCancelCraft:noop,onMoveCraftWaiting:noop,onCraftPrerequisites:noop,onEquipTool:noop,onCharacter:noop,onInventory:noop,onViewToolRecipes:noop};
- return <GameThemeProvider themeId={themeId}><SafeAreaProvider><View style={{flex:1,backgroundColor:C.bg}}>
+ return <GameLanguageProvider language={language}><GameThemeProvider themeId={themeId}><SafeAreaProvider><View style={{flex:1,backgroundColor:C.bg}}>
   {screen==='dungeon-combat'&&<DungeonCombatReview/>}
   {screen==='party-combat'&&<DungeonCombatReview live/>}
   {screen==='combat-stats'&&(seedStatTreePicksForReview(state.character!.id,state.character!.classId,storeStatBuild(state.character!.classId,24)),null)}
   {(screen==='combat-stats'||screen==='combat-abilities')&&<SkillsScreen {...sharedSkills} initialSkill={screen}/>}
   {screen==='world-chat'&&<WorldChatReview/>}
-  {screen==='class-select'&&<ClassSelectScreen language="en" themeId={themeId} onSelect={noop}/>}
+  {screen==='class-select'&&<ClassSelectScreen language={language} themeId={themeId} onSelect={noop}/>}
   {screen==='skill-grid'&&<SkillsScreen {...sharedSkills} onOpenCombat={noop}/>}
   {screen==='pets'&&<CollectionsScreen state={state} onChange={noop} initialCategory="pet"/>}
   {screen==='event'&&<EventScreen state={festival} onChange={noop}/>}
   {screen==='queue'&&<CoopLiveLobbyView dungeons={[captureDungeon]} selfPortrait={profileIconSource(state.character!.profileIconId,state.character!.classId)} queue={{ticket:{ticketId:'store-queue',dungeonId:'EXP_001',tier:2,maxTier:2,role:'tank',status:'queued',reservationId:null},serverNow:now}} onBack={noop} onRetry={noop} onRetryPending={noop} onCancel={noop} onAccept={()=>setPreviewDecision('accepted')} onDecline={()=>setPreviewDecision('declined')}/>}
   {screen==='matchmaking'&&<CoopLiveLobbyView dungeons={[captureDungeon]} selfPortrait={profileIconSource(state.character!.profileIconId,state.character!.classId)} ready={ready} onBack={noop} onRetry={noop} onRetryPending={noop} onCancel={noop} onAccept={()=>setPreviewDecision('accepted')} onDecline={()=>setPreviewDecision('declined')}/>}
-  {screen==='dungeon'&&<CoopDungeonDetails language="en" dungeon={presentCoopDungeon({id:'EXP_001',name:'Rootbound Vault',region:'Asterfall',description:'Descend beneath the ancient forest. Choose your route, overcome elite encounters and confront the heart of the vault.',minLevel:15,recommendedLevel:25,syncLevel:25,available:true,difficulties:[1,2,3,4,5],tierMinLevels:{1:15,2:20,3:25,4:30,5:35},enabledRoomTypes:['battle','elite','camp','treasure','boss']})} currentLevel={28} mode="live" onBack={noop} onMode={noop} onTier={noop} onContinue={noop}/>}
+  {screen==='dungeon'&&<CoopDungeonDetails language={language} dungeon={presentCoopDungeon({id:'EXP_001',name:'Rootbound Vault',region:'Asterfall',description:'Descend beneath the ancient forest. Choose your route, overcome elite encounters and confront the heart of the vault.',minLevel:15,recommendedLevel:25,syncLevel:25,available:true,difficulties:[1,2,3,4,5],tierMinLevels:{1:15,2:20,3:25,4:30,5:35},enabledRoomTypes:['battle','elite','camp','treasure','boss']})} currentLevel={28} mode="live" onBack={noop} onMode={noop} onTier={noop} onContinue={noop}/>}
   {screen==='hero'&&<CharacterScreen state={state} onEquip={equipPreview} onUnequip={noop} onEquipSet={noop} onInventory={noop} onSave={noop} onUpgrade={noop} onSocket={noop} onReplaceGem={noop} onGemRefine={noop} onGemCombine={noop} onGemDismantle={noop} onGemCacheClaim={noop}/>}
   {screen==='combat'&&<CombatScreen state={startCombat(state,'IRONWOOD_WOLF',now-7000)} onCommand={command} onChangeRegion={noop} onStart={noop} onQueue={noop} onQueueRemove={noop} onQueueMove={noop} onQueueClear={noop} onQueueStart={noop} onBoss={noop} initialMonsterId="IRONWOOD_WOLF"/>}
   {screen==='battle'&&<View style={{padding:12}}><BattleStage state={state} monster={MONSTERS.find(m=>m.id==='IRONWOOD_WOLF')!} elapsedSeconds={7} cycleSeconds={28}/></View>}
   {screen==='skills'&&<SkillsScreen {...sharedSkills} state={{...state,currentRegionId:'OLD_MINES'}} initialMode="gathering" initialSkill={selectedSkill}/>}
   {screen==='crafting'&&<SkillsScreen {...sharedSkills} initialMode={selectedSkill==='faith'?'faith':'crafting'} initialSkill={selectedSkill==='mining'?'smithing':selectedSkill}/>}
-  {screen==='companions'&&<CompanionsScreen state={state} language="en" now={now} onCommand={command} onCreate={noop}/>}
+  {screen==='companions'&&<CompanionsScreen state={state} language={language} now={now} onCommand={command} onCreate={noop}/>}
   {screen==='world'&&<WorldScreen state={state} onTravel={noop} onOpenCombat={noop} onOpenSkills={noop} onOpenDungeon={noop} onOpenStoryHunt={noop}/>}
   {screen==='guild-identity'&&<GuildIdentityReview state={state}/>}
   {screen==='profile-identity'&&<ProfileIdentityReview state={state}/>}
@@ -123,8 +125,8 @@ export default function StoreCaptureReview(){
     <GuildMemberRosterPanel members={captureMessages.slice(0,2).filter((message):message is typeof message&{account_id:string}=>typeof message.account_id==='string').map((message,i)=>({accountId:message.account_id,displayName:message.sender_name,role:message.guild_role!,contributionThisWeek:1480-i*360,onlineState:'online',joinedAt:'2026-09-01T12:00:00Z'}))}/>
    </View>
    <View nativeID="store-chat" style={{padding:12,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel}}>
-    <GuildChatView language="en" currentPlayerName="Aster" guild={captureGuild} messages={captureMessages} body="" onBodyChange={noop} onSend={noop} reduceMotion/>
+    <GuildChatView language={language} currentPlayerName="Aster" guild={captureGuild} messages={captureMessages} body="" onBodyChange={noop} onSend={noop} reduceMotion/>
    </View>
   </View>}
- </View></SafeAreaProvider></GameThemeProvider>;
+ </View></SafeAreaProvider></GameThemeProvider></GameLanguageProvider>;
 }

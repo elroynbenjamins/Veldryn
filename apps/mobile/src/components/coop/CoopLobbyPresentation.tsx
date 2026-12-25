@@ -1,5 +1,7 @@
+import {timeUnits} from '../../i18n/duration-format';
 import {useEffect,useState} from 'react';
 import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
+import {useGameLanguage} from '../../i18n/GameLanguageProvider';
 import {useSocialText} from '../../i18n/social';
 import {liveLobbySlots,readySecondsRemaining,type LiveQueueView,type LiveReadyView} from '../../core/coop-live-lobby';
 import type {CoopDungeonView} from '../../core/coop-dungeon-browsing';
@@ -19,7 +21,7 @@ const roleArt={tank:coopUiAssets.role_tank,damage:coopUiAssets.role_damage,suppo
 
 /** Actual server roster only; undisclosed player identities use role emblems. */
 export function CoopLiveLobbyView({dungeons=[],selfPortrait,setupState,tonicPreference,onTonicPreferenceChange,onSelectHealingPotion,queue,ready,notice='',busy=false,pending=false,loading=false,onBack,onRetry,onRetryPending,onCancel,onAccept,onDecline}:Props){
- const {colors:C,styles:s}=useCoopStyles(makeStyles),st=useSocialText(),{height}=useWindowDimensions();
+ const {colors:C,styles:s}=useCoopStyles(makeStyles),st=useSocialText(),language=useGameLanguage(),{height}=useWindowDimensions();
  const [elapsed,setElapsed]=useState(0);
  // Cosmetic refreshes may replace the roster view without advancing server time.
  useEffect(()=>{setElapsed(0);if(!ready||!['open','refilling'].includes(ready.status))return;const received=Date.now();const timer=setInterval(()=>setElapsed(Math.max(0,Date.now()-received)),250);return()=>clearInterval(timer);},[ready?.readyCheckId,ready?.status,ready?.serverNow,ready?.closesAtMs,ready?.refillEndsAtMs]);
@@ -42,7 +44,7 @@ export function CoopLiveLobbyView({dungeons=[],selfPortrait,setupState,tonicPref
     <View style={s.heroTitle}><Text accessibilityRole="header" style={s.dungeonTitle}>{dungeon?.name??st('Live expedition')}</Text><Text style={s.location}>{[dungeon?.region,tier?`${st(queued?'Auto Tier up to':'Tier')} ${tier}`:st('Live party')].filter(Boolean).join(' · ')}</Text></View>
    </View>
    <View style={s.body}>
-    <View style={s.heading}><Text accessibilityRole="header" style={s.title}>{st(title)}</Text>{open||refilling?<View style={s.timer}><Text style={s.timerText}>{seconds}s</Text><Text style={s.muted}>{st(open?'to confirm':'remaining')}</Text></View>:null}<Text style={s.subtitle}>{st(open?'Confirm your place before time runs out.':refilling?'Accepted players keep their place.':committed?'Everyone accepted. Preparing your dungeon…':ended?'Return to expeditions to start a new search.':'1 Tank · 2 Damage · 1 Support')}</Text></View>
+    <View style={s.heading}><Text accessibilityRole="header" style={s.title}>{st(title)}</Text>{open||refilling?<View style={s.timer}><Text style={s.timerText}>{timeUnits(language,seconds+'s')}</Text><Text style={s.muted}>{st(open?'to confirm':'remaining')}</Text></View>:null}<Text style={s.subtitle}>{st(open?'Confirm your place before time runs out.':refilling?'Accepted players keep their place.':committed?'Everyone accepted. Preparing your dungeon…':ended?'Return to expeditions to start a new search.':'1 Tank · 2 Damage · 1 Support')}</Text></View>
     {notice?<FantasyPanel variant="danger"><Text accessibilityRole="alert" style={s.error}>{notice}</Text><PrimaryAction label={st('Retry connection')} tone="secondary" disabled={busy} onPress={onRetry}/></FantasyPanel>:null}
     {pending?<FantasyPanel><Text style={s.copy}>{st('Your last action is saved. Retry to continue.')}</Text><PrimaryAction label={st('Retry pending action')} disabled={busy} loading={busy} onPress={onRetryPending}/></FantasyPanel>:null}
     {roster?<View style={s.grid}>{liveLobbySlots(queue,ready).map(slot=>{

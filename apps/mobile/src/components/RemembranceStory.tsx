@@ -1,3 +1,4 @@
+import {timeUnits} from '../i18n/duration-format';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {AccessibilityInfo,Animated,AppState,Easing,Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import type {ChronicleMetric,ChronicleView} from '../content/remembrance-view';
@@ -88,17 +89,17 @@ export function RemembranceStory({view,reduceMotion,onClose}:{view:Ready;reduceM
      <Text style={[s.copy,{color:palette.soft}]}>{t(chapter.subtitle)}</Text>
      {chapter.id==='opening'?<View style={s.opening}><Text style={[s.year,{color:palette.accent}]}>2026</Text><Text style={[s.label,{color:palette.soft}]}>{t('joined')}</Text><Text style={s.date}>{storyMetricDate(view.accountCreatedAtMs,language)}</Text>{chapters.length===2?<Text style={[s.copy,{color:palette.soft}]}>{t('storyNoTotals')}</Text>:null}</View>:null}
      {metric?<View style={[s.featured,{borderTopColor:palette.accent}]}>
-      <Text style={[s.big,compact&&s.bigCompact,{color:palette.accent}]}>{storyMetricValue(metric,language)}</Text>
+      <Text style={[s.big,compact&&s.bigCompact,{color:palette.accent}]}>{timeUnits(language,storyMetricValue(metric,language))}</Text>
       <Text style={s.featureLabel}>{t(metric.key)}</Text>
       <Provenance metric={metric} language={language} t={t} color={palette.soft}/>
      </View>:null}
-     {chapter.id==='closing'&&support.length>0?<View style={s.support}><Text style={[s.label,{color:palette.soft}]}>{t('storyYearHighlights')}</Text><View style={[s.summaryGrid,compact&&s.summaryStack]}>{support.map(m=><View key={m.key} style={[s.summaryTile,compact&&s.summaryTileWide,{borderColor:palette.accent+'55'}]}><Text style={[s.summaryValue,{color:palette.accent}]}>{storyMetricValue(m,language)}</Text><Text style={s.statLabel}>{t(m.key)}</Text><Provenance metric={m} language={language} t={t} color={palette.soft}/></View>)}</View></View>:null}
+     {chapter.id==='closing'&&support.length>0?<View style={s.support}><Text style={[s.label,{color:palette.soft}]}>{t('storyYearHighlights')}</Text><View style={[s.summaryGrid,compact&&s.summaryStack]}>{support.map(m=><View key={m.key} style={[s.summaryTile,compact&&s.summaryTileWide,{borderColor:palette.accent+'55'}]}><Text style={[s.summaryValue,{color:palette.accent}]}>{timeUnits(language,storyMetricValue(m,language))}</Text><Text style={s.statLabel}>{t(m.key)}</Text><Provenance metric={m} language={language} t={t} color={palette.soft}/></View>)}</View></View>:null}
      {chapter.id!=='closing'&&support.length>0?<View style={s.support}>{support.map(m=><View key={m.key} style={s.statRow}>
       <View style={s.statCopy}><Text style={s.statLabel}>{t(m.key)}</Text><Provenance metric={m} language={language} t={t} color={palette.soft}/></View>
-      <Text style={[s.statValue,{color:palette.accent}]}>{storyMetricValue(m,language)}</Text>
+      <Text style={[s.statValue,{color:palette.accent}]}>{timeUnits(language,storyMetricValue(m,language))}</Text>
      </View>)}</View>:null}
      {rank.length>0?<View style={s.support}>{chapter.topActivity?<Text style={[s.topHighlight,{color:palette.accent}]}>{t('topActivity')} · {t(chapter.topActivity.key)}</Text>:null}<Text style={[s.label,{color:palette.soft}]}>{t('storyTopThree')}</Text>
-      {rank.map(m=><View key={m.key} style={s.rankRow}><Text style={[s.rankIndex,{color:palette.accent}]}>{rank.findIndex(row=>row.value===m.value)+1}</Text><View style={s.statCopy}><Text style={s.statLabel}>{t(m.key)}</Text><View style={s.track}><View style={[s.fill,{backgroundColor:palette.accent,width:(m.value/rank[0].value*100)+'%' as `${number}%`}]}/></View><Provenance metric={m} language={language} t={t} color={palette.soft}/></View><Text style={[s.statValue,{color:palette.accent}]}>{storyMetricValue(m,language)}</Text></View>)}
+      {rank.map(m=><View key={m.key} style={s.rankRow}><Text style={[s.rankIndex,{color:palette.accent}]}>{rank.findIndex(row=>row.value===m.value)+1}</Text><View style={s.statCopy}><Text style={s.statLabel}>{t(m.key)}</Text><View style={s.track}><View style={[s.fill,{backgroundColor:palette.accent,width:(m.value/rank[0].value*100)+'%' as `${number}%`}]}/></View><Provenance metric={m} language={language} t={t} color={palette.soft}/></View><Text style={[s.statValue,{color:palette.accent}]}>{timeUnits(language,storyMetricValue(m,language))}</Text></View>)}
      </View>:null}
      {chapter.id==='closing'?<View style={s.opening}>{remembranceTickets.chronicle?<Image source={remembranceTickets.chronicle} accessible={false} resizeMode="contain" style={s.ticket}/>:null}<Text style={[s.label,{color:palette.soft}]}>{t('frozen')}</Text><Text style={s.date}>{storyMetricDate(view.cutoffAtMs,language)} · 00:00 UTC</Text><Text style={[s.copy,{color:palette.soft}]}>{t('storyVerified')}</Text></View>:null}
      {view.metrics.some(m=>m.coverage==='partial')?<Text style={[s.provenance,s.disclaimer,{color:palette.soft}]}>{t('partial')}</Text>:null}

@@ -1,5 +1,8 @@
+import {CODEX_TEMPLATES,CODEX_USE_TEMPLATES} from './content-templates';
+import {properName,templateText} from './gap-fill';
 import {createSourceTranslator,type TranslationRow} from './source-catalog';
 import type {Language} from './languages';
+import {worldBossRollLineText} from './world-boss-live';
 
 export const itemDetailRows={
  'gear':['Ausrüstung','Equipo','Uitrusting','Equipaggiamento','Équipement'],
@@ -36,7 +39,7 @@ export const itemDetailRows={
  '{count} missing · {source}':['{count} fehlen · {source}','Faltan {count} · {source}','{count} ontbreken · {source}','Ne mancano {count} · {source}','{count} manquants · {source}'],
  '{owned}/{required} owned':['{owned}/{required} im Besitz','{owned}/{required} disponibles','{owned}/{required} in bezit','{owned}/{required} posseduti','{owned}/{required} possédés'],
  'Current +{rank}':['Aktuell +{rank}','Actual +{rank}','Huidig +{rank}','Attuale +{rank}','Actuel +{rank}'],
- 'Next attempt · {gold} gold · {dust} × Tempering Dust':['Nächster Versuch · {gold} Gold · {dust} × Tempering Dust','Siguiente intento · {gold} de oro · {dust} × Tempering Dust','Volgende poging · {gold} goud · {dust} × Tempering Dust','Prossimo tentativo · {gold} oro · {dust} × Tempering Dust','Prochaine tentative · {gold} or · {dust} × Tempering Dust'],
+ 'Next attempt · {gold} gold · {dust} × Tempering Dust':['Nächster Versuch · {gold} Gold · {dust} × Härtungsstaub','Siguiente intento · {gold} de oro · {dust} × Polvo de templado','Volgende poging · {gold} goud · {dust} × Hardingsstof','Prossimo tentativo · {gold} oro · {dust} × Polvere da tempra','Prochaine tentative · {gold} or · {dust} × Poussière de trempe'],
  'Pity bonus active · failed attempts: {count}.':['Ausgleichsbonus aktiv · Fehlversuche: {count}.','Bonificación de compensación activa · intentos fallidos: {count}.','Compensatiebonus actief · mislukte pogingen: {count}.','Bonus di compensazione attivo · tentativi falliti: {count}.','Bonus de compensation actif · tentatives échouées : {count}.'],
  '{filled}/{capacity} filled · 1 Stat + 1 Effect':['{filled}/{capacity} belegt · 1 Wert + 1 Effekt','{filled}/{capacity} ocupados · 1 estadística + 1 efecto','{filled}/{capacity} gevuld · 1 statistiek + 1 effect','{filled}/{capacity} occupati · 1 statistica + 1 effetto','{filled}/{capacity} occupés · 1 statistique + 1 effet'],
  'Stat · {gem}':['Wert · {gem}','Estadística · {gem}','Statistiek · {gem}','Statistica · {gem}','Statistique · {gem}'],
@@ -70,7 +73,7 @@ export const itemDetailRows={
 
 export const itemDetailText=createSourceTranslator(itemDetailRows);
 
-// These patterns apply only to authored inspector descriptions, never item names.
+// These patterns apply only to authored inspector descriptions, and leave the names of items, monsters and places to properName.
 const patterns:ReadonlyArray<readonly [RegExp,keyof typeof itemDetailRows,readonly string[]]>=[
  [/^Requires character Lv (\d+)$/,'Requires character Lv {level}',['level']],
  [/^Readiness \+(\d+)$/,'Readiness +{value}',['value']],
@@ -84,27 +87,50 @@ const patterns:ReadonlyArray<readonly [RegExp,keyof typeof itemDetailRows,readon
  [/^(.+) · Lv (\d+) · ([\d.]+%) drop$/,'{region} · Lv {level} · {chance} drop',['region','level','chance']],
  [/^(.+) Lv (\d+) · (.+)$/,'{skill} Lv {level} · {region}',['skill','level','region']],
  [/^Open (.+) in (.+)\.$/,'Open {name} in {region}.',['name','region']],
- [/^Open (.+)\.$/,'Open {name}.',['name']],
+ [/^Open ([A-Z][^.]*)\.$/,'Open {name}.',['name']],
 ];
 export function itemDetailContent(language:Language,value:string,localize:(value:string)=>string):string{
  if(Object.prototype.hasOwnProperty.call(itemDetailRows,value))return itemDetailText(language,value);
  const label=Object.keys(itemDetailRows).find(key=>!key.includes('{')&&key.toLowerCase()===value.toLowerCase());
  if(label)return itemDetailText(language,label);
+ const roll=worldBossRollLineText(language,value);
+ if(roll)return roll;
  for(const [pattern,key,names] of patterns){
   const match=pattern.exec(value);
   if(!match)continue;
   const params:Record<string,string>={};
-  names.forEach((name,index)=>{params[name]=['skill','stat','effect'].includes(name)?itemDetailContent(language,match[index+1],localize):match[index+1];});
+  // An item, a monster or a place takes its own name in this language; skills, stats and effects are texts of their own.
+  names.forEach((name,index)=>{params[name]=['skill','stat','effect'].includes(name)?itemDetailContent(language,match[index+1],localize):['item','name','region'].includes(name)?properName(language,match[index+1]):match[index+1];});
   return itemDetailText(language,key,params);
  }
  return localize(value);
 }
 
+/** One gap row per composed Codex sentence; a list of resource uses is translated part by part. */
+function codexTemplateContent(language:Language,value:string,localize:(value:string)=>string):string{
+ const exact=itemDetailContent(language,value,localize);
+ if(exact!==value)return exact;
+ // Codex sources name crafts and materials in lower case ("Only warrior characters …").
+ const name=(source:string):string=>{
+  const parts=source.split(' · ');
+  if(parts.length>1)return parts.map(name).join(' · ');
+  const direct=itemDetailContent(language,source,localize);
+  if(direct!==source)return direct;
+  const title=source.replace(/\b\w/g,letter=>letter.toUpperCase());
+  const titled=title===source?source:itemDetailContent(language,title,localize);
+  return titled===title?source:titled;
+ };
+ const whole=templateText(language,CODEX_TEMPLATES,value,name);
+ if(whole!==undefined)return whole;
+ const parts=value.split(' · ').map(part=>{const translated=name(part);return translated!==part?translated:templateText(language,CODEX_USE_TEMPLATES,part,name);});
+ return parts.every(part=>part!==undefined)?parts.join(' · '):value;
+}
 // The Codex assembles these descriptions from authoritative source metadata.
-// Keep this German-only adapter scoped to authored Codex copy; do not apply
-// these patterns to player text or change source identifiers/availability.
+// These patterns apply to authored Codex copy only, never to player text or source identifiers.
+// German keeps its reviewed wording; every other language follows the shared templates.
 export function codexDetailContent(language:Language,value:string,localize:(value:string)=>string):string{
- if(language!=='de')return value;
+ if(language==='en')return value;
+ if(language!=='de')return codexTemplateContent(language,value,localize);
  const exact=localize(value);
  if(exact!==value)return exact;
  const name=(source:string)=>localize(source);

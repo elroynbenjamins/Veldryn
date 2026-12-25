@@ -1,5 +1,9 @@
 name: Verify gameplay Edge bundle parity
 
+# Despite the name, this verifies all three committed Edge bundles: gameplay,
+# coop and choice-loadouts. The name is kept so existing required status checks
+# and branch protection rules keep matching it.
+
 # Cancel superseded PR checks; never cancel main, scheduled, or manual release checks.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
@@ -14,9 +18,12 @@ on:
       - 'backend/data/**'
       - 'backend/supabase/functions/gameplay/index.ts'
       - 'backend/supabase/functions/coop/index.ts'
+      - 'backend/supabase/functions/choice-loadouts/index.ts'
+      - 'backend/supabase/functions/choice-loadouts/index.source.ts'
       - 'backend/package.json'
       - 'backend/pnpm-lock.yaml'
       - 'tools/verify-gameplay-edge.mjs'
+      - 'tools/verify-choice-edge.mjs'
       - '.github/workflows/verify-gameplay-edge.yml'
   pull_request:
     paths:
@@ -25,9 +32,12 @@ on:
       - 'backend/data/**'
       - 'backend/supabase/functions/gameplay/index.ts'
       - 'backend/supabase/functions/coop/index.ts'
+      - 'backend/supabase/functions/choice-loadouts/index.ts'
+      - 'backend/supabase/functions/choice-loadouts/index.source.ts'
       - 'backend/package.json'
       - 'backend/pnpm-lock.yaml'
       - 'tools/verify-gameplay-edge.mjs'
+      - 'tools/verify-choice-edge.mjs'
       - '.github/workflows/verify-gameplay-edge.yml'
   workflow_dispatch:
 
@@ -54,6 +64,11 @@ jobs:
         working-directory: backend
       - name: Verify committed Edge bundle exactly matches shared engine
         run: node tools/verify-gameplay-edge.mjs
+      # choice-loadouts is built from its own source, so the check above says
+      # nothing about it. It fell ~139 lines behind once, shipping a different
+      # economy from gameplay and coop until someone noticed by hand.
+      - name: Verify committed choice-loadouts bundle matches its source
+        run: node tools/verify-choice-edge.mjs
       - name: Install mobile dependencies used by shared equipment and theme imports
         run: pnpm --dir apps/mobile install --frozen-lockfile
       - name: Verify server-owned dungeon loadouts change when equipment path changes

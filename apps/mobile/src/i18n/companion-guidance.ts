@@ -1,5 +1,5 @@
 import {indonesianText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 
 // Localized fixed Companion guidance and source-help labels. Names and gameplay IDs remain unchanged.
@@ -24,13 +24,13 @@ export const companionGuidanceRows={
     "250 Altın karşılığı 5 malzeme · Sefer Bölmeleri gerekli"
   ],
   "Clear Companion Trial bosses": [
-    "Bosse in Begleiterprüfungen besiegen",
+    "Bosse in Gefährtenprüfungen besiegen",
     "Derrotar a los jefes de las pruebas de compañeros",
     "Versla bazen in metgezelproeven",
     "Sconfiggi i boss delle Prove compagni",
     "Battre les boss des Épreuves de compagnon",
     "Побеждайте боссов Испытаний спутников",
-    "Yoldaş Denemesi patronlarını yen"
+    "Yoldaş Denemesi bosslarını yen"
   ],
   "First-clear Trial boss rewards": [
     "Erstbelohnungen für Prüfungsbosse",
@@ -39,7 +39,7 @@ export const companionGuidanceRows={
     "Ricompense per la prima vittoria sui boss delle Prove",
     "Récompenses de première victoire contre les boss d'Épreuve",
     "Награды за первую победу над боссами Испытаний",
-    "Deneme patronlarının ilk zafer ödülleri"
+    "Deneme bosslarının ilk zafer ödülleri"
   ],
   "Open the active event": [
     "Aktives Event öffnen",
@@ -51,16 +51,16 @@ export const companionGuidanceRows={
     "Etkin etkinliği aç"
   ],
   "Event companion acquisition grants a starter Bondbloom bundle": [
-    "Ein Event-Begleiter gewährt ein erstes Bondbloom-Paket",
-    "Al conseguir un compañero de evento, recibes un lote inicial de Bondbloom",
-    "Een evenementmetgezel geeft een startpakket Bondbloom",
+    "Ein Event-Gefährte gewährt ein erstes Bindungsblüten-Paket",
+    "Al conseguir un compañero de evento, recibes un lote inicial de Flores del vínculo",
+    "Een evenementmetgezel geeft een startpakket Bandbloesem",
     "Ottenere un compagno evento dà un pacchetto iniziale di Bondbloom",
     "Obtenir un compagnon d'événement donne un lot initial de Bondbloom",
     "Получение спутника события даёт стартовый набор Bondbloom",
     "Etkinlik yoldaşı edinmek başlangıç Bondbloom paketi verir"
   ],
   "Available while you own an event companion": [
-    "Verfügbar, solange du einen Event-Begleiter besitzt",
+    "Verfügbar, solange du einen Event-Gefährten besitzt",
     "Disponible mientras tengas un compañero de evento",
     "Beschikbaar zolang je een evenementmetgezel bezit",
     "Disponibile se possiedi un compagno evento",
@@ -78,9 +78,9 @@ export const companionGuidanceRows={
     "Etkinlik prestij ödülleri"
   ],
   "Returning events can offer additional Bondbloom": [
-    "Wiederkehrende Events können zusätzliches Bondbloom bieten",
-    "Los eventos recurrentes pueden ofrecer más Bondbloom",
-    "Terugkerende evenementen kunnen extra Bondbloom bieden",
+    "Wiederkehrende Events können zusätzliche Bindungsblüten bieten",
+    "Los eventos recurrentes pueden ofrecer más Flores del vínculo",
+    "Terugkerende evenementen kunnen extra Bandbloesem bieden",
     "Gli eventi ricorrenti possono offrire altro Bondbloom",
     "Les événements récurrents peuvent offrir plus de Bondbloom",
     "Повторные события могут дать дополнительный Bondbloom",
@@ -96,7 +96,7 @@ export const companionGuidanceRows={
     "Sığınak Seferlerini kontrol et"
   ],
   "Assignment rewards or later-region companion content can provide this material": [
-    "Dieses Material gibt es bei Aufträgen oder in späteren Begleiterregionen",
+    "Dieses Material gibt es bei Aufträgen oder in späteren Gefährtenregionen",
     "Puedes conseguir este material como recompensa de misiones o en contenido de compañeros de regiones posteriores",
     "Dit materiaal komt uit opdrachten of latere metgezelregio's",
     "Materiale ottenibile da incarichi o contenuti delle regioni successive",
@@ -123,13 +123,13 @@ export const companionGuidanceRows={
     "Silverbrook balıkçılık noktalarını keşfet"
   ],
   "Fish at Silverbrook Shoal and River Eel Pool once each (Fishing 8).": [
-    "Angle einmal bei Silverbrook Shoal und River Eel Pool (Angeln 8).",
-    "Pesca una vez en Silverbrook Shoal y otra en River Eel Pool (pesca nivel 8).",
-    "Vis eenmaal bij Silverbrook Shoal en River Eel Pool (Vissen 8).",
-    "Pesca una volta a Silverbrook Shoal e River Eel Pool (Pesca 8).",
-    "Pêchez une fois à Silverbrook Shoal et River Eel Pool (Pêche 8).",
-    "Порыбачьте по разу в Silverbrook Shoal и River Eel Pool (Рыбалка 8).",
-    "Silverbrook Shoal ve River Eel Pool'da birer kez balık tut (Balıkçılık 8)."
+    "Angle einmal an der Silberbach-Untiefe und im Flussaal-Tümpel (Angeln 8).",
+    "Pesca una vez en el Bajío de Silverbrook y otra en la Charca de anguilas de río (pesca nivel 8).",
+    "Vis eenmaal bij de Ondiepte van Silverbrook en in de Poel met rivieralen (Vissen 8).",
+    "Pesca una volta alla Secca di Silverbrook e alla Pozza delle anguille di fiume (Pesca 8).",
+    "Pêchez une fois au Haut-fond de Silverbrook et au Bassin d’anguilles de rivière (Pêche 8).",
+    "Порыбачьте по разу на отмели Silverbrook и в заводи речных угрей (Рыбалка 8).",
+    "Silverbrook Sığlığı ve Nehir Yılan Balığı Havuzu’nda birer kez balık tut (Balıkçılık 8)."
   ],
   "Run Sanctuary Expeditions": [
     "Sanctuary-Expeditionen durchführen",
@@ -150,7 +150,7 @@ export const companionGuidanceRows={
     "Sefer takımlarını geliştir"
   ],
   "Complete its Special Companion Challenge": [
-    "Besondere Begleiterherausforderung abschließen",
+    "Besondere Gefährtenherausforderung abschließen",
     "Completar su desafío especial de compañero",
     "Voltooi de speciale metgezeluitdaging",
     "Completa la sua Sfida speciale compagno",
@@ -186,7 +186,7 @@ export const companionGuidanceRows={
     "Ustalık gereksinimlerini tamamla"
   ],
   "Recruit companion": [
-    "Begleiter rekrutieren",
+    "Gefährten rekrutieren",
     "Reclutar compañero",
     "Metgezel rekruteren",
     "Recluta compagno",
@@ -258,7 +258,7 @@ export const companionGuidanceRows={
     "Pasif gelişim aşaması"
   ],
   "Continue companion progression": [
-    "Begleiter weiterentwickeln",
+    "Gefährten weiterentwickeln",
     "Seguir avanzando con el compañero",
     "Ga verder met metgezelvoortgang",
     "Continua la progressione del compagno",
@@ -274,45 +274,45 @@ export const germanCollectionGuidance:Readonly<Record<string,string>>={
   "Discovery while mining Copper Veins": "Fund beim Kupfererzabbau",
   "Discovery while mining Aster-Iron Veins": "Fund beim Aster-Eisenerzabbau",
   "Discovery while cutting Greenwood Trees": "Fund beim Fällen von Grünholzbäumen",
-  "Rare drop from Ironwood Wolf": "Seltene Beute vom Ironwood Wolf",
+  "Rare drop from Ironwood Wolf": "Seltene Beute vom Eisenholzwolf",
   "Discovery while fishing Silverbrook Shoals": "Fund beim Angeln in Silverbrook",
   "Discovery while fishing Oathscale Pools": "Fund beim Angeln in Eidschuppentümpeln",
   "Discovery while gathering Ironbloom": "Fund beim Sammeln von Eisenblüten",
   "Discovery while gathering Cavelichen": "Fund beim Sammeln von Höhlenflechten",
-  "Drop from Roadside Boar": "Beute vom Roadside Boar",
+  "Drop from Roadside Boar": "Beute vom Wegrand-Keiler",
   "Discovery while scouting the Greenfields": "Fund beim Erkunden der Greenfields",
   "Rare discovery while mining Oathstone Seams": "Seltener Fund beim Abbau von Eidstein",
-  "Rare drop from Lantern Wretch": "Seltene Beute vom Lantern Wretch",
+  "Rare drop from Lantern Wretch": "Seltene Beute vom Laternenelenden",
   "Discovery while surveying the King's Road": "Fund beim Erkunden der Königsstraße",
   "Epic discovery while surveying the Old Mines": "Epischer Fund beim Erkunden der alten Minen",
   "Discovery while mapping Silverbrook": "Fund beim Kartografieren von Silverbrook",
-  "Epic drop from Echo Bat": "Epische Beute vom Echo Bat",
+  "Epic drop from Echo Bat": "Epische Beute von der Echofledermaus",
   "Discovery while tracing Ironwood paths": "Fund beim Erkunden der Ironwood-Pfade",
-  "0.025% drop from Oathglass Revenant": "0,025 % Beutechance beim Oathglass Revenant",
-  "Rare drop from Sunscar Scorpion": "Seltene Beute vom Sunscar Scorpion",
+  "0.025% drop from Oathglass Revenant": "0,025 % Beutechance beim Eidglas-Wiedergänger",
+  "Rare drop from Sunscar Scorpion": "Seltene Beute vom Sunscar-Skorpion",
   "Discovery while charting the Sunscar glasslands": "Fund beim Erkunden der Glaslande von Sunscar",
-  "Rare discovery while gathering Sunscale Bloom": "Seltener Fund beim Sammeln von Sunscale Bloom",
-  "Epic drop from Dune Oracle": "Epische Beute vom Dune Oracle",
-  "0.025% drop from Glassbound Sentinel": "0,025 % Beutechance beim Glassbound Sentinel",
-  "Drop from Glass Dune Strider": "Beute vom Glass Dune Strider",
-  "Rare discovery while gathering Mirage Saltbloom": "Seltener Fund beim Sammeln von Mirage Saltbloom",
-  "Epic drop from Royal Sandguard in Tyrant's Crown": "Epische Beute vom Royal Sandguard in Tyrant's Crown",
+  "Rare discovery while gathering Sunscale Bloom": "Seltener Fund beim Sammeln von Sonnenschuppenblüten",
+  "Epic drop from Dune Oracle": "Epische Beute vom Dünenorakel",
+  "0.025% drop from Glassbound Sentinel": "0,025 % Beutechance bei der Glasgebundenen Schildwache",
+  "Drop from Glass Dune Strider": "Beute vom Glasdünenläufer",
+  "Rare discovery while gathering Mirage Saltbloom": "Seltener Fund beim Sammeln von Fata-Morgana-Salzblüten",
+  "Epic drop from Royal Sandguard in Tyrant's Crown": "Epische Beute von der Königlichen Sandwache in Tyrant's Crown",
   "Discovery while following the Frostmarch bells": "Fund beim Folgen der Glocken von Frostmarch",
   "Rare discovery while gathering Frostbell Flowers": "Seltener Fund beim Sammeln von Frostglockenblumen",
   "Rare drop from Frostwolf": "Seltene Beute vom Frostwolf",
-  "Epic drop from Bellwraith": "Epische Beute vom Bellwraith",
-  "0.025% drop from Choir Hunter": "0,025 % Beutechance beim Choir Hunter",
-  "Rare drop from Snow Treant": "Seltene Beute vom Snow Treant",
-  "Epic drop from Lakebound Specter in Shiverlake": "Epische Beute vom Lakebound Specter in Shiverlake",
-  "Discovery while fishing the Shiverlake Icefin Pool": "Fund beim Angeln im Shiverlake Icefin Pool",
-  "Rare drop from Blackglass Mireling": "Seltene Beute vom Blackglass Mireling",
+  "Epic drop from Bellwraith": "Epische Beute vom Glockengeist",
+  "0.025% drop from Choir Hunter": "0,025 % Beutechance beim Chorjäger",
+  "Rare drop from Snow Treant": "Seltene Beute vom Schneebaumhirten",
+  "Epic drop from Lakebound Specter in Shiverlake": "Epische Beute vom Seegebundenen Gespenst in Shiverlake",
+  "Discovery while fishing the Shiverlake Icefin Pool": "Fund beim Angeln im Eisflossen-Tümpel von Shiverlake",
+  "Rare drop from Blackglass Mireling": "Seltene Beute vom Schwarzglas-Sumpfling",
   "Rare discovery while gathering Ashen Myrrh": "Seltener Fund beim Sammeln von Aschenmyrrhe",
   "Discovery while reading the Ashlands smoke": "Fund beim Deuten des Rauchs der Ashlands",
-  "Epic drop from Cinder Titan": "Epische Beute vom Cinder Titan",
-  "0.025% drop from Ashen Revenant": "0,025 % Beutechance beim Ashen Revenant",
-  "Discovery while fishing Emberfin Deepwater": "Fund beim Angeln in Emberfin Deepwater",
+  "Epic drop from Cinder Titan": "Epische Beute vom Aschentitan",
+  "0.025% drop from Ashen Revenant": "0,025 % Beutechance beim Aschenen Wiedergänger",
+  "Discovery while fishing Emberfin Deepwater": "Fund beim Angeln im Glutflossen-Tiefwasser",
   "Rare discovery while mining Deep Blackglass Veins": "Seltener Fund beim Abbau tiefer Schwarzglasadern",
-  "Epic discovery while cutting Heartfire Cinderwood": "Epischer Fund beim Fällen von Heartfire Cinderwood",
+  "Epic discovery while cutting Heartfire Cinderwood": "Epischer Fund beim Fällen von Herzfeuer-Aschenholz",
   "A permanent Asterfall pet collectible.": "Dauerhaft sammelbares Haustier aus Asterfall.",
   "A permanent Sunscar pet collectible.": "Dauerhaft sammelbares Haustier aus Sunscar.",
   "A permanent Frostmarch pet collectible.": "Dauerhaft sammelbares Haustier aus Frostmarch.",
@@ -343,7 +343,7 @@ export const germanCollectionGuidance:Readonly<Record<string,string>>={
   "Cosmetics set · Tester access": "Kosmetikset · Testzugang",
   "Private account grant.": "Exklusiv für dieses Konto freigeschaltet.",
   "Earned festival reward.": "Verdiente Festbelohnung.",
-  "Defeat the Fallen Knight.": "Besiege den Fallen Knight.",
+  "Defeat the Fallen Knight.": "Besiege den Gefallenen Ritter.",
   "Guild": "Gilde",
   "Cosmetics": "Kosmetik",
   "Starter": "Startauswahl",
@@ -375,5 +375,5 @@ export function companionGuidanceText(language:Language,source:string):string|un
   ? companionGuidanceRows[source as keyof typeof companionGuidanceRows]:undefined;
  if(!row)return undefined;
  const index=indexByLanguage[language];
- return language==='pt'?portuguese(source):index===undefined?source:row[index];
+ return isPackLanguage(language)?packText(language,source):index===undefined?source:row[index];
 }

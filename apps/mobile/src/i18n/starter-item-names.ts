@@ -1,7 +1,9 @@
 import {withIndonesian} from './indonesian';
 import {idText} from './indonesian';
 import type {Language} from './languages';
-import {itemDef} from '../content/items';
+import {gapRow,gapText} from './gap-fill';
+import {gearName} from './gear-names';
+import {ITEMS,itemDef} from '../content/items';
 import {germanCoverageText} from './german-coverage';
 import {expandedItemNamesA} from './expanded-item-names-a';
 import {equipmentV2MaterialNames} from './equipment-v2-material-names';
@@ -13,9 +15,9 @@ import {alchemyItemNames} from './alchemy-item-names';
 export const starterItemNames={
   "HOLY_WATER": withIndonesian({
     "en": "Holy Water",
-    "de": "Heiliges Wasser",
+    "de": "Weihwasser",
     "es": "Agua bendita",
-    "nl": "Heilig water",
+    "nl": "Wijwater",
     "it": "Acqua santa",
     "fr": "Eau bénite",
     "ru": "Святая вода",
@@ -24,10 +26,10 @@ export const starterItemNames={
   "GEM_DUST": withIndonesian({
     "en": "Gem Dust",
     "de": "Edelsteinstaub",
-    "es": "Polvo de gema",
+    "es": "Polvo de gemas",
     "nl": "Edelsteenstof",
-    "it": "Polvere di gemma",
-    "fr": "Poussière de gemme",
+    "it": "Polvere di gemme",
+    "fr": "Poussière de gemmes",
     "ru": "Самоцветная пыль",
     "tr": "Mücevher Tozu",pt:'Pó de gema'
   }),
@@ -56,7 +58,7 @@ export const starterItemNames={
     "de": "Härtungsstaub",
     "es": "Polvo de templado",
     "nl": "Hardingsstof",
-    "it": "Polvere di tempra",
+    "it": "Polvere da tempra",
     "fr": "Poussière de trempe",
     "ru": "Закалочная пыль",
     "tr": "Sertleştirme Tozu",pt:'Pó de Têmpera'
@@ -168,7 +170,7 @@ export const starterItemNames={
     "nl": "Bolwerkzegel",
     "it": "Sigillo del baluardo",
     "fr": "Sceau du rempart",
-    "ru": "Печать бастиона",
+    "ru": "Печать оплота",
     "tr": "Siper Mührü",pt:'Sigilo do Baluarte'
   }),
   "RENEWAL_SIGIL": withIndonesian({
@@ -374,12 +376,12 @@ export const starterItemNames={
   "OATHGLASS_SHARD": withIndonesian({
     "en": "Oathglass Shard",
     "de": "Eidglassplitter",
-    "es": "Fragmento de cristal jurado",
+    "es": "Esquirla de cristal jurado",
     "nl": "Eedglasscherf",
     "it": "Scheggia di vetro del giuramento",
     "fr": "Éclat de verre du serment",
     "ru": "Осколок клятвостекла",
-    "tr": "Yemin Camı Parçası",pt:'Fragmento de vidrojura'
+    "tr": "Yemin Camı Parçası",pt:'Estilhaço de vidro jurado'
   }),
   "ECHO_TOUCHED_PELT": withIndonesian({
     "en": "Echo-Touched Pelt",
@@ -418,7 +420,7 @@ export const starterItemNames={
     "nl": "Zegel van de Gevallen Ridder",
     "it": "Sigillo del Cavaliere Caduto",
     "fr": "Sceau du Chevalier Déchu",
-    "ru": "Печать Павшего Рыцаря",
+    "ru": "Печать Падшего рыцаря",
     "tr": "Düşmüş Şövalye Mührü",pt:'Sigilo do Cavaleiro Caído'
   })
 } as const satisfies Record<string,Record<Language,string>>;
@@ -427,12 +429,23 @@ export const starterItemNames={
 export const seasonalItemNames={FROSTFALL_CHRISTMAS_LIGHTS_2026:withIndonesian({en:'Christmas Lights',de:'Weihnachtslichter',es:'Luces navideñas',nl:'Kerstverlichting',it:'Luci di Natale',fr:'Guirlandes lumineuses de Noël',ru:'Рождественские огни',tr:'Noel Işıkları',pt:'Luzes de Natal'})} as const satisfies Record<string,Record<Language,string>>;
 export const allItemNames={...starterItemNames,...expandedItemNamesA,...expandedItemNamesB,...alchemyItemNames,...equipmentV2MaterialNames,...seasonalItemNames} as const;
 
+/** The item a tool or equipment blueprint teaches, by its authored "<item> Blueprint" name. */
+const blueprintItemIds=new Map(ITEMS.filter(item=>item.name.endsWith(' Blueprint')).flatMap(item=>{
+ const taught=ITEMS.find(row=>row.name+' Blueprint'===item.name);
+ return taught?[[item.id,taught.id] as const]:[];
+}));
 export function localizedItemName(language:Language,itemId:string):string{
  // A reward from a newer server may not yet exist in this client's catalog.
  // Presentation falls back to the raw ID; gameplay operations still validate it.
  let item:ReturnType<typeof itemDef>;
  try{item=itemDef(itemId)}catch{return itemId.replace(/_/g,' ');}
  const row=Object.prototype.hasOwnProperty.call(allItemNames,itemId)?allItemNames[itemId as keyof typeof allItemNames]:undefined;
- if(language==='id')return idText(item.name);
- return row&&row.en===item.name?row[language]??item.name:language==='de'?(germanCoverageText(item.name)??item.name):item.name;
+ if(language==='en')return item.name;
+ const known=language==='id'?idText(item.name):row&&row.en===item.name?row[language]:language==='de'?germanCoverageText(item.name):undefined;
+ if(known!==undefined&&known!==item.name)return known;
+ // A name with a row of its own keeps it; every other gear name is put together from its theme and item type.
+ const gear=item.type==='gear'?gapRow(language,item.name)??gearName(language,item.name):undefined;
+ if(gear!==undefined)return gear;
+ const taught=blueprintItemIds.get(itemId),blueprint=taught?gapText(language,'{name} Blueprint'):undefined;
+ return taught&&blueprint?blueprint.replace('{name}',localizedItemName(language,taught)):gapText(language,item.name)??item.name;
 }

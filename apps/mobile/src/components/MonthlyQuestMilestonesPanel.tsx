@@ -1,3 +1,4 @@
+import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {GameState,SkillId,SkillState} from '../core/types';
@@ -63,9 +64,9 @@ export function MonthlyQuestMilestonesPanel({state,nowMs,onClaim,onClaimed}:Prop
   setBusy(true);setError('');
   try{
    const saved=await onClaim(selection.month,selection.threshold,characterId,skillId);
-   if(!saved)throw new Error(t('Reward confirmation failed. Please try again.'));
+   if(!saved)throw new Error('Reward confirmation failed. Please try again.');
    setSelection(null);setSkillId(null);
-  }catch(err){if(pendingReceipt.current===attempt)pendingReceipt.current=null;setError(err instanceof Error?err.message:t('Could not claim reward. Please try again.'));}
+  }catch(err){if(pendingReceipt.current===attempt)pendingReceipt.current=null;setError(gameErrorText(language,err,'Could not claim reward. Please try again.'));}
   finally{claimInFlight.current=false;setBusy(false);}
  };
  return <View style={styles.panel}>

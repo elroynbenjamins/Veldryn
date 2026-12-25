@@ -9,7 +9,7 @@ export type ClassId = 'IRONWARDEN' | 'BASTION' | 'DREADGUARD' | 'DAWNKEEPER' | '
 export type BodyPresentation = 'male' | 'female';
 export type GearSlot = 'weapon' | 'offhand' | 'helmet' | 'chest' | 'legs' | 'boots' | 'gloves' | 'cape' | 'amulet' | 'ring';
 export interface CharacterLoadoutPreset{id:string;slotIndex:number;name:string;classId:ClassId;equipment:Partial<Record<GearSlot,string>>;equipmentInstanceIds?:Partial<Record<GearSlot,string>>;foodId?:string;companionId?:string;petId?:string|null;faithSelections?:Partial<Record<Exclude<import('../content/faith').FaithBlessingGroup,'events'>,string>>;createdAtMs:number;updatedAtMs:number;}
-export type ActivityLoadoutCategory='combat'|'dungeon'|'region_boss'|'guild_boss'|'mining'|'woodcutting'|'fishing'|'herbalism';
+export type ActivityLoadoutCategory='combat'|'dungeon'|'region_boss'|'guild_boss'|'world_boss'|'mining'|'woodcutting'|'fishing'|'herbalism';
 export interface ActivityLoadoutBindingEntry{category:ActivityLoadoutCategory;presetId:string;slotIndex:number;}
 export type GemStat = 'attack'|'defense'|'hp';
 export type GemSocketKind='stat'|'effect';
@@ -127,7 +127,7 @@ export interface CraftedGearInstance{
   quality?:number;
   /** Individual per-copy disposal protection. */
   locked?:boolean;
-  acquireSource:'craft';
+  acquireSource:'craft'|'world_boss_chest';
   sourceReceiptKey:string;
   createdAtMs:number;
   enhancement:GearEnhancementState;
@@ -140,6 +140,8 @@ export interface CraftedGearInstance{
   /** T2+ non-weapon per-copy secondary rolls; never inferred for legacy gear. */
   equipmentBonuses?:import('./equipment-bonus-rolls').EquipmentBonusRoll[];
   equipmentBonusRollVersion?:import('./equipment-bonus-rolls').EquipmentBonusRollVersion;
+  /** World Boss gathering equipment only: the immutable V96 chest roll. Absent on every Forge copy. */
+  gatheringRoll?:import('./world-boss-gathering-gear').WorldBossGatheringRoll;
 }
 export interface ItemStack { itemId:string; quantity:number; /** Unique physical gear receipt; missing for legacy stacks. */ instanceId?:string; }
 export interface InventoryState { stacks:ItemStack[]; capacity:number; }
@@ -172,8 +174,11 @@ export interface GameState {
   frostfallRedeemWindow?:import('./winter-hearth-bonus-windows').FrostfallRedeemWindow;
   /** Server-issued temporary Combat Power rating reduction; refreshed on every authoritative load, never read by combat. */
   combatPowerAdjustment?:import('./combat-power-adjustment').CombatPowerAdjustment;
+  /** Transient: companions away on a scouting trip. The server sets it for one command and removes it
+   * before the save; the app overlays what the scouting screens already loaded. Never saved. */
+  scoutingCustody?:{reservedCompanionIds:readonly string[];skippedCompanionId?:string;reports?:readonly import('./scouting-reports').ScoutingReport[]};
   quests:QuestState[]; unlockedMonsterIds:string[]; exploredRouteIds?:string[]; defeatedBossIds:string[]; skills:SkillState[];
-  account:CompanionAccountState & {faithProgress?:import('./account-faith-v2').AccountFaithProgressV1;explorationProgress?:import('./account-exploration-progress').AccountExplorationProgressV1;enchantingProgress?:import('./account-enchanting-progress').AccountEnchantingProgressV1} & {winterHearthCraftedBatchesByWeek?:Record<string,number>;/** Canonical account-wide social portrait. Character fields are compatibility mirrors. */profileIconId?:string;longTermAccountScopeId?:string;entitlements?:Record<string,boolean>;playerNameStyle?:import('./player-name-style').PlayerNameStylePreference;vipPlusNameColor?:string;equipmentCraftingQueue?:EquipmentCraftJob[];gemPouch?:InventoryState;gemPouchMigrationDone?:boolean;craftedGearInstances?:CraftedGearInstance[];craftedGatheringToolInstances?:import('./gathering-tool-rolls').CraftedGatheringTool[];craftedGearAutoSellMode?:import('./crafted-gear-retention').CraftedGearAutoSellMode;forgeMastery1050Earned?:boolean;unlockedCharacterSlots?:number;earnedAfkRegionIds?:Array<'SUNSCAR'|'FROSTMARCH'|'ASHLANDS'>;premiumCurrencyBalance?:number;ownedBoostIds?:string[];eventCommunityProgressById?:Record<string,number>;createdCharacterCount:number;guildMember:boolean;patronTier:'none'|'bloom'|'crown';guildBackgroundId?:import('./guild-customization').GuildBackgroundId;guildBannerId?:import('./guild-customization').GuildBannerId;guildProfileFrameId?:import('./guild-customization').GuildFrameId;guildNameplateId?:import('./guild-customization').GuildNameplateId;guildMotto?:string;
+  account:CompanionAccountState & {faithProgress?:import('./account-faith-v2').AccountFaithProgressV1;explorationProgress?:import('./account-exploration-progress').AccountExplorationProgressV1;enchantingProgress?:import('./account-enchanting-progress').AccountEnchantingProgressV1} & {winterHearthCraftedBatchesByWeek?:Record<string,number>;/** Canonical account-wide social portrait. Character fields are compatibility mirrors. */profileIconId?:string;longTermAccountScopeId?:string;entitlements?:Record<string,boolean>;playerNameStyle?:import('./player-name-style').PlayerNameStylePreference;vipPlusNameColor?:string;equipmentCraftingQueue?:EquipmentCraftJob[];gemPouch?:InventoryState;gemPouchMigrationDone?:boolean;craftedGearInstances?:CraftedGearInstance[];craftedGatheringToolInstances?:import('./gathering-tool-rolls').CraftedGatheringTool[];craftedGearAutoSellMode?:import('./crafted-gear-retention').CraftedGearAutoSellMode;forgeMastery1050Earned?:boolean;unlockedCharacterSlots?:number;earnedAfkRegionIds?:Array<'SUNSCAR'|'FROSTMARCH'|'ASHLANDS'>;premiumCurrencyBalance?:number;ownedBoostIds?:string[];eventCommunityProgressById?:Record<string,number>;/** Party Event standing; granted with a full Day 8 reward, never spent. */partyRenown?:number;createdCharacterCount:number;guildMember:boolean;patronTier:'none'|'bloom'|'crown';guildBackgroundId?:import('./guild-customization').GuildBackgroundId;guildBannerId?:import('./guild-customization').GuildBannerId;guildProfileFrameId?:import('./guild-customization').GuildFrameId;guildNameplateId?:import('./guild-customization').GuildNameplateId;guildMotto?:string;
   unlockedGuildCosmeticIds?:string[];
   monsterMasteryPoints?:Record<string,number>;
   familyMasteryPoints?:Record<string,number>;
@@ -196,7 +201,7 @@ export interface GameState {
   resonanceCache?:ResonanceCacheStateV1;
   unlockedCollectionRewardIds?:string[];
   guildContribution?:number;guildProjectProgress?:number;guildBossHp?:number;guildProjectClaimed?:boolean;guildJoinPolicy?:'open'|'apply'|'invite';guildMinimumLevel?:number;guildApplicationStatus?:'none'|'pending'|'accepted'|'declined';seasonalContractClaimIds?:string[];seasonalContractRewardChoices?:Record<string,string>;personalSeasonalClaimLedger?:Record<string,string[]>;legacySeasonalGrantSnapshot?:import('./legacy-seasonal-claim').LegacySeasonalGrantSnapshot;liveEvent?:LiveEventRuntime;eventCandyChargesById?:Record<string,number>;activeEventCandies?:CharacterState['activeEventCandies'];eventProgressById?:Record<string,number>;eventCurrencyBalanceById?:Record<string,number>;eventPrestigeBalanceById?:Record<string,number>;eventRepeatCacheClaimsById?:Record<string,number>;eventActivityById?:Record<string,Partial<Record<'combat'|'gathering'|'crafting'|'boss',number>>>;eventPeriodActivityById?:Record<string,Partial<Record<'combat'|'gathering'|'crafting'|'boss',number>>>;eventAcceptedContractIds?:string[];eventContractBaselines?:Record<string,number>;eventObjectiveClaimIds?:string[];eventWeeklyClaimIds?:string[];eventDailyGiftClaimIds?:string[];eventCommunityClaimIds?:string[];eventDiscoveryCounts?:Record<string,number>;eventDiscoveryClaimIds?:string[];eventShopPurchaseCounts?:Record<string,number>;eventChoiceById?:Record<string,string>;eventContributionById?:Record<string,number>;eventRewardClaimIds?:string[];remembranceRedemptionsByYear?:Record<string,{rewardId:string;redeemedAtMs:number}[]>;unlockedProfileIconIds?:string[];unlockedCosmeticPetIds?:string[];unlockedProfileBackgroundIds?:string[];unlockedProfileBorderIds?:string[];unlockedProfileEffectIds?:string[];unlockedEmoteIds?:string[];unlockedTitleIds?:string[];unlockedNameStyleIds?:string[]};
-  settings:{language:Language;uiTheme?:UiThemeId;numberMode:'abbreviated'|'exact';reduceMotion:boolean;textScale:1|1.15|1.3|1.5;autoEatThresholdPct:number;stopCombatWhenOutOfFood:boolean;autoTravelQueuedActivities?:boolean;autoJoinWorldChat?:boolean;defaultWorldChat?:1|2|3|4;chatDockLines?:1|2|3;chatEmoteTrayIds?:string[];quickNavDestinations?:QuickNavDestination[];favoriteItemIds?:string[];lockedItemIds?:string[];seenItemIds?:string[];};
+  settings:{language:Language;uiTheme?:UiThemeId;numberMode:'abbreviated'|'exact';reduceMotion:boolean;textScale:1|1.15|1.3|1.5;autoEatThresholdPct:number;stopCombatWhenOutOfFood:boolean;autoTravelQueuedActivities?:boolean;autoJoinWorldChat?:boolean;defaultWorldChat?:1|2|3|4|5;chatDockLines?:1|2|3;chatEmoteTrayIds?:string[];quickNavDestinations?:QuickNavDestination[];favoriteItemIds?:string[];lockedItemIds?:string[];seenItemIds?:string[];};
 }
 export interface RewardBundle {
   /** XP before the event-candy bonus; Supply XP uses this common base, not candy-enhanced XP. */

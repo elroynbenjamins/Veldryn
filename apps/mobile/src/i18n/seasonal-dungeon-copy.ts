@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
 import type {Language} from './languages';
 
@@ -157,9 +158,9 @@ export const SEASONAL_ROOM_TITLE_ROWS={
     "Koruma Fenerini Yeniden Yak","Reacender a lanterna protetora"
   ],
   "Take the Gloam Shortcut": [
-    "Nimm die Gloam-Abkürzung",
-    "Toma el atajo del Ocaso",
-    "Neem de Gloam-kortere weg",
+    "Nimm die Dämmerabkürzung",
+    "Toma el atajo del Crepúsculo",
+    "Neem de Schemerafsteek",
     "Prendi la scorciatoia del Crepuscolo",
     "Prendre le raccourci du Crépuscule",
     "Воспользоваться тропой Мрака",
@@ -231,7 +232,7 @@ export const SEASONAL_ROOM_TITLE_ROWS={
   "Stop at the Guild Supply Wagon": [
     "Halte am Gildenversorgungswagen",
     "Detente en el carro de suministros del gremio",
-    "Stop bij de bevoorradingswagen van de gilde",
+    "Stop bij de bevoorradingswagen van het gilde",
     "Fermati al carro rifornimenti della gilda",
     "Faire halte au chariot de ravitaillement de guilde",
     "Остановиться у обозной повозки гильдии",
@@ -563,12 +564,12 @@ export const SEASONAL_ROOM_TITLE_ROWS={
   ]
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string,string]>;
 
-const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7};
+const LANGUAGE_COLUMN:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7,zh:-1};
 /** Known English titles only; all user or future server-provided names pass through verbatim. */
 export function seasonalDungeonRoomTitle(language:Language,englishTitle:string):string{
  if(language==='en')return englishTitle;
  if(language==='id')return idText(englishTitle);
  const translations=Object.prototype.hasOwnProperty.call(SEASONAL_ROOM_TITLE_ROWS,englishTitle)
   ?SEASONAL_ROOM_TITLE_ROWS[englishTitle as keyof typeof SEASONAL_ROOM_TITLE_ROWS]:undefined;
- return translations?.[LANGUAGE_COLUMN[language]]??englishTitle;
+ return translations?.[LANGUAGE_COLUMN[language]]??gapText(language,englishTitle)??englishTitle;
 }

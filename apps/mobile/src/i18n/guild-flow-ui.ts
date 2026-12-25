@@ -1,9 +1,9 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import {useMemo} from 'react';
 import type {Language} from './languages';
 import {useGameLanguage} from './GameLanguageProvider';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 
 /** Fixed Guild Project, Decree, Hub and member metadata, in DE/ES/NL/IT/FR/RU/TR order.
  * Never pass player-authored messages or unverified server-provided text through this catalog.
@@ -58,8 +58,8 @@ export const guildFlowUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type GuildFlowUiKey=keyof typeof guildFlowUiRows;
 const index:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
-export function guildFlowUiText(language:Language,key:GuildFlowUiKey,params:TranslationParams={}):string{
- if(language==='pt')return interpolateTranslation(portuguese(key),params);
+function guildFlowUiTextBase(language:Language,key:GuildFlowUiKey,params:TranslationParams={}):string{
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const i=index[language];
  if(language==='id')return interpolateTranslation(idText(key),params);
  return interpolateTranslation(i===undefined?key:guildFlowUiRows[key][i],params);
@@ -74,3 +74,4 @@ export function guildFlowFocusText(language:Language,focus:'combat'|'skilling'|'
  const key=focus==='combat'?'Combat':focus==='skilling'?'Skilling':focus==='mixed'?'Mixed':'Development';
  return guildFlowUiText(language,key);
 }
+export function guildFlowUiText(language:Language,key:GuildFlowUiKey,params:TranslationParams={}):string{return fillGap(language,key,guildFlowUiTextBase(language,key,params),params);}

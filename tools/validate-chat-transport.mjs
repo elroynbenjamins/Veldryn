@@ -109,9 +109,10 @@ const identityCache=load('apps/mobile/src/online/player-identity-cache.ts',{
 });
 const socialListProjection=load('apps/mobile/src/core/social-list-projection.ts',{});
 const socialNameGate={ACCOUNT_SOCIAL_IDENTITY_RELEASED:false};
+const chatNames=load('apps/mobile/src/core/chat-name-cache.ts',{});
 const senderProjection=load('apps/mobile/src/core/chat-sender-projection.ts',{});
 const guildPveEncounters=load('apps/mobile/src/core/guild-pve-encounters.ts',{});
-const social=load('apps/mobile/src/online/social.ts',{'../core/guild-pve-encounters':guildPveEncounters,'./supabase':{supabase:client},'./social-identity-client-gate':socialNameGate,'../core/chat-sender-projection':senderProjection,'./chat-history':chatHistory,'./player-identity-cache':identityCache,'../core/social-list-projection':socialListProjection,'../core/player-badges':{normalizePlayerBadges:value=>value},'../core/identity-names':{},'../core/player-name-style-save':nameStyleSave,'../core/guild-customization':{isFrostfallGuildCosmetic:()=>false}});
+const social=load('apps/mobile/src/online/social.ts',{'./guild-boss-gear':{guildBossGearCounts:()=>{throw new Error('Chat reads must not ask for the Guild boss gear rule');}},'../core/guild-pve-encounters':guildPveEncounters,'./supabase':{supabase:client},'./social-identity-client-gate':socialNameGate,'../core/guild-boss-attempt':load('apps/mobile/src/core/guild-boss-attempt.ts',{}),'./versioned-fetch':{versionedFetch:()=>{throw new Error('Chat reads must not call an Edge function');}},'../core/chat-name-cache':chatNames,'../core/chat-sender-projection':senderProjection,'./chat-history':chatHistory,'./player-identity-cache':identityCache,'../core/social-list-projection':socialListProjection,'../core/player-badges':{normalizePlayerBadges:value=>value},'../core/identity-names':{},'../core/player-name-style-save':nameStyleSave,'../core/guild-customization':{isFrostfallGuildCosmetic:()=>false}});
 const party=load('apps/mobile/src/online/party-social.ts',{'./supabase':{supabase:client},'./chat-history':chatHistory,'./social':social,'../core/party-social':{},'../core/feature-unlocks':{PARTY_UNLOCK_LEVEL:10}});
 
 assert.equal(chatHistory.CHAT_RECENT_MESSAGE_LIMIT,40);
@@ -150,7 +151,13 @@ assert.ok(!rpcCalls.some(call=>call.name==='chat_sender_names_v1'),'Disabled gat
 socialNameGate.ACCOUNT_SOCIAL_IDENTITY_RELEASED=true;
 for(const read of [()=>social.worldMessages('world-1'),()=>party.partyChatMessages('party-a'),async()=>(await social.guildChatState()).messages]){
  assert.ok((await read()).every(row=>row.sender_name==='Current Social Name'),'Enabled gate projects current names on historical messages');
- identityFails=true;assert.equal((await read()).at(-1).sender_name,'Authoritative name','Failed name lookup preserves the stored sender');identityFails=false;
+ // Names are cached for five minutes now, so a failed lookup is only visible without a cached answer.
+ const nameReads=()=>rpcCalls.filter(call=>call.name==='chat_sender_names_v1').length,before=nameReads();
+ identityFails=true;assert.equal((await read()).at(-1).sender_name,'Current Social Name','A name read moments ago survives a failing name service');
+ assert.equal(nameReads(),before,'A repeated read sends no second name lookup');
+ chatNames.chatNameCache.clear();
+ assert.equal((await read()).at(-1).sender_name,'Authoritative name','Failed name lookup preserves the stored sender');identityFails=false;
+ assert.equal((await read()).at(-1).sender_name,'Current Social Name','A failure is never cached');
 }
 socialNameGate.ACCOUNT_SOCIAL_IDENTITY_RELEASED=false;
 

@@ -1,3 +1,4 @@
+import {contentText} from '../i18n/content-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,type ScrollViewInstance} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
@@ -87,7 +88,7 @@ export function WorldScreen({state,onTravel,onOpenCombat,onOpenSkills,onOpenDung
         {expandedProgress?<View style={s.extraContent}>
           {storyRegion?<RegionalStoryLeadsPanel state={state} regionId={storyRegion} onOpenCombat={destination=>{onOpenStoryHunt(destination);if(destination.kind==='combat'&&destination.regionId!==currentId)scrollRef.current?.scrollTo({y:0,animated:true});}}/>:null}
           {OPTIONAL_REGIONAL_ENCOUNTERS_VISIBLE&&sunscar&&onRegionalRewardsChanged?<RegionalCombatPanel state={state} onRewardsChanged={onRegionalRewardsChanged}/>:null}
-          {frostmarch?<RegionalJournalPanel name="Frostmarch" progress={frostmarchProgress}/>:null}
+          {frostmarch?<RegionalJournalPanel name={contentText(language,"Frostmarch")} progress={frostmarchProgress}/>:null}
         </View>:null}
       </View>:null}
     </WorldChapterNavigator>

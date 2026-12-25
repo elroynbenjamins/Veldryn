@@ -82,7 +82,7 @@ function getFeed<T>(accountId:string,options:FeedOptions<T>):FeedEntry<T>{
  const entry:FeedEntry<T>={accountId,cache:new ChatFeedCache(options.read,options.initial),consumers:0,start:()=>watchFeed(entry,options),stop:null};
  entry.cache.suspend(); // dormant mounted panels own no network work
  feeds.set(key,entry as FeedEntry<unknown>);
- // World has four channels. Bound old Party histories without evicting a
+ // World has five channels. Bound old Party histories without evicting a
  // mounted panel: an inactive panel still retains its cache reference.
  // Private chat is never persisted to device storage.
  if(feeds.size>16){for(const [oldKey,oldEntry] of feeds){if(oldEntry.consumers===0&&!oldEntry.cache.hasSubscribers&&oldEntry!==entry){oldEntry.cache.dispose();feeds.delete(oldKey);if(feeds.size<=16)break;}}}

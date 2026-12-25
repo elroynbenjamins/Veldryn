@@ -75,6 +75,7 @@ denies(()=>check({...clean(),weekStatus:'cancelled'}),
 must(!PARTY_EVENT_EVIDENCE_V27_RELEASED,'read prototype remains hidden');
 must(valid.evidenceReconciled&&valid.historicalSnapshotsStale
   &&valid.reward.gold===2150
+  &&Object.keys(valid.reward.materials).length===0
   &&!valid.payoutEnabled&&!valid.economyApplied
   &&!valid.claimable&&!valid.claimed&&!valid.entitled
   &&!valid.inboxDelivered&&valid.blockers.length===3,
@@ -120,7 +121,7 @@ denies(()=>check({...clean(),claimQuote:{
 }}),'reward_formula_mismatch');
 denies(()=>check({...clean(),intent:{
   ...clean().intent!,quote:{...reward,materials:{...reward.materials,GEM_DUST:10}},
-}}),'reward_material_quantity_mismatch');
+}}),'reward_materials_mismatch');
 denies(()=>check({...clean(),preflight:{
   ...clean().preflight!,grantsDisabled:false,
 }}),'v25_record_identity_mismatch');

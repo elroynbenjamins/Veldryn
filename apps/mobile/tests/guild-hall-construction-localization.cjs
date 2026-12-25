@@ -12,7 +12,7 @@ const {guildHallUiRows,guildHallUiText}=require('../src/i18n/guild-hall-ui.ts');
 const {guildConstructionUiRows,guildConstructionUiText}=require('../src/i18n/guild-construction-ui.ts');
 const {guildConstructionProgress}=require('../src/core/guild-construction-progress.ts');
 const locales=['de','es','nl','it','fr','ru','tr'];
-assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'),['en',...locales]);
+assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),['en',...locales]);
 const placeholders=value=>[...value.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
 for(const [catalog,translate,expected] of [[guildHallUiRows,guildHallUiText,76],[guildConstructionUiRows,guildConstructionUiText,52]]){
  assert.equal(Object.keys(catalog).length,expected,'review translation catalog when labels change');
@@ -43,7 +43,7 @@ const notice=fs.readFileSync(path.join(root,'OnlineGuildNoticeBoardPanel.tsx'),'
 for(const token of ["useGuildHallUiText()",'ui("Guild Hall sections")',"ui('Guild Lv {level} · {benefit}'","ui('Shop quality unlocked: {quality}. Construction does not award free items.'","ui('Back to Construction')","ui('Hall Level {level} required · '","ui('Guild Token earnings')"])assert.ok(hall.includes(token),'Guild Hall not wired: '+token);
 for(const token of ["useGuildConstructionUiText()","ui('Allocate Guild Bank materials?')","ui('Allocate {amount} {resource} to {upgrade}? This Guild Bank allocation cannot be reversed.'","ui('Discard pending donation?')",'ui("Donation amount")',"ui('Set funding amount to {amount}'","ui('Donate {resource} to {upgrade}'","donateOnlineGuildConstruction(input)","Number.isSafeInteger(donationAmount)","donationAmount<=remaining","donationAmount<=bankAmount"])assert.ok(construction.includes(token),'Construction safety or translation missing: '+token);
 for(const token of ["updatedLabel(board.updatedAt,language,ui)","ui('Updated {date}'","error||ui('Join a Guild to view its member-only Notice Board.')","{board.body}","updateGuildNoticeBoard(clean)"])assert.ok(notice.includes(token),'Notice missing: '+token);
-assert.ok(hall.includes('{trophy.label}')&&hall.includes('>{def.name}</Text>'),'Unreviewed names must remain verbatim');
+assert.ok(hall.includes('{contentText(language,trophy.label)}')&&hall.includes('>{contentText(language,def.name)}</Text>'),'Trophy and facility names go through the shared lookup, which leaves an unknown name verbatim');
 assert.ok(hall.includes('guildConstructionProgress(needs.map(')&&construction.includes('guildConstructionProgress(requirements,row?.resources)'),'Both Construction meters must use the tested calculation');
 assert.ok(hall.includes('hallTabOffsets.current[id]=nativeEvent.layout.x')&&!hall.includes('index-2)*88'),'Hall tab navigation must use measured layouts, not assumed translated widths');
 assert.ok(hall.includes("if(next==='Bank'&&!preserveBankReturn)")&&hall.includes("navigate('Bank',true)"),'Bank visits must clear stale Construction context except when returning from selected funding');

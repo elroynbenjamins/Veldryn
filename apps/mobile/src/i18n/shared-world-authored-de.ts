@@ -1,3 +1,4 @@
+import {gapText} from './gap-fill';
 import type {Language} from './languages';
 
 /**
@@ -37,7 +38,7 @@ export const GERMAN_SHARED_WORLD_AUTHORED_COPY:Readonly<Record<string,string>>={
 };
 
 export function sharedWorldAuthoredText(language:Language,source:string):string{
- if(language!=='de')return source;
+ if(language!=='de')return gapText(language,source)??source;
  return Object.prototype.hasOwnProperty.call(GERMAN_SHARED_WORLD_AUTHORED_COPY,source)
-  ?GERMAN_SHARED_WORLD_AUTHORED_COPY[source]:source;
+  ?GERMAN_SHARED_WORLD_AUTHORED_COPY[source]:gapText(language,source)??source;
 }

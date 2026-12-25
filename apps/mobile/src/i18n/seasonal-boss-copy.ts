@@ -1,4 +1,6 @@
+import {gapText} from './gap-fill';
 import {idText} from './indonesian';
+import {packRow} from './keyed-pack';
 import type {Language} from './languages';
 
 /** Only exact reviewed server-owned boss mechanics and combat names. */
@@ -510,6 +512,7 @@ export const SEASONAL_BOSS_DYNAMIC_ROWS={
 const fillBoss=(template:string,values:Record<string,number>)=>template.replace(/\{(\w+)\}/g,(_match,key:string)=>String(values[key]??'{'+key+'}'));
 function dynamicSeasonalBossSummary(language:Language,english:string):string|undefined{
  const idx=column[language];
+ if(idx<0)return undefined;// one row per sentence, with {n} for the number
  const render=(row:{one:readonly string[];many?:readonly string[];extra?:readonly string[]},count:number,values:Record<string,number>,extra=false):string=>{
   const base=fillBoss((count===1?row.one:row.many??row.one)[idx],values);
   return base+(extra&&row.extra?row.extra[idx]:'.');
@@ -556,8 +559,9 @@ function dynamicSeasonalBossSummary(language:Language,english:string):string|und
  return undefined;
 }
 
-const column:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7};
+const column:Record<Language,number>={en:-1,de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6,id:-1,pt:7,zh:-1};
 function lookup(language:Language,source:string,rows:Readonly<Record<string,readonly string[]>>):string|undefined{
+ if(language==='zh')return Object.prototype.hasOwnProperty.call(rows,source)?packRow(language,source):undefined;
  return Object.prototype.hasOwnProperty.call(rows,source)?rows[source]?.[column[language]]:undefined;
 }
 /** Presentation only: no changes to boss state, identifiers, cast timings or consequences. */
@@ -567,12 +571,12 @@ export function seasonalBossDisplayName(language:Language,english:string):string
  const direct=lookup(language,english,SEASONAL_BOSS_LABEL_ROWS)??lookup(language,english,SEASONAL_BOSS_MOVE_ROWS);
  if(direct!==undefined)return direct;
  const numbered=/^(.+) ([1-3])$/.exec(english);
- if(!numbered)return english;
+ if(!numbered)return gapText(language,english)??english;
  const stem=lookup(language,numbered[1],SEASONAL_BOSS_NUMBERED_ROWS);
- return stem?stem+' '+numbered[2]:english;
+ return stem?stem+(language==='zh'?'':' ')+numbered[2]:gapText(language,english)??english;
 }
 export function seasonalBossDisplaySummary(language:Language,english:string):string{
  if(language==='en')return english;
  if(language==='id')return idText(english);
- return lookup(language,english,SEASONAL_BOSS_SUMMARY_ROWS)??dynamicSeasonalBossSummary(language,english)??english;
+ return lookup(language,english,SEASONAL_BOSS_SUMMARY_ROWS)??dynamicSeasonalBossSummary(language,english)??gapText(language,english)??english;
 }

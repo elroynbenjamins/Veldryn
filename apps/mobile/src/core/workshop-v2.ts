@@ -1,15 +1,18 @@
-import {sharedOffhandCandidateById} from '../content/equipment-v2-shared-offhand-contract';
+import {EQ2_GEAR_RECIPES} from '../content/equipment-v2-items';
 import {sharedOffhandBonusConfig,equipmentBonusRange,equipmentBonusConfig,equipmentBonusMintVersion} from './equipment-bonus-rolls';
+import {EQ2_RARITY_ROLLS,forgeOdds} from './crafted-gear-rarity';
 import {weaponBonusConfig,weaponBonusRange,WEAPON_BONUS_ROLL_VERSION,WEAPON_BONUS_LABELS,type WeaponBonusStat} from './weapon-bonus-rolls';
+import {equipmentClassCompatible} from './equipment-class-compatibility';
 import type {ClassId,GameState,GearSlot} from './types';
 import type {LaunchProfessionV2} from '../content/equipment-v2-launch-preview-types';
 import {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
 export {workshopProfileV2,workshopStatsV2} from './equipment-v2-base-stats';
+import {itemDef} from '../content/items';
 import {eq2SetByCatalogueId} from '../content/equipment-v2-sets';
-import {EQ2_RARE_SET_MATERIAL,eq2BlueprintKnowledgeId,eq2RareSetRecipe,eq2TierScaledRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
+import {EQ2_RARE_SET_MATERIAL,eq2BlueprintKnowledgeId,eq2RareSetRecipe,isEq2LivePiece,isEq2RareSet} from '../content/equipment-v2-ids';
 import {
  EQUIPMENT_V2_RARITIES,
- type EquipmentV2Affix,type EquipmentV2BaseStats,type EquipmentV2Profile,
+ equipmentV2QualityMultiplier,type EquipmentV2Affix,type EquipmentV2BaseStats,type EquipmentV2Profile,
 } from './equipment-crafting-v2-foundation';
 import {defaultLaunchPreviewFiltersV2,launchMaterialV2,launchPreviewItemsV2,type LaunchPreviewPieceV2} from './equipment-launch-preview-v2';
 
@@ -39,7 +42,9 @@ function catalogue(classId:ClassId|undefined,allClasses=false):Catalogue{
  const load=(acquisition:'craft'|'dungeon')=>launchPreviewItemsV2({...defaultLaunchPreviewFiltersV2,classScope:allClasses?'all':'compatible',acquisition},classId).filter(isEq2LivePiece).map(p=>{
   const rare=isEq2RareSet(p.setId);
   const recipe=rare&&p.recipe?eq2RareSetRecipe(p.tier,p.recipe):p.recipe;
-  return {...p,profile:workshopProfileV2(p),rare,recipe:recipe&&sharedOffhandCandidateById(p.id)?eq2TierScaledRecipe(p.tier,recipe):recipe};
+  // Show the inputs the craft actually charges (tier scale, reagent demand, starter discounts).
+  const charged=EQ2_GEAR_RECIPES.find(row=>row.output.itemId===p.id)?.inputs;
+  return {...p,profile:workshopProfileV2(p),rare,recipe:recipe&&charged?{...recipe,inputs:charged}:recipe};
  });
  const craft=load('craft'),drops=load('dungeon');
  const made:Catalogue={craft,drops,byId:new Map([...craft,...drops].map(p=>[p.id,p] as const)),codex:new Map()};
@@ -88,7 +93,7 @@ function buildCodex(tier:number,profession:WorkshopProfessionV2,classId?:ClassId
  const drops=profession==='all'?[...catalogue(classId).drops.filter(p=>p.tier===tier)].sort(bySlotThenName):[];
  return {sets:sets.filter(s=>!s.rareBlueprint),rare:sets.filter(s=>s.rareBlueprint),weapons,drops};
 }
-const SLOT_ORDER:readonly GearSlot[]=['helmet','chest','legs','gloves','boots','cape','weapon','offhand','amulet','ring'];
+export const SLOT_ORDER:readonly GearSlot[]=['helmet','chest','legs','gloves','boots','cape','weapon','offhand','amulet','ring'];
 const bySlotThenName=(a:WorkshopPieceV2,b:WorkshopPieceV2)=>SLOT_ORDER.indexOf(a.slot)-SLOT_ORDER.indexOf(b.slot)||a.name.localeCompare(b.name);
 
 export function workshopSetV2(setId:string,classId?:ClassId,allClasses=false){
@@ -99,8 +104,31 @@ export function workshopSetV2(setId:string,classId?:ClassId,allClasses=false){
 }
 export function workshopPieceV2(pieceId:string,classId?:ClassId,allClasses=false){return catalogue(classId,allClasses).byId.get(pieceId);}
 
+/** The Codex narrowed to one gear slot: sets that include it, and the loose weapons and drops of that slot. */
+export function workshopSlotCodexV2(codex:ReturnType<typeof workshopCodexV2>,slot:GearSlot|undefined){
+ if(!slot)return codex;
+ const has=(set:WorkshopSetV2)=>set.pieces.some(p=>p.slot===slot),is=(p:WorkshopPieceV2)=>p.slot===slot;
+ return {sets:codex.sets.filter(has),rare:codex.rare.filter(has),weapons:codex.weapons.filter(is),drops:codex.drops.filter(is)};
+}
+
+/** With a slot picked the Codex lists the pieces themselves: that slot's set pieces and loose gear to craft,
+ * blueprint pieces last, then the slot's dungeon drops. */
+export function workshopSlotPiecesV2(codex:ReturnType<typeof workshopCodexV2>,slot:GearSlot){
+ const pieces=[...[...codex.sets,...codex.rare].flatMap(set=>set.pieces),...codex.weapons].filter(p=>p.slot===slot);
+ return [...pieces.sort((a,b)=>Number(!!a.recipe?.blueprintId)-Number(!!b.recipe?.blueprintId)||a.name.localeCompare(b.name)),...codex.drops.filter(p=>p.slot===slot)];
+}
+
 /** Display name of the rare hunt drop a rare set of this tier needs, if the tier has rare sets. */
 export function workshopRareMaterialV2(tier:number){const m=EQ2_RARE_SET_MATERIAL[tier];return m?{...m,name:readable(m.itemId)}:null;}
+/** What a Common craft of this quality really carries: the live item's own base stats, which the
+ * catalogue rounds to whole numbers, times quality. The unrounded budget (workshopStatsV2) reads up
+ * to 12% off on low-tier pieces, so it only stands in for a piece without a live item. */
+export function workshopCraftStatsV2(piece:WorkshopPieceV2,quality:number):EquipmentV2BaseStats{
+ try{
+  const item=itemDef(piece.id),m=equipmentV2QualityMultiplier(quality);
+  return {attack:(item.attack??0)*m,defense:(item.defense??0)*m,hp:(item.hp??0)*m};
+ }catch{return workshopStatsV2(piece,quality);}
+}
 export function workshopSumStatsV2(list:readonly EquipmentV2BaseStats[]):EquipmentV2BaseStats{
  return list.reduce((a,b)=>({attack:a.attack+b.attack,defense:a.defense+b.defense,hp:a.hp+b.hp}),{attack:0,defense:0,hp:0});
 }
@@ -115,6 +143,12 @@ export function workshopPlayerV2(state:GameState){
   classId:state.character?.classId,have:(id:string)=>counts.get(id)??0,owns:(id:string)=>owned.has(id),knows:(knowledgeId:string)=>known.has(knowledgeId)};
 }
 export type WorkshopPlayerV2=ReturnType<typeof workshopPlayerV2>;
+
+/** Why the current character cannot wear this gear: its class can never, or its level cannot yet. */
+export function workshopWearBlockV2(gear:{classRestriction?:ClassId|null;classRestrictions?:readonly ClassId[]|null;wearLevel:number|null},player:WorkshopPlayerV2):'class'|'level'|null{
+ if(!equipmentClassCompatible(gear,player.classId))return 'class';
+ return gear.wearLevel&&player.characterLevel<gear.wearLevel?'level':null;
+}
 
 export function workshopRecipeV2(piece:WorkshopPieceV2,player:WorkshopPlayerV2){
  const r=piece.recipe;
@@ -157,9 +191,12 @@ export function workshopBonusStatsV2(piece:WorkshopPieceV2){
 
 /** P(quality ≥ q) for Q = floor(u^1.25 × 101), capped at 100. */
 export function workshopQualityChanceV2(q:number){return q<=0?1:q>100?0:1-Math.pow(q/101,.8);}
-export function workshopOddsV2(){
- return {rarities:EQUIPMENT_V2_RARITIES.map(r=>({rarity:r.rarity,chance:r.chance})),
-  rareOrBetter:EQUIPMENT_V2_RARITIES.filter(r=>!['common','uncommon'].includes(r.rarity)).reduce((n,r)=>n+r.chance,0),
+/** Rarity chances of a Workshop craft at the crafter's Forge rarity bonus, from the table the Forge mints with. */
+export function workshopOddsV2(forgeRarityBonusPercent=0){
+ const odds=forgeOdds(forgeRarityBonusPercent,EQ2_RARITY_ROLLS);
+ const rarities=EQUIPMENT_V2_RARITIES.map(r=>({rarity:r.rarity,chance:odds.find(o=>o.rarity===r.rarity)!.chance}));
+ return {rarities,
+  rareOrBetter:rarities.filter(r=>!['common','uncommon'].includes(r.rarity)).reduce((n,r)=>n+r.chance,0),
   goodOrBetter:workshopQualityChanceV2(75)};
 }
 

@@ -25,10 +25,11 @@ export function rankingPositionPresentation(rank:number){
  return {label:'#'+value,tone:'muted' as const};
 }
 
-export function compactCharacterSummary(characterName?:string|null,className?:string|null,level?:number|null){
- if(!characterName)return 'No synced character';
- const classLabel=className?className.toLowerCase().replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()):'Adventurer';
- const levelLabel=typeof level==='number'&&Number.isFinite(level)?' · Lv. '+Math.max(1,Math.floor(level)):'';
+const plainCopy=(source:string,params:Record<string,string|number>={})=>source.replace(/\{(\w+)\}/g,(placeholder,key:string)=>params[key]===undefined?placeholder:String(params[key]));
+export function compactCharacterSummary(characterName?:string|null,className?:string|null,level?:number|null,copy:(source:string,params?:Record<string,string|number>)=>string=plainCopy){
+ if(!characterName)return copy('No synced character');
+ const classLabel=className?className.toLowerCase().replace(/[_-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()):copy('Adventurer');
+ const levelLabel=typeof level==='number'&&Number.isFinite(level)?' · '+copy('Lv. {level}',{level:Math.max(1,Math.floor(level))}):'';
  return characterName+' · '+classLabel+levelLabel;
 }
 

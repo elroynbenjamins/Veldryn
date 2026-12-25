@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
 import {useMemo,useState} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
 import {useSocialText} from '../i18n/social';
@@ -11,6 +13,7 @@ import type {PublishRecruitmentInput} from '../online/party-social';
 
 /** Guild quick post: only title, description, main interest and expected activity. */
 export function RecruitmentComposer({initial,busy,onPublish,onCancel}:{initial:PublishRecruitmentInput;busy:boolean;onPublish:(input:PublishRecruitmentInput)=>void;onCancel:()=>void}){
+ const language=useGameLanguage();
  const st=useSocialText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const [draft,setDraft]=useState(initial);
  const [interest,setInterest]=useState<RecruitmentMainInterest>(recruitmentMainInterest({focus:initial.focus??'mixed',playstyleTags:initial.playstyleTags??[]}));
@@ -28,7 +31,7 @@ export function RecruitmentComposer({initial,busy,onPublish,onCancel}:{initial:P
  return <View style={s.root}>
   <View style={s.head}>
    <Text style={s.eyebrow}>{st('NEW RECRUITMENT POST')}</Text>
-   <Text style={s.postType}>{presentation.shortLabel}</Text>
+   <Text style={s.postType}>{contentText(language,presentation.shortLabel)}</Text>
   </View>
   <View style={s.section}>
    <Text style={s.label}>{st('Advert title')}</Text>

@@ -1,3 +1,4 @@
+import {fillGap} from './translator';
 import {withIndonesian} from './indonesian';
 import type {Language} from './languages';
 
@@ -192,18 +193,18 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
       "Charakterstufe und Klassenfertigkeiten sind getrennte Systeme."
     ],
     "companion-mastery": [
-      "Begleitermeisterschaft",
-      "Kontoweiter Fortschritt für alle Begleiter.",
+      "Gefährtenmeisterschaft",
+      "Kontoweiter Fortschritt für alle Gefährten.",
       "Hole Belohnungen aus abgeschlossenen Erkundungsmissionen und vom Trainingsplatz ab.",
-      "Verbessere Begleiterwerte, erhaltene EP und Hilfseffekte.",
+      "Verbessere Gefährtenwerte, erhaltene EP und Hilfseffekte.",
       "Die Meisterschaft gilt für alle Charaktere; Gebäudeausbau ist separat."
     ],
     "companion": [
-      "Begleitertraining",
+      "Gefährtentraining",
       "Eine Zufluchtsanlage, keine Charakterfertigkeit.",
       "Verbessere den Trainingsplatz und hole angesammelte Trainingstage ab.",
-      "Gib untätigen Begleitern EP, ohne sie kämpfen zu lassen.",
-      "Beschäftigte Begleiter trainieren nicht; die Anlage hat drei Stufen."
+      "Gib untätigen Gefährten EP, ohne sie kämpfen zu lassen.",
+      "Beschäftigte Gefährten trainieren nicht; die Anlage hat drei Stufen."
     ]
   },
   "es": {
@@ -380,7 +381,7 @@ const COPY:Record<Language,Record<SkillGuideId,readonly [string,string,string,st
     "faith": [
       "Geloof",
       "Oefen toewijding en verkrijg zegeningen.",
-      "Gebruik Heilig Water voor beschikbare rituelen.",
+      "Gebruik Wijwater voor beschikbare rituelen.",
       "Kies zegeningen voor gevecht, verzamelen, productie of XP.",
       "Nieuwe zegeningen openen bij specifieke Geloofsniveaus."
     ],
@@ -953,6 +954,7 @@ const MASTERY_MODAL_COPY:Record<Language,readonly [string,string,string,string,s
     "Eğitim 24 saatte bir, en fazla yedi gün birikir. Yalnızca uygun ve boşta olan yoldaşlar eğitim alır."
   ],"pt":["Habilidade da conta","Fortaleça seus companheiros com missões de Exploração e recompensas do Campo de Treino. O progresso vale para todos os personagens.","Nível de maestria","Bônus","Atual","No nível 100","HP","Ataque","Defesa","XP de companheiro","Assistência de companheiro","Resgate missões de Exploração concluídas.","Colete recompensas do Campo de Treino.","Os bônus melhoram atributos e eficácia dos companheiros, não os atributos base do personagem.","O treino acumula a cada 24 horas, por até sete dias. Só companheiros ociosos e aptos treinam."]
 });
-export function companionMasteryModalText(language:Language,key:MasteryModalKey):string{
+function companionMasteryModalTextBase(language:Language,key:MasteryModalKey):string{
  return MASTERY_MODAL_COPY[language][MASTERY_MODAL_KEYS.indexOf(key)];
 }
+export function companionMasteryModalText(language:Language,key:MasteryModalKey):string{return fillGap(language,companionMasteryModalTextBase('en',key),companionMasteryModalTextBase(language,key));}

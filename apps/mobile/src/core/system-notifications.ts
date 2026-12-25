@@ -16,7 +16,7 @@ export function systemNotifications(state:GameState,nowMs=Date.now()):SystemNoti
  const overflow=state.overflow.stacks.reduce((total,row)=>total+row.quantity,0);
  if(overflow)notices.push({id:'overflow',title:tr('Storage attention'),body:tr('Items in overflow: {count}. Move them to the Bank from Inventory.',{count:overflow}),tone:'warning'});
  const event=eventLifecycle(state,nowMs);
- if(event?.phase==='claiming')notices.push({id:'event-claiming',title:tr('Event rewards remain'),body:tr('{name} has ended, but its reward window is still open.',{name:event.definition.name}),tone:'info'});
- else if(event?.phase==='upcoming')notices.push({id:'event-upcoming',title:tr('Event approaching'),body:tr('{name} is scheduled to begin soon.',{name:event.definition.name}),tone:'info'});
+ if(event?.phase==='claiming')notices.push({id:'event-claiming',title:tr('Event rewards remain'),body:tr('{name} has ended, but its reward window is still open.',{name:tr(event.definition.name)}),tone:'info'});
+ else if(event?.phase==='upcoming')notices.push({id:'event-upcoming',title:tr('Event approaching'),body:tr('{name} is scheduled to begin soon.',{name:tr(event.definition.name)}),tone:'info'});
  return notices;
 }

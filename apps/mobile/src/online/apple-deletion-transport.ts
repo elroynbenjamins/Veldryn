@@ -42,6 +42,10 @@ async function invoke(owner:Owner,body:Record<string,unknown>){
  return value;
 }
 let active=false;
+/** Challenges live at most five minutes. Only the time passed on this device is measured:
+ * the server enforces its own expiry, and a wrong device clock must not block a deletion. */
+const challengeStale=(issuedAt:number)=>Date.now()-issuedAt>=300_000;
+
 /** Called only after an operator-reviewed, fenced deletion job exists.
  * Does not submit an erasure request, create an account, sign in, or delete.
  * A lost capture response is reconciled by receipt only, never automatic
@@ -51,17 +55,17 @@ export async function captureAppleDeletionAuthorization(accountId:string):Promis
  if(!enabled()||active)return {status:'unavailable'};
  active=true;
  try{
-  const {owner}=await credential(accountId),challenge=await invoke(owner,{action:'issue'});
+  const {owner}=await credential(accountId),issuedAt=Date.now(),challenge=await invoke(owner,{action:'issue'});
   const challengeId=challenge.challengeId,nonce=challenge.rawNonce,expiry=Date.parse(typeof challenge.expiresAt==='string'?challenge.expiresAt:'');
   if(challenge.status!=='challenge'||typeof challengeId!=='string'||!UUID.test(challengeId)||
-   typeof nonce!=='string'||!/^[a-f0-9]{64}$/.test(nonce)||!Number.isFinite(expiry)||expiry<=Date.now()||expiry>Date.now()+300000)return {status:'unavailable'};
+   typeof nonce!=='string'||!/^[a-f0-9]{64}$/.test(nonce)||!Number.isFinite(expiry))return {status:'unavailable'};
   const before=await credential(accountId);
   if(!same(owner,before.owner))return {status:'unavailable'};
   const identity=await requestNativeAppleDeletionIdentity(nonce);
   const after=await credential(accountId);
   if(!same(owner,after.owner))return {status:'unavailable'};
   if(!identity)return {status:'cancelled'};
-  if(expiry<=Date.now())return {status:'unavailable'};
+  if(challengeStale(issuedAt))return {status:'unavailable'};
   try{
    const result=await invoke(owner,{action:'capture',challengeId,identityToken:identity.identityToken,authorizationCode:identity.authorizationCode});
    if(result.status==='captured')return {status:'captured'};
@@ -83,13 +87,13 @@ export async function verifyAppleDeletionApproval(accountId:string,confirmation:
  if(!enabled()||active||confirmation!=='DELETE ACCOUNT')return 'unavailable';
  active=true;
  try{
-  const {owner}=await credential(accountId),challenge=await invoke(owner,{action:'approval_challenge',confirmation});
+  const {owner}=await credential(accountId),issuedAt=Date.now(),challenge=await invoke(owner,{action:'approval_challenge',confirmation});
   const challengeId=challenge.challengeId,nonce=challenge.rawNonce,expiry=Date.parse(typeof challenge.expiresAt==='string'?challenge.expiresAt:'');
   if(challenge.status!=='challenge'||typeof challengeId!=='string'||!UUID.test(challengeId)||
-   typeof nonce!=='string'||!/^[a-f0-9]{64}$/.test(nonce)||!Number.isFinite(expiry)||expiry<=Date.now()||expiry>Date.now()+300000)return 'unavailable';
+   typeof nonce!=='string'||!/^[a-f0-9]{64}$/.test(nonce)||!Number.isFinite(expiry))return 'unavailable';
   if(!same(owner,(await credential(accountId)).owner))return 'unavailable';
   const identity=await requestNativeAppleDeletionIdentity(nonce);
-  if(!same(owner,(await credential(accountId)).owner)||expiry<=Date.now())return 'unavailable';
+  if(!same(owner,(await credential(accountId)).owner)||challengeStale(issuedAt))return 'unavailable';
   if(!identity)return 'cancelled';
   try{
    const result=await invoke(owner,{action:'approve',confirmation,challengeId,identityToken:identity.identityToken});

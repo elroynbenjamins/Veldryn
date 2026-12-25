@@ -13,18 +13,28 @@ const DUNGEON_PET_ART:Readonly<Record<string,ImageSourcePropType>>={
  DUNGEON_PET_ASTERFALL_001:require('../../assets/dungeon-shop/pets/DUNGEON_PET_ASTERFALL_001_Oathroot_Seedling.webp'),
  DUNGEON_PET_SUNSCAR_001:require('../../assets/dungeon-shop/pets/DUNGEON_PET_SUNSCAR_001_Vaultscarab.webp'),
  DUNGEON_PET_FROSTMARCH_001:require('../../assets/dungeon-shop/pets/DUNGEON_PET_FROSTMARCH_001_Choirbell_Sprite.webp'),
+ // World Sigil Shop pets share the three-size layout and folders.
+ WBS_HOLLOWROOT_PET:require('../../assets/dungeon-shop/pets/WORLD_BOSS_PET_HOLLOWROOT_001_Heartwood_Sprout.webp'),
+ WBS_SUNSCAR_PET:require('../../assets/dungeon-shop/pets/WORLD_BOSS_PET_SUNSCAR_001_Sunscale_Hatchling.webp'),
+ WBS_FROSTMARCH_PET:require('../../assets/dungeon-shop/pets/WORLD_BOSS_PET_FROSTMARCH_001_Rimebound_Wisp.webp'),
 };
 
 const DUNGEON_PET_MEDIUM_ART:Readonly<Record<string,ImageSourcePropType>>={
  DUNGEON_PET_ASTERFALL_001:require('../../assets/dungeon-shop/pets/medium/DUNGEON_PET_ASTERFALL_001_Oathroot_Seedling.webp'),
  DUNGEON_PET_SUNSCAR_001:require('../../assets/dungeon-shop/pets/medium/DUNGEON_PET_SUNSCAR_001_Vaultscarab.webp'),
  DUNGEON_PET_FROSTMARCH_001:require('../../assets/dungeon-shop/pets/medium/DUNGEON_PET_FROSTMARCH_001_Choirbell_Sprite.webp'),
+ WBS_HOLLOWROOT_PET:require('../../assets/dungeon-shop/pets/medium/WORLD_BOSS_PET_HOLLOWROOT_001_Heartwood_Sprout.webp'),
+ WBS_SUNSCAR_PET:require('../../assets/dungeon-shop/pets/medium/WORLD_BOSS_PET_SUNSCAR_001_Sunscale_Hatchling.webp'),
+ WBS_FROSTMARCH_PET:require('../../assets/dungeon-shop/pets/medium/WORLD_BOSS_PET_FROSTMARCH_001_Rimebound_Wisp.webp'),
 };
 
 const DUNGEON_PET_PORTRAIT_ART:Readonly<Record<string,ImageSourcePropType>>={
  DUNGEON_PET_ASTERFALL_001:require('../../assets/dungeon-shop/pets/portraits/DUNGEON_PET_ASTERFALL_001_Oathroot_Seedling.png'),
  DUNGEON_PET_SUNSCAR_001:require('../../assets/dungeon-shop/pets/portraits/DUNGEON_PET_SUNSCAR_001_Vaultscarab.png'),
  DUNGEON_PET_FROSTMARCH_001:require('../../assets/dungeon-shop/pets/portraits/DUNGEON_PET_FROSTMARCH_001_Choirbell_Sprite.png'),
+ WBS_HOLLOWROOT_PET:require('../../assets/dungeon-shop/pets/portraits/WORLD_BOSS_PET_HOLLOWROOT_001_Heartwood_Sprout.png'),
+ WBS_SUNSCAR_PET:require('../../assets/dungeon-shop/pets/portraits/WORLD_BOSS_PET_SUNSCAR_001_Sunscale_Hatchling.png'),
+ WBS_FROSTMARCH_PET:require('../../assets/dungeon-shop/pets/portraits/WORLD_BOSS_PET_FROSTMARCH_001_Rimebound_Wisp.png'),
 };
 
 const OFFER_PET_REWARD_IDS:Readonly<Record<string,string>>={

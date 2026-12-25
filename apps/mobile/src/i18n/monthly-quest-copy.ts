@@ -1,8 +1,8 @@
 import {idText} from './indonesian';
-import {portuguese} from './pt-br';
+import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
 import {SUPPORTED_LANGUAGES} from './languages';
-import {interpolateTranslation,type TranslationParams} from './translator';
+import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 
 /** Fixed monthly quest milestone UI copy, ordered DE / ES / NL / IT / FR / RU / TR. */
 type SevenLocales=readonly [string,string,string,string,string,string,string];
@@ -36,10 +36,11 @@ const rows={
  "Lv":["St.","Nv.","Lv","Lv","Niv.","ур.","Sv."],
 } as const satisfies Record<string,SevenLocales>;
 
-export function monthlyQuestText(language:Language,source:keyof typeof rows,params:TranslationParams={}):string{
+function monthlyQuestTextBase(language:Language,source:keyof typeof rows,params:TranslationParams={}):string{
  if(language==='id')return interpolateTranslation(idText(source),params);
- if(language==='pt')return interpolateTranslation(portuguese(source),params);
+ if(isPackLanguage(language))return interpolateTranslation(packText(language,source),params);
  const index=SUPPORTED_LANGUAGES.indexOf(language)-1;
  const translated=index>=0?rows[source][index]:source;
  return interpolateTranslation(translated??source,params);
 }
+export function monthlyQuestText(language:Language,source:keyof typeof rows,params:TranslationParams={}):string{return fillGap(language,source,monthlyQuestTextBase(language,source,params),params);}

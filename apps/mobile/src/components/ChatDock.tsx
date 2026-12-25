@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
 import {useSocialText} from '../i18n/social';
 import {useMemo} from 'react';
 import {Pressable,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
@@ -19,6 +21,7 @@ function chatDockTime(value:string){
 }
 
 export function ChatDock({enabled,onOpen,lines=1,selectedChannel=1,unreadCount=0,mentionCount=0,active=true}:{enabled:boolean;onOpen:()=>void;lines?:1|2|3;selectedChannel?:number;unreadCount?:number;mentionCount?:number;active?:boolean}){
+ const language=useGameLanguage();
  const st=useSocialText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
@@ -30,7 +33,7 @@ export function ChatDock({enabled,onOpen,lines=1,selectedChannel=1,unreadCount=0
  const rows=enabled?mergeLiveForgeChat(history,live.rows):[];
  const shown=rows.slice(-lines),latest=shown[shown.length-1],height=lines===1?48:lines===2?88:120;
  const attention=[mentionCount>0?st('{count} mentions',{count:mentionCount}):null,unreadCount>0?st('{count} unread',{count:unreadCount}):null].filter(Boolean).join(', ');
- const label=latest?st('Open chat. Latest World message from {name}: {message}',{name:latest.sender_name,message:latest.body})+(attention?'. '+attention:''):st('Open chat')+(attention?'. '+attention:'');
+ const label=latest?st('Open chat. Latest World message from {name}: {message}',{name:latest.sender_name,message:'forge' in latest?contentText(language,latest.body):latest.body})+(attention?'. '+attention:''):st('Open chat')+(attention?'. '+attention:'');
  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={st('Opens full chat')} onPress={onOpen} style={({pressed})=>[s.dock,lines===1&&s.singleDock,narrow&&s.dockNarrow,{minHeight:height},pressed&&s.pressed]}>
    <View style={[s.iconFrame,narrow&&s.iconFrameNarrow]}><ThemedIcon name="chat" size={20}/></View>
    <View style={s.messages}>{(shown.length?shown:[null]).map(row=>{const time=row&&showTime?chatDockTime(row.created_at):'';return <View key={row?.id??'empty'} style={s.line}>
@@ -38,7 +41,7 @@ export function ChatDock({enabled,onOpen,lines=1,selectedChannel=1,unreadCount=0
      <Text numberOfLines={1} style={s.channel}>{enabled?st('WORLD'):st('CHAT')}</Text>
      {row?<><Text style={s.separator}>·</Text><View style={s.playerName}><PlayerStyledName name={row.sender_name} nameStyle={'forge' in row?undefined:row.player_name_style??undefined} reduceMotion numberOfLines={1} style={s.name}/></View>{time?<Text style={s.time}>{time}</Text>:null}</>:null}
     </View>
-    {row&&'forge' in row?<View style={s.bodyWrap}><Text numberOfLines={lines===1?2:1} style={s.body}>{st('{name} crafted',{name:row.forge.characterName})} <Text style={{color:rarityNameColor(row.forge.rarity,C.dark,C.text),fontWeight:'800'}}>{rarityMeta(row.forge.rarity).label} {row.forge.equipmentName}</Text>{row.count>1?' '+st('+{count} more Epic+ crafts',{count:row.count-1}):''}</Text></View>:row?<View style={s.bodyWrap}><ChatMessageText body={row.body.replace(/\s+/g,' ').trim()} compact numberOfLines={lines===1?2:1} style={s.body}/></View>:<Text numberOfLines={1} style={s.empty}>{enabled?st('World chat is quiet.'):st('Tap to open chat.')}</Text>}
+    {row&&'forge' in row?<View style={s.bodyWrap}><Text numberOfLines={lines===1?2:1} style={s.body}>{st('{name} crafted',{name:row.forge.characterName})} <Text style={{color:rarityNameColor(row.forge.rarity,C.dark,C.text),fontWeight:'800'}}>{contentText(language,rarityMeta(row.forge.rarity).label)} {contentText(language,row.forge.equipmentName)}</Text>{row.count>1?' '+st('+{count} more Epic+ crafts',{count:row.count-1}):''}</Text></View>:row?<View style={s.bodyWrap}><ChatMessageText body={row.body.replace(/\s+/g,' ').trim()} compact numberOfLines={lines===1?2:1} style={s.body}/></View>:<Text numberOfLines={1} style={s.empty}>{enabled?st('World chat is quiet.'):st('Tap to open chat.')}</Text>}
    </View>})}</View>
    <View style={s.trailing}>{mentionCount>0||unreadCount>0?<View style={[s.attention,narrow&&s.attentionNarrow]}>{mentionCount>0?<View style={s.mentionBadge}><Text style={s.mentionText}>@{mentionCount>9?'9+':mentionCount}</Text></View>:null}{unreadCount>0?<View style={s.unreadBadge}><Text style={s.unreadText}>{unreadCount>99?'99+':unreadCount}</Text></View>:null}</View>:null}<Text style={s.open}>›</Text></View>
  </Pressable>;

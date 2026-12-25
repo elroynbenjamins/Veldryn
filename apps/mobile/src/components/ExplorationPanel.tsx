@@ -1,3 +1,5 @@
+import {countText} from '../i18n/context-text';
+import {contentText} from '../i18n/content-text';
 import {recentScreenText} from '../i18n/recent-screens';
 import {accountExplorationProgress,explorationSkillView} from '../core/account-exploration-progress';
 import {SCOUT_ACTION_COPY} from '../i18n/scouting-actions-review';
@@ -56,7 +58,7 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
 
   <View style={s.sectionHeading}>
    <Text style={s.sectionTitle}>{p('CURRENT REGION SURVEYS')}</Text>
-   <Text style={s.sectionProgress}>{mapped}/{currentRoutes.length} {t('MAPPED')}</Text>
+   <Text style={s.sectionProgress}>{countText(language,`${mapped}/${currentRoutes.length}`,t('MAPPED'))}</Text>
   </View>
   {!currentRoutes.length?<Text style={s.body}>{p('No scouting surveys are available in this region yet.')}</Text>:null}
   {shownRoutes.map(route=>{
@@ -67,15 +69,15 @@ export function ExplorationPanel({state,onCommand}:{state:GameState;onCommand:(c
    const prerequisite=unmetScoutingPrerequisite(route,explored);
    const ready=here&&available&&characterReady&&explorationReady&&!prerequisite;
    const found=!!route.unlockMonsterId&&state.unlockedMonsterIds.includes(route.unlockMonsterId);
-   const stateLabel=completed?t('MAPPED'):!available?t('In Development'):!characterReady?'CHAR LV '+route.requiredLevel:!explorationReady?'EXP LV '+route.requiredExplorationLevel:prerequisite?p('PRIOR SURVEY'):!here?t('TRAVEL'):t('READY');
+   const stateLabel=completed?t('MAPPED'):!available?t('In Development'):!characterReady?contentText(language,'CHAR LV {level}',{level:route.requiredLevel}):!explorationReady?contentText(language,'EXP LV {level}',{level:route.requiredExplorationLevel}):prerequisite?p('PRIOR SURVEY'):!here?t('TRAVEL'):t('READY');
    const buttonLabel=!available?t('In Development'):!characterReady?p('Character Lv')+' '+route.requiredLevel:!explorationReady?p('Exploration Lv')+' '+route.requiredExplorationLevel:prerequisite?p('Finish prior survey'):!here?p('Travel to')+' '+(zone?.name??route.zoneId):completed?t('Scout again'):t('Scout');
    return <View key={route.id} style={[s.route,ready&&s.routeReady]}>
     <View style={s.inline}>
-     <View style={s.flex}><Text style={s.routeName}>{route.name}</Text></View>
+     <View style={s.flex}><Text style={s.routeName}>{contentText(language,route.name)}</Text></View>
      <Text style={[s.tag,ready?s.tagReady:completed?s.tagFound:s.tagLocked]}>{stateLabel}</Text>
     </View>
     <Text style={s.routeMeta}>{zone?.name??route.zoneId} · {Math.round(route.seconds*earlyActionTimeScale(exploration)/explorationScoutingSpeedMultiplier(exploration))}s · {route.xp} {p('Exploration XP')} · {p('Exp Lv')} {route.requiredExplorationLevel}</Text>
-    {prerequisite?<Text style={s.prerequisite}>{p('First map')} {prerequisite.name}</Text>:null}
+    {prerequisite?<Text style={s.prerequisite}>{p('First map')} {contentText(language,prerequisite.name)}</Text>:null}
     {route.unlockMonsterId?<Text style={s.reward}>{found?t('Encounter revealed'):t('Reveals a regional encounter')}</Text>:null}
     {route.unlockZoneId?<Text style={s.reward}>{completed?p('Route discovered to'):p('Discovers the route to')} {WORLD_ZONES.find(item=>item.id===route.unlockZoneId)?.name??route.unlockZoneId}</Text>:null}
     <GameButton compact title={buttonLabel} disabled={!ready} tone={ready?'primary':'secondary'} onPress={()=>onCommand({type:'explore',args:{id:route.id}})}/>

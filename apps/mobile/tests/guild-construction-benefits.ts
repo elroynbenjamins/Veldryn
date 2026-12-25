@@ -1,7 +1,7 @@
 import {GUILD_CONSTRUCTION_BLUEPRINTS} from '../src/content/guild-construction-blueprints';
 import {guildConstructionBenefits,GUILD_SHOP_ITEM_QUALITY,GUILD_SHOP_QUALITY_TIER,guildShopQualityUnlocked} from '../src/content/guild-construction-benefits';
 export {};
-const fs=require('fs') as {readFileSync:(path:string,enc:string)=>string};
+const fs=require('fs') as {readFileSync:(path:string,enc:string)=>string;readdirSync:(path:string)=>string[]};
 function ok(value:unknown,message:string){if(!value)throw new Error(message);}
 const levels:Record<string,number>={
  hall_1:1,hall_2:3,hall_3:6,hall_4:10,
@@ -40,9 +40,23 @@ for(const [building,field,values] of [
 ok(guildConstructionBenefits(completed('treasury_1')).guildTokenWeeklyCap===275,'Treasury I cap');
 ok(guildConstructionBenefits(completed('treasury_1','treasury_2')).guildTokenWeeklyCap===300,'Treasury II cap');
 const sql=fs.readFileSync('../../backend/supabase/migrations/20261104000018_guild_construction_perks_authority.sql','utf8');
+// The live quality of an item is the first map plus every later correction.
+const folder='../../backend/supabase/migrations/';
+const serverQuality=new Map<string,string>();
+for(const file of fs.readdirSync(folder).filter(name=>name.endsWith('.sql')).sort()){
+ const text=fs.readFileSync(folder+file,'utf8');
+ for(const [statement] of text.matchAll(/update public\.guild_shop_reward_catalogue\s+set quality_tier\s*=[\s\S]*?;/g)){
+  const ids=(list:string)=>[...list.matchAll(/'([a-z0-9_]+)'/g)].map(match=>match[1]);
+  for(const [,list,tier] of statement.matchAll(/when item_id in\(([^)]*)\) then '(\w+)'/g))for(const id of ids(list))serverQuality.set(id,tier);
+  const fixed=statement.match(/quality_tier\s*=\s*'(\w+)'\s+where item_id in\s*\(([^)]*)\)/);
+  if(fixed)for(const id of ids(fixed[2]))serverQuality.set(id,fixed[1]);
+ }
+}
+ok(serverQuality.size>=8,'The server quality map must be found in the migrations');
 for(const [itemId,quality] of Object.entries(GUILD_SHOP_ITEM_QUALITY)){
  ok(GUILD_SHOP_QUALITY_TIER[quality]>=0,'Unknown Guild Shop quality '+itemId);
- ok(sql.includes("'"+itemId+"'"),'SQL quality map missing '+itemId);
+ // Items the server does not name keep its column default, standard.
+ ok((serverQuality.get(itemId)??'standard')===quality,`Guild Shop quality differs for ${itemId}: app ${quality}, server ${serverQuality.get(itemId)??'standard'}`);
 }
 for(const fragment of [
  'guild_construction_shop_tier_guard','guild_construction_color_edit_guard',

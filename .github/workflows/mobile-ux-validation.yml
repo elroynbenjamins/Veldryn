@@ -10,14 +10,14 @@ on:
     branches: [main]
     paths:
       - 'apps/mobile/**'
-      - 'tools/mobile-core-tests.json'
+      - 'tools/test-discovery.json'
       - 'tools/run-mobile-test-batch.mjs'
       - 'tools/run-mobile-tests.mjs'
       - '.github/workflows/mobile-ux-validation.yml'
   pull_request:
     paths:
       - 'apps/mobile/**'
-      - 'tools/mobile-core-tests.json'
+      - 'tools/test-discovery.json'
       - 'tools/run-mobile-test-batch.mjs'
       - 'tools/run-mobile-tests.mjs'
       - '.github/workflows/mobile-ux-validation.yml'

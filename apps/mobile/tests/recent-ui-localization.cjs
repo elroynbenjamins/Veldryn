@@ -46,6 +46,7 @@ for(const source of [
  ...Object.values(PLAYER_BADGE_UNLOCK_HINTS),
  ...Object.values(SUPPORTER_BADGE_UNLOCK_HINTS),
 ])assert.ok(Object.hasOwn(rows,source)||Object.hasOwn(accountTranslationRows,source),'untranslated badge source '+source);
+const marketRows=fs.readFileSync(path.join(root,'i18n/market-text.ts'),'utf8');
 for(const relative of [
  'screens/CommunityRoadmapScreen.tsx',
  'screens/MarketInboxPanel.tsx',
@@ -60,11 +61,13 @@ for(const relative of [
  const source=fs.readFileSync(path.join(root,relative),'utf8');
  const tree=ts.createSourceFile(relative,source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
  assert.equal(tree.parseDiagnostics.length,0,relative+' parses');
- assert.ok(source.includes('recentScreenText'),relative+' uses new translations');
+ // The Market has its own catalog in front of the shared ones; market-text.cjs checks it.
+ const market=relative==='screens/MarketInboxPanel.tsx';
+ assert.ok(source.includes(market?'marketText(':'recentScreenText'),relative+' uses new translations');
  function visit(node){
   if(ts.isCallExpression(node)&&['r','a'].includes(node.expression.getText(tree))&&node.arguments.length&&ts.isStringLiteral(node.arguments[0])){
    const value=node.arguments[0].text;
-   assert.ok(Object.hasOwn(rows,value)||Object.hasOwn(accountTranslationRows,value),relative+' missing '+value);
+   assert.ok(Object.hasOwn(rows,value)||Object.hasOwn(accountTranslationRows,value)||market&&marketRows.includes('\n '+JSON.stringify(value)+':['),relative+' missing '+value);
   }
   ts.forEachChild(node,visit);
  }

@@ -1,3 +1,5 @@
+import {useGameLanguage} from '../i18n/GameLanguageProvider';
+import {contentText} from '../i18n/content-text';
 import {guildBossArenaArtV2,type GuildBossArenaKeyV2} from '../theme/guild-boss-arena-art-v2';
 import {useCombatEffectQualityV2} from '../storage/combat-effect-preferences-v2';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -20,6 +22,7 @@ export type ReplayVisualActorV2=CombatPortraitActorV2;
 export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serverCursorMs,quality:qualityOverride,anchors:rawAnchors,focusActorId,onActorPress,actorStates,bossWarning,showBossWarning=false,reduceMotionSetting=false,companionAssist,actorStateCursorMs,guildBossArenaKey,visibleEventCount}:{
  encounterId:string;revision:string;actors:readonly ReplayVisualActorV2[];events:readonly VisualReplayEventV2[];serverCursorMs:number;quality?:EffectQualityV2;anchors?:readonly ReplayActorAnchorV2[];focusActorId?:string;onActorPress?:(id:string)=>void;actorStates?:readonly CombatCardStateV2[];actorStateCursorMs?:number;visibleEventCount?:number;guildBossArenaKey?:GuildBossArenaKeyV2;bossWarning?:BossWarningState;showBossWarning?:boolean;reduceMotionSetting?:boolean;companionAssist?:{encounterId:string;revision:string;atMs:number;actorId:string;companionId:string};
 }){
+ const language=useGameLanguage();
  const deviceQuality=useCombatEffectQualityV2(),quality=qualityOverride??deviceQuality;
  const [active,setActive]=useState(AppState.currentState==='active'),[systemReduced,setReduced]=useState(true);
  const reduced=reduceMotionSetting||systemReduced;
@@ -98,7 +101,7 @@ export function CombatReplayCueLayerV2({encounterId,revision,actors,events,serve
   </View>
  </View>:null}
  <View style={s.slot} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-  {visuals.map((v,i)=><Animated.View key={i} style={[s.cue,{borderColor:v.color,opacity,transform:[{scale}]}]}><Text numberOfLines={1} style={[s.glyph,{color:v.color}]}>{v.glyph}</Text><Text numberOfLines={1} style={[s.label,{color:v.color}]}>{v.label}</Text></Animated.View>)}
+  {visuals.map((v,i)=><Animated.View key={i} style={[s.cue,{borderColor:v.color,opacity,transform:[{scale}]}]}><Text numberOfLines={1} style={[s.glyph,{color:v.color}]}>{v.glyph}</Text><Text numberOfLines={1} style={[s.label,{color:v.color}]}>{contentText(language,v.label)}</Text></Animated.View>)}
  </View></View>;
 }
 function OutcomeArt({shape,color,glyph,detailed,rotation}:{shape:CueVisual['shape'];color:string;glyph:string;detailed:boolean;rotation:number}){

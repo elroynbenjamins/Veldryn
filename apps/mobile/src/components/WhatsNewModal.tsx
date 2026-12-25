@@ -39,8 +39,9 @@ export function WhatsNewModal({mode='highlights',onModeChange,visible,currentVer
    </View>;
   });
  };
- const installedNotes=notes.filter(note=>compareReleaseVersions(note.version,currentVersion)<=0).slice(0,8);
- const upcomingNotes=notes.filter(note=>compareReleaseVersions(note.version,currentVersion)>0).slice(0,2);
+ const orderedNotes=[...notes].sort((a,b)=>compareReleaseVersions(b.version,a.version));
+ const installedNotes=orderedNotes.filter(note=>compareReleaseVersions(note.version,currentVersion)<=0).slice(0,8);
+ const upcomingNotes=orderedNotes.filter(note=>compareReleaseVersions(note.version,currentVersion)>0).slice(0,2);
  return <GameModalSurface visible={visible} onClose={onClose} reduceMotion={reduceMotion} presentation="dialog">
   <GameModalHeader domain="events" eyebrow={t('VELDRYN RELEASES')} title={t(mode==='details'?'Detailed Patch Notes':"What's New")} onClose={onClose}/>
   <Text style={s.current}>{t('Installed version {version}',{version:currentVersion})}</Text>

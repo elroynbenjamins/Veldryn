@@ -57,14 +57,14 @@ function GameModalWindow({visible,onClose,presentation='sheet',children,surfaceS
 }
 
 /** `domain` applies the 2.0 gameplay accent: a heading marker and accent title on the neutral surface. */
-export function GameModalHeader({eyebrow,title,onClose,closeDisabled=false,leading,trailing,titleColor,domain}:{eyebrow?:string;title:string;titleColor?:string;onClose:()=>void;closeDisabled?:boolean;leading?:ReactNode;trailing?:ReactNode;domain?:GameplayDomainV2}){
+export function GameModalHeader({eyebrow,title,onClose,closeDisabled=false,closeHitSlop,leading,trailing,titleColor,domain}:{eyebrow?:string;title:string;titleColor?:string;onClose:()=>void;closeDisabled?:boolean;closeHitSlop?:number;leading?:ReactNode;trailing?:ReactNode;domain?:GameplayDomainV2}){
   const language=useGameLanguage();
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),accent=domain?gameplayAccentV2(C,domain):undefined;
   return <View style={s.header}>
     {leading}
     <View style={[s.headerCopy,accent?[s.headerMarked,{borderLeftColor:accent}]:undefined]}>{eyebrow?<Text style={[s.eyebrow,accent?{color:accent}:undefined]}>{eyebrow}</Text>:null}<Text accessibilityRole="header" style={[s.title,titleColor?{color:titleColor}:accent&&!eyebrow?{color:accent}:undefined]}>{title}</Text></View>
     {trailing}
-    <Pressable accessibilityRole="button" accessibilityLabel={sharedText(language,'Close')} accessibilityState={{disabled:closeDisabled}} disabled={closeDisabled} onPress={onClose} style={({pressed})=>[s.close,pressed&&!closeDisabled&&s.pressed,closeDisabled&&s.disabled]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={sharedText(language,'Close')} accessibilityState={{disabled:closeDisabled}} disabled={closeDisabled} hitSlop={closeHitSlop} onPress={onClose} style={({pressed})=>[s.close,pressed&&!closeDisabled&&s.pressed,closeDisabled&&s.disabled]}>
       <Text style={s.closeText}>×</Text>
     </Pressable>
   </View>;

@@ -1,6 +1,13 @@
 /** English source text to translation, used when a screen's own catalog has none. See ../gap-fill.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const ES_GAP_ROWS:Readonly<Record<string,string>>={
+ "Longest credited settlement":"Liquidación acreditada más larga",
+ "Largest historical settlement count":"Mayor recuento histórico de una liquidación",
+ "Historical credited duration of a single settlement, not uninterrupted activity.":"Duración histórica acreditada de una sola liquidación, no de una actividad ininterrumpida.",
+ "Historical reward counter, which can count combat kills or non-combat actions.":"Contador histórico de recompensas que puede contar bajas en combate o acciones fuera de combate.",
+ "Fallen Knight Defeated":"Caballero Caído derrotado",
+ "Defeat the Fallen Knight on any character.":"Derrota al Caballero Caído con cualquier personaje.",
+
  "Supply Journey":"Viaje de suministros",
  "Rewards Inbox":"Bandeja de recompensas",
  "World Milestones":"Hitos del mundo",

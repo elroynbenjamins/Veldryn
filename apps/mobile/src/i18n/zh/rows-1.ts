@@ -1,6 +1,13 @@
 /** English source text to Simplified Chinese. A key may be a template: see ../gap-patterns.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const ZH_ROWS_1:Readonly<Record<string,string>>={
+ "Longest credited settlement":"最长已计入结算时长",
+ "Largest historical settlement count":"最高历史结算计数",
+ "Historical credited duration of a single settlement, not uninterrupted activity.":"单次结算计入的历史时长，并非连续活动时长。",
+ "Historical reward counter, which can count combat kills or non-combat actions.":"历史奖励计数器，可记录战斗击杀或非战斗行动。",
+ "Fallen Knight Defeated":"已击败堕落骑士",
+ "Defeat the Fallen Knight on any character.":"使用任意角色击败堕落骑士。",
+
  "Companion expeditions":"伙伴远征",
  "New offers in":"新派遣刷新剩余",
  "New offers available — refresh":"有新的派遣，请刷新",

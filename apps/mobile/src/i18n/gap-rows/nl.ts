@@ -1,6 +1,13 @@
 /** English source text to translation, used when a screen's own catalog has none. See ../gap-fill.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const NL_GAP_ROWS:Readonly<Record<string,string>>={
+ "Longest credited settlement":"Langste toegekende afrekening",
+ "Largest historical settlement count":"Hoogste historische afrekeningsteller",
+ "Historical credited duration of a single settlement, not uninterrupted activity.":"Historisch toegekende duur van één afrekening, niet van een ononderbroken activiteit.",
+ "Historical reward counter, which can count combat kills or non-combat actions.":"Historische beloningsteller die zowel verslagen vijanden als niet-gevechtsacties kan tellen.",
+ "Fallen Knight Defeated":"Gevallen Ridder verslagen",
+ "Defeat the Fallen Knight on any character.":"Versla de Gevallen Ridder met een willekeurig personage.",
+
  "Supply Journey":"Voorraadreis",
  "Rewards Inbox":"Beloningen-inbox",
  "World Milestones":"Wereldmijlpalen",

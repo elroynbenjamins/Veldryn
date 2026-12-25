@@ -363,6 +363,10 @@ try{
  await no(/exists for staging only/,'clear-testers','production');
  const cleared=await ok('clear-testers','staging');assert.match(cleared,/tester 1: world_boss, test account, added /);assert.match(cleared,/PASS: 1 tester\(s\) removed/);assert.ok(!cleared.includes(id)&&!cleared.includes('someone@'));
  assert.equal(await one(world.database,`select private.live_mode_allows_v1('world_boss','${id}')::text`),'false');
+ // Goods left in the Market from an earlier test are no testers: named apart, and no reason to stop on staging.
+ await simple(world.database,`update public.ops_remote_config set current_value='{"mode":"accounts","accounts":["${id}"]}' where config_key='feature.player_market.goods'`);
+ const leftover=await ok('inspect','staging');assert.match(leftover,/all three modes closed, no testers; 1 account\(s\) still have goods/);assert.ok(!leftover.includes(id));
+ assert.match(await ok('clear-testers','staging'),/PASS: 0 tester\(s\) removed/);
  assert.match(await ok('rehearse','staging'),/Rehearsal on staging passed/);
  pass('rehearsal: hidden, added, refunded, removed and cleaned up; also after a failure or an interruption');
  console.log('release-207-database: ok');

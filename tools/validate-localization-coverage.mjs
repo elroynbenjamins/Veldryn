@@ -484,7 +484,7 @@ for(const {questId,text} of STORY_DISCOVERIES)ask(text[0],`quest ${questId} disc
   const equipment=guide.codexEquipment(classId);
   for(const build of guide.codexBuilds(classId))for(const text of [build.name,build.keystone,...build.skills])shown(text,`class codex ${classId} build`);
   for(const item of [...equipment.weapons,...equipment.offhands])shown(item.name,`class codex ${classId} equipment`);
-  for(const skill of guide.codexClassSkills(classId))for(const text of [skill.name,...skill.bonuses.map(row=>row.label)])shown(text,`class codex ${classId} class skill`);
+  for(const passive of guide.codexClassPassives(classId))shown(passive.label,`class codex ${classId} class passive`);
   shown(selection.classSelectionDetails(classId).style.name,`class codex ${classId} hunting style`);
   for(const node of statTreeV2(classId).nodes)shown(node.name,`stat tree ${classId}`,codex.statTreePathText);
  }

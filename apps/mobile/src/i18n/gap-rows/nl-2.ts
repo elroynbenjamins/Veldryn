@@ -1711,6 +1711,7 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Dit contract is verlopen.",
  "This contract reward was already claimed.":"De beloning van dit contract is al opgehaald.",
  "The account has reached its character claim limit for this objective.":"Het account heeft het maximale aantal personages bereikt dat dit doel kan ophalen.",
+ "Combat skill is at maximum level.":"De gevechtsvaardigheid heeft het maximumniveau bereikt.",
  "Both class skills are at maximum level.":"Beide klassevaardigheden zijn op het maximumniveau.",
  "Not gear":"Geen uitrusting",
  "This gear belongs to another class":"Deze uitrusting hoort bij een andere klasse",

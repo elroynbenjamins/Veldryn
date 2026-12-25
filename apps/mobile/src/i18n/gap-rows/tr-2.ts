@@ -1740,6 +1740,7 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract reward was already claimed.":"Bu sözleşmenin ödülü zaten alındı.",
  "The account has reached its character claim limit for this objective.":"Hesap, bu hedef için karakter ödül sınırına ulaştı.",
  "Complete the contract before claiming its cache.":"Sandığını almadan önce sözleşmeyi tamamla.",
+ "Combat skill is at maximum level.":"Savaş becerisi en yüksek seviyeye ulaştı.",
  "Both class skills are at maximum level.":"Her iki sınıf becerisi de en yüksek seviyede.",
  "Not gear":"Ekipman değil",
  "This gear belongs to another class":"Bu ekipman başka bir sınıfa ait",

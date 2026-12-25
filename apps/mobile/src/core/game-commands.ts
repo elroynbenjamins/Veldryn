@@ -503,7 +503,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   }
   case 'gear_unequip':{
    state=unequipCraftedGearInstance(state,text(a,'instanceId',180));
-   if(state.character)state.character.currentHp=Math.min(state.character.currentHp,game.effectiveStats(state).hp);
+   if(state.character)state.character.currentHp=Math.min(state.character.currentHp,game.soloHuntEffectiveStats(state).hp);
    message='Equipment copy unequipped';break;
   }
   case 'gear_move':state=moveCraftedGearInstance(state,text(a,'instanceId',180),oneOf(a.to,['inventory','bank','equipment_pouch']));message='Equipment copy transferred';break;

@@ -60609,6 +60609,10 @@ function combatLevelFromXpV2(xp) {
   while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
   return level;
 }
+function combatTotalXpForLevelV2(level) {
+  if (level < 1 || level > COMBAT_LEVEL_CAP_V2) return 0;
+  return F[level];
+}
 function combatXpProgressV2(xp) {
   const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
   const floor = F[level], next = maxed ? floor : F[level + 1];
@@ -60619,6 +60623,18 @@ function combatXpProgressV2(xp) {
 // ../apps/mobile/src/core/class-skills.ts
 var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
 var CLASS_DRILL_BASE_XP = 24;
+var MAX_COMBINED_CLASS_XP = combatTotalXpForLevelV2(COMBAT_LEVEL_CAP_V2);
+function classPassiveLegacyV3(c) {
+  const rows3 = characterClassSkills(c), prior = c.classPassiveLegacyV3, original = prior?.originalXp;
+  const valid = prior?.version === 3 && prior.characterId === c.id && prior.classId === c.classId && Array.isArray(original) && original.length === 2 && original.every((xp, i) => Number.isSafeInteger(xp) && xp >= 0 && xp <= rows3[i].xp) && Array.isArray(prior.originalFractionalXp) && prior.originalFractionalXp.length === 2 && prior.originalFractionalXp.every((x) => Number.isFinite(x) && x >= 0 && x < 1);
+  return valid ? prior : { version: 3, characterId: c.id, classId: c.classId, originalXp: [rows3[0].xp, rows3[1].xp], originalFractionalXp: [carryFor(c, rows3[0].skillId), carryFor(c, rows3[1].skillId)] };
+}
+var combinedClassXpRaw = (c) => characterClassSkills(c).reduce((sum2, row) => sum2 + row.xp, 0);
+var combinedClassXpRoom = (c) => Math.max(0, MAX_COMBINED_CLASS_XP - combinedClassXpRaw(c));
+function carryFor(c, skillId) {
+  const v = c.classSkillRemainders?.[skillId];
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(0.999999999, v)) : 0;
+}
 var normalizeTrainingFocus = (v) => v === "primary" || v === "secondary" ? v : "balanced";
 function normalizeClassSkills(id2, raw2) {
   const rows3 = Array.isArray(raw2) ? raw2 : [];
@@ -60640,27 +60656,31 @@ function normalizeClassDrills(raw2) {
   if (!raw2 || !Number.isSafeInteger(raw2.lastClaimAtMs) || raw2.lastClaimAtMs < 0) return void 0;
   return { lastClaimAtMs: raw2.lastClaimAtMs, progressMs: Math.min(59999, Math.max(0, Math.floor(Number(raw2.progressMs) || 0))), focus: normalizeTrainingFocus(raw2.focus), xpPerDrill: Math.max(CLASS_DRILL_BASE_XP, Math.min(120, Number(raw2.xpPerDrill) || CLASS_DRILL_BASE_XP)) };
 }
-function trainingFocusShares(focus) {
-  return focus === "primary" ? [0.75, 0.25] : focus === "secondary" ? [0.25, 0.75] : [0.5, 0.5];
-}
 function awardClassSkillXp(c, pool, _focus) {
-  const shares = trainingFocusShares("balanced"), remainders = { ...c.classSkillRemainders ?? {} };
-  if (!Number.isFinite(pool)) pool = 0;
-  const awards = [];
-  const classSkills = characterClassSkills(c).map((s, i) => {
-    const prior = Number.isFinite(remainders[s.skillId]) ? Math.max(0, Math.min(0.999999, remainders[s.skillId])) : 0;
-    const amount = Math.max(0, pool) * shares[i] + prior;
-    const whole = Math.floor(amount + 1e-9), gain = Math.min(MAX_CLASS_SKILL_XP - s.xp, whole);
-    remainders[s.skillId] = s.xp + gain >= MAX_CLASS_SKILL_XP ? 0 : Math.max(0, amount - whole);
-    awards.push({ skillId: s.skillId, xp: gain });
-    return { ...s, xp: s.xp + gain, level: classCombatSkillLevelFromXp(s.xp + gain) };
-  });
-  return { character: { ...c, classSkills, classSkillRemainders: remainders }, awards };
+  const rows3 = characterClassSkills(c), room = combinedClassXpRoom(c), oldTotal = combinedClassXpRaw(c), legacy = classPassiveLegacyV3(c);
+  if (room === 0) return { character: { ...c, classPassiveLegacyV3: legacy }, awards: rows3.map((row) => ({ skillId: row.skillId, xp: 0 })) };
+  const carry = rows3.reduce((sum2, row) => sum2 + carryFor(c, row.skillId), 0), requested = Number.isFinite(pool) ? Math.max(0, pool) : 0;
+  const exact2 = Math.min(room, requested + carry), whole = Math.floor(exact2 + 1e-9), gain = Math.min(room, whole);
+  const primary = Math.floor(gain / 2) + (gain % 2 && oldTotal % 2 === 0 ? 1 : 0), amounts = [primary, gain - primary];
+  const remainders = Object.fromEntries(rows3.map((row, i) => [row.skillId, i === 0 && gain < room ? Math.max(0, exact2 - whole) : 0]));
+  const classSkills = rows3.map((row, i) => ({ ...row, xp: row.xp + amounts[i], level: classCombatSkillLevelFromXp(row.xp + amounts[i]) }));
+  return { character: { ...c, classPassiveLegacyV3: legacy, classSkills, classSkillRemainders: remainders }, awards: rows3.map((row, i) => ({ skillId: row.skillId, xp: amounts[i] })) };
 }
-function characterClassEffects(c) {
-  const [a, b] = characterClassSkills(c).map((s) => (s.level - 1) / 99);
+function clampClassSkillReward(c, reward5) {
+  if (!reward5.classSkillXp) return reward5;
+  const rows3 = characterClassSkills(c), room = combinedClassXpRoom(c);
+  let left = room;
+  const classSkillXp = rows3.map((row) => {
+    const amount = reward5.classSkillXp.find((entry2) => entry2.skillId === row.skillId)?.xp ?? 0;
+    const xp = Math.min(left, Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0);
+    left -= xp;
+    return { skillId: row.skillId, xp };
+  });
+  return { ...reward5, classSkillXp, nextCombatClassSkillRemainders: room === 0 ? c.classSkillRemainders : left === 0 ? Object.fromEntries(rows3.map((row) => [row.skillId, 0])) : reward5.nextCombatClassSkillRemainders };
+}
+function classPassiveEffectsFor(classId, a, b) {
   const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
-  switch (c.classId) {
+  switch (classId) {
     case "IRONWARDEN":
       return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
     case "BASTION":
@@ -60682,6 +60702,27 @@ function characterClassEffects(c) {
   }
   return base;
 }
+function legacyCharacterClassEffects(c) {
+  const [a, b] = characterClassSkills(c).map((row) => (row.level - 1) / 99);
+  return classPassiveEffectsFor(c.classId, a, b);
+}
+function characterClassEffects(c) {
+  const fraction2 = (combinedClassCombatSkillProgress(c).level - 1) / (COMBAT_LEVEL_CAP_V2 - 1);
+  const [a, b] = classPassiveLegacyV3(c).originalXp.map((xp) => Math.max(fraction2, (classCombatSkillLevelFromXp(xp) - 1) / 99));
+  return classPassiveEffectsFor(c.classId, a, b);
+}
+function classTechniqueRankV3(c, legacyHunt = false) {
+  if (legacyHunt) return characterClassSkills(c)[0].level;
+  const visible = (combinedClassCombatSkillProgress(c).level - 1) / (COMBAT_LEVEL_CAP_V2 - 1);
+  return Math.max(classCombatSkillLevelFromXp(classPassiveLegacyV3(c).originalXp[0]), 1 + Math.ceil(visible * 99 - 1e-9));
+}
+function isLegacyPassiveHuntV3(state, targetId) {
+  return targetId !== void 0 && state.activity?.kind === "combat" && state.activity.targetId === targetId && state.activity.classPassivePolicyV3 !== 3;
+}
+function huntClassPassiveEffects(state, targetId) {
+  const c = state.character;
+  return isLegacyPassiveHuntV3(state, targetId) ? legacyCharacterClassEffects(c) : characterClassEffects(c);
+}
 function settleClassDrills(state, now, capSeconds) {
   const c = state.character, drill = normalizeClassDrills(c?.classTraining);
   const empty4 = { xp: 0, gold: 0, kills: 0, items: [], elapsedSeconds: 0 };
@@ -60698,20 +60739,19 @@ function settleClassDrills(state, now, capSeconds) {
     character = earned.character;
     for (const a of earned.awards) awards[a.skillId] = (awards[a.skillId] ?? 0) + a.xp;
   };
-  let completed = characterClassSkills(c).every((s) => s.level === 100) ? 0 : Math.min(1, actions);
+  let completed = combinedClassXpRoom(c) === 0 ? 0 : Math.min(1, actions);
   apply(completed);
-  const shares = trainingFocusShares("balanced");
-  const remainingToCap = Math.max(...characterClassSkills(character).map((s, i) => Math.max(0, Math.ceil((MAX_CLASS_SKILL_XP - s.xp - (character.classSkillRemainders?.[s.skillId] ?? 0)) / (drill.xpPerDrill * shares[i])))));
+  const remainingToCap = Math.max(0, Math.ceil((combinedClassXpRoom(character) - characterClassSkills(character).reduce((sum2, s) => sum2 + carryFor(character, s.skillId), 0)) / drill.xpPerDrill));
   const rest = Math.min(Math.max(0, actions - completed), remainingToCap);
   apply(rest);
   completed += rest;
-  const capped = characterClassSkills(character).every((s) => s.level === 100);
+  const capped = combinedClassXpRoom(character) === 0;
   character = { ...character, classTraining: capped ? void 0 : { ...drill, lastClaimAtMs: now, progressMs: Math.floor(total % 6e4), focus: "balanced" } };
   const qualified = capped ? Math.max(0, Math.min(elapsed, (completed * 6e4 - drill.progressMs) / speed)) : elapsed;
   return { state: { ...state, character }, reward: { ...empty4, elapsedSeconds: Math.floor(elapsed / 1e3), qualifyingActivitySeconds: Math.floor(qualified / 1e3), trainingActions: completed, classSkillXp: Object.entries(awards).map(([skillId, xp]) => ({ skillId, xp })) } };
 }
 function combinedClassCombatSkillProgress(c) {
-  const xp = characterClassSkills(c).reduce((sum2, s) => sum2 + Math.max(0, s.xp), 0);
+  const xp = Math.min(MAX_COMBINED_CLASS_XP, combinedClassXpRaw(c));
   return combatXpProgressV2(xp);
 }
 
@@ -63153,7 +63193,7 @@ function applyLocalBalanceSnapshot(state, nowMs = Date.now()) {
   const prestige = companionIds.filter((id2) => combatCompanionDef(id2)?.rarity === "prestige").length, eventOwned = companionIds.filter((id2) => combatCompanionDef(id2)?.origin.type === "event").length;
   const roleSet = new Set(companionIds.map((id2) => combatCompanionDef(id2)?.role).filter(Boolean)), trialRolesReady = ["tank", "damage", "support"].every((role) => roleSet.has(role));
   const trial = state.account.companionTrialProgress?.lifetime, activeAssignments = (state.account.companionAssignments ?? []).filter((row) => row.status === "active").length;
-  const activeSkillLevels = state.skills.reduce((sum2, row) => sum2 + row.level, 0) + (character?.classSkills ?? []).reduce((sum2, row) => sum2 + row.level, 0);
+  const activeSkillLevels = state.skills.reduce((sum2, row) => sum2 + row.level, 0) + (character ? combinedClassCombatSkillProgress(character).level : 0);
   const fallen = state.defeatedBossIds.includes("FALLEN_KNIGHT");
   metrics[BALANCE_METRIC_KEYS.characterLevel] = level;
   metrics[BALANCE_METRIC_KEYS.campaignClaimed] = claimed;
@@ -63311,8 +63351,8 @@ function collectionOwnershipSnapshotFromGameState(state) {
   return { ownedKeys: Object.fromEntries([...keys2].map((key2) => [key2, true])) };
 }
 function combinedAccountSkillLevels(state) {
-  const active2 = state.skills.reduce((sum2, row) => sum2 + row.level, 0) + (state.character?.classSkills ?? []).reduce((sum2, row) => sum2 + row.level, 0);
-  return active2 + (state.otherCharacters ?? []).reduce((sum2, row) => sum2 + row.skills.reduce((a, b) => a + b.level, 0) + (row.character.classSkills ?? []).reduce((a, b) => a + b.level, 0), 0);
+  const active2 = state.skills.reduce((sum2, row) => sum2 + row.level, 0) + (state.character ? combinedClassCombatSkillProgress(state.character).level : 0);
+  return active2 + (state.otherCharacters ?? []).reduce((sum2, row) => sum2 + row.skills.reduce((a, b) => a + b.level, 0) + combinedClassCombatSkillProgress(row.character).level, 0);
 }
 function companionCollectionPercent(state) {
   const ids2 = state.account.unlockedCombatCompanionIds, total = COMBAT_COMPANIONS.filter((def) => PARTY_SIGIL_COMPANIONS_DISCOVERABLE || !PARTY_EVENT_COMPANION_IDS.has(def.id) || !!ids2?.includes(def.id)).length, owned = ids2?.length ?? 0;
@@ -64681,6 +64721,9 @@ function wornGemsV2(project2, state) {
   }
 }
 function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) {
+  return projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview);
+}
+function projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview, huntTargetId) {
   const native = validateNativeGemStatPreviewV2(nativeGemPreview ?? (NATIVE_STAT_GEMS_ENABLED_V2 ? wornGemsV2(projectWornNativeStatGemsV2, state) : void 0));
   if (confirmedTree !== void 0) {
     projectConfirmedTreeEffectsV2(confirmedTree);
@@ -64720,7 +64763,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   hp = Math.ceil(hp * (1 + gems.hp));
   attack *= 1 + gems.attack;
   defense *= 1 + gems.defense;
-  const mastery = characterClassEffects(c);
+  const mastery = huntTargetId === void 0 ? characterClassEffects(c) : huntClassPassiveEffects(state, huntTargetId);
   hp = Math.ceil(hp * mastery.hp);
   attack *= mastery.attack;
   defense *= mastery.defense;
@@ -64869,7 +64912,7 @@ function storedHuntCompactSkills(state, targetId, guardReview = false) {
 }
 function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
   const active2 = state.activity?.kind === "combat" && state.activity.targetId === targetId;
-  return effectiveStats(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId));
+  return projectEffectiveStatsV3(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId), void 0, active2 ? targetId : void 0);
 }
 function settleOutOfCombatRecovery(state, nowMs) {
   if (!state.character || state.activity?.kind === "combat" || !Number.isFinite(nowMs)) return state;
@@ -64914,7 +64957,7 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
       };
     }
   }
-  const next = { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", gemRewardVersion: newHuntGemRewardVersionV2(), ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, ...guardCandidate ? { guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1" } } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
+  const next = { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", classPassivePolicyV3: 3, gemRewardVersion: newHuntGemRewardVersionV2(), ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, ...guardCandidate ? { guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1" } } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
   if (guardCandidate) {
     const input = guardHuntReviewInputV2(next, monsterId, nowMs);
     createGuardEncounterV2(input, Math.min(next.character.currentHp, input.maxHp));
@@ -65129,7 +65172,7 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const c = state.character, baseMonster = MONSTERS.find((x) => x.id === monsterId);
   const activeTree = storedHuntTreeEffects(state, monsterId), tree = projectConfirmedTreeEffectsV2(activeTree);
   const compactSkills = storedHuntCompactSkills(state, monsterId, guardReview);
-  const m = baseMonster, stats4 = effectiveStats(state, activeTree, compactSkills), modifiers = characterPermanentMultipliers(state, nowMs), companion = companionCombatContribution(state);
+  const m = baseMonster, stats4 = projectEffectiveStatsV3(state, activeTree, compactSkills, void 0, monsterId), modifiers = characterPermanentMultipliers(state, nowMs), companion = companionCombatContribution(state);
   const masteryBonuses = monsterMasteryCombatBonuses(state, monsterId);
   const style = classCombatStyle(c.classId), tactic = combatTactic(state.activity?.kind === "combat" ? state.activity.combatTacticId : void 0);
   const environment = state.activity ? environmentEffectForActivity(state.activity).effect : void 0;
@@ -65140,8 +65183,8 @@ function combatRuntimeDetails(state, monsterId, nowMs = Date.now(), elapsedForSu
   const bossPowerMultiplier = m.boss ? 1 + effectGems.boss_power : 1;
   const boostedPower = Math.max(1, Math.round(stats4.power * bossPowerMultiplier));
   const expected = (m.attack * 1.2 + m.defense * 0.8 + m.level * 2.2) * COMBAT_EXPECTED_SCALE;
-  const skillEffects = characterClassEffects(c);
-  const treePenetration = activeTree ? Math.max(0, stats4.penetration - effectiveStats(state).penetration) : 0;
+  const skillEffects = huntClassPassiveEffects(state, monsterId);
+  const treePenetration = activeTree ? Math.max(0, stats4.penetration - projectEffectiveStatsV3(state, void 0, void 0, void 0, monsterId).penetration) : 0;
   const penetrationMultiplier = setCombat.penetrationMultiplier + treePenetration;
   const setOutput = secondary.playerOutputMultiplier * penetrationMultiplier * classCounter.outputMultiplier * (1 + skillEffects.potency) * (usesDamageDrivenHunts(m.zone) ? 1 : 1 + skillEffects.penetration);
   const combatCandy = eventCandyUtilityMultiplier(state, nowMs, "combat");
@@ -65302,7 +65345,7 @@ function averagedRegionalHunt(state, monsterId, runtime) {
   let seconds = 0, damage = 0, healing = 0, onKillHealing = 0;
   const sessionStart = state.activity?.kind === "combat" && state.activity.targetId === monsterId ? state.activity.startedAtMs ?? 0 : 0;
   let encounterStart = sessionStart;
-  const classSkillLevel = characterClassSkills(runtime.c)[0]?.level ?? 1;
+  const classSkillLevel = classTechniqueRankV3(runtime.c, isLegacyPassiveHuntV3(state, monsterId));
   const forecastSupportReady = {};
   const equippedGuardCompanion = runtime.companion.contributionPct > 0 ? COMBAT_COMPANIONS.find((unit) => unit.id === runtime.c.equippedCombatCompanionId) : void 0;
   for (let index = 0; index < count; index++) {
@@ -65455,7 +65498,7 @@ function combatSustainProjection(state, monsterId, hours = 1, options) {
   const nowMs = options?.nowMs ?? Date.now();
   if (options?.freshHunt || state.activity?.kind !== "combat" || state.activity.targetId !== monsterId) {
     const soloHuntTreeV2 = forecastHuntTreeV2(state, monsterId);
-    state = { ...state, activity: { kind: "combat", gemRewardVersion: newHuntGemRewardVersionV2(), targetId: monsterId, combatTacticId: normalizeCombatTactic(options?.tacticId ?? "balanced"), sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(monsterId, nowMs), ...soloHuntTreeV2 ? { soloHuntTreeV2 } : {} } };
+    state = { ...state, activity: { kind: "combat", classPassivePolicyV3: 3, gemRewardVersion: newHuntGemRewardVersionV2(), targetId: monsterId, combatTacticId: normalizeCombatTactic(options?.tacticId ?? "balanced"), sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(monsterId, nowMs), ...soloHuntTreeV2 ? { soloHuntTreeV2 } : {} } };
   }
   if (!state.character) return void 0;
   const guard2 = state.activity?.targetId === monsterId && !!state.activity.guardCheckpointReviewV2;
@@ -65590,7 +65633,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     }
   };
   const equippedAbilityCompanion = prepared.companion.contributionPct > 0 ? COMBAT_COMPANIONS.find((def) => def.id === c.equippedCombatCompanionId) : void 0;
-  const classTechniqueInput = { classId: c.classId, classSkillLevel: characterClassSkills(c)[0]?.level ?? 1 };
+  const classTechniqueInput = { classId: c.classId, classSkillLevel: classTechniqueRankV3(c, isLegacyPassiveHuntV3(state, monsterId)) };
   const equippedAbilityProgress = equippedAbilityCompanion ? state.account.combatCompanionProgress?.[equippedAbilityCompanion.id] : void 0;
   const commonCompanion = equippedAbilityCompanion ? {
     id: equippedAbilityCompanion.id,
@@ -66087,7 +66130,8 @@ function combatRewardFromSimulationV2(state, m, sim, elapsed) {
 }
 function previewStandardActivityRewardWithSupplies(state, effectiveNowMs, rateReview, talents, events) {
   const base = previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, talents, events), mode = dailySupplyActivityMode(state.activity);
-  return mode ? previewDailySupplyTimedReward(state, base, mode) : { reward: base, consumedSeconds: 0, nextRemainders: {} };
+  const result = mode ? previewDailySupplyTimedReward(state, base, mode) : { reward: base, consumedSeconds: 0, nextRemainders: {} };
+  return state.character && state.activity?.kind === "combat" ? { ...result, reward: clampClassSkillReward(state.character, result.reward) } : result;
 }
 function activeIdleRuleForState(state) {
   const character = state.character;
@@ -66519,6 +66563,7 @@ function claimActivitySegmentRaw(state, nowMs, boundaryReview, rateReview, soloT
 }
 function applyCombatSettlementV2(state, nowMs, settledAtMs, idleWindow, supply, reward5, idleStopReason, boundaryReview, soloTree, reviewTerminal = false) {
   if (!state.character || state.activity?.kind !== "combat") throw Error("invalid_combat_settlement_scope");
+  reward5 = clampClassSkillReward(state.character, reward5);
   const xp = state.character.xp + reward5.xp, level = characterLevelFromXp(xp);
   const activeRegion = currentRegionId(state);
   const unlocked = MONSTERS.filter((m) => !m.boss && m.unlockLevel <= level && zoneIdForTarget(m.id) === activeRegion).map((m) => m.id);
@@ -66530,7 +66575,7 @@ function applyCombatSettlementV2(state, nowMs, settledAtMs, idleWindow, supply, 
   const plannedQueueAdvance = idleWindow.shouldStop && !idleWindow.safety && !reward5.stoppedReason?.includes("injured") && !reward5.stoppedReason?.includes("Out of food");
   const continueCompletedCombatGoal = !reviewTerminal && plannedQueueAdvance && !!state.activity.queueManaged && !state.activity.guardCheckpointReviewV2 && !normalizeActivityQueue(state.character.activityQueue, activityQueueCapacity(state)).length;
   const combatStoppedAtMs = reward5.stoppedReason ? Math.min(settledAtMs, state.activity.lastClaimAtMs + Math.max(0, reward5.qualifyingActivitySeconds ?? reward5.elapsedSeconds) * 1e3) : settledAtMs;
-  const trained = { ...state.character, classSkills: characterClassSkills(state.character).map((skill2) => {
+  const trained = { ...state.character, classPassiveLegacyV3: classPassiveLegacyV3(state.character), classSkills: characterClassSkills(state.character).map((skill2) => {
     const xp2 = skill2.xp + (reward5.classSkillXp?.find((row) => row.skillId === skill2.skillId)?.xp ?? 0);
     return { ...skill2, xp: xp2, level: classCombatSkillLevelFromXp(xp2) };
   }), classSkillRemainders: reward5.nextCombatClassSkillRemainders ?? state.character.classSkillRemainders };
@@ -66541,7 +66586,7 @@ function applyCombatSettlementV2(state, nowMs, settledAtMs, idleWindow, supply, 
   });
   const nextBase = { ...state, skills, ...routed, rewardRemainders: reward5.nextRewardRemainders ?? state.rewardRemainders, outOfCombatSinceMs: shouldStop && !continueCompletedCombatGoal ? combatStoppedAtMs : void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, ...routed.character ?? {}, ...nextFood, xp, level, gold: state.character.gold + reward5.gold, currentHp: reward5.endHp ?? state.character.currentHp }, activity: shouldStop && !continueCompletedCombatGoal ? null : { ...state.activity, lastClaimAtMs: settledAtMs, ...continueCompletedCombatGoal ? { queueGoalCompletedAtMs: state.activity.queueGoalCompletedAtMs ?? settledAtMs } : {}, progressFraction: reward5.nextProgressFraction, combatEnemyHp: reward5.nextCombatEnemyHp, nativeSustenanceCheckpointV2: reward5.nextNativeSustenanceCheckpointV2, nativeSoloSupportCheckpointV2: savedNativeSoloSupportV2(reward5.nextNativeSoloSupportCheckpointV2, settledAtMs), nativeSoloDefenseCheckpointV2: reward5.nextNativeSoloDefenseCheckpointV2, ...reward5.nextSoloHuntRetaliationV2 !== void 0 ? { soloHuntRetaliationV2: reward5.nextSoloHuntRetaliationV2 } : {}, ...reward5.nextCompactSupportCooldownsV2 ? { compactSupportCooldownsV2: reward5.nextCompactSupportCooldownsV2 } : {}, ...reward5.nextCompactTimedSupportV2 ? { compactTimedSupportV2: savedTimedSupportV2(reward5.nextCompactTimedSupportV2, settledAtMs) } : {}, soloTalentCheckpointV2: reward5.nextSoloTalentCheckpointV2, sessionKills: (state.activity.sessionKills ?? 0) + reward5.kills, sessionChampions: (state.activity.sessionChampions ?? 0) + (reward5.championEncounters?.count ?? 0) }, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...unlocked])] };
   let next = commitDailySupplyTimedBoost(nextBase, supply);
-  next.character = { ...next.character, classSkills: trained.classSkills, classSkillRemainders: trained.classSkillRemainders };
+  next.character = { ...next.character, classPassiveLegacyV3: trained.classPassiveLegacyV3, classSkills: trained.classSkills, classSkillRemainders: trained.classSkillRemainders };
   if (reward5.kills > 0) next = settlePendingSoloHuntTreeV2(next);
   next.account = { ...next.account, masteryMaterialRemainders: reward5.masteryMaterialRemainders };
   if (next.character?.preparation && (reward5.preparationEncounters ?? reward5.kills) > 0) {
@@ -66650,7 +66695,7 @@ function finishClassDrills(state, now) {
 function startClassTraining(state, now) {
   const settled = claimActivity(state, now).state;
   if (!settled.character) throw new Error("Create a character first.");
-  if (characterClassSkills(settled.character).every((s) => s.level === 100)) throw new Error("Both class skills are at maximum level.");
+  if (combinedClassXpRoom(settled.character) === 0) throw new Error("Combat skill is at maximum level.");
   if (settled.character.classTraining) return settled;
   return { ...settled, activity: null, character: { ...settled.character, classTraining: { lastClaimAtMs: now, progressMs: 0, focus: "balanced", xpPerDrill: CLASS_DRILL_BASE_XP * characterPermanentMultipliers(settled).skillXpMultiplier } } };
 }
@@ -67274,7 +67319,7 @@ function fallenKnightPlayerSnapshot(state, tonic, gear = fallenKnightGearReadine
     ...nativeSoloOffense ? { nativeSoloOffense } : {},
     name: character.name,
     classId: character.classId,
-    classSkillLevel: characterClassSkills(character)[0]?.level ?? 1,
+    classSkillLevel: classTechniqueRankV3(character),
     maxHp: stats4.hp,
     currentHp: Math.max(1, Math.min(stats4.hp, character.currentHp || stats4.hp)),
     attack: stats4.attack,
@@ -71039,7 +71084,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     }
     case "gear_unequip": {
       state = unequipCraftedGearInstance(state, text2(a, "instanceId", 180));
-      if (state.character) state.character.currentHp = Math.min(state.character.currentHp, effectiveStats(state).hp);
+      if (state.character) state.character.currentHp = Math.min(state.character.currentHp, soloHuntEffectiveStats(state).hp);
       message = "Equipment copy unequipped";
       break;
     }

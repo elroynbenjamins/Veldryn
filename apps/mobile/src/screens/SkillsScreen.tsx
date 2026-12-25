@@ -29,10 +29,10 @@ import {WORLD_ZONES} from '../content/world-map';
 import {currentRegionId} from '../core/combat-region';
 import {ResourceArtwork} from '../components/ResourceArtwork';
 import {FaithPanel} from '../components/FaithPanel';
-import {classSkillsFor} from '../content/class-skills';
-import {characterClassSkills,combinedClassCombatSkillProgress} from '../core/class-skills';
+import {combinedClassCombatSkillProgress} from '../core/class-skills';
 import {classSkillIcon} from '../theme/class-skill-assets';
-import {classSkillBonuses,classSkillBonusLabel} from '../core/class-skill-presentation';
+import {classCodexText} from '../i18n/class-codex';
+import {codexClassPassives} from '../content/class-codex-guide';
 import {germanPercentSpacing} from '../i18n/weapon-bonus-ux';
 import {uiIcons} from '../theme/ui-icons';
 import {COMPANION_SANCTUARY_TRAINING_XP_PER_DAY} from '../content/combat-companions';
@@ -244,7 +244,6 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
  const C=useGameTheme(),hubStyles=useMemo(()=>makeHubStyles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
  const stackCards=width<350||fontScale>=1.25||state.settings.textScale>=1.25||(language==='de'&&width<=380);
- const [classSkillId,setClassSkillId]=useState<string>();
  const [disciplinesOpen,setDisciplinesOpen]=useState(false);
  const [overviewSkillId,setOverviewSkillId]=useState<string|null>(null);
  const [collapsedGroups,setCollapsedGroups]=useState<Partial<Record<SkillNavigatorCategory,boolean>>>({});
@@ -267,16 +266,15 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
  const trainingClaimReady=trainingDaysReady>0&&idleCompanions.length>0;
  const trainingCostOwned=(id:string)=>(state.account.companionMaterials?.[id]??0)+state.inventory.stacks.filter(item=>item.itemId===id).reduce((sum,item)=>sum+Math.max(0,item.quantity),0)+state.bank.stacks.filter(item=>item.itemId===id).reduce((sum,item)=>sum+Math.max(0,item.quantity),0);
  const trainingUpgradeReady=!!facilityCost&&(state.character?.gold??0)>=facilityCost.gold&&(state.account.companionEssence??0)>=facilityCost.companionEssence&&(!facilityCost.materialId||trainingCostOwned(facilityCost.materialId)>=facilityCost.materialQuantity);
- const classRows=!combatV2&&state.character?characterClassSkills(state.character):[];
  const combinedCombat=combatV2?projectCombatSkillHubV2(combatV2,state.character):null;
  const combinedClassCombat=!combatV2&&state.character?combinedClassCombatSkillProgress(state.character):null;
 
- // Only XP-bearing professions and the two existing class disciplines appear as
+ // Only XP-bearing professions and the unified Combat progression appear as
  // trainable skills. Selectable 2.0 abilities/talents remain in Character → Builds.
  // Adding a new profession needs no redesign: unknown profession ids use 'other'.
  const combatRows:SkillNavigatorEntry[]=combatV2?[{id:'class-combat-v2',name:n('Class Mastery'),subtitle:[gl('Combat'),n('Stats'),n('Abilities')].join(' · '),category:'combat',route:'combat',level:combinedCombat?.progress.level}]:[
   // The Combat skill card itself opens Combat; there is no separate Combat tile.
-  ...(combinedClassCombat?[{id:'class-combat',name:n('Combat skill'),subtitle:n('Class disciplines'),
+  ...(combinedClassCombat?[{id:'class-combat',name:n('Combat skill'),subtitle:classCodexText(language,'Class passives'),
    level:combinedClassCombat.level,xp:combinedClassCombat.xp,category:'combat' as const,route:'combat-skill' as const}]:[])
  ];
  const professionRows:SkillNavigatorEntry[]=withForgeSkillRow(projectExplorationSkillRows(state)).map(row=>{
@@ -302,7 +300,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   switch(entry.route){
    case 'combat':onCombat?.();break;
    case 'combat-skill':setDisciplinesOpen(true);break;
-   case 'discipline':setClassSkillId(entry.id.slice('class:'.length));break;
+   case 'discipline':setDisciplinesOpen(true);break;
    case 'companion-mastery':setMasteryInfoOpen(true);break;
    case 'sanctuary':setTrainingInfoOpen(true);break;
    case 'overview':setOverviewSkillId(entry.id);break;
@@ -323,7 +321,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
     <View style={hubStyles.navigatorProgress}>
      <View accessibilityRole="progressbar" accessibilityLabel={n('Combat skill')} accessibilityValue={{min:0,max:100,now:Math.floor(value.ratio*100)}} style={hubStyles.navigatorTrack}><View style={[hubStyles.navigatorFill,{backgroundColor:accent,width:`${Math.max(3,value.ratio*100)}%`}]}/></View>
      <Text numberOfLines={language==='de'?undefined:1} style={hubStyles.navigatorHint}>{value.maxed?gt('Mastered'):gt('{current} / {need} XP to next level',{current:value.current.toLocaleString(language),need:value.need.toLocaleString(language)})}</Text>
-     <Text numberOfLines={language==='de'?undefined:2} style={hubStyles.navigatorHint}>{n('Your class disciplines share this level')}</Text>
+     <Text numberOfLines={language==='de'?undefined:2} style={hubStyles.navigatorHint}>{classCodexText(language,'One Combat skill improves these bonuses up to level 60.')}</Text>
     </View>
     </Pressable>
     <View style={[hubStyles.cardGrid,stackCards&&{flexDirection:'column'}]}>{tabs.map(tab=>{const tint=gameplayAccentV2(C,tab.domain),disabled=!tab.open;return <Pressable key={tab.domain} accessibilityRole="tab" accessibilityLabel={tab.label} accessibilityState={{disabled}} disabled={disabled} onPress={()=>tab.open?.()} style={({pressed})=>[hubStyles.combatTreeButton,{borderColor:tint,opacity:disabled?.5:pressed?.72:1}]}><LineworkIcon name={tab.glyph} size={22} tint={tint}/><Text style={[hubStyles.skillName,{flex:1,color:tint}]}>{tab.label}</Text><Text style={hubStyles.openMark}>›</Text></Pressable>})}</View>
@@ -371,10 +369,6 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
    </Pressable>;
  };
  const tracked=[...state.skills,...(combinedClassCombat?[{level:combinedClassCombat.level}]:[]),{level:mastery.level},...(combinedCombat?[{level:combinedCombat.progress.level}]:[])],total=tracked.reduce((sum,row)=>sum+row.level,0);
- const selectedDefinition=!combatV2&&state.character&&classSkillId?classSkillsFor(state.character.classId).find(definition=>definition.id===classSkillId):undefined;
- const selectedRow=classRows.find(row=>row.skillId===classSkillId);
- const selectedProgress=selectedRow?classCombatSkillProgressWithinLevel(selectedRow.xp,selectedRow.level):undefined;
- const selectedBonuses=state.character&&classSkillId?classSkillBonuses(state.character,classSkillId):[];
  return <><ScrollView contentContainerStyle={hubStyles.hub} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
   <View style={hubStyles.navigatorHeader}><Text accessibilityRole="header" style={hubStyles.hubTitle}>{gt('Skills')}</Text><Text style={hubStyles.navigatorTotal}>{gt('SKILL TOTAL')} {combatV2&&!combinedCombat?'—':total.toLocaleString(language)}</Text></View>
   <View style={hubStyles.navigatorToolbar}>
@@ -451,23 +445,10 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   <Text style={hubStyles.modalCopy}>{a("Individual companions become stronger through leveling, Bond, Ascension and abilities. This facility supports their XP growth; it does not directly increase combat stats.")}</Text>
  </ScrollView>
  </GameModalSurface><GameModalSurface visible={disciplinesOpen} presentation="dialog" reduceMotion={state.settings.reduceMotion} onClose={()=>setDisciplinesOpen(false)}>
- <GameModalHeader domain="combat" eyebrow={n('Combat skill').toLocaleUpperCase(language)} title={n('Class disciplines')} onClose={()=>setDisciplinesOpen(false)}/>
+ <GameModalHeader domain="combat" eyebrow={n('Combat skill').toLocaleUpperCase(language)} title={classCodexText(language,'Class passives')} onClose={()=>setDisciplinesOpen(false)}/>
  <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}>
-  <Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>
-  {classRows.map((row,index)=>{
-   const definition=classSkillsFor(state.character!.classId)[index];
-   const name=definition?contentText(language,definition.name):row.skillId;
-   const progress=classCombatSkillProgressWithinLevel(row.xp,row.level);
-   return <Pressable key={row.skillId} accessibilityRole="button" testID={'class-discipline-'+row.skillId}
-    accessibilityLabel={gt('{name}, {kind}, level {level}',{name,kind:gt('Combat skill'),level:row.level})}
-    accessibilityHint={gt('Open {name} information',{name})}
-    onPress={()=>{setDisciplinesOpen(false);setClassSkillId(row.skillId);}}
-    style={({pressed})=>[hubStyles.navigatorRow,hubStyles.skillCardWide,pressed&&hubStyles.cardPressed]}>
-    <View style={hubStyles.navigatorTop}><Image accessible={false} source={classSkillIcon(row.skillId)} resizeMode="contain" style={hubStyles.skillIcon}/><View style={hubStyles.navigatorCopy}><Text style={hubStyles.skillName}>{name}</Text><Text style={hubStyles.skillKind}>{gt('Level {value}',{value:row.level})}</Text></View><Text style={hubStyles.openMark}>›</Text></View>
-    <View style={hubStyles.navigatorProgress}><View style={hubStyles.navigatorTrack}><View style={[hubStyles.navigatorFill,{width:`${Math.min(100,row.level>=100?100:progress.current/Math.max(1,progress.need)*100)}%`}]}/></View><Text numberOfLines={language==='de'?undefined:1} style={hubStyles.navigatorHint}>{row.level>=100?gt('Mastered'):gt('{current} / {need} XP to next level',{current:progress.current.toLocaleString(language),need:progress.need.toLocaleString(language)})}</Text></View>
-   </Pressable>;
-  })}
+  <Text style={hubStyles.modalCopy}>{classCodexText(language,'One Combat skill improves these bonuses up to level 60.')}</Text>
+  {state.character&&codexClassPassives(state.character.classId).map(row=><View key={row.label} style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{classCodexText(language,row.label)}</Text><Text style={hubStyles.modalValue}>+{row.percent}%</Text></View>)}
  </ScrollView>
-</GameModalSurface>
-<GameModalSurface visible={!!selectedDefinition} presentation="dialog" onClose={()=>setClassSkillId(undefined)}>{selectedDefinition&&selectedRow&&selectedProgress?<><GameModalHeader domain="combat" eyebrow={gt("Combat skill").toLocaleUpperCase(language)} title={contentText(language,selectedDefinition.name)} onClose={()=>setClassSkillId(undefined)}/><ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}><Image accessible={false} source={classSkillIcon(selectedDefinition.id)} resizeMode="contain" style={{width:64,height:64,alignSelf:'center'}}/><Text style={hubStyles.modalTheme}>{selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')}</Text><Text style={hubStyles.modalCopy}>{gt("A class specialization that improves your combat performance. Class skill XP is earned through combat using the split selected on the Combat screen.")}</Text>{selectedBonuses.map(bonus=><View key={bonus.stat} style={hubStyles.modalStat}><View style={{flex:1,minWidth:0}}><Text style={hubStyles.modalLabel}>{gl(bonus.label)}</Text><Text style={hubStyles.modalProgressText}>{gt("AT LEVEL 100:")} {germanPercentSpacing(language,classSkillBonusLabel(bonus.maxPercent))}</Text></View><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))}</Text></View>)}<View style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{gt("CURRENT LEVEL")}</Text><Text style={hubStyles.modalValue}>{selectedRow.level}</Text></View><View style={hubStyles.modalProgressTrack}><View style={[hubStyles.modalProgressFill,{width:`${Math.min(100,selectedRow.level>=100?100:selectedProgress.current/Math.max(1,selectedProgress.need)*100)}%`}]}/></View><Text style={hubStyles.modalProgressText}>{selectedRow.level>=100?gt("Mastered"):gt('{current} / {need} XP to next level',{current:selectedProgress.current.toLocaleString(language),need:selectedProgress.need.toLocaleString(language)})}</Text></ScrollView></>:null}</GameModalSurface></>;
+</GameModalSurface></>;
 }

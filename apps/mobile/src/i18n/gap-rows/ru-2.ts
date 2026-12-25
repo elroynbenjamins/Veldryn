@@ -1620,6 +1620,7 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Срок контракта истёк.",
  "This contract reward was already claimed.":"Награда за этот контракт уже получена.",
  "The account has reached its character claim limit for this objective.":"Аккаунт достиг лимита персонажей, получающих награду за эту цель.",
+ "Combat skill is at maximum level.":"Боевой навык достиг максимального уровня.",
  "Both class skills are at maximum level.":"Оба классовых умения уже максимального уровня.",
  "Not gear":"Это не снаряжение",
  "This gear belongs to another class":"Это снаряжение другого класса",

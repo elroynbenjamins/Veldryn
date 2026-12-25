@@ -52679,6 +52679,10 @@ function combatLevelFromXpV2(xp) {
   while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
   return level;
 }
+function combatTotalXpForLevelV2(level) {
+  if (level < 1 || level > COMBAT_LEVEL_CAP_V2) return 0;
+  return F[level];
+}
 function combatXpProgressV2(xp) {
   const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
   const floor = F[level], next = maxed ? floor : F[level + 1];
@@ -52688,6 +52692,18 @@ function combatXpProgressV2(xp) {
 
 // ../apps/mobile/src/core/class-skills.ts
 var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+var MAX_COMBINED_CLASS_XP = combatTotalXpForLevelV2(COMBAT_LEVEL_CAP_V2);
+function classPassiveLegacyV3(c) {
+  const rows3 = characterClassSkills(c), prior = c.classPassiveLegacyV3, original = prior?.originalXp;
+  const valid = prior?.version === 3 && prior.characterId === c.id && prior.classId === c.classId && Array.isArray(original) && original.length === 2 && original.every((xp, i) => Number.isSafeInteger(xp) && xp >= 0 && xp <= rows3[i].xp) && Array.isArray(prior.originalFractionalXp) && prior.originalFractionalXp.length === 2 && prior.originalFractionalXp.every((x) => Number.isFinite(x) && x >= 0 && x < 1);
+  return valid ? prior : { version: 3, characterId: c.id, classId: c.classId, originalXp: [rows3[0].xp, rows3[1].xp], originalFractionalXp: [carryFor(c, rows3[0].skillId), carryFor(c, rows3[1].skillId)] };
+}
+var combinedClassXpRaw = (c) => characterClassSkills(c).reduce((sum, row) => sum + row.xp, 0);
+var combinedClassXpRoom = (c) => Math.max(0, MAX_COMBINED_CLASS_XP - combinedClassXpRaw(c));
+function carryFor(c, skillId) {
+  const v = c.classSkillRemainders?.[skillId];
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(0.999999999, v)) : 0;
+}
 function normalizeClassSkills(id2, raw2) {
   const rows3 = Array.isArray(raw2) ? raw2 : [];
   return classSkillsFor(id2).map((d) => {
@@ -52697,27 +52713,19 @@ function normalizeClassSkills(id2, raw2) {
   });
 }
 var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
-function trainingFocusShares(focus) {
-  return focus === "primary" ? [0.75, 0.25] : focus === "secondary" ? [0.25, 0.75] : [0.5, 0.5];
-}
 function awardClassSkillXp(c, pool2, _focus) {
-  const shares = trainingFocusShares("balanced"), remainders = { ...c.classSkillRemainders ?? {} };
-  if (!Number.isFinite(pool2)) pool2 = 0;
-  const awards = [];
-  const classSkills = characterClassSkills(c).map((s2, i) => {
-    const prior = Number.isFinite(remainders[s2.skillId]) ? Math.max(0, Math.min(0.999999, remainders[s2.skillId])) : 0;
-    const amount = Math.max(0, pool2) * shares[i] + prior;
-    const whole = Math.floor(amount + 1e-9), gain = Math.min(MAX_CLASS_SKILL_XP - s2.xp, whole);
-    remainders[s2.skillId] = s2.xp + gain >= MAX_CLASS_SKILL_XP ? 0 : Math.max(0, amount - whole);
-    awards.push({ skillId: s2.skillId, xp: gain });
-    return { ...s2, xp: s2.xp + gain, level: classCombatSkillLevelFromXp(s2.xp + gain) };
-  });
-  return { character: { ...c, classSkills, classSkillRemainders: remainders }, awards };
+  const rows3 = characterClassSkills(c), room = combinedClassXpRoom(c), oldTotal = combinedClassXpRaw(c), legacy = classPassiveLegacyV3(c);
+  if (room === 0) return { character: { ...c, classPassiveLegacyV3: legacy }, awards: rows3.map((row) => ({ skillId: row.skillId, xp: 0 })) };
+  const carry = rows3.reduce((sum, row) => sum + carryFor(c, row.skillId), 0), requested = Number.isFinite(pool2) ? Math.max(0, pool2) : 0;
+  const exact2 = Math.min(room, requested + carry), whole = Math.floor(exact2 + 1e-9), gain = Math.min(room, whole);
+  const primary = Math.floor(gain / 2) + (gain % 2 && oldTotal % 2 === 0 ? 1 : 0), amounts = [primary, gain - primary];
+  const remainders = Object.fromEntries(rows3.map((row, i) => [row.skillId, i === 0 && gain < room ? Math.max(0, exact2 - whole) : 0]));
+  const classSkills = rows3.map((row, i) => ({ ...row, xp: row.xp + amounts[i], level: classCombatSkillLevelFromXp(row.xp + amounts[i]) }));
+  return { character: { ...c, classPassiveLegacyV3: legacy, classSkills, classSkillRemainders: remainders }, awards: rows3.map((row, i) => ({ skillId: row.skillId, xp: amounts[i] })) };
 }
-function characterClassEffects(c) {
-  const [a, b] = characterClassSkills(c).map((s2) => (s2.level - 1) / 99);
+function classPassiveEffectsFor(classId, a, b) {
   const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
-  switch (c.classId) {
+  switch (classId) {
     case "IRONWARDEN":
       return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
     case "BASTION":
@@ -52739,8 +52747,24 @@ function characterClassEffects(c) {
   }
   return base;
 }
+function legacyCharacterClassEffects(c) {
+  const [a, b] = characterClassSkills(c).map((row) => (row.level - 1) / 99);
+  return classPassiveEffectsFor(c.classId, a, b);
+}
+function characterClassEffects(c) {
+  const fraction = (combinedClassCombatSkillProgress(c).level - 1) / (COMBAT_LEVEL_CAP_V2 - 1);
+  const [a, b] = classPassiveLegacyV3(c).originalXp.map((xp) => Math.max(fraction, (classCombatSkillLevelFromXp(xp) - 1) / 99));
+  return classPassiveEffectsFor(c.classId, a, b);
+}
+function isLegacyPassiveHuntV3(state, targetId) {
+  return targetId !== void 0 && state.activity?.kind === "combat" && state.activity.targetId === targetId && state.activity.classPassivePolicyV3 !== 3;
+}
+function huntClassPassiveEffects(state, targetId) {
+  const c = state.character;
+  return isLegacyPassiveHuntV3(state, targetId) ? legacyCharacterClassEffects(c) : characterClassEffects(c);
+}
 function combinedClassCombatSkillProgress(c) {
-  const xp = characterClassSkills(c).reduce((sum, s2) => sum + Math.max(0, s2.xp), 0);
+  const xp = Math.min(MAX_COMBINED_CLASS_XP, combinedClassXpRaw(c));
   return combatXpProgressV2(xp);
 }
 
@@ -53547,7 +53571,7 @@ function applyLocalBalanceSnapshot(state, nowMs = Date.now()) {
   const prestige = companionIds.filter((id2) => combatCompanionDef(id2)?.rarity === "prestige").length, eventOwned = companionIds.filter((id2) => combatCompanionDef(id2)?.origin.type === "event").length;
   const roleSet = new Set(companionIds.map((id2) => combatCompanionDef(id2)?.role).filter(Boolean)), trialRolesReady = ["tank", "damage", "support"].every((role2) => roleSet.has(role2));
   const trial = state.account.companionTrialProgress?.lifetime, activeAssignments = (state.account.companionAssignments ?? []).filter((row) => row.status === "active").length;
-  const activeSkillLevels = state.skills.reduce((sum, row) => sum + row.level, 0) + (character?.classSkills ?? []).reduce((sum, row) => sum + row.level, 0);
+  const activeSkillLevels = state.skills.reduce((sum, row) => sum + row.level, 0) + (character ? combinedClassCombatSkillProgress(character).level : 0);
   const fallen = state.defeatedBossIds.includes("FALLEN_KNIGHT");
   metrics[BALANCE_METRIC_KEYS.characterLevel] = level;
   metrics[BALANCE_METRIC_KEYS.campaignClaimed] = claimed;
@@ -53726,6 +53750,9 @@ function wornGemsV2(project2, state) {
   }
 }
 function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) {
+  return projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview);
+}
+function projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview, huntTargetId) {
   const native = validateNativeGemStatPreviewV2(nativeGemPreview ?? (NATIVE_STAT_GEMS_ENABLED_V2 ? wornGemsV2(projectWornNativeStatGemsV2, state) : void 0));
   if (confirmedTree !== void 0) {
     projectConfirmedTreeEffectsV2(confirmedTree);
@@ -53765,7 +53792,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   hp = Math.ceil(hp * (1 + gems.hp));
   attack *= 1 + gems.attack;
   defense *= 1 + gems.defense;
-  const mastery = characterClassEffects(c);
+  const mastery = huntTargetId === void 0 ? characterClassEffects(c) : huntClassPassiveEffects(state, huntTargetId);
   hp = Math.ceil(hp * mastery.hp);
   attack *= mastery.attack;
   defense *= mastery.defense;
@@ -53854,7 +53881,7 @@ function storedHuntCompactSkills(state, targetId, guardReview = false) {
 }
 function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
   const active3 = state.activity?.kind === "combat" && state.activity.targetId === targetId;
-  return effectiveStats(state, active3 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId));
+  return projectEffectiveStatsV3(state, active3 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId), void 0, active3 ? targetId : void 0);
 }
 function stackItems(existing, incoming) {
   const quantities = /* @__PURE__ */ new Map(), individual = [], seen = /* @__PURE__ */ new Set();

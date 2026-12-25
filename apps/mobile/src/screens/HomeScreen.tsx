@@ -25,7 +25,7 @@ import {ActionQueuePanel} from '../components/ActionQueuePanel';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {HomeSessionOverview} from '../components/HomeSessionOverview';
 import {activeActivityLevelPace,activeGatheringRuntimeProjection} from '../core/balance-projection';
-import {effectiveStats} from '../core/game';
+import {soloHuntEffectiveStats} from '../core/game';
 import {HomeAdventureHeader} from '../components/HomeAdventureHeader';
 import {HomeQueueComposer} from '../components/HomeQueueComposer';
 import {HomeCommandDeck} from '../components/HomeCommandDeck';
@@ -55,7 +55,7 @@ export function HomeScreen({starterGoal,state,preview,nowMs,onClaim,onStop,onQue
  const forecastFailure=forecast.ok===false?forecast.code:undefined;
  useEffect(()=>{if(forecastFailure)console.warn('[CombatPreview] Home forecast unavailable',forecastFailure);},[forecastFailure]);
  const resourceRate=gatherPace?{name:itemDef(gatherPace.definition.itemId).name,itemsPerHour:gatherPace.itemsPerHour}:undefined;
- const combatMaxHp=useMemo(()=>state.activity?.kind==='combat'?effectiveStats(state).hp:undefined,[state]);
+ const combatMaxHp=useMemo(()=>state.activity?.kind==='combat'?soloHuntEffectiveStats(state).hp:undefined,[state]);
  // Quest/campaign aggregates remain state-derived; only rate calculations follow boost boundaries.
  const guide=useMemo(()=>dashboardRecommendation(state),[state]);
  const GUIDE_DISMISS_KEY='veldryn.home-guide-dismissed.v1';

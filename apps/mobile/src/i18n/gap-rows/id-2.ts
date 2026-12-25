@@ -1349,6 +1349,7 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Kontrak ini sudah kedaluwarsa.",
  "This contract reward was already claimed.":"Hadiah kontrak ini sudah diklaim.",
  "The account has reached its character claim limit for this objective.":"Akun sudah mencapai batas klaim karakter untuk target ini.",
+ "Combat skill is at maximum level.":"Keterampilan tempur telah mencapai level maksimum.",
  "Both class skills are at maximum level.":"Kedua skill kelas sudah di level maksimum.",
  "Not gear":"Bukan perlengkapan",
  "This gear belongs to another class":"Perlengkapan ini milik kelas lain",

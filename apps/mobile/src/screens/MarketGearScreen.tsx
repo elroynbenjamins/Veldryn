@@ -389,7 +389,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     </View>
     <GameModalSurface visible={filterOpen!==null} presentation="dialog" onClose={()=>setFilterOpen(null)} reduceMotion={state.settings.reduceMotion} backdropLabel={a('Close filters')}>
     <GameModalHeader domain="social" title={a(filterOpen==='slot'?'Equipment slot':filterOpen==='tier'?'Equipment tier':filterOpen==='class'?'Class':'Sort')} onClose={()=>setFilterOpen(null)}/>
-    <ScrollView style={s.filterScroll} contentContainerStyle={s.filterScrollContent} keyboardShouldPersistTaps="handled">
+    <ScrollView style={s.filterScroll} contentContainerStyle={s.filterScrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     {filterOpen==='slot'?<View accessibilityRole="radiogroup" style={s.filterGrid}>
      {[null,...SLOTS].map(value=><Pressable key={value??'all'} accessibilityRole="radio" accessibilityState={{checked:slot===value}} onPress={()=>{setSlot(value);setFilterOpen(null)}} style={[s.filterOption,slot===value&&s.filterSelected]}>
       {value?<Image source={SLOT_ICONS[value]} style={s.filterIcon}/>:null}<Text style={s.rowMeta}>{a(value?SLOT_LABEL[value]:'All slots')}</Text>

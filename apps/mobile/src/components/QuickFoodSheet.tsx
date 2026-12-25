@@ -7,7 +7,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {ActiveActivity,GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
-import {effectiveStats} from '../core/game';
+import {soloHuntEffectiveStats} from '../core/game';
 import {displayStat} from '../core/stat-display';
 import {foodHealingAmount,recoveryAmount} from '../core/inventory-view';
 import {MAX_FOOD_BACKUPS} from '../core/food-queue';
@@ -44,7 +44,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
  },[state.character?.id]);
  const selectedPotionId=state.character?.equippedHealingPotionId,selectedPotion=selectedPotionId?potionDef(selectedPotionId):undefined;
  const queuedFoodIds=state.character?.foodQueueIds??[];
- const maxHp=useMemo(()=>effectiveStats(state).hp,[state]);
+ const maxHp=useMemo(()=>soloHuntEffectiveStats(state).hp,[state]);
  const hp=state.character?.currentHp??0,canResume=!!hunt&&!state.activity&&hp>1,hpPct=Math.max(0,Math.min(100,Math.round(hp/Math.max(1,maxHp)*100))),equippedFoodId=state.character?.equippedFoodId,equippedStack=equippedFoodId?state.inventory.stacks.find(stack=>stack.itemId===equippedFoodId):undefined,equippedFood=equippedFoodId?itemDef(equippedFoodId):undefined,equippedHeal=equippedFoodId?recoveryAmount(state,equippedFoodId):0,equippedHealLabel=equippedFoodId?displayHealHp(foodHealingAmount(state,equippedFoodId)):'0';
  const availableFood=foods.filter(stack=>stack.itemId!==equippedFoodId&&!queuedFoodIds.includes(stack.itemId));
  const queuedFoodTotal=(equippedFoodId?[equippedFoodId,...queuedFoodIds]:[]).reduce((sum,id)=>sum+(state.inventory.stacks.find(stack=>stack.itemId===id)?.quantity??0),0);

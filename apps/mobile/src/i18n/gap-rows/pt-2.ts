@@ -1350,6 +1350,7 @@ export const PT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Este contrato expirou.",
  "This contract reward was already claimed.":"A recompensa deste contrato já foi resgatada.",
  "The account has reached its character claim limit for this objective.":"A conta atingiu o limite de resgates por personagem deste objetivo.",
+ "Combat skill is at maximum level.":"A habilidade de combate atingiu o nível máximo.",
  "Both class skills are at maximum level.":"As duas habilidades de classe estão no nível máximo.",
  "Not gear":"Não é equipamento",
  "This gear belongs to another class":"Este equipamento é de outra classe",

@@ -14,14 +14,14 @@ do $migration$
 declare p record; body text; old text; new text;
 begin
  body:=pg_get_functiondef('public.profile_public_v43(uuid)'::regprocedure);
- if strpos(body,'private.profile_owned_animation_marker_v1')=0 then raise exception 'December profile collection guard missing';end if;
+ if strpos(body,'private.profile_owned_animation_marker_v1')=0 or strpos(body,'private.ultra_luxe_project_public_v1(p_target_account_id,')=0 then raise exception 'December profile collection or Luxe projection guard missing';end if;
  old:=$anchor$v_other jsonb;$anchor$;
  new:=$anchor$v_other jsonb;v_pinned jsonb;$anchor$;
  if (length(body)-length(replace(body,old,'')))/length(old)<>1 then raise exception 'Profile record projection drift: %',old;end if;
  body:=replace(body,old,new);
- old:=$anchor$  return jsonb_build_object($anchor$;
- new:=$anchor$  v_pinned:=private.profile_pinned_records_v2(v_journal->'records',v_ext.record_showcase_ids,v_character->>'id');
-  return jsonb_build_object($anchor$;
+ old:=$anchor$  if v_character is null then return null;end if;$anchor$;
+ new:=$anchor$  if v_character is null then return null;end if;
+  v_pinned:=private.profile_pinned_records_v2(v_journal->'records',v_ext.record_showcase_ids,v_character->>'id');$anchor$;
  if (length(body)-length(replace(body,old,'')))/length(old)<>1 then raise exception 'Profile record projection drift: %',old;end if;
  body:=replace(body,old,new);
  old:=$anchor$'recordShowcaseIds',coalesce(v_ext.record_showcase_ids,'{}'::text[])$anchor$;
@@ -32,10 +32,10 @@ begin
  new:=$anchor$'recordEntries',v_pinned$anchor$;
  if (length(body)-length(replace(body,old,'')))/length(old)<>1 then raise exception 'Profile record projection drift: %',old;end if;
  body:=replace(body,old,new);
- if strpos(body,'private.profile_owned_animation_marker_v1')=0 then raise exception 'December collection guard lost';end if;
+ if strpos(body,'private.profile_owned_animation_marker_v1')=0 or strpos(body,'private.ultra_luxe_project_public_v1(p_target_account_id,')=0 then raise exception 'December collection or Luxe projection guard lost';end if;
  execute body;
  body:=pg_get_functiondef('public.profile_character_public_v1(uuid,uuid)'::regprocedure);
- if strpos(body,'private.profile_owned_animation_marker_v1')=0 then raise exception 'December profile collection guard missing';end if;
+ if strpos(body,'private.profile_owned_animation_marker_v1')=0 or strpos(body,'private.ultra_luxe_project_public_v1(p_target_account_id,')=0 then raise exception 'December profile collection or Luxe projection guard missing';end if;
  old:=$anchor$ v_has_slots boolean:=false;$anchor$;
  new:=$anchor$ v_journal jsonb;v_pins text[];v_pinned jsonb;
  v_has_slots boolean:=false;$anchor$;
@@ -55,7 +55,7 @@ begin
   'recordEntries',v_pinned,$anchor$;
  if (length(body)-length(replace(body,old,'')))/length(old)<>1 then raise exception 'Profile record projection drift: %',old;end if;
  body:=replace(body,old,new);
- if strpos(body,'private.profile_owned_animation_marker_v1')=0 then raise exception 'December collection guard lost';end if;
+ if strpos(body,'private.profile_owned_animation_marker_v1')=0 or strpos(body,'private.ultra_luxe_project_public_v1(p_target_account_id,')=0 then raise exception 'December collection or Luxe projection guard lost';end if;
  execute body;
 end
 $migration$;

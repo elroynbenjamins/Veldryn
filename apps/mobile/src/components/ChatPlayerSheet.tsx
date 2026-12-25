@@ -5,7 +5,7 @@ import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import type {AlertButton} from 'react-native';
 import {useSocialText} from '../i18n/social';
 import {recentScreenText} from '../i18n/recent-screens';
-import {profileT} from '../i18n/profile';
+import {profileT,profileText,profileBadge} from '../i18n/profile';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {sharedText} from '../i18n/shared';
 import {useContext,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
@@ -197,15 +197,15 @@ function ChatPlayerSheetContent({
  async function inviteToParty(){if(!beginAction())return;try{const result=await sendPartyInvitation(target.account_id);showAlert(st("Party invitation"),result.status==='already_pending'?st("A Party invitation is already pending."):st("Party invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){showAlert(st("Party invitation"),gameErrorText(language,error,"Unable to send Party invitation."))}finally{endAction()}}
  async function inviteToGuild(){if(!beginAction())return;try{const result=await sendGuildInvitation(target.account_id);showAlert(st("Guild invitation"),result.status==='already_pending'?st("A Guild invitation is already pending."):st("Guild invitation sent for 24 hours."));await loadInviteCapabilities()}catch(error){showAlert(st("Guild invitation"),gameErrorText(language,error,"Unable to send Guild invitation."))}finally{endAction()}}
 
- const achievementEntries=profile?.achievementShowcaseIds.map(id=>{const prestige=profileAchievementPrestige(id);return {key:id,label:profileAchievementLabel(id),prestige:prestige.tone,badge:prestige.badge}})??[];
+ const achievementEntries=profile?.achievementShowcaseIds.map(id=>{const prestige=profileAchievementPrestige(id);return {key:id,label:contentText(language,profileAchievementLabel(id)),prestige:prestige.tone,badge:profileBadge(language,prestige.badge)}})??[];
  const recordPrestige=profileRecordPrestige();
- const recordEntries=profile?.recordShowcaseIds.map(id=>{const record=profile.recordEntries?.[id];return {key:id,label:profileRecordLabel(id),value:record?timeUnits(language,formatProfileRecordValue(id,record.value)):'—',meta:record?.contextLabel,prestige:recordPrestige.tone,badge:recordPrestige.badge}})??[];
- const collectionEntries=profile?.collectionShowcase.map(ref=>{const prestige=profileCollectionPrestige(ref);return {key:ref.kind+':'+ref.id,label:profileCollectionLabel(ref),meta:ref.kind.replace(/_/g,' '),art:profileShowcaseArt(ref),artMode:ref.kind==='background'?'cover' as const:'contain' as const,prestige:prestige.tone,badge:prestige.badge}})??[];
+ const recordEntries=profile?.recordShowcaseIds.map(id=>{const record=profile.recordEntries?.[id];return {key:id,label:profileText(language,profileRecordLabel(id)),value:record?timeUnits(language,formatProfileRecordValue(id,record.value)):'—',meta:record?.contextLabel,prestige:recordPrestige.tone,badge:profileBadge(language,recordPrestige.badge)}})??[];
+ const collectionEntries=profile?.collectionShowcase.map(ref=>{const prestige=profileCollectionPrestige(ref);return {key:ref.kind+':'+ref.id,label:contentText(language,profileCollectionLabel(ref)),meta:contentText(language,ref.kind.replace(/_/g,' ')),art:profileShowcaseArt(ref),artMode:ref.kind==='background'?'cover' as const:'contain' as const,prestige:prestige.tone,badge:profileBadge(language,prestige.badge)}})??[];
  const relationshipPresentation=friendRelationshipActionPresentation(relationship.relationship);
  const partyInviteHint=inviteCapabilities?.party.reason==='leader_required'?st('Only your Party leader can invite other players.'):inviteCapabilities?.party.reason==='target_in_party'?st('This player already belongs to another Party.'):null;
  const showInviteActions=!!inviteCapabilities&&(inviteCapabilities.party.available||inviteCapabilities.party.pending||inviteCapabilities.guild.available||inviteCapabilities.guild.pending||!!partyInviteHint);
  const socialActions=isSelf?<View style={s.selfNotice}><Text style={s.selfNoticeLabel}>{st("This is your profile")}</Text><Text style={s.selfNoticeText}>{st("Edit your biography, favorites, privacy and showcases from Account → Profile.")}</Text></View>:<View style={s.actionArea}>
-  <View style={s.actionHead}><Text style={s.hint}>{st("Player actions")}</Text><View style={[s.relationshipPill,relationshipPresentation.tone==='friend'&&s.relationshipFriend]}>{relationshipLoading?<ActivityIndicator size="small" color={gameplayAccentV2(C,'social')}/>:<Text style={[s.relationshipText,relationshipPresentation.tone==='friend'&&s.relationshipFriendText]}>{relationshipPresentation.status}</Text>}</View></View>
+  <View style={s.actionHead}><Text style={s.hint}>{st("Player actions")}</Text><View style={[s.relationshipPill,relationshipPresentation.tone==='friend'&&s.relationshipFriend]}>{relationshipLoading?<ActivityIndicator size="small" color={gameplayAccentV2(C,'social')}/>:<Text style={[s.relationshipText,relationshipPresentation.tone==='friend'&&s.relationshipFriendText]}>{st(relationshipPresentation.status)}</Text>}</View></View>
   {relationshipError?<Text style={s.relationshipError}>{st("Friend status could not refresh; showing the last known state.")}</Text>:null}
   <EquipmentActionRow scope={target.account_id} actions={[
    ...(relationship.relationship==='none'?[{glyph:'friend' as const,label:st("Add friend"),disabled:busy||relationshipLoading,onPress:()=>addFriend()}]:[]),

@@ -6,7 +6,7 @@ import {RECIPES} from '../content/skills';
 import {localizedRecipeName} from './crafting-recipe-names';
 import {craftingDetailContent} from './crafting-details';
 import {creationText} from './creation';
-import {composedText,gapRow,measuredText,registerCatalogs,sentenceText} from './gap-fill';
+import {composedText,gapRow,measuredText,numberedText,registerCatalogs,sentenceText} from './gap-fill';
 import {localizeGameplay} from './gameplay';
 import {gearName} from './gear-names';
 import {itemDetailContent} from './item-details';
@@ -43,7 +43,7 @@ const LOOKUPS:readonly Lookup[]=[
  * For content fields and error sentences that several screens share; a screen's own literals use its own catalog. */
 export const knownText=registerCatalogs((language,source)=>{
  if(!source)return undefined;
- const row=gapRow(language,source)??sentenceText(language,source)??measuredText(language,source);
+ const row=gapRow(language,source)??numberedText(language,source)??sentenceText(language,source)??measuredText(language,source);
  if(row!==undefined)return row;
  for(const lookup of LOOKUPS){const translated=lookup(language,source);if(translated&&translated!==source&&translated!==composedText(language,source))return translated;}
  return composedText(language,source);

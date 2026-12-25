@@ -1,4 +1,5 @@
 import {gapRow,gapText,properName} from './gap-fill';
+import {verbAroundSentence} from './content-templates';
 import {idText} from './indonesian';
 import {isPackLanguage,packText} from './keyed-pack';
 import {SUPPORTED_LANGUAGES,type Language} from './languages';
@@ -2392,6 +2393,7 @@ function localizeGameplayBase(language:Language,value:string|undefined):string{
   // A whole translated sentence beats a template that leaves its captured words in English.
   const gap=gapText(language,value);if(gap!==undefined)return gap;
   for(const template of templates){
+    if(verbAroundSentence(template.key,value))continue;
     const match=template.pattern.exec(value);
     if(match){const params:Record<string,string>={};template.names.forEach((name,index)=>{params[name]=name==='skill'||PLACE_TEMPLATES.has(template.key)?localizeGameplay(language,match[index+1]):CHARACTER_TEMPLATES.has(template.key)?match[index+1]:properName(language,match[index+1]);});return gameplayTranslate(language,template.key,params);}
   }

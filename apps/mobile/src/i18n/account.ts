@@ -1,4 +1,5 @@
 import {properName} from './gap-fill';
+import {verbAroundSentence} from './content-templates';
 import {idText} from './indonesian';
 import {isPackLanguage,packText} from './keyed-pack';
 import type {Language} from './languages';
@@ -1809,6 +1810,7 @@ function accountTextBase(language:Language,text:string,params?:Record<string,str
     .replace(/^Only 1 carried food portion remains\./,'Only 1 carried food portions remain.')
     .replace(/^(Reach character level \d+ · 1) level remaining\./,'$1 levels remaining.');
   for(const {key,names,pattern} of templates){
+    if(verbAroundSentence(key,normalized))continue;
     const match=pattern.exec(normalized);if(!match)continue;
     const values=Object.fromEntries(names.map((name,index)=>[name,CHARACTER_TEMPLATES.has(key)?match[index+1]:properName(language,match[index+1])]));
     // These core templates contain known UI labels; captures that are no name of the game stay verbatim.

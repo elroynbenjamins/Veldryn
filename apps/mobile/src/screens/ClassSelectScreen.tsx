@@ -268,12 +268,12 @@ export function ClassSelectScreen({language:languageProp,onLanguage,themeId,onTh
       <Text style={s.label}>{labelCaseV2(ct(language,'INTERFACE THEME'),language)}</Text>
       <View style={s.themeGrid}>{THEME_IDS.map(id=>{
        const theme=UI_THEMES[id],isSelected=id===activeThemeId;
-       return <Pressable key={id} accessibilityRole="button" accessibilityLabel={creationText(language,'{name} interface theme',{name:theme.name})} accessibilityState={{selected:isSelected,disabled:saving}} disabled={saving} onPress={()=>void onTheme?.(id)} style={({pressed})=>[s.themeCard,isSelected&&s.themeSelected,pressed&&s.pressed]}>
+       return <Pressable key={id} accessibilityRole="button" accessibilityLabel={creationText(language,'{name} interface theme',{name:contentText(language,theme.name)})} accessibilityState={{selected:isSelected,disabled:saving}} disabled={saving} onPress={()=>void onTheme?.(id)} style={({pressed})=>[s.themeCard,isSelected&&s.themeSelected,pressed&&s.pressed]}>
         <View style={[s.themePreview,{backgroundColor:theme.bg,borderColor:theme.line}]}>
          <View style={[s.themePreviewPanel,{backgroundColor:theme.panelRaised}]}/>
          <View style={[s.themePreviewAccent,{backgroundColor:theme.accent}]}/>
         </View>
-        <Text style={s.themeName} adjustsFontSizeToFit minimumFontScale={0.75} numberOfLines={1}>{theme.name}{isSelected?' ✓':''}</Text>
+        <Text style={s.themeName} adjustsFontSizeToFit minimumFontScale={0.75} numberOfLines={1}>{contentText(language,theme.name)}{isSelected?' ✓':''}</Text>
        </Pressable>;
       })}</View>
       <Text style={s.note}>{ct(language,'You can change this anytime in Settings.')}</Text>

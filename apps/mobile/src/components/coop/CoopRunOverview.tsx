@@ -226,14 +226,14 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
     {needsBoon&&run.phase==='awaiting_choice'?<FantasyPanel variant="selected">
       <View style={s.boonHeader}><Text style={s.title}>{artifactDraft?st('Choose an artifact'):st('Choose a boon')}</Text><Text style={s.copy}>{st('Select one reward before entering the next room.')}</Text></View>
       <View style={s.boonChoices}>{draftOffers!.map(offer=><Pressable key={offer.id} accessibilityRole="radio" accessibilityState={{selected:selectedBoonId===offer.id,disabled:busy}} disabled={busy} onPress={()=>setSelectedBoonId(offer.id)} style={[s.boonChoice,selectedBoonId===offer.id&&s.boonSelected]}>
-       <View style={s.boonText}><Text style={s.name}>{offer.name}</Text><Text style={s.copy}>{offer.description}</Text></View>
+       <View style={s.boonText}><Text style={s.name}>{contentText(language,offer.name)}</Text><Text style={s.copy}>{contentText(language,offer.description)}</Text></View>
        <Text style={s.boonMarker}>{selectedBoonId===offer.id?'✓':'○'}</Text>
       </Pressable>)}</View>
     </FantasyPanel>:null}
         {run.phase==='awaiting_choice'&&run.options.length&&!enteringUtility?<View style={s.actionArea}>
       {run.routePath?<RoutePathStrip path={run.routePath} reduceMotion={reduceMotion}/>:null}
       <View style={s.routeHeader}><View style={s.grow}><Text style={s.routeEyebrow}>{modeLabel}</Text><Text style={s.section}>{run.mode==='live'?st('Vote for the next path'):st('Choose the next room')}</Text></View>{bossNext?<StateChip label={run.options.length>1?st('BOSS EXIT AVAILABLE'):st('FINAL BOSS')} tone="warning"/>:null}</View>
-      {!seasonal&&(dungeonTonic?.open||dungeonTonic?.preparedName||healingPotion)?<View style={s.routeSupplies}>{dungeonTonic&&(dungeonTonic.open||dungeonTonic.preparedName)?<Text style={[s.routeSupply,language==='de'&&s.germanRouteSupply]} numberOfLines={language==='de'?undefined:1}>{dungeonTonic.preparedName?`${gt('DUNGEON TONIC')}: ${dungeonTonic.preparedName}`:gt('Choose a tonic before the first room.')}</Text>:null}{healingPotion?<Text style={s.routeSupply}>{gt('DUNGEON HEALING')} {healingPotion.remaining}/{healingPotion.capacity}</Text>:null}</View>:null}
+      {!seasonal&&(dungeonTonic?.open||dungeonTonic?.preparedName||healingPotion)?<View style={s.routeSupplies}>{dungeonTonic&&(dungeonTonic.open||dungeonTonic.preparedName)?<Text style={[s.routeSupply,language==='de'&&s.germanRouteSupply]} numberOfLines={language==='de'?undefined:1}>{dungeonTonic.preparedName?`${gt('DUNGEON TONIC')}: ${contentText(language,dungeonTonic.preparedName)}`:gt('Choose a tonic before the first room.')}</Text>:null}{healingPotion?<Text style={s.routeSupply}>{gt('DUNGEON HEALING')} {healingPotion.remaining}/{healingPotion.capacity}</Text>:null}</View>:null}
       {needsBoon&&!selectedBoonId?<Text style={s.copy}>{artifactDraft?st('Choose your artifact above to continue.'):st('Choose your boon above to continue.')}</Text>:null}
        {bossNext&&run.options.length>1?<Text style={s.copy}>{run.mode==='live'?st('Vote to finish with the boss, or continue deeper together.'):st('Fight the boss to finish now, or continue deeper for a harder challenge.')}</Text>:null}
       {run.mode==='live'?<Text style={s.copy}>{st('The route with the most votes will be selected.')}{secondsRemaining!==undefined?` · ${st('Vote ends in {seconds}s',{seconds:secondsRemaining})}`:''}</Text>:null}
@@ -246,7 +246,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
     {!seasonal&&run.runBuild&&(run.runBuild.boons.length>0||run.runBuild.artifacts.length>0)?<DungeonDisclosure title={`${st('Run Build')} · ${run.runBuild.boons.length} ${st('boons')} / ${run.runBuild.artifacts.length} ${st('artifacts')}`} initiallyOpen={false}>
      <FantasyPanel>
       {[...run.runBuild.boons,...run.runBuild.artifacts].map(effect=><View key={effect.id} style={s.marksBreakdownLine}>
-       <View style={s.grow}><Text style={s.name}>{effect.name}</Text><Text style={s.copy}>{effect.description}</Text></View>
+       <View style={s.grow}><Text style={s.name}>{contentText(language,effect.name)}</Text><Text style={s.copy}>{contentText(language,effect.description)}</Text></View>
        <StateChip label={`×${effect.stacks}`} tone="selected"/>
       </View>)}
      </FantasyPanel>
@@ -256,7 +256,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
       <View style={s.summary}>
        <View style={s.grow}>
         <Text style={s.title}>{gt('DUNGEON TONIC')}</Text>
-        {dungeonTonic.preparedName?<Text style={s.copy}>{dungeonTonic.preparedName} · {gt('Active for full run')}</Text>:<Text style={s.copy}>{gt('Choose one tonic before the first room. It is consumed even if your run fails.')}</Text>}
+        {dungeonTonic.preparedName?<Text style={s.copy}>{contentText(language,dungeonTonic.preparedName)} · {gt('Active for full run')}</Text>:<Text style={s.copy}>{gt('Choose one tonic before the first room. It is consumed even if your run fails.')}</Text>}
        </View>
        <StateChip label={gt('One per run')} tone={dungeonTonic.preparedName?'success':'neutral'}/>
       </View>
@@ -264,7 +264,7 @@ export function CoopRunOverview({language,run,combatMarks,myVotedNodeId,selfVote
       {dungeonTonic.open&&onPrepareTonic?dungeonTonic.options.map(option=><View key={option.id} style={[s.summary,{paddingVertical:4}]}>
        <View style={s.grow}>
         <Text style={s.name}>{contentText(language,option.name)} · T{option.tier} ×{option.owned}</Text>
-        <Text style={s.copy} numberOfLines={language==='de'?undefined:2}>{option.effect}</Text>
+        <Text style={s.copy} numberOfLines={language==='de'?undefined:2}>{contentText(language,option.effect)}</Text>
        </View>
        <GameButton compact title={gt('Use tonic')} disabled={busy} onPress={()=>onPrepareTonic(option.id)}/>
       </View>):null}

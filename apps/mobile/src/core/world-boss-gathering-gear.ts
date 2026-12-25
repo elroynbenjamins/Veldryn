@@ -15,7 +15,7 @@
 import type {CraftedGearInstance,GameState,GatheringSkillId,GearSlot,ItemStack} from './types';
 import type {ItemRarity} from './item-rarity';
 import {gatheringEquipmentDefinitionReview,WORLD_BOSS_GATHERING_SLOTS,type WorldBossGatheringSkillV64} from '../content/world-boss-gathering-catalog-review';
-import {reviewGatheringSpeedV2,reviewGatheringRewardChannelsV2} from './gathering-speed-v2-review';
+import {worldBossGatheringPace,worldBossGatheringRewardChannels} from './world-boss-gathering-pace';
 
 export const WORLD_BOSS_GEAR_INSTANCE_PREFIX='wbgear:' as const;
 export const WORLD_BOSS_GATHERING_ROLL_VERSION=96 as const;
@@ -107,8 +107,8 @@ export function worldBossGatheringGearEffects(state:GameState,skillId:GatheringS
  if(!pieces.length)return NO_WORLD_BOSS_GATHERING_GEAR;
  const gearRatingBps=pieces.reduce((total,piece)=>total+piece.roll.gatheringSpeedBasisPoints,0)+sum(pieces,'gathering_speed');
  const skillXpAffixBps=sum(pieces,'skill_xp'),rareChanceAffixBps=sum(pieces,'gathering_rarity_chance');
- const pace=reviewGatheringSpeedV2({baseActionSeconds:1,toolTimeMultiplier:1,existingRateMultiplier:1,gearRatingBps,setTimeMultiplier:pieces.length>=8?.96:1});
- const channels=reviewGatheringRewardChannelsV2({matchingSetPieces:pieces.length,skillXpAffixBps,rareChanceAffixBps});
+ const pace=worldBossGatheringPace({baseActionSeconds:1,toolTimeMultiplier:1,existingRateMultiplier:1,gearRatingBps,setTimeMultiplier:pieces.length>=8?.96:1});
+ const channels=worldBossGatheringRewardChannels({matchingSetPieces:pieces.length,skillXpAffixBps,rareChanceAffixBps});
  return {rateMultiplier:pace.gearRateMultiplier,xpMultiplier:channels.xpMultiplier,rareChanceMultiplier:channels.rareChanceMultiplier,
   pieces:pieces.length,gearRatingBps,skillXpAffixBps,rareChanceAffixBps};
 }

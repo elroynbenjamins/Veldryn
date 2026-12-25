@@ -45,6 +45,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
  const narrow=windowWidth<350||fontScale>=1.25;
  const [selected,setSelected]=useState<string|null>(()=>initialSkillId&&GUILD_SKILL_NODES.some(n=>n.id===initialSkillId)?initialSkillId:null);
  const [review,setReview]=useState(false);
+ const [reviewSignature,setReviewSignature]=useState('');
  useEffect(()=>{setSelected(initialSkillId&&GUILD_SKILL_NODES.some(n=>n.id===initialSkillId)?initialSkillId:null);setReview(false);},[initialSkillId]);
  const known=metrics!==undefined;
  const groups=GUILD_MAJOR_BRANCHES.map(id=>({id,label:de(id),nodes:GUILD_SKILL_NODES.filter(n=>n.major===id)}));
@@ -61,7 +62,8 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
  const released=isReleased?.(node.id)??true;
  const affordable=known&&costsKnown&&Object.entries(cost).length>0&&Object.entries(cost).every(([id,n])=>(metrics?.[`guild_bank_${id}`]??0)>=n);
  const ready=known&&released&&canUpgrade&&!!onSpend&&(skillPoints??0)>0&&level<3&&affordable;
- const reviewable=known&&costsKnown&&released&&canUpgrade&&!!onSpend&&(skillPoints??0)>0&&level<3;
+ const signature=JSON.stringify([node.id,level,Object.entries(cost).sort(([a],[b])=>a.localeCompare(b))]);
+ useEffect(()=>{if(review&&reviewSignature!==signature)setReview(false);},[review,reviewSignature,signature]);
  const bonus=(n:GuildSkillNode,r:number,compact=false)=>n.id==='fellowship_projects'
   ? (r===0?t('0% saved'):t('-{percent}% materials',{percent:r*5})+(r===3&&!compact?t(' · +10% completion Tokens'):''))
   :n.id==='fellowship_quests'?t('+{percent}% Tokens',{percent:r*10})
@@ -71,7 +73,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
  const selectSkill=(id:string|null)=>{setSelected(id);setReview(false);onSkillSelected?.(id);};
  const close=()=>setReview(false);
  const confirm=()=>{
-  if(!ready)return;
+  if(!ready||reviewSignature!==signature)return;
   setReview(false);
   onSpend?.(node.id);
  };
@@ -144,7 +146,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
     <SectionHeadingV2 domain="quests" summary={de('1 Skill Point')}>{de('Upgrade cost')}</SectionHeadingV2>
     <View style={s.materials}>{resources.map(([id,needed])=>materialRow(id,needed))}</View>
     {!costsKnown?<Notice color={C.warning} s={s}>{de("The Guild Bank upgrade costs are unavailable. Refresh Guild Skills before upgrading.")}</Notice>:!released?<Notice color={C.warning} s={s}>{de("This bonus has not been released yet. You can review it but cannot upgrade it.")}</Notice>:!canUpgrade?<Text style={s.copy}>{de("Only Guild Officers and Leaders may allocate skill points.")}</Text>:!(skillPoints??0)?<Text style={s.copy}>{de("Earn Guild XP to receive more skill points.")}</Text>:!affordable?<Notice color={C.warning} s={s}>{de("Deposit the missing materials or Gold into the Guild Bank before upgrading.")}</Notice>:null}
-    <GameButton title={de('Upgrade · Review cost')} disabled={!reviewable} onPress={()=>setReview(true)}/>
+    <GameButton title={de('Upgrade · Review cost')} disabled={!ready} onPress={()=>{setReviewSignature(signature);setReview(true);}}/>
    </View>:known?<Notice color={C.good} s={s}>{de('Maximum rank reached.')}</Notice>:<Text style={s.copy}>{de('Live skill ranks and bank materials are unavailable in this preview.')}</Text>}
   </View>:null}
 
@@ -164,7 +166,7 @@ export function GuildSpecializationPaths({guildLevel,skillPoints,metrics,nodeCos
       <Text style={s.copy}>{de('This permanently spends 1 Guild Skill point, materials and Guild Bank Gold shown above. The server will recheck permissions and balances.')}</Text>
      </ScrollView>
      <View style={s.modalActions}>
-      <GameButton title={de('Confirm upgrade')} disabled={!ready} onPress={confirm}/>
+      <GameButton title={de('Confirm upgrade')} disabled={!ready||reviewSignature!==signature} onPress={confirm}/>
       <GameButton title={de('Cancel')} tone="secondary" onPress={close}/>
      </View>
   </GameModalSurface>

@@ -173,6 +173,25 @@ export function seasonalQuestRewardOptions(state:GameState,period:SeasonalPeriod
  }
  return options;
 }
+/** Choices that #2739 took off the board while app 2.0.6 still shows (and preselects) them.
+ * An installed app cannot follow a server-side reward change, so a claim for one of these
+ * must keep paying exactly what that app displayed instead of being refused.
+ * Only the claim reads this list; the board never offers it. It can go once no supported
+ * app version (app_release_policy) is older than 2.0.7.
+ */
+export function retiredSeasonalQuestRewardOptions(state:GameState,period:SeasonalPeriod,rarity:QuestRarity):SeasonalQuestReward[]{
+ const level=state.character?.level??1,item=(rewardItemId:string,rewardItemQty:number):SeasonalQuestReward=>({id:'item:'+rewardItemId,rewardItemId,rewardItemQty});
+ if(period==='daily')return rarity==='rare'?[item('TEMPERING_DUST',8)]:[];
+ if(period==='weekly'){
+  if(rarity==='uncommon')return [item('ASTERFALL_BOTANICAL_ESSENCE',1)];
+  if(rarity==='rare')return level<16?[item('ASTERFALL_BOTANICAL_ESSENCE',1)]:[];
+  if(rarity==='epic'||rarity==='legendary')return [item('ASTERFALL_MINERAL_ESSENCE',1),item('ASTERFALL_BOTANICAL_ESSENCE',2),...(level>=20?[item('OATHGLASS_FRAGMENT',2)]:[])];
+  return [];
+ }
+ if(rarity==='rare')return level<16?[item('ASTERFALL_BOTANICAL_ESSENCE',2)]:[];
+ if(rarity==='epic')return level>=40&&accountEnchantingLevel(state)>=40?[]:[item('ASTERFALL_BOTANICAL_ESSENCE',2)];
+ return [];
+}
 function contractProgress(state:GameState,tag:ContractTag,period:SeasonalPeriod,key:string){
  if(tag==='equipment')return Object.values(state.character!.equipment).filter(Boolean).length;
  const progress=(state.character?.personalSeasonal?.progress??state.account.seasonalContractProgress)?.[period];

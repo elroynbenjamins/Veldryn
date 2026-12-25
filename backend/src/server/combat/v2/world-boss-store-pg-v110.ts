@@ -1,3 +1,4 @@
+import type {WorldBossPersonalFrozenV113} from './world-boss-service-v109';
 /**
  * Hidden World Boss V110 — the Postgres implementation of the V109 storage
  * port, on the schema in
@@ -40,6 +41,7 @@ export interface WorldBossPgV110 extends WorldBossSqlV110{
 export type WorldBossSuppliesPortV110=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;
  track:WorldBossCampTrackV109})=>Promise<WorldBossCampLevelsV109>;
 /** Takes one tonic from the account save inside the reserve transaction; throws when the account holds none. */
+export type WorldBossPersonalPortV113=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;setup:WorldBossPersonalFrozenV113})=>Promise<void>;
 export type WorldBossTonicPortV112=(input:{sql:WorldBossSqlV110;eventId:string;accountId:string;itemId:string})=>Promise<void>;
 /** Puts one reward into the account save, inside the transaction that marks it delivered. */
 export type WorldBossDeliveryPortV112=(input:{sql:WorldBossSqlV110;accountId:string;eventId:string;key:string;grant:WorldBossGrantV109})=>Promise<void>;
@@ -106,7 +108,7 @@ const check=(eventId:string,accountId:string)=>{if(!EVENT.test(eventId)||!UUID.t
 interface EventDbRow{event_id:string;boss_id:WorldBossIdV108;starts_at_ms:string;ends_at_ms:string;shop_closes_at_ms:string;
  world_max_hp:string;remaining_hp:string;revision:string;camp_levels:unknown}
 
-export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;spendTonic?:WorldBossTonicPortV112;enter?:WorldBossEnterPortV112;maxRetries?:number}={}):WorldBossStorePgV110{
+export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?:WorldBossSuppliesPortV110;spendTonic?:WorldBossTonicPortV112;reservePersonal?:WorldBossPersonalPortV113;enter?:WorldBossEnterPortV112;maxRetries?:number}={}):WorldBossStorePgV110{
  if(!pg||typeof pg.query!=='function'||typeof pg.transaction!=='function')fail('private_pg_required');
  const retries=options.maxRetries??8;
  const run=<T>(scope:{eventId:string;accountId:string},work:(tx:WorldBossTxV109)=>Promise<T>)=>pg.transaction(async sql=>{
@@ -180,6 +182,10 @@ export function createWorldBossStorePgV110(pg:WorldBossPgV110,options:{supplies?
    async contributeSupplies(track){
     if(!options.supplies)return fail('supplies_unavailable');
     return options.supplies({sql,eventId,accountId,track});
+   },
+   async reservePersonal(setup){
+    if(!options.reservePersonal)return fail('personal_setup_unavailable');
+    await options.reservePersonal({sql,eventId,accountId,setup});
    },
    async spendTonic(itemId){
     if(!options.spendTonic)return fail('tonic_unavailable');

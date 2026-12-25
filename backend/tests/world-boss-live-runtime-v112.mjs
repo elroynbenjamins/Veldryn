@@ -334,5 +334,92 @@ try{
   console.error=quiet;
   await db.exec('drop trigger refuse_save on public.online_game_states;drop function public.refuse_save();');
  }
- console.log('world-boss-live-runtime-v112: PASS (party of 4 with companions, one tonic, supplies, chests, shop, rankings on PGlite)');
+ // 13. Personal setup: distinct owned companions, selected bags plus bank, no activity/mission mutations.
+ {
+  const personalEvent='EVT_PERSONAL_V113';
+  const account='44444444-4444-4444-8444-444444444444';
+  const source=wbAccountState('hollowroot',[{classId:'IRONWARDEN',companionId:'UNIT_001'},{classId:'WAYFINDER',companionId:'UNIT_002'},{classId:'DAWNKEEPER',companionId:'UNIT_003'}]);
+  const ids=[source.character.id,...source.otherCharacters.map(entry=>entry.character.id)];
+  const ward='GREATER_WARD_TONIC';
+  source.inventory.stacks.push({itemId:ward,quantity:1});source.bank.stacks.push({itemId:ward,quantity:1});
+  source.otherCharacters[1].inventory.stacks.push({itemId:ward,quantity:9});
+  source.account.companionAssignments=[{assignmentId:'old-trip',companionIds:['UNIT_001'],status:'active'}];
+  source.scoutingCustody={reservedCompanionIds:['UNIT_002']};
+  source.activity={kind:'combat',targetId:'MOSS_RAT',startedAtMs:1,lastClaimAtMs:1};
+  source.otherCharacters[0].activity={kind:'mining',targetId:'COPPER_ORE',startedAtMs:1,lastClaimAtMs:1};
+  for(const id of ids)await db.query('insert into public.characters values($1,$2)',[id,account]);
+  await db.query('insert into public.character_wallets(character_id,gold) values($1,$2)',[ids[0],source.character.gold??0]);
+  await db.query('insert into public.online_game_states(account_id,character_id,revision,state) values($1,$2,7,$3::jsonb)',[account,ids[0],JSON.stringify(source)]);
+  await runtime.store.addEvent({eventId:personalEvent,bossId:'hollowroot',startsAtMs:clock.now-1000,endsAtMs:clock.now+HOUR,worldMaxHp,shopClosesAtMs:clock.now+2*HOUR});
+  const initial=await ok(account,{action:'overview',eventId:personalEvent,partyIds:ids.slice(0,2)});
+  assert.equal(initial.preparation.personalSetupVersion,'wb_personal_v113');
+  assert.equal(initial.preparation.personalRoster.length,3);
+  assert.equal(initial.preparation.personalTonics.find(t=>t.itemId===ward).quantity,2,'excluded character bag is not offered');
+  assert.equal(initial.preparation.personalTonics.find(t=>t.itemId===ward).bagQuantity,1);
+  assert.equal(initial.preparation.personalTonics.find(t=>t.itemId===ward).bankQuantity,1);
+  const setup={schema:'wb_personal_v113',fighters:ids.slice(0,2).map((id,i)=>({characterId:id,loadoutId:null,companionId:'UNIT_00'+(i+1),tonicItemId:ward}))};
+  const command=(requestId,personalSetup=setup)=>({action:'attack',eventId:personalEvent,requestId,personalSetup});
+  const baseline=await saveOf(account);
+  for(const [suffix,invalid] of [
+   ['dupe',{...setup,fighters:[setup.fighters[0],{...setup.fighters[1],companionId:'UNIT_001'}]}],
+   ['missing',{...setup,fighters:[setup.fighters[0],{...setup.fighters[1],companionId:''}]}],
+   ['unowned',{...setup,fighters:[setup.fighters[0],{...setup.fighters[1],companionId:'UNIT_024'}]}],
+   ['build',{...setup,fighters:[setup.fighters[0],{...setup.fighters[1],loadoutId:'forged-loadout'}]}],
+  ])assert.equal((await call(account,command('personal-invalid-'+suffix,invalid))).ok,false);
+  assert.equal((await call(account,{...command('personal-invalid-mixed'),tonicItemId:ward})).ok,false);
+  assert.deepEqual(await saveOf(account),baseline,'refusals never spend or mutate saves');
+  const first=await ok(account,command('personal-first-one'));
+  assert.equal(first.replay.tonicItemId,null);
+  assert.deepEqual(first.replay.party.map(p=>p.tonicItemId),[ward,ward]);
+  assert.deepEqual(first.replay.party.map(p=>p.companionId),['UNIT_001','UNIT_002']);
+  assert.ok(first.replay.ledger.every(p=>p.companionAssists>0),'mission-active companions actually assisted');
+  for(const row of first.replay.ledger){
+   assert.ok(row.companionContribution,'verified companion attribution present');
+   const events=first.replay.events.filter(e=>e.actorId===row.characterId&&e.type.startsWith('companion_'));
+   const total=type=>events.filter(e=>e.type===type).reduce((sum,e)=>sum+(e.amount??0),0);
+   assert.ok(Math.abs(row.companionContribution.damage-total('companion_strike'))<=events.length,'active assist damage follows logged events only');
+   assert.ok(Math.abs(row.companionContribution.healing-total('companion_heal'))<=events.length);
+   assert.ok(Math.abs(row.companionContribution.shieldGranted-total('companion_shield'))<=events.length);
+  }
+  const paid=await saveOf(account);
+  assert.equal(paid.revision,baseline.revision+1,'all tonics spend in one save revision');
+  assert.equal(held(paid.state,ward),9,'exactly two consumed; unselected character untouched');
+  assert.deepEqual(paid.state.otherCharacters[1].inventory,baseline.state.otherCharacters[1].inventory);
+  assert.deepEqual(paid.state.activity,baseline.state.activity);assert.deepEqual(paid.state.otherCharacters[0].activity,baseline.state.otherCharacters[0].activity);
+  assert.deepEqual(paid.state.account.companionAssignments,baseline.state.account.companionAssignments);
+  assert.deepEqual(paid.state.scoutingCustody,baseline.state.scoutingCustody);
+  assert.deepEqual(paid.state.character.equipment,baseline.state.character.equipment);
+  const repeat=await ok(account,{action:'attack',eventId:personalEvent,requestId:'personal-first-one'});
+  assert.equal(repeat.repeated,true);assert.deepEqual(repeat.receipt,first.receipt);assert.deepEqual(await saveOf(account),paid);
+  assert.equal((await call(account,command('personal-no-stock'))).ok,false);
+  assert.deepEqual(await saveOf(account),paid,'insufficient selected stock is atomic');
+  // CAS: a changed save revision between freezing and reservation cannot charge the old setup.
+  const {attackWorldBossV109}=require(built+'src/server/combat/v2/world-boss-service-v109.js');
+  const commandBase={accountId:account,eventId:personalEvent,characterIds:ids.slice(0,2),tonicItemId:null,personalSetup:setup};
+  await db.query("update public.online_game_states set state=jsonb_set(state,'{bank,stacks}',state#>'{bank,stacks}'||$2::jsonb),revision=revision+1 where account_id=$1",[account,JSON.stringify([{itemId:ward,quantity:2}])]);
+  const funded=await saveOf(account);
+  const racedPorts={...runtime.ports,freezeRoster:async input=>{const frozen=await runtime.ports.freezeRoster(input);await db.query('update public.online_game_states set revision=revision+1 where account_id=$1',[account]);return frozen;}};
+  await assert.rejects(()=>attackWorldBossV109(racedPorts,{...commandBase,requestId:'personal-stale'}),/world_boss_v112_save_moved/);
+  assert.equal(held((await saveOf(account)).state,ward),held(funded.state,ward));
+  assert.equal((await ok(account,{action:'overview',eventId:personalEvent})).pendingRequestId,null);
+  // A reserved fight that cannot run refunds both units, once, to the shared bank.
+  const brokenPorts={...runtime.ports,fight:async()=>{throw Error('world_boss_v112_unknown_roster_snapshot');}};
+  await assert.rejects(()=>attackWorldBossV109(brokenPorts,{...commandBase,requestId:'personal-refund'}),/attempt_released/);
+  const reservedRefund=await one("select grant_doc from world_boss_v110.grants where event_id=$1 and account_id=$2 and grant_key like 'refund:%'",[personalEvent,account]);
+  assert.deepEqual(reservedRefund.grant_doc,{kind:'refund',itemId:ward,quantity:2});
+  const returned=await ok(account,{action:'overview',eventId:personalEvent});
+  assert.equal(returned.deliveredRewards,1);assert.equal(held((await saveOf(account)).state,ward),held(funded.state,ward));
+  assert.equal((await ok(account,{action:'overview',eventId:personalEvent})).deliveredRewards,0);
+  // Three fighters may choose different tonics, or fight without one. Preserve the legacy dungeon lock.
+  const triple={...setup,fighters:[...setup.fighters.map(f=>({...f,tonicItemId:null})),{characterId:ids[2],companionId:'UNIT_003',loadoutId:null,tonicItemId:null}]};
+  const runId='77777777-7777-4777-8777-777777777777';
+  await db.query("insert into public.expedition_runs(id,status) values($1,'active')",[runId]);
+  await db.query("insert into public.expedition_run_members(run_id,character_id,account_id,member_kind) values($1,$2,$3,'human')",[runId,ids[2],account]);
+  await db.query("insert into public.coop_account_reservations values($1,$2,'run')",[account,runId]);
+  assert.equal((await call(account,command('personal-dungeon',triple))).ok,false);
+  await db.query('delete from public.coop_account_reservations where account_id=$1',[account]);
+  const three=await ok(account,command('personal-three',triple));assert.equal(three.replay.party.length,3);
+  assert.deepEqual(three.replay.party.map(p=>p.tonicItemId),[null,null,null]);
+ }
+ console.log('world-boss-live-runtime-v112: PASS (legacy plus V113 personal setup, two/three fighters, atomic shared selected stock, retry, refund, CAS, missions and dungeon lock on PGlite)');
 }finally{await db.close();}

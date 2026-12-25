@@ -19,14 +19,16 @@
 import {itemDef} from '../../apps/mobile/src/content/items';
 import {projectCharacter} from '../../apps/mobile/src/core/account-roster';
 import {activityBuildStateV1,type ActivityBuildProblemV1,type ActivityBuildV1} from './activity-build-v1';
-import {companionOnExpedition,companionOwned} from '../../apps/mobile/src/core/companion-runtime';
+import {companionOnExpedition,companionOwned,companionOnScoutingTrip} from '../../apps/mobile/src/core/companion-runtime';
 import type {GameState,ItemStack} from '../../apps/mobile/src/core/types';
 import {combatantFromVerifiedSnapshot} from '../src/server/combat/snapshot-adapter';
 import {WORLD_BOSS_MAX_ROSTER_V108,WORLD_BOSS_PARTY_LIMIT_V108} from '../src/server/combat/v2/world-boss-balance-v108';
 import {WORLD_BOSS_FIGHTER_SCHEMA_V112,WORLD_BOSS_TONIC_IDS_V112,assertWorldBossFightersV112,isWorldBossTonicV112,
  worldBossPartyDigestV112,type WorldBossFighterV112,type WorldBossFrozenPartyV112,
  type WorldBossRosterSourceV112} from '../src/server/combat/v2/world-boss-fight-v112';
-import type {WorldBossPartyStoreV112,WorldBossSqlV110,WorldBossTonicPortV112} from '../src/server/combat/v2/world-boss-store-pg-v110';
+import {applyCharacterLoadoutFullWithReport,characterLoadoutSlotCount,normalizeCharacterLoadouts} from '../../apps/mobile/src/core/character-loadouts';
+import {worldBossPersonalTonicCostsV113,type WorldBossPersonalFrozenV113,type WorldBossPersonalSetupV113} from '../src/server/combat/v2/world-boss-service-v109';
+import type {WorldBossPersonalPortV113,WorldBossPartyStoreV112,WorldBossSqlV110,WorldBossTonicPortV112} from '../src/server/combat/v2/world-boss-store-pg-v110';
 import {validateCompanionLoadout} from '../src/server/companions/policy';
 import {deriveRole} from '../src/server/coop/role-readiness';
 import {deriveOnlineCoopLoadout} from './coop-loadout';
@@ -69,13 +71,15 @@ function availableCompanion(state:GameState,taken:ReadonlySet<string>):string|nu
 }
 
 /** One saved character as a fighter. `state.character` must be that character (see `projectCharacter`). */
-export function worldBossFighterFromStateV112(accountId:string,state:GameState,version:number,takenCompanions:ReadonlySet<string>=new Set()):WorldBossFighterV112{
+export function worldBossFighterFromStateV112(accountId:string,state:GameState,version:number,takenCompanions:ReadonlySet<string>=new Set(),eventCompanion?:string):WorldBossFighterV112{
  if(!state?.character)return fail('character_required');
- const companionId=availableCompanion(state,takenCompanions);
+ const companionId=eventCompanion??availableCompanion(state,takenCompanions);
  // The deriver reads the equipped companion from the character; hand it the one that is actually coming.
  const fighting:GameState=companionId===(state.character.equippedCombatCompanionId??null)?state
   :{...state,character:{...state.character,equippedCombatCompanionId:companionId??undefined}};
- const record=deriveOnlineCoopLoadout(accountId,fighting,version);
+ // V113 is an event-only frozen assist. The authoritative state and its mission custody stay unchanged.
+ const projected=eventCompanion?{...fighting,account:{...fighting.account,companionAssignments:[]}}:fighting;
+ const record=deriveOnlineCoopLoadout(accountId,projected,version);
  const role=deriveRole(record.classId);
  const actor=combatantFromVerifiedSnapshot({...record.stats,role},record.abilities);
  return {schema:WORLD_BOSS_FIGHTER_SCHEMA_V112,characterId:record.characterId,name:(state.character.name||record.classId).trim().slice(0,24)||record.classId,
@@ -120,8 +124,36 @@ export function worldBossPartyFromStateV112(accountId:string,state:GameState,ver
  return fighters;
 }
 
+const personalLoadouts=(state:GameState)=>normalizeCharacterLoadouts(state.character?.savedLoadouts,state.character!.classId,characterLoadoutSlotCount(state));
+/** Project exact user-selected loadout and owned companion without changing the saved equipment or missions. */
+export function worldBossPersonalPartyV113(accountId:string,state:GameState,version:number,setup:WorldBossPersonalSetupV113):WorldBossFighterV112[]{
+ if(setup.schema!=='wb_personal_v113'||setup.fighters.length<2||setup.fighters.length>3)return fail('invalid_personal_setup');
+ const ids=setup.fighters.map(f=>f.characterId),owned=worldBossCharacterIdsV112(state);
+ if(new Set(ids).size!==ids.length||ids.some(id=>!owned.includes(id)))return fail('character_not_owned');
+ const taken=new Set<string>(),fighters:WorldBossFighterV112[]=[];
+ let working=structuredClone(state);
+ for(const selection of setup.fighters){
+  working=projectCharacter(working,selection.characterId);
+  if(!working.character||working.character.id!==selection.characterId)return fail('character_not_owned');
+  const id=selection.companionId;
+  if(!id||taken.has(id)||!companionOwned(working)[id]||!validateCompanionLoadout({classId:working.character.classId,companionId:id,ownedCompanionIds:working.account.unlockedCombatCompanionIds??[],combatMode:'world_boss'}).ok)return fail('invalid_personal_companion');
+  if(selection.tonicItemId!==null&&!isWorldBossTonicV112(selection.tonicItemId))return fail('invalid_tonic');
+  if(selection.loadoutId!==null){
+   const preset=personalLoadouts(working).find(p=>p.id===selection.loadoutId);
+   if(!preset)return fail('invalid_personal_loadout');
+   let report:ReturnType<typeof applyCharacterLoadoutFullWithReport>;
+   try{report=applyCharacterLoadoutFullWithReport({...working,activity:null},preset.id);}catch{return fail('invalid_personal_loadout');}
+   if(report.skipped.some(itemId=>itemId!==preset.foodId))return fail('invalid_personal_loadout');
+   working={...report.state,activity:working.activity};
+  }
+  fighters.push(worldBossFighterFromStateV112(accountId,working,version,taken,id));
+  taken.add(id);
+ }
+ assertWorldBossFightersV112(fighters);
+ return fighters;
+}
 const stacksOf=(state:GameState):ItemStack[][]=>[state.inventory?.stacks??[],...(state.otherCharacters??[]).map(entry=>entry?.inventory?.stacks??[]),state.bank?.stacks??[]];
-const count=(stacks:readonly ItemStack[],itemId:string)=>stacks.reduce((n,s)=>n+(s?.itemId===itemId&&Number.isSafeInteger(s.quantity)&&s.quantity>0?s.quantity:0),0);
+const count=(stacks:readonly ItemStack[],itemId:string)=>stacks.reduce((n,s)=>n+(s?.itemId===itemId&&!s.instanceId&&Number.isSafeInteger(s.quantity)&&s.quantity>0?s.quantity:0),0);
 /** Tonics the account can bring: every character's bag and the shared bank. */
 export function worldBossTonicStockV112(state:GameState):{itemId:string;name:string;quantity:number}[]{
  return WORLD_BOSS_TONIC_IDS_V112.map(itemId=>({itemId,name:itemDef(itemId).name,quantity:stacksOf(state).reduce((n,stacks)=>n+count(stacks,itemId),0)}))
@@ -132,7 +164,7 @@ export function spendWorldBossTonicV112(state:GameState,itemId:string):GameState
  if(!isWorldBossTonicV112(itemId))return fail('invalid_tonic');
  const next=structuredClone(state);
  for(const stacks of stacksOf(next)){
-  const index=stacks.findIndex(s=>s?.itemId===itemId&&Number.isSafeInteger(s.quantity)&&s.quantity>0);
+  const index=stacks.findIndex(s=>s?.itemId===itemId&&!s.instanceId&&Number.isSafeInteger(s.quantity)&&s.quantity>0);
   if(index<0)continue;
   if(stacks[index].quantity===1)stacks.splice(index,1);else stacks[index]={...stacks[index],quantity:stacks[index].quantity-1};
   return next;
@@ -184,6 +216,41 @@ export const spendWorldBossTonicPortV112:WorldBossTonicPortV112=async({sql,event
  await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossTonicV112(loaded.state,itemId),{eventId,what:'tonic'});
 };
 
+/** Consume all requested plain tonic stacks on a detached save; any shortage rejects the entire candidate. */
+/** Selected fighters share their bags and bank. Unselected characters' bags are never debited. */
+function personalTonicBags(state:GameState,ids:readonly string[]):ItemStack[][]{
+ const byId=new Map<string,ItemStack[]>([[state.character!.id,state.inventory.stacks],...(state.otherCharacters??[]).map(e=>[e.character.id,e.inventory.stacks] as [string,ItemStack[]])]);
+ return ids.map(id=>byId.get(id)??fail('character_not_owned'));
+}
+export function worldBossPersonalTonicStockV113(state:GameState,ids:readonly string[]){
+ const bags=personalTonicBags(state,ids),bank=state.bank?.stacks??[];
+ return WORLD_BOSS_TONIC_IDS_V112.map(itemId=>{
+  const bagQuantity=bags.reduce((sum,stacks)=>sum+count(stacks,itemId),0),bankQuantity=count(bank,itemId);
+  return {itemId,name:itemDef(itemId).name,quantity:bagQuantity+bankQuantity,bagQuantity,bankQuantity};
+ }).filter(t=>t.quantity>0);
+}
+export function spendWorldBossPersonalTonicsV113(state:GameState,setup:WorldBossPersonalSetupV113):GameState{
+ const next=structuredClone(state),bags=personalTonicBags(next,setup.fighters.map(f=>f.characterId)),sources=[...bags,next.bank?.stacks??[]];
+ for(const [itemId,quantity] of worldBossPersonalTonicCostsV113(setup)){
+  if(!isWorldBossTonicV112(itemId))return fail('invalid_tonic');
+  let owed=quantity;
+  for(const stacks of sources)for(let i=0;i<stacks.length&&owed>0;){
+   const stack=stacks[i];
+   if(stack.itemId!==itemId||stack.instanceId||!Number.isSafeInteger(stack.quantity)||stack.quantity<=0){i++;continue;}
+   const take=Math.min(owed,stack.quantity);owed-=take;
+   if(take===stack.quantity)stacks.splice(i,1);else{stacks[i]={...stack,quantity:stack.quantity-take};i++;}
+  }
+  if(owed>0)return fail('tonic_not_carried');
+ }
+ return next;
+}
+export const reserveWorldBossPersonalPortV113:WorldBossPersonalPortV113=async({sql,accountId,eventId,setup})=>{
+ const loaded=await loadWorldBossSaveV112(sql,accountId,true);
+ if(loaded.revision!==setup.saveRevision)return fail('save_moved');
+ const busy=await worldBossBusyCharacterIdsV112(sql,accountId);
+ if(setup.fighters.some(f=>busy.has(f.characterId.toLowerCase())))return fail('character_busy');
+ if(worldBossPersonalTonicCostsV113(setup).size)await writeWorldBossSaveV112(sql,accountId,loaded,spendWorldBossPersonalTonicsV113(loaded.state,setup),{eventId,what:'tonic'});
+};
 /** What the World Boss screen shows before an attempt. */
 export interface WorldBossPreparationV112{
  readonly party:readonly {characterId:string;name:string;classId:string;role:string;level:number;combatPower:number;companionId:string|null;
@@ -191,15 +258,24 @@ export interface WorldBossPreparationV112{
  readonly tonics:readonly {itemId:string;name:string;quantity:number}[];
  /** Every character of the account, when there are more than fit in a party; absent otherwise. For choosing who fights. */
  readonly roster?:readonly {characterId:string;name:string;classId:string;level:number}[];
+ readonly personalSetupVersion?:'wb_personal_v113';
+ readonly personalTonics?:readonly {itemId:string;name:string;quantity:number;bagQuantity:number;bankQuantity:number}[];
+ readonly personalRoster?:readonly {characterId:string;name:string;classId:string;level:number}[];
+ readonly personalCompanions?:readonly {id:string;expedition:boolean;scouting:boolean}[];
+ readonly personalLoadouts?:readonly {characterId:string;loadouts:readonly {id:string;name:string}[];defaultId:string|null;companionId:string|null}[];
 }
 export function worldBossPreparationV112(accountId:string,loaded:WorldBossLoadedSaveV112,wanted?:unknown):WorldBossPreparationV112{
  const notes=new Map<string,WorldBossFighterNoteV112>();
  const party=worldBossPartyFromStateV112(accountId,loaded.state,loaded.revision,worldBossPartyIdsV112(loaded.state,wanted),notes);
  const everyone=[loaded.state.character!,...(loaded.state.otherCharacters??[]).map(entry=>entry.character)].filter(c=>!!c?.id).slice(0,WORLD_BOSS_MAX_ROSTER_V108);
- const roster=everyone.length>WORLD_BOSS_PARTY_LIMIT_V108?everyone.map(c=>({characterId:c.id,name:(c.name||c.classId).trim().slice(0,24)||c.classId,classId:c.classId,level:c.level})):undefined;
+ const allRoster=everyone.map(c=>({characterId:c.id,name:(c.name||c.classId).trim().slice(0,24)||c.classId,classId:c.classId,level:c.level}));
+ const roster=everyone.length>WORLD_BOSS_PARTY_LIMIT_V108?allRoster:undefined;
  // The saved build each character brings, by name, so the screen shows what will fight; null when it fights as it stands.
  return {party:party.map(f=>({characterId:f.characterId,name:f.name,classId:f.classId,role:f.role,level:f.level,combatPower:f.combatPower,companionId:f.companionId,...notes.get(f.characterId)!})),
-  tonics:worldBossTonicStockV112(loaded.state),...(roster?{roster}:{})};
+  tonics:worldBossTonicStockV112(loaded.state),...(roster?{roster}:{}),
+  personalSetupVersion:'wb_personal_v113',personalRoster:allRoster,personalTonics:worldBossPersonalTonicStockV113(loaded.state,party.map(f=>f.characterId)),
+  personalCompanions:Object.keys(companionOwned(loaded.state)).filter(id=>loaded.state.account.unlockedCombatCompanionIds?.includes(id)).map(id=>({id,expedition:companionOnExpedition(loaded.state,id),scouting:companionOnScoutingTrip(loaded.state,id)})),
+  personalLoadouts:everyone.map(c=>{const projected=projectCharacter(loaded.state,c.id),dressed=worldBossBuildStateV112(projected);return {characterId:c.id,loadouts:personalLoadouts(projected).map(p=>({id:p.id,name:p.name})),defaultId:dressed.problem?null:dressed.presetId,companionId:dressed.state.character?.equippedCombatCompanionId??null};})};
 }
 
 /**
@@ -226,10 +302,15 @@ export function createWorldBossLiveRosterSourceV112(deps:{sql:WorldBossSqlV110;p
   const party=value as WorldBossFrozenPartyV112|null;
   if(!party||typeof party!=='object'||!Array.isArray(party.fighters)||(party.tonicItemId!==null&&!isWorldBossTonicV112(party.tonicItemId)))return fail('unknown_roster_snapshot');
   assertWorldBossFightersV112(party.fighters);
+  if(party.personalSetup){
+   const setup=party.personalSetup;
+   if(party.tonicItemId!==null||setup.schema!=='wb_personal_v113'||!Number.isSafeInteger(setup.saveRevision)||!Array.isArray(setup.fighters)||setup.fighters.length!==party.fighters.length||
+    setup.fighters.some((f,i)=>f.characterId!==party.fighters[i].characterId||!f.companionId||f.companionId!==party.fighters[i].companionId||(f.tonicItemId!==null&&!isWorldBossTonicV112(f.tonicItemId))))return fail('unknown_roster_snapshot');
+  }
   return party;
  };
  return {
-  async freeze({accountId,eventId,characterIds,tonicItemId}){
+  async freeze({accountId,eventId,characterIds,tonicItemId,personalSetup}){
    if(tonicItemId!==null&&!isWorldBossTonicV112(tonicItemId))return fail('invalid_tonic');
    const loaded=await loadWorldBossSaveV112(deps.sql,accountId);
    // Every fighter must also have its own ownership row.
@@ -240,7 +321,9 @@ export function createWorldBossLiveRosterSourceV112(deps:{sql:WorldBossSqlV110;p
    const busy=await worldBossBusyCharacterIdsV112(deps.sql,accountId);
    if(characterIds.some(id=>busy.has(id.toLowerCase())))return fail('character_busy');
    if(tonicItemId!==null&&!worldBossTonicStockV112(loaded.state).some(row=>row.itemId===tonicItemId))return fail('tonic_not_carried');
-   const party:WorldBossFrozenPartyV112={fighters:worldBossPartyFromStateV112(accountId,loaded.state,loaded.revision,characterIds),tonicItemId};
+   if(personalSetup&&(tonicItemId!==null||personalSetup.fighters.map(f=>f.characterId).join(',')!==characterIds.join(',')))return fail('invalid_personal_setup');
+   if(personalSetup)spendWorldBossPersonalTonicsV113(loaded.state,personalSetup);
+   const party:WorldBossFrozenPartyV112=personalSetup?{fighters:worldBossPersonalPartyV113(accountId,loaded.state,loaded.revision,personalSetup),tonicItemId:null,personalSetup:{...personalSetup,saveRevision:loaded.revision}}:{fighters:worldBossPartyFromStateV112(accountId,loaded.state,loaded.revision,characterIds),tonicItemId};
    const digest=worldBossPartyDigestV112(accountId,party);
    await deps.parties.put({accountId,eventId,digest,party});
    return {digest,party};

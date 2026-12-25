@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import {projectCharacter} from '../../../apps/mobile/src/core/account-roster';
 import {saveCharacterLoadoutFull,setActivityLoadoutAutoSwitch,setActivityLoadoutBinding} from '../../../apps/mobile/src/core/character-loadouts';
 import type {GameState} from '../../../apps/mobile/src/core/types';
-import {worldBossBuildStateV112,worldBossCharacterIdsV112,worldBossPartyFromStateV112} from '../world-boss-live-v112';
+import {worldBossBuildStateV112,worldBossCharacterIdsV112,worldBossPartyFromStateV112,worldBossPersonalPartyV113,spendWorldBossPersonalTonicsV113} from '../world-boss-live-v112';
+import {fightWorldBossV112,worldBossPartyDigestV112,type WorldBossFrozenPartyV112} from '../../src/server/combat/v2/world-boss-fight-v112';
+import type {WorldBossPersonalSetupV113} from '../../src/server/combat/v2/world-boss-service-v109';
 import {wbAccountState} from './world-boss-fixtures-v112';
 
 const ACCOUNT='00000000-0000-4000-8000-00000000aaaa';
@@ -90,5 +92,29 @@ const dressed=party(base);
  assert.notEqual(built.presetId,null);
  assert.deepEqual(built.state.activity,state.activity);
  assert.equal(party(state)[0].combatPower,dressed[0].combatPower);
+}
+// 7. A real two-character account with its chosen personal saved build, unique expedition companions and independent tonics.
+{
+ let state=wbAccountState('hollowroot',[{classId:'IRONWARDEN',companionId:'UNIT_001'},{classId:'STONECALLER',companionId:'UNIT_002'}]);
+ const beforeActors=party(state),ids=worldBossCharacterIdsV112(state);
+ state=assignAndStrip(state);state.activity={kind:'combat',targetId:'MOSS_RAT',startedAtMs:1} as unknown as GameState['activity'];
+ state.account.companionAssignments=[{assignmentId:'old',companionIds:['UNIT_001'],status:'active'}] as unknown as GameState['account']['companionAssignments'];
+ const setup:WorldBossPersonalSetupV113={schema:'wb_personal_v113',fighters:[
+  {characterId:ids[0],companionId:'UNIT_001',loadoutId:state.character!.savedLoadouts![0].id,tonicItemId:'GREATER_WARD_TONIC'},
+  {characterId:ids[1],companionId:'UNIT_002',loadoutId:null,tonicItemId:'GREATER_HARMONY_TONIC'}]};
+ const before=JSON.stringify(state),fighters=worldBossPersonalPartyV113(ACCOUNT,state,7,setup);
+ assert.equal(JSON.stringify(state),before);assert.equal(fighters[0].combatPower,beforeActors[0].combatPower);assert.deepEqual(fighters.map(f=>f.companionId),['UNIT_001','UNIT_002']);
+ const legacy:WorldBossFrozenPartyV112={fighters,tonicItemId:null},versioned={...legacy,personalSetup:{...setup,saveRevision:7}};
+ assert.notEqual(worldBossPartyDigestV112(ACCOUNT,legacy),worldBossPartyDigestV112(ACCOUNT,versioned));
+ const input={bossId:'hollowroot' as const,phase:'exposed' as const,fighters,eventId:'QA_PERSONAL',seed:'qa-personal-tonics',durationMs:12000};
+ const actual=fightWorldBossV112({...input,personalSetup:versioned.personalSetup});
+ assert.equal(actual.combat.players[0].definition.alchemyModifiers?.incoming,.9);
+ assert.equal(actual.combat.players[0].definition.alchemyModifiers?.ability,1);
+ assert.equal(actual.combat.players[1].definition.alchemyModifiers?.incoming,1);
+ assert.equal(actual.combat.players[1].definition.alchemyModifiers?.ability,1.2);
+ const old=fightWorldBossV112({...input,tonicItemId:'GREATER_WARD_TONIC'});
+ assert.ok(old.combat.players.every(p=>p.definition.alchemyModifiers?.incoming===.9));
+ state.inventory.stacks.push({itemId:'GREATER_WARD_TONIC',quantity:1});state.bank.stacks.push({itemId:'GREATER_HARMONY_TONIC',quantity:1});
+ const paid=spendWorldBossPersonalTonicsV113(state,setup);assert.ok(!paid.inventory.stacks.some(x=>x.itemId==='GREATER_WARD_TONIC'));assert.ok(!paid.bank.stacks.some(x=>x.itemId==='GREATER_HARMONY_TONIC'));
 }
 console.log('world-boss-loadout-v112: ok');

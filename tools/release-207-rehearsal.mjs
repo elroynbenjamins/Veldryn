@@ -12,7 +12,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {ENVIRONMENTS,MODES} from './release-207-database.manifest.mjs';
-import {SECRET,blocked,inspect,isClosed,print,safeError,waiting} from './release-207-database.mjs';
+import {SECRET,blocked,inspect,isClosed,loadFiles,print,safeError,waiting} from './release-207-database.mjs';
 
 const MAIL='release-207-qa-',DOMAIN='@example.invalid',ITEM='GREENWOOD_LOG',SEED=100,LIST=20,PRICE=10;
 const version=JSON.parse(readFileSync(new URL('../apps/mobile/app.json',import.meta.url),'utf8')).expo.version;
@@ -51,6 +51,29 @@ export async function cleanup(target){
  }
  assert.deepEqual(problems,[],'cleanup is not complete');
  console.log(`cleaned up: ${ids.length} throwaway account(s) removed`);
+}
+
+/** Staging only: takes every tester off the list, whoever added them, with the refund of their tests. Prints when and how
+ * they came in, never who: this log is public. */
+export async function clearTesters(target){
+ stagingOnly(target);
+ const list=await target.read(`(select coalesce(jsonb_agg(x order by x->>'added',x->>'mode'),'[]') from (
+  select jsonb_build_object('id',a.id,'mode',a.mode,'added',t.added_at,'words',cardinality(t.names),'account',exists(select 1 from auth.users u where u.id::text=a.id),
+   'mail',(select case when u.email like '%.invalid' or u.email ~* '(qa|test|smoke)' then 'test account' else 'other account' end from auth.users u where u.id::text=a.id)) x
+  from (select c.mode,i.id from (values ${Object.entries(MODES).map(([mode,key])=>`('${mode}','${key}')`).join(',')}) c(mode,config_key) join public.ops_remote_config o using(config_key)
+    cross join lateral (select distinct lower(m[1]) id from regexp_matches(o.current_value::text,'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}','gi') m) i
+   union select mode,account_id::text from private.live_mode_testers_v1) a left join private.live_mode_testers_v1 t on t.mode=a.mode and t.account_id::text=a.id) y)`);
+ const ids=[...new Set(list.map(row=>row.id))];
+ for(const row of list)console.log(`tester ${ids.indexOf(row.id)+1}: ${row.mode}, ${row.account?row.mail:'no such account'}, ${row.added?`added ${row.added} with ${row.words} name(s)`:'only in the settings row'}`);
+ assert.ok(ids.every(id=>UUID.test(id)));
+ const known=[...new Set(list.filter(row=>row.account).map(row=>row.id))];
+ if(known.length){const left=(await rows(target,`private.live_mode_testers_remove_v1('${known.join(',')}','','all')`)).filter(row=>row.what==='NOT DONE');assert.deepEqual(left.map(row=>safeError(row.note)),[],'not everybody could be refunded');}
+ await value(target,"private.live_mode_close_v1('all')");await value(target,'private.party_event_testing_stop_v1()');
+ // An id of an account that no longer exists has nothing to refund.
+ if(ids.length>known.length)await target.write(`update public.ops_remote_config set current_value=jsonb_set(current_value,'{accounts}','[]') where config_key in (${KEYS}) and not enabled and jsonb_typeof(current_value)='object'`);
+ const {closed}=await inspect(target,loadFiles());
+ assert.ok(isClosed(closed),'still not closed');
+ console.log(`PASS: ${ids.length} tester(s) removed, all three modes closed`);
 }
 
 export async function rehearse(target,files,{pause=process.env.RELEASE_207_TEST_API?50:5000,waitFor=100_000}={}){
@@ -127,6 +150,8 @@ export async function rehearse(target,files,{pause=process.env.RELEASE_207_TEST_
   assert.ok(isClosed((await inspect(target,files)).closed),'a preview changed something');
   const added=await rows(target,`private.live_mode_testers_add_v1('${tester.id}')`);
   assert.equal(added.length,1);assert.equal(added[0].result.match(/ADDED/g)?.length,3);
+  // A mode that was closed before stays closed when a tester is added.
+  await value(target,"private.live_mode_open_for_testers_v1('all')");
   await value(target,'private.party_event_testing_start_v1(1)');
 
   await menu(tester,Object.keys(MODES));

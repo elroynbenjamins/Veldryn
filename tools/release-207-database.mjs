@@ -10,6 +10,7 @@
  *   apply      runs the missing files, then sets WORLD_BOSS_CHEST_SECRET when it does not exist
  *   rehearse   staging only: tools/release-207-rehearsal.mjs
  *   compare    staging only, reads: is the Market there the one these files make? tools/release-207-market-adoption.mjs
+ *   clear-testers  staging only: takes every tester off the list with a refund, and closes the modes
  *   prepare    staging only: closes the Market that was opened there by hand, so that the files from V24 on can follow
  *   cleanup    staging only: removes what an interrupted rehearsal left behind
  *   hash       prints the manifest hash; needs nothing
@@ -304,11 +305,11 @@ export async function ensureSecret(target){
 
 export async function main(argv=process.argv.slice(2),env=process.env){
  const mode=argv[0]&&!argv[0].startsWith('--')?argv[0]:'inspect',at=argv.indexOf('--environment'),environment=at<0?undefined:argv[at+1];
- if(!['inspect','evidence','apply','rehearse','cleanup','compare','prepare','hash'].includes(mode))refuse(`Unknown mode ${mode}`);
+ if(!['inspect','evidence','apply','rehearse','cleanup','clear-testers','compare','prepare','hash'].includes(mode))refuse(`Unknown mode ${mode}`);
  const files=loadFiles();
  if(mode==='hash'){console.log(manifestHash(files));return;}
  if(mode==='evidence'){if(environment!=='production')refuse('Only production needs evidence');await checkEvidence(files,env);return;}
- if(['rehearse','cleanup','compare','prepare'].includes(mode)&&environment!=='staging')refuse(`${mode} exists for staging only`);
+ if(['rehearse','cleanup','clear-testers','compare','prepare'].includes(mode)&&environment!=='staging')refuse(`${mode} exists for staging only`);
  const target=project(environment,env);
  if(mode==='inspect'){
   const report=await inspect(target,files);printReport(target,files,report);
@@ -320,7 +321,7 @@ export async function main(argv=process.argv.slice(2),env=process.env){
   const {stage,lines,leftovers}=await market.compare(target);
   print([`### The Market on ${environment}, compared at '${stage}'`,'',...lines,...(leftovers.length?[`Left over from an old experiment, unused: ${leftovers.length}`,...leftovers.map(line=>'  '+line)]:[]),`${lines.length} difference(s). Nothing was changed.`]);
  }
- else{const rehearsal=await import('./release-207-rehearsal.mjs');await (mode==='rehearse'?rehearsal.rehearse(target,files):rehearsal.cleanup(target));}
+ else{const rehearsal=await import('./release-207-rehearsal.mjs');await (mode==='rehearse'?rehearsal.rehearse(target,files):mode==='clear-testers'?rehearsal.clearTesters(target):rehearsal.cleanup(target));}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))
  // Not awaited: the rehearsal imports this module, and that import would wait for this line for ever.

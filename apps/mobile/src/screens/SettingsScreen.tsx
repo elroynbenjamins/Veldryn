@@ -176,7 +176,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     onChatEmotesFocusHandled?.();
   };
   const restoreScroll=()=>{if(focusChatEmotes){scrollToEmotes();return;}if(restoredPage.current===pageKey)return;scrollRef.current?.scrollTo({y:scrollPositions.current[pageKey]??0,animated:false});restoredPage.current=pageKey;};
-  useEffect(()=>{if(focusChatEmotes){setSelectedSection('chat');setShowEmotes(true)}},[focusChatEmotes]);
+  useEffect(()=>{if(focusChatEmotes){if(selectedSection!=='chat')emotesOffset.current=undefined;setSelectedSection('chat');setShowEmotes(true)}},[focusChatEmotes]);
   const afk=offlineCapBreakdown(state),premiumRegionQueue=activityQueueCrossRegionAllowed(state);
   const savingSettingsRef=useRef(false);
   const [savingSettings,setSavingSettings]=useState(false),[settingsSaveFailed,setSettingsSaveFailed]=useState(false);
@@ -224,12 +224,12 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     {section==='gameplay'&&<>
     <SettingsGroup title={ui('Combat safety')}>
       <Text style={[s.settingLabel,{color:theme.text}]}>{a("Auto-eat threshold")}</Text><View style={s.choices}>{([20,40,60,80] as const).map(threshold=><SettingChip key={threshold} label={a('{percent}% HP',{percent:threshold})} selected={state.settings.autoEatThresholdPct===threshold} onPress={()=>update({autoEatThresholdPct:threshold})}/>)}</View>
-      <SettingToggle compact language={language} label={a("Stop combat when out of food")} value={state.settings.stopCombatWhenOutOfFood} onValueChange={value=>update({stopCombatWhenOutOfFood:value})}/>
+      <SettingToggle compact language={language} label={a("Stop combat when out of food")} disabled={savingSettings} value={state.settings.stopCombatWhenOutOfFood} onValueChange={value=>update({stopCombatWhenOutOfFood:value})}/>
     </SettingsGroup>
     <SettingsGroup title={ui('Activity & travel')}>
       {onQuickResourceTravelChange?<View><Text style={[s.settingLabel,{color:theme.text}]}>{gt('Resource travel behavior')}</Text><View style={s.choices}><SettingChip label={gt('Guided travel')} selected={!quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(false);}}/><SettingChip label={gt('Quick travel')} selected={quickResourceTravel} onPress={()=>{if(!travelPreferenceBusy)void saveResourceTravel(true);}}/></View><Text style={[s.muted,{color:theme.muted}]}>{quickResourceTravel?gt('Selecting a travel-ready gathering resource travels and starts it immediately.'):gt('Review the exact destination before travelling. This is the default.')}</Text></View>:null}
       <SettingToggle compact language={language} label={a("Auto-travel between queued activities")} description={premiumRegionQueue?a("Switch to already-unlocked regions after a safe queue handoff."):a("Requires VIP, VIP+ or Supporter.")}
-        value={premiumRegionQueue&&state.settings.autoTravelQueuedActivities===true} disabled={!premiumRegionQueue} onValueChange={value=>update({autoTravelQueuedActivities:value})}/>
+        value={premiumRegionQueue&&state.settings.autoTravelQueuedActivities===true} disabled={!premiumRegionQueue||savingSettings} onValueChange={value=>update({autoTravelQueuedActivities:value})}/>
     </SettingsGroup>
     <SettingsGroup title={a('AFK reserve')}>
       <View style={s.afkBox}><View style={s.afkHead}><Text style={[s.settingLabel,{color:theme.text,marginTop:0}]}>{ui('Available offline time')}</Text><Text style={[s.afkValue,{color:theme.good}]}>{accountDuration(language,afk.hours*3600)}</Text></View><Pressable accessibilityRole="button" accessibilityState={{expanded:showAfkDetails}} onPress={()=>setShowAfkDetails(value=>!value)} style={({pressed})=>[s.disclosure,pressed&&s.pressed]}><Text style={s.disclosureLabel}>{a("AFK details")}</Text></Pressable>{showAfkDetails?<View style={s.detailStack}><Text style={[s.muted,{color:theme.muted}]}>{a('{base}h base · up to {free}h through progression · {max}h maximum',{base:afk.baseHours,free:afk.freeMaxHours,max:afk.maxHours})}</Text><Text style={[s.muted,{color:theme.muted}]}>{a("Earned milestones include class, quest, boss, guild and character-slot progression through slot #5.")}</Text><Text style={[s.afkPaid,{color:theme.info}]}>{a("Final +6h: VIP +2h · VIP+ +2h extra · Supporter +2h")}</Text></View>:null}</View>
@@ -243,8 +243,8 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     </SettingsGroup>
       <GameButton compact title={a("Restore gameplay defaults")} tone="secondary" onPress={()=>setConfirmDefaults(true)}/>
     </>}
-    {section==='chat'&&<><SettingsGroup>
-      <SettingToggle compact language={language} label={a("Show chat")} description={a("Show the chat dock while playing.")} value={state.settings.autoJoinWorldChat!==false} onValueChange={autoJoinWorldChat=>update({autoJoinWorldChat})}/>
+    {section==='chat'&&<><SettingsGroup title={ui('Chat display')}>
+      <SettingToggle compact language={language} label={a("Show chat")} disabled={savingSettings} description={a("Show the chat dock while playing.")} value={state.settings.autoJoinWorldChat!==false} onValueChange={autoJoinWorldChat=>update({autoJoinWorldChat})}/>
       {state.settings.autoJoinWorldChat!==false?<View style={s.chatSettings}>
         <Text style={[s.settingLabel,{color:theme.text}]}>{a("Collapsed chat preview")}</Text>
         <View style={s.choices}>{([1,2,3] as const).map(lines=><SettingChip key={lines} label={lines===1?a("1 line · compact"):a('{count} lines',{count:lines})} selected={(state.settings.chatDockLines??1)===lines} onPress={()=>update({chatDockLines:lines})}/>)}</View>
@@ -258,24 +258,23 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
       </Pressable>
       {showEmotes?<View style={s.detailStack}><ChatEmotePicker settingsMode initiallyOpen={focusChatEmotes} unlockedIds={state.account.unlockedEmoteIds} trayIds={state.settings.chatEmoteTrayIds} bodyPresentation={state.character?.bodyPresentation} onPick={()=>{}} onTrayChange={async chatEmoteTrayIds=>{if(!await update({chatEmoteTrayIds}))throw new Error('Emote tray could not be saved. Please try again.');}}/></View>:null}
     </SettingsGroup></View></>}
-    {section==='sound'&&<MusicSettingsPanel language={language}/>}
+    {section==='sound'&&<MusicSettingsPanel language={language} textScale={state.settings.textScale}/>}
     {section==='display'&&<>
     <SettingsGroup title={a("Interface theme")}><View style={s.themeList}>{(['obsidian','onyx','ember','ivory'] as const).map(id=><ThemeChoice key={id} id={id} selected={(uiThemeId??state.settings.uiTheme??'obsidian')===id} onPress={()=>onUiThemeChange?onUiThemeChange(id):update({uiTheme:id})}/>)}</View></SettingsGroup>
     <SettingsGroup title={a("Number display")}>
       <View style={s.choices}>{(['abbreviated','exact'] as const).map(mode=><SettingChip key={mode} label={mode==='abbreviated'?a("Abbreviated · 1.2K"):a("Exact · 1,200")} selected={state.settings.numberMode===mode} onPress={()=>update({numberMode:mode})}/>)}</View>
     </SettingsGroup>
     <SettingsGroup title={t(state.settings.language,'settings.accessibility')}>
-      <SettingToggle compact language={language} label={a("Reduced motion")} description={a("Disable repeating combat and progress effects.")} value={state.settings.reduceMotion} onValueChange={value=>update({reduceMotion:value})}/>
+      <SettingToggle compact language={language} label={a("Reduced motion")} disabled={savingSettings} description={a("Disable repeating combat and progress effects.")} value={state.settings.reduceMotion} onValueChange={value=>update({reduceMotion:value})}/>
       <SettingToggle compact language={language} label={a("Haptic feedback")} description={a("Vibrate on big combat moments, such as boss specials and finishing blows.")} value={hapticsOn} onValueChange={setHapticsOn}/>
       <Text style={[s.muted,{color:theme.muted}]}>{a("Text size follows your device settings.")}</Text>
     </SettingsGroup>
     {showCombatEffectSettings?<SettingsGroup title={ui('Visual effects')}>
-      {showCombatEffectSettings?<View>
+      <View>
         <Text style={[s.settingLabel,{color:theme.text}]}>{a('Combat effects (2.0 preview)')}</Text>
         <View style={s.choices}>{(['off','minimal','standard','enhanced'] as const).map(quality=><SettingChip key={quality} label={a(quality==='off'?'Off':quality==='minimal'?'Minimal':quality==='standard'?'Standard':'Enhanced')} selected={combatEffectQuality===quality} onPress={()=>void setCombatEffectQualityV2(quality)}/>)}</View>
         <Text style={[s.muted,{color:theme.muted}]}>{a('Saved on this device. Health and status information stay visible. Reduced motion takes priority.')}</Text>
-      </View>:null}
-
+      </View>
     </SettingsGroup>:null}
     </>}
     {section==='language'&&<SettingsGroup>
@@ -289,12 +288,12 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
       {online?<SettingsGroup>
         <SectionHeadingV2 domain="social">{a("Save backup")}</SectionHeadingV2>
         <Text style={[s.muted,{color:theme.muted}]}>{a("Your progress is saved after every successful action.")}</Text>
-        <GameButton title={a("Export a copy of my online save")} tone="secondary" onPress={()=>onExport()}/>
+        <GameButton compact style={s.compactAction} title={a("Export a copy of my online save")} tone="secondary" onPress={()=>onExport()}/>
       </SettingsGroup>:<SaveTransferPanel language={language} onExport={onExport} onImport={onImport} reduceMotion={state.settings.reduceMotion}/>}
       <SettingsGroup>
         <SectionHeadingV2 domain="social">{t(state.settings.language,'settings.privacy')}</SectionHeadingV2>
         <Text style={[s.sub,{color:theme.muted}]}>{online?a("Your account and gameplay progress are stored on VELDRYN servers. Your older local save stays on this device."):a("Offline progress remains on this device. Local progress cannot be uploaded as online rewards.")}</Text>
-        <GameButton title={a("Privacy Policy")} tone="secondary" onPress={()=>openExternal(PRIVACY_POLICY_URL)}/>
+        <GameButton compact style={s.compactAction} title={a("Privacy Policy")} tone="secondary" onPress={()=>openExternal(PRIVACY_POLICY_URL)}/>
       </SettingsGroup>
       {online&&<OnlineAccountDeletionPanel language={language}/>}
       {!online?<SettingsGroup>
@@ -325,4 +324,4 @@ function makeNavigationStyles(C:ThemeColors){return StyleSheet.create({
  back:{minHeight:48,alignSelf:'flex-start',justifyContent:'center',paddingHorizontal:2},backText:{fontSize:13,lineHeight:19,fontWeight:'800',color:C.selectionLine},
 });}
 
-function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({root:{paddingHorizontal:14,paddingTop:10,paddingBottom:24,gap:10},h:{...typography.hero,color:C.text},title:{...typography.title,color:C.text,marginBottom:5},sub:{color:C.muted,lineHeight:20,marginBottom:8},muted:{color:C.muted,lineHeight:19,opacity:.8},tabs:{gap:6,paddingRight:16},sectionHint:{...typography.caption,color:C.info,lineHeight:18},chip:{minHeight:48,paddingHorizontal:10,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.bg},chipSelected:{borderColor:equipmentColors.selectedLine,backgroundColor:equipmentColors.selected},chipText:{fontSize:12,color:C.muted,fontWeight:'700'},chipTextSelected:{color:C.text},pressed:{opacity:.76},settingLabel:{...typography.bodyStrong,color:C.text,marginTop:8},choices:{flexDirection:'row',flexWrap:'wrap',gap:8},choice:{flexGrow:1,flexBasis:120,minWidth:120},largeChoice:{flexBasis:'100%' as const},languageGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},languageList:{gap:2},languageRow:{minHeight:48,paddingVertical:7,paddingHorizontal:8,borderRadius:8,flexDirection:'row',alignItems:'center',gap:8},languageSelected:{backgroundColor:C.selection,borderWidth:1,borderColor:C.selectionLine},languageCode:{width:30,fontSize:11,color:C.muted,fontWeight:'800'},languageName:{flex:1,minWidth:0,color:C.text,fontSize:14,fontWeight:'700'},languageMark:{fontSize:18,color:C.muted},buildDialog:{padding:12,gap:6},buildScroll:{flexShrink:1},buildCopy:{gap:3,paddingVertical:4},languageChoice:{minWidth:96,flexGrow:1},flex:{flex:1},communityRow:{flexDirection:'row',alignItems:'center',gap:10},communityLabel:{...typography.caption,fontWeight:'900'},communityText:{...typography.caption,lineHeight:17},chatSettings:{gap:10,paddingTop:8},disclosure:{minHeight:44,flexDirection:'row',alignItems:'center',gap:8,justifyContent:'space-between'},disclosureLabel:{...typography.caption,color:C.info,fontWeight:'700'},disclosureArrowOpen:{transform:[{rotate:'90deg'}]},detailStack:{gap:8,paddingTop:8,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},afkBox:{gap:4},afkHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},afkValue:{...typography.title,fontWeight:'900'},afkPaid:{...typography.caption,fontWeight:'800',lineHeight:17},footerLinks:{paddingTop:4,paddingBottom:10},themeList:{flexDirection:'row',gap:6,flexWrap:'wrap'},themeChoice:{flexGrow:1,flexBasis:'47%',minWidth:0,minHeight:60,borderWidth:1,borderRadius:9,padding:7,gap:5},themeChoiceWide:{flexGrow:1,flexShrink:1,flexBasis:'47%'},themeChoiceHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},themeChoiceName:{...typography.caption,fontWeight:'800'},themeChoiceSub:{...typography.caption},themeCheck:{fontSize:20,fontWeight:'900'},swatches:{flexDirection:'row',gap:6},swatch:{flex:1,height:12,borderWidth:1,borderRadius:5}});}
+function makeStyles(C:ThemeColors){const equipmentColors=equipmentTheme(C);return StyleSheet.create({root:{paddingHorizontal:14,paddingTop:10,paddingBottom:24,gap:10},h:{...typography.hero,color:C.text},title:{...typography.title,color:C.text,marginBottom:5},sub:{color:C.muted,lineHeight:20,marginBottom:8},muted:{color:C.muted,lineHeight:19,opacity:.8},tabs:{gap:6,paddingRight:16},sectionHint:{...typography.caption,color:C.info,lineHeight:18},chip:{minHeight:48,paddingHorizontal:10,justifyContent:'center',borderWidth:1,borderColor:C.line,borderRadius:99,backgroundColor:C.bg},chipSelected:{borderColor:equipmentColors.selectedLine,backgroundColor:equipmentColors.selected},chipText:{fontSize:12,color:C.muted,fontWeight:'700'},chipTextSelected:{color:C.text},pressed:{opacity:.76},settingLabel:{...typography.bodyStrong,color:C.text,marginTop:8},choices:{flexDirection:'row',flexWrap:'wrap',gap:8},choice:{flexGrow:1,flexBasis:120,minWidth:120},largeChoice:{flexBasis:'100%' as const},languageGrid:{flexDirection:'row',flexWrap:'wrap',gap:8},languageList:{gap:2},languageRow:{minHeight:48,paddingVertical:7,paddingHorizontal:8,borderRadius:8,flexDirection:'row',alignItems:'center',gap:8},languageSelected:{backgroundColor:C.selection,borderWidth:1,borderColor:C.selectionLine},languageCode:{width:30,fontSize:11,color:C.muted,fontWeight:'800'},languageName:{flex:1,minWidth:0,color:C.text,fontSize:14,fontWeight:'700'},languageMark:{fontSize:18,color:C.muted},compactAction:{minHeight:48},buildDialog:{padding:12,gap:6},buildScroll:{flexShrink:1},buildCopy:{gap:3,paddingVertical:4},languageChoice:{minWidth:96,flexGrow:1},flex:{flex:1},communityRow:{flexDirection:'row',alignItems:'center',gap:10},communityLabel:{...typography.caption,fontWeight:'900'},communityText:{...typography.caption,lineHeight:17},chatSettings:{gap:10,paddingTop:8},disclosure:{minHeight:48,flexDirection:'row',alignItems:'center',gap:8,justifyContent:'space-between'},disclosureLabel:{...typography.caption,color:C.info,fontWeight:'700'},disclosureArrowOpen:{transform:[{rotate:'90deg'}]},detailStack:{gap:8,paddingTop:8,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},afkBox:{gap:4},afkHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6},afkValue:{...typography.title,fontWeight:'900'},afkPaid:{...typography.caption,fontWeight:'800',lineHeight:17},footerLinks:{paddingTop:4,paddingBottom:10},themeList:{flexDirection:'row',gap:6,flexWrap:'wrap'},themeChoice:{flexGrow:1,flexBasis:'47%',minWidth:0,minHeight:60,borderWidth:1,borderRadius:9,padding:7,gap:5},themeChoiceWide:{flexGrow:1,flexShrink:1,flexBasis:'47%'},themeChoiceHead:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6},themeChoiceName:{...typography.caption,fontWeight:'800'},themeChoiceSub:{...typography.caption},themeCheck:{fontSize:20,fontWeight:'900'},swatches:{flexDirection:'row',gap:6},swatch:{flex:1,height:12,borderWidth:1,borderRadius:5}});}

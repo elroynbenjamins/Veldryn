@@ -84,26 +84,31 @@ for(const key of ['INNATE TRAIT','RANDOM BONUS ROLLS','EQUIPMENT IMPACT','POWER 
 console.log('PASS equipment inspect: innate vs random, exact receipts, summary, responsive layout, permissions and translations');
 
 const picker=src('components/EquipmentSlotPicker.tsx');
-assert(picker.includes('itemPanel(state,old,oldInstance??undefined')&&picker.includes('itemPanel(selected.projected,selected.item,selected.instanceId'),
-  'Both sides must use the exact equipped or projected copy, never another matching item');
-assert(picker.includes('record.itemId===item.id&&record.ownerCharacterId===snapshot.character?.id'),
-  'Item detail receipts must match item identity and owning character');
-assert(picker.includes('enhancedGearStats(snapshot,item.id)')&&picker.includes('gemSocketState(snapshot,item.id)'),
-  'Each card uses its own quality/enhancement-adjusted stats and sockets');
-assert(picker.includes("ui('INNATE TRAIT')")&&picker.includes("ui('RANDOM BONUS ROLLS')")&&picker.includes('item.passive'),
-  'Keep authored innate effects separate from random rolls on both cards');
-assert(picker.includes('rollChanges.map(row=>')&&picker.includes('row.before/100')&&picker.includes('row.after/100'),
-  'List explicit rolled percentage gains and losses, including missing stats');
-assert(picker.includes('previewEquipmentForComparison(state,choice.itemId,choice.instanceId,choice.source)')&&picker.includes('equipmentComparison(state,selected.projected)'),
-  'Final character impact must use the canonical read-only equip projection');
+assert(picker.includes('<EquipmentPreview key={selected.key} state={state} itemId={selected.itemId} instanceId={selected.instanceId} source={selected.source}'),
+  'Character slot comparisons must use the exact same shared sheet and selected receipt/source as Inventory');
+assert(inventory.includes('<EquipmentPreview state={state}')&&pouch.includes('<EquipmentPreview'),
+  'Inventory and Gear Pouch continue to mount the same comparison sheet');
+assert(compare.includes('row.id===instanceId&&row.itemId===itemId')&&compare.includes('row.id===oldInstanceId&&row.itemId===oldId'),
+  'Match both candidate and actually equipped receipts by exact identity, never an arbitrary copy');
+assert(compare.includes('itemDetails(state,old,')&&compare.includes('itemDetails(projected,item,')&&compare.includes('enhancedGearStats(snapshot,gear.id)')&&compare.includes('gemSocketState(snapshot,gear.id)'),
+  'Per-item base/trait/enhancement/socket details remain inspectable on the unified comparison');
+assert(compare.includes("gearText('INNATE TRAIT')")&&compare.includes("gear.passive?contentText(language,gear.passive)")&&compare.includes('EquipmentSetStripes count='),
+  'Separate authored trait, exact rolled bonuses and set stripes');
+assert(picker.includes('previewEquipmentForComparison(state,choice.itemId,choice.instanceId,choice.source)')&&compare.includes('equipmentComparison(state,projected)'),
+  'The chooser ranks the same canonical pure projection and the shared sheet computes final impact');
 assert(picker.includes("const selected=selectedKey===null?choices[0]:choices.find")&&picker.includes('if(!selected||same||pending.current||choosing)return;')&&!picker.includes("const blocked=state.activity?.kind==='combat'"),
   'Stale selections must not silently equip a different copy; choosing mode cannot equip');
-assert(picker.indexOf('style={s.pickerToggle}')<picker.indexOf('itemPanel(state,old,oldInstance??undefined'),
-  'The chooser must remain before the detailed comparison, not below the list');
-assert(picker.includes('stacked&&s.compareStack')&&picker.includes("sort==='quality'")&&picker.includes("sort==='rarity'"),
-  'Narrow screens stack and the equipment chooser supports explicit sorting');
-assert(picker.includes("return n>=0?'+'+n:String(n)")&&picker.includes("m.status==='pending'"),
-  'Distinguish true zero power change from missing values and use actual set milestone status');
+assert(picker.includes('onChooseEquipment={()=>{if(!pending.current)setChoosing(true)}}')&&compare.includes('onPress={onChooseEquipment}')&&compare.indexOf('onPress={onChooseEquipment}')<compare.indexOf('style={[s.verdict'),
+  'Return from comparison directly to the existing chooser above the detailed comparison');
+assert(picker.includes("sort==='quality'")&&picker.includes("sort==='rarity'")&&picker.includes("setSelectedKey(choice.key);setChoosing(false)"),
+  'The chooser retains sorting and exact candidate selection');
+assert(compare.includes('stackGearCards=width<350||Math.max(fontScale,state.settings.textScale)>=1.3')&&compare.includes('stackGearCards&&s.pairStack'),'Narrow or enlarged-text comparisons stack item cards on the shared sheet');
+assert(picker.includes('await onEquipInstance!(selected.instanceId)')&&picker.includes('await onEquipPouch(selected.itemId)')&&picker.includes('await onEquip(selected.itemId)')&&picker.includes('onClose();\n  }finally{pending.current=false}'),
+  'Preserve the exact copy, pouch and legacy actions, closing only after successful dispatch');
+assert(picker.includes('onClose={close}')&&picker.includes('if(selected.instanceId&&!onEquipInstance){onInventory?.();return;}')&&compare.includes('await onEquip()'),
+  'Preserve close, unavailable instance fallback and canonical equip submission');
+assert(!picker.includes('function itemPanel(')&&!picker.includes('equipmentComparison(state,selected.projected)'),
+  'Do not reintroduce duplicate character comparison rendering');
 for(const key of ['Selected equipment','Choose equipment','Character power']){
   const marker='"'+key+'": [';
   const start=language.indexOf(marker);

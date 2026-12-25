@@ -3,10 +3,14 @@ import {gameErrorText} from '../i18n/game-error-text';
 import {useEffect,useMemo,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {itemDef} from '../content/items';
+import {equipmentSetDef,equippedSetPieceCount} from '../content/equipment-sets';
+import {setFocusText} from '../i18n/set-focus-text';
+import {canonicalGemMetaV1,formatGemValueV1} from '../core/gem-progression-v1';
+import {gemRolledValueV1} from '../content/gems-v1';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {combatPowerRating,signedCombatPower} from '../core/combat-power';
 import {displayPercent,displayStat} from '../core/stat-display';
-import {gearEnhancement,gemSocketState} from '../core/equipment-enhancement';
+import {enhancedGearStats,gearEnhancement,gemSocketState,legacyGemBonusValue,gemEffectDescription} from '../core/equipment-enhancement';
 import {previewEquipment} from '../core/equipment-preview';
 import {equipmentComparison} from '../core/equipment-comparison';
 import {equipmentTradeOff} from '../core/equipment-trade-off';
@@ -37,6 +41,7 @@ import {GameModalHeader,GameModalSurface} from './GameModalSurface';
 type Props={
  state:GameState;itemId:string|null;instanceId?:string|null;source?:'inventory'|'equipment_pouch';
  onClose:()=>void;onEquip?:()=>unknown|Promise<unknown>;onInspect?:()=>void;
+ onChooseEquipment?:()=>void;choiceCount?:number;equipActionLabel?:string;
  onStoreInGear?:()=>unknown|Promise<unknown>;canStoreInGear?:boolean;
  onMoveToBank?:()=>unknown|Promise<unknown>;onMoveToInventory?:()=>unknown|Promise<unknown>;
  onSell?:()=>void;onSalvage?:()=>void;canSell?:boolean;canSalvage?:boolean;
@@ -50,9 +55,9 @@ function bonusPercent(bps:number){return bps===0?'—':(bps>0?'+':'')+(bps/100).
 function bonusDifference(bps:number){return bps===0?'—':(bps>0?'+':'')+(bps/100).toFixed(1)+'%';}
 function statColor(C:ThemeColors,delta:number){return delta>0?C.good:delta<0?C.bad:C.muted;}
 
-/** Inventory's single, authoritative compare-before-equipping surface.
+/** The single authoritative compare-before-equipping surface for inventory, pouch and character slots.
  * Every loadout stat and roll is visible; secondary actions share a compact glyph row. */
-export function EquipmentPreview({state,itemId,instanceId,source='inventory',onClose,onEquip,onInspect,favorite,locked,onToggleFavorite,onToggleLock,onSell,onSalvage,canSell=false,canSalvage=false,sellBlockReason,salvageBlockReason,onStoreInGear,canStoreInGear=false,onMoveToBank,onMoveToInventory}:Props){
+export function EquipmentPreview({state,itemId,instanceId,source='inventory',onClose,onEquip,onInspect,favorite,locked,onToggleFavorite,onToggleLock,onSell,onSalvage,canSell=false,canSalvage=false,sellBlockReason,salvageBlockReason,onStoreInGear,canStoreInGear=false,onMoveToBank,onMoveToInventory,onChooseEquipment,choiceCount,equipActionLabel}:Props){
  const {gt,gl,language}=useGameplayText();
  const formatBonus=(value:string)=>germanPercentSpacing(language,value);
  const gearText=(source:string,params?:Record<string,string|number>)=>equipmentPouchText(state.settings.language,source,params);
@@ -64,10 +69,11 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const {height,width,fontScale}=useWindowDimensions();
  const compactGermanNames=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
  const [showUnchanged,setShowUnchanged]=useState(false);
+ const [showItemDetails,setShowItemDetails]=useState(false);
  const [busy,setBusy]=useState(false),[busyAction,setBusyAction]=useState<'equip'|'gear'|'bank'|'inventory'|null>(null),[error,setError]=useState('');
  const [actionHint,setActionHint]=useState<{label:string}|null>(null);
  const showActionHint=(label:string)=>setActionHint({label});
- useEffect(()=>{setBusy(false);setBusyAction(null);setShowUnchanged(false);setError('');setActionHint(null);},[itemId,instanceId,source]);
+ useEffect(()=>{setBusy(false);setBusyAction(null);setShowUnchanged(false);setShowItemDetails(false);setError('');setActionHint(null);},[itemId,instanceId,source]);
  useEffect(()=>{
   if(!actionHint)return;
   const timer=setTimeout(()=>setActionHint(null),2400);
@@ -96,7 +102,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     {!!error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
     {onMoveToInventory?<GameButton title={gearText('To Inventory')} tone="secondary" loading={busy&&busyAction==='inventory'} disabled={busy} onPress={()=>void moveToInventory()}/>:null}
     {onMoveToBank?<GameButton title={gearText('To Bank')} tone="secondary" loading={busy&&busyAction==='bank'} disabled={busy} onPress={()=>void moveToBank()}/>:null}
-    <GameButton title={gl('Back to Inventory')} disabled={busy} onPress={onClose}/>
+    {onChooseEquipment?<GameButton title={gearText('Choose equipment')} disabled={busy} onPress={onChooseEquipment}/>:<GameButton title={gl('Back to Inventory')} disabled={busy} onPress={onClose}/>}
    </View>
   </GameModalSurface>;
  }
@@ -104,12 +110,12 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const comparison=equipmentComparison(state,projected),{before,after}=comparison,trade=equipmentTradeOff(before,after);
  const beforeCP=combatPowerRating(state).total,afterCP=combatPowerRating(projected).total;
  const combatOnly=trade.grade==='neutral'&&(beforeCP!==afterCP||comparison.secondary.length>0||comparison.effects.length>0);
- const instance=instanceId?craftedGearInstances(state).find(row=>row.id===instanceId):undefined;
+ const instance=instanceId?craftedGearInstances(state).find(row=>row.id===instanceId&&row.itemId===itemId):undefined;
  const rarity=rarityMeta(instance?.rarity??itemRarity(item));
  const enhancement=gearEnhancement(projected,itemId),sockets=gemSocketState(projected,itemId);
  const oldId=state.character?.equipment[slot],old=oldId?itemDef(oldId):undefined;
  const oldInstanceId=state.character?.equipmentInstanceIds?.[slot];
- const oldRecord=oldInstanceId?craftedGearInstances(state).find(row=>row.id===oldInstanceId):undefined;
+ const oldRecord=oldInstanceId?craftedGearInstances(state).find(row=>row.id===oldInstanceId&&row.itemId===oldId):undefined;
  const oldRarity=old?rarityMeta(equippedCraftedGearRarity(state,slot)??itemRarity(old)):undefined;
  const newRoll=craftedCopyRoll(instance),oldRoll=craftedCopyRoll(oldRecord);
  const weaponChanges=slot==='weapon'?weaponBonusComparisonRows(oldRecord?.weaponBonuses,instance?.weaponBonuses):[];
@@ -152,6 +158,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
  const disposalBlocked=Boolean((onSell&&!canSell)||(onSalvage&&!canSalvage));
  const bonusChangeCount=slot==='weapon'?weaponChanges.filter(row=>row.deltaBps!==0).length:bonusChanges.filter(row=>row.before!==row.after).length;
  const gearSize=width<355?54:shortScreen?56:66;
+ const stackGearCards=width<350||Math.max(fontScale,state.settings.textScale)>=1.3;
  // Slot ids are lowercase content keys; the sheet shows them as a label.
  const slotTitle=(value:string)=>{const text=gl(value);return text.charAt(0).toLocaleUpperCase(language)+text.slice(1)};
  const verdictColor=trade.grade==='improvement'?C.good:trade.grade==='downgrade'?C.bad:trade.grade==='tradeoff'?C.warning:C.muted;
@@ -226,11 +233,35 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
   {key:'statGem',icon:'gems' as const,label:gl('Stat gem'),value:gemName(oldSockets?.statGemId)+' → '+gemName(sockets.statGemId),warn:!!oldSockets?.statGemId&&!sockets.statGemId,show:!!oldSockets?.statGemId||!!sockets.statGemId},
   {key:'effectGem',icon:'gems' as const,label:gl('Effect gem'),value:gemName(oldSockets?.effectGemId)+' → '+gemName(sockets.effectGemId),warn:!!oldSockets?.effectGemId&&!sockets.effectGemId,show:!!oldSockets?.effectGemId||!!sockets.effectGemId},
  ].filter(row=>row.show);
+ // Retain the former character-slot comparison's per-item details on this shared surface.
+ // This reads the equipped or projected exact copy, never a catalogue approximation.
+ const itemDetails=(snapshot:GameState,gear:ReturnType<typeof itemDef>,label:string)=>{
+  const raw=enhancedGearStats(snapshot,gear.id),gems=gemSocketState(snapshot,gear.id),set=equipmentSetDef(gear.equipmentSetId);
+  const gemLine=(id:string,roll:number|undefined,effect:boolean)=>{
+   const meta=canonicalGemMetaV1(id);
+   const detail=effect?(meta?percent(gemRolledValueV1(meta.familyId,meta.grade,roll))+' · ':'')+gemEffectDescription(id,roll):meta?formatGemValueV1(meta.familyId,meta.grade,roll):percent(legacyGemBonusValue(id,roll))+' '+gl(itemDef(id).gemStat??'Stat');
+   return localizedItemName(language,id)+' · '+contentText(language,detail);
+  };
+  return <View style={s.itemDetailCard}>
+   <Text style={s.sectionTitle}>{label}</Text>
+   <Text style={s.rollGroupLabel}>{gl('BASE STATS')}</Text>
+   {([[gl('Attack'),raw.attack],[gl('Defense'),raw.defense],[gl('Max health'),raw.hp]] as const).map(([name,value])=><Text key={name} style={s.note}>{name} · {displayStat(value)}</Text>)}
+   <Text style={s.rollGroupLabel}>{gearText('INNATE TRAIT')}</Text>
+   <Text style={s.note}>{gear.passive?contentText(language,gear.passive):'—'}</Text>
+   <Text style={s.rollGroupLabel}>{gl('Enhancement')} · +{gearEnhancement(snapshot,gear.id).rank}</Text>
+   <Text style={s.note}>{gl('Stat gem')}: {gems.statGemId?gemLine(gems.statGemId,gems.statGemRollPercent,false):gl('Empty')}</Text>
+   <Text style={s.note}>{gl('Effect gem')}: {gems.effectGemId?gemLine(gems.effectGemId,gems.effectGemRollPercent,true):gl('Empty')}</Text>
+   {set&&snapshot.character?<><Text style={s.rollGroupLabel}>{gl('Set progress')}</Text>
+    <Text style={s.note}>{contentText(language,set.name)} · {equippedSetPieceCount(snapshot.character.equipment,set)}/{set.itemIds.length||10}</Text>
+    <EquipmentSetStripes count={equippedSetPieceCount(snapshot.character.equipment,set)} total={set.itemIds.length||10} accent={E.goldSoft} marker={C.warning} empty={C.line} label={contentText(language,set.name)}/>
+    <Text style={s.note}>{contentText(language,set.path)} · {setFocusText(language,set.buildFocus)}</Text></>:null}
+  </View>;
+ };
  const footer=<View style={s.footer}>
    {!!error?<Text accessibilityRole="alert" style={s.error}>{gl(error)}</Text>:null}
    {!!blocked?<Text style={s.warning}>{blocked}</Text>:null}
    {onEquip&&!alreadyEquipped&&!blocked&&state.activity?.kind==='combat'?<Text style={s.note}>{gt('Equipment swaps keep your hunt running. Health is not restored.')}</Text>:null}
-   {onEquip?<GameButton title={alreadyEquipped?gl('Currently equipped'):busy&&busyAction==='equip'?gl('Equipping…'):!old?gt('Equip {slot}',{slot:gl(slot)}):losesPower?gearText('Swap anyway'):gl('Swap Equipment')}
+   {onEquip?<GameButton title={alreadyEquipped?gl('Currently equipped'):busy&&busyAction==='equip'?gl('Equipping…'):equipActionLabel??(!old?gt('Equip {slot}',{slot:gl(slot)}):losesPower?gearText('Swap anyway'):gl('Swap Equipment'))}
     tone={losesPower&&!alreadyEquipped?'secondary':'primary'}
     loading={busy&&busyAction==='equip'} disabled={alreadyEquipped||!!blocked||busy} onPress={()=>{setActionHint(null);return submit()}}/>:null}
    {(hasStorageActions||hasDisposalActions)?<View style={s.footerActionRow}>
@@ -255,6 +286,10 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     <InventoryItemHeaderControls favorite={favorite} locked={locked} onFavorite={onToggleFavorite} onLock={onToggleLock} onClose={onClose} disabled={busy} closeLabel={gl('Close equipment comparison')}/>
    </View>
   <ScrollView style={s.scroll} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+   {onChooseEquipment?<Pressable accessibilityRole="button" disabled={busy} onPress={onChooseEquipment} style={s.unchangedToggle}>
+    <Text style={s.unchangedLabel}>{gl('AVAILABLE EQUIPMENT')} {choiceCount!==undefined?'('+choiceCount+')':''}</Text>
+    <Text style={s.unchangedLabel}>{gearText('Choose equipment')} ↓</Text>
+   </Pressable>:null}
    <View style={[s.verdict,trade.grade==='improvement'?s.verdictGood:trade.grade==='downgrade'?s.verdictBad:trade.grade==='tradeoff'?s.verdictWarn:null]}>
     <View style={s.verdictTop}>
      <View style={s.verdictPowerCol}>
@@ -275,7 +310,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
     </View>
    </View>
 
-   <View style={s.pair}>
+   <View style={[s.pair,stackGearCards&&s.pairStack]}>
     <View style={s.gearCard}>
      <Text style={s.kicker}>{gl('CURRENTLY EQUIPPED')}</Text>
      {old?<EquipmentArtwork item={old} rarity={oldRarity?.id} size={gearSize} framed={false}/>:<View style={[s.emptyArt,{height:gearSize,width:gearSize}]}><Text style={s.emptyMark}>+</Text></View>}
@@ -287,7 +322,7 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
       {oldRoll?<Text style={s.rollMultiplier}>{multiplierText(oldRoll)}</Text>:null}
      </View>:null}
     </View>
-    <View style={s.vsColumn}><Text style={s.vsMark}>VS</Text></View>
+    <View style={[s.vsColumn,stackGearCards&&s.vsStack]}><Text style={s.vsMark}>VS</Text></View>
     <View style={[s.gearCard,s.newGearCard]}>
      <Text style={[s.kicker,{color:E.goldSoft}]}>{gl('NEW EQUIPMENT')}</Text>
      <EquipmentArtwork item={item} rarity={rarity.id} size={gearSize} framed={false}/>
@@ -420,6 +455,11 @@ export function EquipmentPreview({state,itemId,instanceId,source='inventory',onC
    </View>:null}
 
    <View style={s.closingPanel}>
+    <Pressable accessibilityRole="button" accessibilityState={{expanded:showItemDetails}} onPress={()=>setShowItemDetails(value=>!value)} style={s.unchangedToggle}>
+     <Text style={s.unchangedLabel}>{gl('Full stats, gems & set bonuses')}</Text>
+     <Text style={s.unchangedMark}>{showItemDetails?'−':'+'}</Text>
+    </Pressable>
+    {showItemDetails?<>{old?itemDetails(state,old,gl('CURRENTLY EQUIPPED')):null}{itemDetails(projected,item,gl('NEW EQUIPMENT'))}</>:null}
     <Text style={s.note}>{gl('Includes upgrades, socketed gems and set bonuses. Equip to apply.')}</Text>
     {onInspect?<GameButton compact tone="secondary" title={gl('Item details')} onPress={onInspect}/>:null}
    </View>
@@ -438,9 +478,10 @@ function makeStyles(C:ThemeColors){
   headerCopy:{flex:1,minWidth:0,gap:2},headerEyebrow:{...typography.caption,fontSize:11,color:E.goldSoft,fontWeight:'900'},headerTitle:{...typography.title,color:C.text,fontWeight:'800'},headerSub:{...typography.caption,fontSize:11,color:C.muted},
   scroll:{flex:1,minHeight:0},
   body:{paddingTop:spacing.sm,paddingBottom:spacing.md,gap:spacing.sm},
-  pair:{flexDirection:'row',gap:8},
+  pair:{flexDirection:'row',gap:8},pairStack:{flexDirection:'column'},
   gearCard:{flex:1,minWidth:0,alignItems:'center',gap:4,minHeight:144,padding:8,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
   newGearCard:{borderColor:E.selectedLine,backgroundColor:E.stage},
+  itemDetailCard:{gap:5,padding:8,borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
   qualityBlock:{width:'100%',gap:3,marginTop:2},
   qualityHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6},
   qualityLabel:{...typography.caption,fontSize:10,color:C.muted,letterSpacing:.3},
@@ -449,7 +490,7 @@ function makeStyles(C:ThemeColors){
   rollNote:{...typography.caption,color:C.muted,textAlign:'center',marginTop:2},
   qualityTrack:{height:4,borderRadius:2,backgroundColor:C.line,overflow:'hidden'},
   qualityFill:{height:'100%',borderRadius:2},
-  vsColumn:{width:26,alignItems:'center',justifyContent:'center'},
+  vsColumn:{width:26,alignItems:'center',justifyContent:'center'},vsStack:{width:'100%'},
   vsMark:{...typography.caption,fontSize:10,fontWeight:'900',color:C.muted,letterSpacing:.6,textTransform:'uppercase'},
   verdict:{gap:8,padding:11,borderWidth:1,borderLeftWidth:3,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
   verdictGood:{borderColor:C.good,backgroundColor:C.goodSurface},

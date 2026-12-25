@@ -12,7 +12,8 @@ import {levelLabel} from '../i18n/unit-labels';
 import {GuildCrest} from './SocialIdentity';
 import {GuildTaggedPlayerName} from './GuildTaggedPlayerName';
 import {useGameTheme} from '../theme/ThemeContext';
-import type {ThemeColors} from '../theme/theme';
+import {readableAccent,type ThemeColors} from '../theme/theme';
+import {GUILD_NAME_COLORS,normalizeGuildNameColorId} from '../core/guild-customization';
 
 interface Props{
  guildId:string;scope:string;role?:GuildManagementRole|null;onRoster?:()=>void;
@@ -45,10 +46,11 @@ export function GuildIdentityHeader({guildId,scope,onRoster}:Props){
  const {guild,members,xp}=value;
  const progress=guildLevelProgress(guild.level,failure===scope?null:xp);
  const formatted=progress?(progress.atCap?ui('Maximum Guild Level'):progress.current.toLocaleString(language)+' / '+progress.total.toLocaleString(language)+' XP'):ui('XP unavailable');
+ const nameColor=GUILD_NAME_COLORS.find(row=>row.id===normalizeGuildNameColorId(guild.name_color_id))??GUILD_NAME_COLORS[0];
  const identity=<>
   <GuildCrest size={44} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/>
   <View style={s.flex}>
-   <GuildTaggedPlayerName plainTag name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} style={s.name}/>
+   <GuildTaggedPlayerName plainTag name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} style={[s.name,{color:readableAccent(C,nameColor.color)}]}/>
    <Text style={s.meta}>{members===null?'—':members.toLocaleString(language)+' / '+guild.member_cap.toLocaleString(language)} {st('MEMBERS')} · {st('Guild Level {level}',{level:guild.level})}</Text>
    {!!guild.motto&&<Text numberOfLines={1} style={s.meta}>{guild.motto}</Text>}
   </View>

@@ -1,0 +1,62 @@
+name: Live revert checks
+
+# The merge gate of main does not exist on the live code line. These are the checks
+# that line has. This is NOT the merge gate, and it deploys nothing.
+on:
+  push:
+    branches: [claude/revert-2749-live]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Server bundles match their source
+            run: |
+              node tools/verify-gameplay-edge.mjs
+              node tools/build-choice-edge.mjs
+              git diff --exit-code
+              node tools/audit-v2-edge-candidate.mjs
+              node tools/audit-v2-edge-candidate.mjs --compact-skills-candidate
+          - name: Typecheck and migrations
+            run: |
+              pnpm --dir apps/mobile typecheck
+              pnpm --dir backend typecheck:online
+              node tools/validate-recent-migration-versions.mjs
+              node tools/validate-hidden-feature-release-fences.mjs
+          - name: App checks
+            run: node tools/run-mobile-core-tests.mjs
+          - name: Server tests
+            run: >
+              node tools/run-backend-test-batch.mjs
+              test:release-gate test:coop-composition test:qmode-merchant
+              test:live-pacing test:dungeon-tier-balance test:market-readiness
+              test:gems test:coop-rewards test:coop-live-social test:event-expedition-online
+          - name: Localization
+            run: pnpm --dir apps/mobile test:localization
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            backend/pnpm-lock.yaml
+            apps/mobile/pnpm-lock.yaml
+      - run: |
+          pnpm --dir backend install --frozen-lockfile
+          pnpm --dir apps/mobile install --frozen-lockfile
+      - shell: bash
+        run: |
+          set -euo pipefail
+          ${{ matrix.run }}

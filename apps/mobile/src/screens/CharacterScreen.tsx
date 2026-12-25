@@ -30,15 +30,12 @@ import {gearEnhancement} from '../core/equipment-enhancement';
 import {socketGemBonus,socketGemTitle} from '../i18n/socketed-gem-text';
 import {equipmentDecisionModel} from '../core/equipment-decision';
 import {rarityMeta,rarityNameColor} from '../core/item-rarity';
-import {bonusRollQualityRarity} from '../core/bonus-roll-quality';
+import {exactEquipmentRollDetails} from '../core/equipment-inspection-detail';
+import {EquipmentQualityMeter,EquipmentInnateTrait,EquipmentRandomBonusDetails,EquipmentBaseStatStrip} from '../components/EquipmentInspectionDetails';
 import {craftedGearDisplayQuality,craftedGearInstances,equippedCraftedGearRarity} from '../core/crafted-gear-instances';
-import {equipmentBonusCompactLine,equipmentBonusConfig,equipmentBonusRange} from '../core/equipment-bonus-rolls';
-import {weaponBonusCompactLine,weaponBonusConfig,weaponBonusRange} from '../core/weapon-bonus-rolls';
 import {GemSocketRows} from '../components/GemSocketRows';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {useGameplayText} from '../i18n/gameplay';
-import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
-import {itemDetailContent} from '../i18n/item-details';
 import {StatHelpDisclosure,StatHelpContent,type StatHelpEntry} from '../components/StatHelpDisclosure';
 import {radii,spacing,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -65,8 +62,6 @@ const ARMOR_ROW_HELP=['defense','armor'] as const;
 export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onEquipPouch,onUnequip,onEquipSet,onInventory,onSave,onUpgrade,onSocket,onReplaceGem,onGemRefine,onGemCombine,onGemDismantle,onGemCacheClaim,children,companions,loadouts,onProfile,onCompanions,onPets,onFaith,onLoadouts}:{state:GameState;confirmedTree?:ConfirmedTreeEffectsV2;onEquip?:(itemId:string)=>Promise<void>|void;onEquipInstance?:(instanceId:string)=>Promise<void>|void;onEquipPouch?:(itemId:string)=>Promise<void>|void;onUnequip:(slot:GearSlot)=>Promise<void>|void;onEquipSet:()=>Promise<void>|void;onInventory:()=>void;onSave:()=>Promise<void>|void;onUpgrade:(itemId:string)=>Promise<void>|void;onSocket:(itemId:string,gemId:string)=>Promise<void>|void;onReplaceGem:(itemId:string,gemId:string)=>Promise<void>|void;onGemRefine:(familyId:string,grade:1|2|3|4|5)=>Promise<void>|void;onGemCombine:(familyId:string,grade:1|2|3|4)=>Promise<void>|void;onGemDismantle:(gemId:string,quantity:number)=>Promise<void>|void;onGemCacheClaim:(familyId:string)=>Promise<void>|void;onProfile?:()=>void;onCompanions?:()=>void;onPets?:()=>void;onFaith?:()=>void;onLoadouts?:()=>void;children?:React.ReactNode;companions?:React.ReactNode;loadouts?:React.ReactNode}){
   const language=useGameLanguage();
   const {gl,gt}=useGameplayText();
-  const ui=(label:string)=>equipmentPouchText(language,label);
-  const detailText=(label:string)=>itemDetailContent(language,label,gl);
  const C=useGameTheme(),equipmentColors=equipmentTheme(C),s=useMemo(()=>makeStyles(C),[C]);
  const statsAccent=gameplayAccentV2(C,'magic'),gearAccent=gameplayAccentV2(C,'inventory'),combatAccent=gameplayAccentV2(C,'combat'),companionAccent=gameplayAccentV2(C,'companions'),petAccent=gameplayAccentV2(C,'social'),craftAccent=gameplayAccentV2(C,'crafting'),questAccent=gameplayAccentV2(C,'quests');
  const identityCard=(accent:string)=>({backgroundColor:identityTintV2(C.panel,accent,.09),borderLeftWidth:3,borderLeftColor:accent});
@@ -178,20 +173,8 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
   const selectedCopy=selected.item&&selectedCopyId?equippedCopies.find(copy=>copy.id===selectedCopyId&&copy.itemId===selected.item!.id):undefined;
   const quality=selectedCopy?craftedGearDisplayQuality(selectedCopy):undefined;
   useEffect(()=>{setShowMore(false);setShowRollRanges(false);setShowBaseHelp(false);setShowSelectedSet(false)},[character.id,selected.slot,selected.item?.id,selectedCopyId]);
-  // Read only the mint-time range for this exact owned copy; never substitute today's ranges.
-  const equipmentVersion=selectedCopy?.equipmentBonusRollVersion,weaponVersion=selectedCopy?.weaponBonusRollVersion;
-  const armorConfig=selectedCopy&&equipmentVersion!==undefined?equipmentBonusConfig(selectedCopy.itemId,selectedCopy.rarity,equipmentVersion):undefined;
-  const weaponConfig=selectedCopy&&weaponVersion!==undefined?weaponBonusConfig(selectedCopy.itemId,selectedCopy.rarity,weaponVersion):undefined;
-  const bonusRows=[
-    ...(selectedCopy?.equipmentBonuses??[]).map(roll=>({line:equipmentBonusCompactLine(roll),basisPoints:roll.basisPoints,range:armorConfig&&selectedCopy&&equipmentVersion!==undefined?equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion):undefined})),
-    ...(selectedCopy?.weaponBonuses??[]).map(roll=>({line:weaponBonusCompactLine(roll),basisPoints:roll.basisPoints,range:weaponConfig&&selectedCopy&&weaponVersion!==undefined?weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity):undefined})),
-  ].map(({line,range,basisPoints})=>{
-    const match=/^([+-]\d+(?:\.\d+)?%)\s+(.+)$/.exec(line);
-    return {label:match?.[2]??line,value:match?.[1]??'',range,rollProgress:range&&bonusRollQualityRarity(basisPoints,range)!==undefined?(range[1]===range[0]?100:Math.max(0,Math.min(100,(basisPoints-range[0])/(range[1]-range[0])*100))):undefined,rollQuality:bonusRollQualityRarity(basisPoints,range)};
-  });
-  const hasRollRanges=bonusRows.some(row=>!!row.range);
-  const expectedRollCount=(armorConfig?.count??0)+(weaponConfig?.count??0);
-  const rollCountLabel=expectedRollCount>=bonusRows.length&&expectedRollCount>0?`${bonusRows.length}/${expectedRollCount}`:String(bonusRows.length);
+  // Match Inventory's shared receipt projection without changing equipped-copy identity.
+  const rollDetails=exactEquipmentRollDetails(selectedCopy),bonusRows=rollDetails.rows;
   const selectedTier=/^T([1-9])_/.exec(selected.item?.equipmentSetId??'')?.[1];
   const selectedSet=equipmentSetDef(selected.item?.equipmentSetId);
   const setCount=selectedSet?equippedSetPieceCount(character.equipment,selectedSet):0;
@@ -205,9 +188,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
   // generous identity column, and avoid hiding long translated names or stat values.
   const headerStatsInline=false;
   const baseHelpEntries:StatHelpEntry[]=[...visibleBaseStats.map(([, ,icon])=>({id:icon,label:gl(icon==='health'?'Max HP':icon==='attack'?'Attack':'Defense')})),...(quality!==undefined?[{id:'gearQuality' as const,label:'Q'+quality}]:[])];
-  const baseStatSummary=visibleBaseStats.length>0?<StatHelpDisclosure key={character.id+':'+selected.slot+':'+selectedCopyId+':base'} label={gl('BASE STATS')} summaryLabel={gl('BASE STATS')+': '+visibleBaseStats.map(([,value,icon])=>gl(icon==='health'?'Max HP':icon==='attack'?'Attack':'Defense')+' '+displayStat(value)).join(' · ')+(quality!==undefined?' · '+gl('Quality')+' Q'+quality+'/100':'')} entries={baseHelpEntries} expanded={showBaseHelp} onExpandedChange={setShowBaseHelp} externalContent inline={headerStatsInline} summary={<View style={[s.baseGrid,headerStatsInline&&s.baseRailGrid]}>
-    {visibleBaseStats.map(([label,value,icon])=><View key={label} style={[s.baseCell,headerStatsInline&&s.baseRailCell]}>{!headerStatsInline?<StatIcon kind={icon} size={20}/>:null}<Text style={[s.baseValue,headerStatsInline&&s.baseRailValue]}>{displayStat(value)}</Text></View>)}
-  </View>}/>:null;
+  const baseStatSummary=visibleBaseStats.length>0?<StatHelpDisclosure key={character.id+':'+selected.slot+':'+selectedCopyId+':base'} label={gl('BASE STATS')} summaryLabel={gl('BASE STATS')+': '+visibleBaseStats.map(([,value,icon])=>gl(icon==='health'?'Max HP':icon==='attack'?'Attack':'Defense')+' '+displayStat(value)).join(' · ')+(quality!==undefined?' · '+gl('Quality')+' Q'+quality+'/100':'')} entries={baseHelpEntries} expanded={showBaseHelp} onExpandedChange={setShowBaseHelp} externalContent inline={headerStatsInline} summary={<EquipmentBaseStatStrip rows={visibleBaseStats.map(([,value,kind])=>({kind,value:displayStat(value)}))}/>} />:null;
   const locked=!!selected.item&&(!!selectedCopy?.locked||!!state.settings.lockedItemIds?.includes(selected.item.id));
   const favorite=!!selected.item&&!!state.settings.favoriteItemIds?.includes(selected.item.id);
   const activeLoadoutId=selectedLoadout??model.loadouts[0]?.id;
@@ -276,7 +257,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
             <Text style={[s.rarityLabel,{color:selectedRarity?rarityNameColor(selectedRarity.id,C.dark,C.muted):C.muted}]}>{selectedRarity?selectedRarity.symbol+' '+profileText(language,selectedRarity.label):''}{selectedTier?' · T'+selectedTier:''}</Text>
             <Text style={[s.detailName,s.headerItemName,selectedDecision&&{color:rarityNameColor(selectedDecision.rarity,C.dark,C.text)}]}>{headerName}</Text>
             {quality!==undefined?<View style={s.qualityBlock}>
-              <View style={s.qualityInline}><Text style={s.qualityValue}>{gl('Quality')} Q{quality}/100</Text><View style={s.qualityTrack} accessible={false}><View style={[s.qualityFill,{width:`${quality}%`,backgroundColor:quality>=75?C.good:quality>=40?C.info:C.warning}]}/></View></View>
+              <EquipmentQualityMeter quality={quality}/>
               {selectedCopy?.quality===undefined?<Text style={s.detailStats}>{gl('Legacy baseline')}</Text>:null}
             </View>:null}
             {locked||favorite?<View style={s.protectionRow}>{locked?<Text style={s.protectionTag}>{gl('Locked')}</Text>:null}{favorite?<Text style={s.protectionTag}>★ {gl('Favorite')}</Text>:null}</View>:null}
@@ -287,11 +268,8 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
         {baseStatSummary}
         {showBaseHelp&&visibleBaseStats.length>0?<StatHelpContent entries={baseHelpEntries}/>:null}
         {selectedDecision&&(bonusRows.length>0||!!selected.item?.passive?.trim()||selectedDecision.sockets.capacity>0)?<View style={s.inspectStats}>
-          {bonusRows.length>0?<View style={s.bonusCompactGroup}>
-            {hasRollRanges?<Pressable accessibilityRole="button" accessibilityState={{expanded:showRollRanges}} accessibilityLabel={gt(showRollRanges?'Hide possible rolls':'View possible rolls')} onPress={()=>setShowRollRanges(value=>!value)} style={s.rollDisclosure}><Text style={s.inspectHeading}>{ui('RANDOM BONUS ROLLS')} · {rollCountLabel}</Text><Text style={s.rangeLink}>{gt('Bonus range')} {showRollRanges?'⌃':'›'}</Text></Pressable>:<Text style={s.inspectHeading}>{ui('RANDOM BONUS ROLLS')} · {rollCountLabel}</Text>}
-            {bonusRows.map((roll,index)=><View key={index} style={s.bonusCompactGroup}><View style={s.inspectStatRow}><Text style={s.rollLabel}>{detailText(roll.label)}</Text><Text accessibilityLabel={roll.value+(roll.rollQuality?' · '+profileText(language,rarityMeta(roll.rollQuality).label):'')} style={[s.rollValue,{color:roll.rollQuality?rarityNameColor(roll.rollQuality,C.dark,C.muted):C.text}]}>{roll.value}</Text></View>{roll.rollProgress!==undefined?<View style={s.rollTrack} accessible={false}><View style={[s.rollFill,{width:`${roll.rollProgress}%`,backgroundColor:roll.rollQuality?rarityNameColor(roll.rollQuality,C.dark,C.text):C.info}]}/></View>:null}{showRollRanges&&roll.range?<Text style={s.detailStats}>{gt('Bonus range')}: +{(roll.range[0]/100).toFixed(1)}%–+{(roll.range[1]/100).toFixed(1)}%{roll.rollQuality?' · '+profileText(language,rarityMeta(roll.rollQuality).label):''}</Text>:null}</View>)}
-          </View>:null}
-          {selected.item?.passive?.trim()?<View style={s.innateStrip}><Text style={s.innateLabel}>{ui('INNATE TRAIT')}</Text><Text style={s.innateText}>{detailText(selected.item.passive)}</Text></View>:null}
+          <EquipmentRandomBonusDetails details={rollDetails} showRanges={showRollRanges} onToggleRanges={()=>setShowRollRanges(value=>!value)}/>
+          <EquipmentInnateTrait trait={selected.item?.passive}/>
           {selectedDecision.sockets.capacity>0?<View style={s.bonusCompactGroup}>
             <View style={s.sectionHeading}><Text style={[s.inspectHeading,{color:statsAccent}]}>{profileT(language,'Gem sockets')}</Text><Text style={s.detailStats}>{selectedDecision.sockets.filled}/{selectedDecision.sockets.capacity}</Text></View>
             <GemSocketRows accent={statsAccent} stacked={stackSockets} disabled={busy!==null}

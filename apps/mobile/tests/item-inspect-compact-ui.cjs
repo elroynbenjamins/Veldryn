@@ -60,7 +60,7 @@ assert(sheet.includes('accessibilityState={{expanded:detailsOpen}}'),'Details di
 assert(sheet.includes('detailsOpen&&!forgedCopy&&<>'),'Source and crafting details remain optional');
 assert(sheet.includes('sources.length>0?<Section'),'Hide empty sources instead of showing boilerplate');
 assert(sheet.includes('uses.length>0?<Section'),'Hide unused ingredient sections');
-assert(sheet.includes('bonusRows.map(roll=>')&&sheet.includes('Sell value · {gold} gold each'),'Keep the actual equipment bonuses and vendor value visible');
+assert(sheet.includes('<EquipmentRandomBonusDetails details={rollDetails} showRanges={showRollRanges}')&&sheet.includes('Sell value · {gold} gold each'),'Keep the actual equipment bonuses and vendor value visible');
 assert(!sheet.includes("gt('BONUS STATS')")&&!sheet.includes('s.bonusNote}>{gt('),'Remove redundant rolled-bonus headings/explanations');
 assert(sheet.includes("disposalActions&&(item.type!=='gear'||disposalOpen)?<View style={s.footerDisposal}")&&sheet.includes('footerDisposal:{borderTopWidth:StyleSheet.hairlineWidth'),'Only reveal equipment disposal on request below a clear divider');
 assert(sheet.includes('accessibilityState={{expanded:disposalOpen}}')&&sheet.includes('setDisposalOpen(value=>!value)')&&sheet.includes('setDisposalOpen(false)')&&!sheet.includes('footerActionScroll'),'Overflow is accessible, resets on copy changes, and leaves primary actions visible');

@@ -8,21 +8,24 @@ const compare=src('components/EquipmentPreview.tsx');
 const inventory=src('screens/InventoryScreen.tsx');
 const pouch=src('components/EquipmentPouchPanel.tsx');
 const language=src('i18n/equipment-pouch-ui.ts');
+const detailModel=src('core/equipment-inspection-detail.ts');
+const detailView=src('components/EquipmentInspectionDetails.tsx');
+const character=src('screens/CharacterScreen.tsx');
 
 // Base stats, authored innate trait, and authenticated rolled bonuses must stay distinct.
 const base=sheet.indexOf('gt("BASE STATS")');
-const innate=sheet.indexOf("ui('INNATE TRAIT')");
-const rolls=sheet.indexOf("ui('RANDOM BONUS ROLLS')");
+const innate=sheet.indexOf('<EquipmentInnateTrait trait={traitLine}/>');
+const rolls=sheet.indexOf('<EquipmentRandomBonusDetails details={rollDetails} showRanges={showRollRanges}');
 const summary=sheet.indexOf('canPreviewGear&&gearDecision?');
 const vendor=sheet.indexOf("Sell value · {gold} gold each");
 const details=sheet.indexOf("accessibilityLabel={item.type==='gear'?gt(\"HOW TO GET\"):ui('Details & sources')}");
-assert(summary>=0&&summary<base&&base<innate&&innate<rolls&&rolls<vendor&&vendor<details,
-  'An equipment copy must show its verified impact first, then distinct stats, innate trait, affixes, value and collapsed details');
+assert(summary>=0&&base<summary&&summary<rolls&&rolls<innate&&innate<vendor&&vendor<details,
+  'An equipment copy must show distinct stats, verified impact, affixes, innate trait, value and collapsed details');
 assert(sheet.includes("const isBonusRoll=(line:string)=>line.startsWith('Equipment roll · ')||line.startsWith('Weapon roll · ')"),
   'Only authenticated weapon/equipment roll lines become random affixes');
-assert(sheet.includes('bonusRows.map(roll=>')&&sheet.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&sheet.includes('bonusRollQualityRarity(basisPoints,range)'),
+assert(detailView.includes('bonusRows.map(roll=>')&&detailView.includes('rarityNameColor(roll.rollQuality,C.dark,C.muted)')&&detailModel.includes('bonusRollQualityRarity(basisPoints,range)'),
   'Accent actual rolled bonus values by their own mint-time range, never mock stats');
-assert(sheet.includes("item.type==='gear'?ui('INNATE TRAIT'):gt(\"TRAIT\")"),
+assert(detailView.includes("equipmentPouchText(language,'INNATE TRAIT')")&&sheet.includes('<EquipmentInnateTrait trait={traitLine}/>'),
   'An authored passive stays separate from immutable physical-copy bonus rolls');
 
 // Exact-copy status and comparison must never guess which receipt owns an affix.
@@ -63,14 +66,14 @@ assert(pouch.includes('equipmentPouchSalvageCandidates(')&&pouch.includes('<Equi
   'Gear Pouch disposal keeps exact-copy authorization in the shared action row');
 assert(sheet.includes("disposalActions&&(item.type!=='gear'||disposalOpen)?<View style={s.footerDisposal}"),
   'Sell and Salvage controls remain in the footer overflow');
-assert(sheet.includes('equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion)')&&sheet.includes('weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity)'),'Use both exact mint-time range providers');
-assert(sheet.includes('equipmentVersion!==undefined')&&sheet.includes('weaponVersion!==undefined'),'Unknown historical versions must not default to current ranges');
+assert(detailModel.includes('equipmentBonusRange(armorConfig.tier,roll.stat,armorConfig.slot,selectedCopy.rarity,equipmentVersion)')&&detailModel.includes('weaponBonusRange(weaponConfig.tier,roll.stat,weaponVersion,selectedCopy.rarity)'),'Use both exact mint-time range providers');
+assert(detailModel.includes('equipmentVersion!==undefined')&&detailModel.includes('weaponVersion!==undefined'),'Unknown historical versions must not default to current ranges');
 // The set block now carries a gear-identity tint, so its style is an array rather
 // than the bare s.setDecision. The ordering is what this guards, so match the
 // opening of the block instead of its exact style expression.
 const setBlock=sheet.indexOf('gearDecision?.set?<View style={[s.setDecision');
-assert(setBlock>-1&&rolls<setBlock&&sheet.includes('<EquipmentSetStripes count='),'Show set progress below bonus rolls');
-assert(!sheet.includes('gt("GEAR CHECK")')&&sheet.includes('!canPreviewGear||gearDecision?.alreadyEquipped'),'No duplicate gear check; show actual base stats when comparison is unavailable or already equipped');
+assert(setBlock>-1&&rolls<innate&&innate<sheet.indexOf('<GemSocketRows')&&sheet.indexOf('<GemSocketRows')<setBlock&&sheet.includes('<EquipmentSetStripes count='),'Show set progress below bonus rolls');
+assert(!sheet.includes('gt("GEAR CHECK")')&&sheet.includes("item.type==='gear'&&model.stats"),'No duplicate gear check; show actual base stats even when comparison is available');
 
 // All new player-facing labels have seven non-English equivalents.
 for(const key of ['INNATE TRAIT','RANDOM BONUS ROLLS','EQUIPMENT IMPACT','POWER CHANGE',
@@ -81,6 +84,9 @@ for(const key of ['INNATE TRAIT','RANDOM BONUS ROLLS','EQUIPMENT IMPACT','POWER 
   const row=language.slice(start,language.indexOf('],',start)+2);
   assert((row.match(/","/g)||[]).length>=6,'Incomplete DE/ES/NL/IT/FR/RU/TR row: '+key);
 }
+assert(character.includes('<EquipmentQualityMeter quality={quality}/>')&&sheet.includes('<EquipmentQualityMeter quality={gearQuality}/>')&&character.includes('<EquipmentRandomBonusDetails details={rollDetails}')&&sheet.includes('<EquipmentRandomBonusDetails details={rollDetails} showRanges={showRollRanges}')&&character.includes('exactEquipmentRollDetails(selectedCopy)')&&sheet.includes('exactEquipmentRollDetails(selectedCopy)'),
+ 'Equipped and stored item details must share quality, exact-roll model and rendering without substituting receipts');
+assert(character.includes('onDismiss={finishInspectorHandoff}')&&character.includes('current.equipmentInstanceIds?.[slot]!==copyId'),'Equipped inspector remains responsible for guarded modal handoff');
 console.log('PASS equipment inspect: innate vs random, exact receipts, summary, responsive layout, permissions and translations');
 
 const picker=src('components/EquipmentSlotPicker.tsx');
@@ -121,3 +127,7 @@ assert(compare.includes('combatPowerRating(projected).total')&&compare.includes(
 assert(model.includes('combatPower:{before:beforeCP,after:afterCP,delta:afterCP-beforeCP,maxGain:maxCP-afterCP}'),
   'Inspector and max-rank preview must use CP on each actual projection');
 console.log('PASS Compare & Swap exact-copy item details, responsive selection, explicit affix losses and projected character impact');
+
+assert(!sheet.includes("rollOutcomeRibbon")&&!sheet.includes("WHERE THIS ROLL LANDED")&&sheet.includes("setShowRollRanges(false)")&&sheet.includes("setShowSetDetails(false)"),'No rarity-lane visualization; compact affix and set disclosures reset for the exact inspected item');
+assert(sheet.includes('<EquipmentBaseStatStrip rows=')&&character.includes('<EquipmentBaseStatStrip rows=')&&detailView.includes('<StatIcon kind={kind} size={20}/>'),'Both equipped and stored detail use the same compact icon base-stat strip');
+assert(character.indexOf('<EquipmentRandomBonusDetails details={rollDetails}')<character.indexOf('<EquipmentInnateTrait trait={selected.item?.passive}/>'),'A layout preserves random rolled bonuses before innate and set bonuses');

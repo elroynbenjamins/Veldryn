@@ -37,7 +37,9 @@ test('immersive feature hubs never show the activity bar or global chat dock',()
 });
 
 test('the Party Event dock opens the real Party channel, never a fake conversation',()=>{
- assert.match(app,/setChatInitialChannel\('party'\);setShowChatOverlay\(true\)/);
+ // The app shows the real mode screens on sample data now (src/dev/ModePreview.tsx), not this older mock-up.
+ assert.doesNotMatch(app,/FeaturePreviewScreen/);
+ assert.match(app,/isFeatureHubPreviewRoute\(tab\)&&ModePreview\?<ModePreview/);
  assert.match(chat,/initialChannel\?:'world'\|'guild'\|'party'/);
  assert.match(chat,/initialChannel==='party'&&party\?'party'/);
  assert.match(screen,/social\.party\?\.id/);

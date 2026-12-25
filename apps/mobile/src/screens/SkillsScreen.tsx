@@ -71,7 +71,7 @@ import {skillIdentity,type SkillIdentityTone} from '../core/profession-mastery-p
 import {HerbalismMethodPanel} from '../components/HerbalismMethodPanel';
 import {EnchantingRefineryPanel} from '../components/EnchantingRefineryPanel';
 import {skillMilestoneOverview} from '../core/skill-milestones';
-import {filterSkillNavigatorEntries,skillNavigatorCategoryFor,skillNavigatorRouteFor,SKILL_NAVIGATOR_CATEGORIES,type SkillNavigatorCategory,type SkillNavigatorEntry} from '../core/skill-hub-navigator';
+import {filterSkillNavigatorEntries,skillNavigatorCategoryFor,skillNavigatorRouteFor,withForgeSkillRow,SKILL_NAVIGATOR_CATEGORIES,type SkillNavigatorCategory,type SkillNavigatorEntry} from '../core/skill-hub-navigator';
 import {sharedText} from '../i18n/shared';
 import {skillNavigatorText} from '../i18n/skill-navigator';
 import {ActiveGatheringScene} from '../components/ActiveGatheringScene';
@@ -279,7 +279,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   ...(combinedClassCombat?[{id:'class-combat',name:n('Combat skill'),subtitle:n('Class disciplines'),
    level:combinedClassCombat.level,xp:combinedClassCombat.xp,category:'combat' as const,route:'combat-skill' as const}]:[])
  ];
- const professionRows:SkillNavigatorEntry[]=projectExplorationSkillRows(state).map(row=>{
+ const professionRows:SkillNavigatorEntry[]=withForgeSkillRow(projectExplorationSkillRows(state)).map(row=>{
   const category=skillNavigatorCategoryFor(row.skillId);
   return {id:row.skillId,name:row.skillId==='forge'?gt('Forge'):gl(row.skillId),level:row.level,xp:row.xp,
    subtitle:row.skillId==='faith'?gl('devotion'):row.skillId==='exploration'?(accountExplorationProgress(state)?scoutingReviewText(language,'Account-wide skill'):gl('adventure skill')):category==='other'?n('Other'):gl(category==='crafting'?'crafting':'gathering'),

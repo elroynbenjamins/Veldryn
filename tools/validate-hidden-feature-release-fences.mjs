@@ -122,10 +122,14 @@ function check(read,migrations){
   const app=source('app');
   if(!/if\s*\(\s*isFeatureHubPreviewRoute\(destination\)\s*&&\s*!FEATURE_HUB_QA_ENABLED\s*\)\s*return\s*;/.test(app))
     failures.push('Feature hub navigation must reject non-QA routes');
-  if(!/\{\s*FEATURE_HUB_QA_ENABLED\s*&&\s*isFeatureHubPreviewRoute\(tab\)\s*&&\s*<FeaturePreviewScreen\b/.test(app))
-    failures.push('FeaturePreviewScreen render must retain the QA and route guards');
-  const component=app.match(/<FeaturePreviewScreen\b([\s\S]*?)\/>/);
-  if(!component)failures.push('FeaturePreviewScreen usage missing');
+  if(!/\{\s*FEATURE_HUB_QA_ENABLED\s*&&\s*isFeatureHubPreviewRoute\(tab\)\s*&&\s*ModePreview\s*\?\s*<ModePreview\b/.test(app))
+    failures.push('ModePreview render must retain the QA and route guards');
+  // The preview shows the real screens on sample data. Only a development build may contain it.
+  if(!/=\s*__DEV__\s*\?\s*require\(['"]\.\/src\/dev\/ModePreview['"]\)\.default\s*:\s*null\s*;/.test(app)||(app.match(/dev\/ModePreview['"]/g)||[]).length!==1)
+    failures.push('ModePreview must be loaded in development builds only');
+  if((app.match(/<ModePreview\b/g)||[]).length>1)failures.push('ModePreview must be shown in one guarded place only');
+  const component=app.match(/<ModePreview\b([\s\S]*?)\/>/);
+  if(!component)failures.push('ModePreview usage missing');
   else if(/\{\s*\.\.\./.test(component[1])||/\b(?:partyEventReadCurrent|partyEventAccountId|partyEventStatus|worldBossReadCurrent|worldBossAccountId|worldBossStatus)\s*=/.test(component[1]))
     failures.push('Live provider/account/status props must not be bound to hidden feature previews');
 
@@ -179,8 +183,10 @@ function selfTest(){
     ['world-runtime-release',paths.worldRuntime,'WORLD_BOSS_V64_PRIVATE_COMPOSITION_LIVE=false','WORLD_BOSS_V64_PRIVATE_COMPOSITION_LIVE=true'],
     ['world-mobile-release',paths.worldMobile,'WORLD_BOSS_V65_MOBILE_ACTIONS_LIVE=false','WORLD_BOSS_V65_MOBILE_ACTIONS_LIVE=true'],
     ['guild-claim-release',paths.guildProof,'canClaim:false,proposedTokenAmount:null','canClaim:true,proposedTokenAmount:5'],
-    ['provider-wiring',paths.app,'<FeaturePreviewScreen key={tab}','<FeaturePreviewScreen worldBossReadCurrent={readWorldBoss} key={tab}'],
-    ['spread-wiring',paths.app,'<FeaturePreviewScreen key={tab}','<FeaturePreviewScreen {...provider} key={tab}'],
+    ['provider-wiring',paths.app,'<ModePreview route={tab}','<ModePreview worldBossReadCurrent={readWorldBoss} route={tab}'],
+    ['spread-wiring',paths.app,'<ModePreview route={tab}','<ModePreview {...provider} route={tab}'],
+    ['preview-in-release-bundle',paths.app,"=__DEV__?require('./src/dev/ModePreview').default:null;","=require('./src/dev/ModePreview').default;"],
+    ['preview-render-bypass',paths.app,'FEATURE_HUB_QA_ENABLED&&isFeatureHubPreviewRoute(tab)&&ModePreview?','isFeatureHubPreviewRoute(tab)&&ModePreview?'],
     ['preview-nav-bypass',paths.app,'if(isFeatureHubPreviewRoute(destination)&&!FEATURE_HUB_QA_ENABLED)return;','if(isFeatureHubPreviewRoute(destination))return;'],
   ];
   for(const [label,path,before,after] of mutations){

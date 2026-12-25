@@ -105,7 +105,7 @@ function buildScene(scene:Scene,sigils:number):PartyEventStatus{
   party:{partyId:'p',isLeader:true,memberCount:3},event};
 }
 /** The scene can be named in the address (?scene=reward), for screenshots without a tap. */
-const askedScene=()=>{const name=typeof location==='undefined'?null:new URLSearchParams(location.search).get('scene');return SCENES.find(scene=>scene===name);};
+const askedScene=()=>{const name=typeof location==='undefined'?null:new URLSearchParams(location?.search??'').get('scene');return SCENES.find(scene=>scene===name);};
 export default function PartyEventLiveReview(){
  const [scene,setScene]=useState<Scene>(()=>askedScene()??'running'),[sigils,setSigils]=useState(620),[owned,setOwned]=useState<string[]>(['psigil_caravan_border','psigil_name_ward_teal']);
  const api=useMemo<PartyEventsApi>(()=>({

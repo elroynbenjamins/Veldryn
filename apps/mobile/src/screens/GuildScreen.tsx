@@ -203,7 +203,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
     case 'Progress/Projects':setProgressTab('Projects');setOnlineSection('Progress');break;
     case 'Progress/Skills':setProgressSkillId(undefined);setProgressTab('Skills');setOnlineSection('Progress');break;
     case 'PvE':setOnlineSection('PvE');break;
-    case 'Hall/Bank':setHallSection('Bank');setOnlineSection('Hall');break;
+    case 'Hall/Bank':setHallSection('Bank');setOnlineSection('Hall');setBankReturnSkills(false);setBankReturnSkillId(undefined);break;
     case 'Hall/Construction':setHallTemplateId(undefined);setHallSection('Construction');setOnlineSection('Hall');break;
     case 'Hall/Shop':setHallSection('Shop');setOnlineSection('Hall');break;
     case 'Roster':setRosterSection('Members');setOnlineSection('Roster');break;

@@ -37,7 +37,7 @@ function buildCards(shop:GuildTokenShopSnapshot|null,skills:GuildSkillsSnapshot|
    const costs=node.costs.filter(row=>row.rank===rank&&row.amount>0);
    const missing=costs.map(row=>({resourceId:row.resourceId,amount:Math.max(0,row.amount-(bank.get(row.resourceId)??0))})).filter(row=>row.amount>0);
    const suffix=def.id==='fellowship_membership'?'': '%';
-   const amount=(def.id==='fellowship_projects'?'-':'+')+rank*def.perTier+suffix;
+   const amount=(def.id==='fellowship_projects'?'-':'+')+rank*node.perTier+suffix;
    cards.push({kind:'skill',id:node.id,name:node.name,benefit:amount+' '+def.label,rank,ready:costs.length>0&&missing.length===0&&skills.skillPoints>0,
     points:skills.skillPoints>0,known:costs.length>0,current:costs.length-missing.length,required:costs.length,missing,art:guildSkillArtwork(node.id)});
   }
@@ -116,9 +116,9 @@ export function GuildUpgradeOverview({shop,onOpenSkills,onOpenConstruction,onOpe
   {loading?<ActivityIndicator color={C.accent}/>:null}
   {failed?<View style={s.card}><Text accessibilityRole="alert" style={s.warning}>{ui('Guild progression data unavailable')}</Text><GameButton compact tone="secondary" title={contentText(language,'Retry')} onPress={()=>setRetry(value=>value+1)}/></View>:null}
   <SectionHeadingV2 domain="social">{ui('Current priorities')}</SectionHeadingV2>
-  {prioritized.length?prioritized.map(renderCard):!loading?<Text style={s.copy}>{ui('No upgrades waiting for supplies')}</Text>:null}
+  {prioritized.length?prioritized.map(renderCard):!loading&&shop&&skills?<Text style={s.copy}>{ui('No upgrades waiting for supplies')}</Text>:null}
   <SectionHeadingV2 domain="social">{ui('Ready to progress')}</SectionHeadingV2>
-  {ready.length?ready.map(renderCard):!loading?<Text style={s.copy}>{ui('No ready upgrades')}</Text>:null}
+  {ready.length?ready.map(renderCard):!loading&&shop&&skills?<Text style={s.copy}>{ui('No ready upgrades')}</Text>:null}
   <Text style={s.copy}>{ui('Bank supplies are shared, not reserved.')}</Text>
   <View style={s.links}>
    <GameButton compact tone="secondary" title={ui('Guild Skills')} onPress={()=>onOpenSkills()}/>

@@ -50,9 +50,9 @@ export const worldBossOpenChests=(eventId:string,sourceKeys:readonly string[],pa
 export const worldBossBuy=(eventId:string,requestId:string,itemId:string,optionId:string|null,partyIds?:readonly string[]|null)=>
  command<{receipt:WorldBossLiveShopReceipt;balance:number;repeated:boolean;delivered:boolean}&Refreshed>({action:'buy',eventId,requestId,itemId,...(optionId?{optionId}:{}),...party(partyIds)});
 export async function worldBossRankings(eventId:string,board:'damage'|'season'):Promise<WorldBossLiveBoard>{
- const reply=await command<WorldBossLiveBoard>({action:'rankings',eventId,board,limit:50,presentation:'wb_public_ranks_v114'});
- if(reply.schema==='wb_public_ranks_v114')return reply;
+ const reply=await command<WorldBossLiveBoard>({action:'rankings',eventId,board,limit:25,presentation:'wb_public_ranks_v114'});
+ if(reply.schema==='wb_public_ranks_v114')return {...reply,top:reply.top.slice(0,25)};
  // An older deployed Edge may ignore the additive selector. Keep scores/ranks but never display its stale character name/party/id.
  const strip=(row:WorldBossLiveBoard['top'][number])=>({rank:row.rank,isViewer:row.isViewer,creditedDamage:row.creditedDamage,displayName:'Adventurer'});
- return {schema:'wb_public_ranks_v114',board:reply.board,totalRanked:reply.totalRanked,viewerTopPercent:reply.viewerTopPercent,top:reply.top.map(strip),viewer:reply.viewer?strip(reply.viewer):null,aroundViewer:reply.aroundViewer.map(strip)};
+ return {schema:'wb_public_ranks_v114',board:reply.board,totalRanked:reply.totalRanked,viewerTopPercent:reply.viewerTopPercent,top:reply.top.slice(0,25).map(strip),viewer:reply.viewer?strip(reply.viewer):null,aroundViewer:reply.aroundViewer.map(strip)};
 }

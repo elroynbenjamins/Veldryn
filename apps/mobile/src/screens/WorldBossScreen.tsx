@@ -17,7 +17,7 @@ import {contentText} from '../i18n/content-text';
  * screen readers instead of being printed.
  */
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
-import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View,type ImageSourcePropType} from 'react-native';
+import {ActivityIndicator,Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {GuildTaggedPlayerName} from '../components/GuildTaggedPlayerName';
 import {ResourceIcon} from '../components/ResourceIcon';
@@ -144,7 +144,8 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  // The recorded fight of each attempt watched in this visit; the result view reads who did what from it.
  const [recorded,setRecorded]=useState<Record<number,WorldBossLiveReplay>>({});
  const [opened,setOpened]=useState<Record<string,WorldBossLiveChestReceipt>>({});
- const [options,setOptions]=useState<Record<string,string>>({});
+ const {width:screenWidth,fontScale}=useWindowDimensions();
+ const shopColumns=screenWidth<350||fontScale>=1.25?1:2;
  const [board,setBoard]=useState<BoardId>('damage');
  const [boards,setBoards]=useState<Partial<Record<BoardId,WorldBossLiveBoard>>>({});
  const [expandedRanks,setExpandedRanks]=useState(false);
@@ -645,59 +646,33 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  // ── Sigil Shop ──────────────────────────────────────────────────────────────
  const shop=()=>{
   const view=overview.shop,balance=overview.walletBalance;
-  const state=(o:Offer)=>OFFER[o.state]?t(OFFER[o.state]):o.state;
+  const featured=view.featured.filter(o=>o.item.shelf==='featured');
   const card=(o:Offer)=>{
    if(o.item.shelf!=='featured')return null;
    const picture=collectibleArt(o.item),owned=o.state==='owned';
+   const affordable=balance>=o.item.price;
+   const available=o.state==='available'&&affordable;
+   const status=owned||available?'':o.state==='insufficient_sigils'||(o.state==='available'&&!affordable)?t('{count} more Sigils',{count:n(Math.max(0,o.item.price-balance))}):OFFER[o.state]?t(OFFER[o.state]):o.state;
    return <View key={o.item.itemId} style={[s.card,owned&&s.cardOwned]}>
     <View style={[s.cardArt,{borderColor:rarityColor(o.item.rarity,C.line)}]}>{picture?<Image source={picture} resizeMode="contain" style={s.cardImage} accessibilityIgnoresInvertColors/>:null}</View>
-    <Text style={[s.rarityTag,{color:rarityColor(o.item.rarity,C.muted)}]} numberOfLines={1}>{rarityName(o.item.rarity).toLocaleUpperCase(language)}</Text>
-    <Text style={s.cardName} numberOfLines={2}>{shopName(o.item.name)}</Text>
-    <Text style={[s.small,o.item.activeBonus?{color:C.good}:null]} numberOfLines={2}>{o.item.activeBonus?worldBossBonusText(language,o.item.activeBonus):t('Cosmetic only')}</Text>
-    <View style={s.cardFoot}>{owned?<Text style={[s.value,s.cardOwnedText,{color:C.good}]}>✓ {t('Owned')}</Text>:<>
-     {balance<o.item.price?<View style={s.saving} accessible accessibilityLabel={t('{count} more Sigils',{count:o.item.price-balance})}>
-      <View style={s.thinTrack}><View style={[s.thinFill,{width:`${Math.min(100,balance*100/o.item.price)}%`}]}/></View>
-      <Text style={s.small}>{t('{count} more Sigils',{count:n(o.item.price-balance)})}</Text></View>:null}
-     {priceButton(o.item.price,t('Buy · {price} Sigils',{price:o.item.price})+' · '+shopName(o.item.name),o.state==='available'?()=>void buy(overview,o.item.itemId,null):undefined,busy==='buy:'+o.item.itemId)}
-     {o.state!=='available'&&o.state!=='insufficient_sigils'?<Text style={s.small}>{state(o)}</Text>:null}
-    </>}</View>
-   </View>;
-  };
-  const supply=(o:Offer)=>{
-   if(o.item.shelf!=='utility')return null;
-   const item=o.item,chosen=options[item.itemId]??item.options[0].optionId;
-   const only=item.options.length===1?item.options[0]:null;
-   const optionArt=(option:typeof item.options[number],size:number)=>option.itemId?<ItemArtwork itemId={option.itemId} size={size}/>:SHOP_RESOURCE_ICON[option.kind]?<ResourceIcon resourceId={SHOP_RESOURCE_ICON[option.kind]} size={size}/>:null;
-   return <View key={item.itemId} style={s.panel}>
-    <View style={s.row}>{only?<View style={s.supplyArt}>{optionArt(only,34)}</View>:null}<View style={s.flex}><Text style={s.value}>{shopName(item.name)}</Text>
-     <Text style={s.small}>{only?'× '+n(only.quantity)+' · ':''}{o.bought} / {o.limit??0}{o.state==='available'||o.state==='insufficient_sigils'?'':' · '+state(o)}</Text></View>
-     {priceButton(item.price,t('Buy · {price} Sigils',{price:item.price})+' · '+shopName(item.name),o.state==='available'?()=>void buy(overview,item.itemId,chosen):undefined,busy==='buy:'+item.itemId)}</View>
-    {only?null:<View style={s.supplyChoices} accessibilityRole="radiogroup">
-     {item.options.map(option=><Pressable key={option.optionId} accessibilityRole={item.options.length>1?'radio':undefined} accessibilityLabel={option.quantity+' '+itemName(option.itemId,option.name)}
-      accessibilityState={{selected:chosen===option.optionId}} disabled={item.options.length<2} onPress={()=>setOptions({...options,[item.itemId]:option.optionId})}
-      style={[s.option,s.supplyOption,chosen===option.optionId&&s.choiceActive]}>
-      {optionArt(option,30)??<Text style={s.small}>{itemName(option.itemId,option.name)}</Text>}
-      <Text style={s.resourceCount}>× {n(option.quantity)}</Text></Pressable>)}
-    </View>}
+    <Text style={[s.rarityTag,{color:rarityColor(o.item.rarity,C.muted)}]}>{rarityName(o.item.rarity).toLocaleUpperCase(language)}</Text>
+    <Text style={s.cardName}>{shopName(o.item.name)}</Text>
+    <Text style={[s.small,o.item.activeBonus?{color:C.good}:null]}>{o.item.activeBonus?worldBossBonusText(language,o.item.activeBonus):t('Cosmetic only')}</Text>
+    <View style={s.cardFoot}>
+     <View style={s.cardStatus}>{status?<Text style={s.small}>{status}</Text>:null}</View>
+     {owned?<View style={[s.price,s.priceOff]}><Text style={[s.value,{color:C.good}]}>✓ {t('Owned')}</Text></View>:
+      priceButton(o.item.price,t('Buy · {price} Sigils',{price:o.item.price})+' · '+shopName(o.item.name),available?()=>void buy(overview,o.item.itemId,null):undefined,busy==='buy:'+o.item.itemId)}
+    </View>
    </View>;
   };
   return <>
    <View style={s.row}><Text style={[s.sectionTitle,s.flex]}>{t('{boss} collection',{boss:contentText(language,boss.name)})}</Text>
     <Text style={s.warn}>{t('Leaves in {days} d',{days:Math.ceil(view.rotatesInMs/86_400_000)})}</Text></View>
-   <View style={s.cards}>{view.featured.map(card)}</View>
-   <Text style={s.sectionTitle}>{title(t('ALWAYS AVAILABLE').toLocaleLowerCase())}</Text>
-   {view.utility.map(supply)}
-   <Text style={s.sectionTitle}>{title(t('OTHER COLLECTIONS').toLocaleLowerCase())}</Text>
-   <View style={s.archive}>
-    {view.archive.map(o=>{
-     const picture=collectibleArt(o.item);
-     return <View key={o.item.itemId} style={s.archiveItem} accessible accessibilityLabel={shopName(o.item.name)+'. '+(o.state==='owned'?t('Owned'):t('{count} Sigils',{count:o.item.price})+'. '+t('Returns with its boss'))}>
-      <View style={[s.archiveArt,{borderColor:rarityColor('rarity' in o.item?o.item.rarity:undefined,C.line)},o.state==='owned'?null:s.dim]}>{picture?<Image source={picture} resizeMode="contain" style={s.cardImage} accessibilityIgnoresInvertColors/>:null}</View>
-      <Text style={s.archiveName} numberOfLines={3}>{shopName(o.item.name)}</Text>
-      {o.state==='owned'?<Text style={[s.small,{color:C.good}]}>✓</Text>:<View style={s.inline}><WorldSigilIcon size={12}/><Text style={s.small}>{n(o.item.price)}</Text></View>}
-     </View>;
-    })}
-   </View>
+   {Array.from({length:Math.ceil(featured.length/shopColumns)},(_,index)=>{
+    const row=featured.slice(index*shopColumns,(index+1)*shopColumns);
+    return <View key={index} style={s.shopRow}>{row.map(card)}{shopColumns===2&&row.length===1?<View accessible={false} importantForAccessibility="no-hide-descendants" style={s.emptyCard}/>:null}</View>;
+   })}
+   {featured.length===0?<Text style={s.body}>{t('Closed')}</Text>:null}
    <Text style={s.small}>{t('Sigils are account-wide, never traded or sold. Collectibles are bought once and kept forever; other collections return with their boss.')}</Text>
   </>;
  };
@@ -711,7 +686,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
    <Text style={[s.rank,r.rank<=3&&{color:C.accent}]}>{n(r.rank)}</Text><View style={s.rankNameBox}>{rankName(r)}</View><Text style={s.rankDamage}>{n(r.creditedDamage)}</Text>
   </View>;
   const me=ranks?.viewer,above=me?[...ranks!.top,...ranks!.aroundViewer].find(r=>r.rank===me.rank-1):undefined;
-  const top=ranks?.top??[],first=top.slice(0,3),rest=top.slice(3);
+  const top=(ranks?.top??[]).slice(0,25),first=top.slice(0,3),rest=top.slice(3);
   const hidden=ranks?Math.max(0,ranks.totalRanked-top.length-ranks.aroundViewer.length):0;
   return <>
    <View style={s.tabs} accessibilityRole="tablist">
@@ -738,7 +713,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  return <View style={s.root}>
   {header}
   <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-   {section==='rankings'?<View style={[s.panel,s.compactRankHero]}>
+   {section==='rankings'||section==='shop'?<View style={[s.panel,s.compactRankHero]}>
     {art?<Image source={art.phase[overview.phase]??art.master} resizeMode="contain" style={s.compactRankArt} accessibilityIgnoresInvertColors/>:null}
     <View style={s.rankNameBox}><Text style={s.value}>{contentText(language,boss.name)}</Text><Text style={s.small}>{overview.defeated?t('Residual Echo'):phaseName}{overview.open?' · '+t('Ends in {hours} h',{hours:hoursLeft}):''}</Text>
     <View style={s.track} accessibilityRole="progressbar" accessibilityLabel={t('World Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(percent)}}><View style={[s.fill,{width:`${percent}%`}]}/></View></View>
@@ -755,7 +730,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
     </View>
    </View>}
    <View style={s.pad}>
-    {section!=='rankings'?<><View style={s.row}><Text style={s.percent}>{fixed(percent,percent<10?1:0)}%</Text>
+    {section!=='rankings'&&section!=='shop'?<><View style={s.row}><Text style={s.percent}>{fixed(percent,percent<10?1:0)}%</Text>
      <Text style={[s.small,s.flex]} numberOfLines={1}>{overview.defeated?t('Defeated by the realm'):t('{current} / {max} world HP',{current:n(overview.remainingHp),max:n(overview.worldMaxHp)})}</Text></View>
     <View style={s.track} accessibilityRole="progressbar" accessibilityLabel={t('World Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(percent)}}>
      <View style={[s.fill,{width:`${percent}%`}]}/>
@@ -862,8 +837,6 @@ const styles=(C:ThemeColors)=>StyleSheet.create({
  choices:{flexDirection:'row',flexWrap:'wrap',gap:8},
  tonics:{flexDirection:'row',gap:8},
  tonic:{flex:1,height:48,alignItems:'center',justifyContent:'center',borderRadius:10,borderWidth:1,borderColor:C.line},
- supplyChoices:{flexDirection:'row',gap:8},supplyOption:{flex:1,justifyContent:'center',paddingHorizontal:2},
- supplyArt:{width:44,height:44,borderRadius:10,borderWidth:1,borderColor:C.line,alignItems:'center',justifyContent:'center'},
  option:{minHeight:44,flexDirection:'row',alignItems:'center',gap:6,paddingHorizontal:8,borderRadius:10,borderWidth:1,borderColor:C.line},
  choiceActive:{backgroundColor:C.selection,borderColor:C.selectionLine},
  thinTrack:{height:6,borderRadius:3,backgroundColor:C.stage,overflow:'hidden'},
@@ -885,7 +858,7 @@ const styles=(C:ThemeColors)=>StyleSheet.create({
  buttonDisabled:{opacity:.5},
  buttonText:{color:C.text,fontSize:14,fontWeight:'800'},
  buttonCtaText:{color:C.bg,fontSize:16,fontWeight:'800'},
- price:{minHeight:44,minWidth:72,flexDirection:'row',gap:5,alignItems:'center',justifyContent:'center',borderRadius:10,paddingHorizontal:12,borderWidth:1},
+ price:{minHeight:48,width:'100%',flexDirection:'row',gap:5,alignItems:'center',justifyContent:'center',borderRadius:10,paddingHorizontal:12,borderWidth:1},
  priceOn:{backgroundColor:C.accent,borderColor:C.accent},
  priceOff:{backgroundColor:'transparent',borderColor:C.line},
  priceText:{color:C.disabled,fontSize:14,fontWeight:'800',fontVariant:['tabular-nums']},
@@ -917,18 +890,16 @@ const styles=(C:ThemeColors)=>StyleSheet.create({
  chestMark:{position:'absolute',right:4,bottom:2,color:C.good,fontSize:13,fontWeight:'800'},
  gear:{borderLeftWidth:3,borderLeftColor:C.special,paddingLeft:10},
  // Shop
- cards:{flexDirection:'row',flexWrap:'wrap',gap:10},
- card:{width:'48.4%',flexGrow:1,backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:12,padding:8,gap:6},
+ shopRow:{flexDirection:'row',alignItems:'stretch',gap:10},
+ emptyCard:{flex:1,minWidth:0},
+ card:{flex:1,minWidth:0,backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:12,padding:8,gap:6},
  cardOwned:{borderColor:C.good},
  rarityTag:{fontSize:10,fontWeight:'800',letterSpacing:.8,marginBottom:-4},rarityWord:{fontWeight:'800'},
- cardArt:{aspectRatio:4/3,borderRadius:8,borderWidth:1,backgroundColor:C.stage,overflow:'hidden',alignItems:'center',justifyContent:'center'},
+ cardArt:{aspectRatio:1.9,borderRadius:8,borderWidth:1,backgroundColor:C.stage,overflow:'hidden',alignItems:'center',justifyContent:'center'},
  cardImage:{width:'100%',height:'100%'},
- cardFoot:{marginTop:'auto',gap:6},cardOwnedText:{textAlign:'center',minHeight:44,textAlignVertical:'center',lineHeight:44},
+ cardFoot:{marginTop:'auto',gap:6},cardStatus:{minHeight:34,justifyContent:'flex-end'},
  cardName:{color:C.text,fontSize:13,lineHeight:17,fontWeight:'700',minHeight:34},
- archive:{flexDirection:'row',flexWrap:'wrap',gap:8},archiveName:{color:C.muted,fontSize:11,lineHeight:14,textAlign:'center',minHeight:28},
- saving:{gap:3},emptyState:{alignItems:'center',gap:8,paddingTop:16,paddingBottom:4},emptyAlone:{paddingTop:120},updating:{opacity:.6},emptyText:{textAlign:'center'},
- archiveItem:{width:'23%',flexGrow:1,alignItems:'center',gap:3},
- archiveArt:{width:'100%',aspectRatio:1,borderRadius:8,borderWidth:1,backgroundColor:C.stage,overflow:'hidden'},
+ emptyState:{alignItems:'center',gap:8,paddingTop:16,paddingBottom:4},emptyAlone:{paddingTop:120},updating:{opacity:.6},emptyText:{textAlign:'center'},
  // Rankings: the only screen with compact boss and public social identities.
  compactRankHero:{marginHorizontal:16,marginTop:8,flexDirection:'row',alignItems:'center',gap:10},
  compactRankArt:{width:64,height:64},

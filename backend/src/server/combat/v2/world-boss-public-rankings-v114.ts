@@ -4,6 +4,7 @@ import type {WorldBossBoardViewV108,WorldBossRankedRowV108} from './world-boss-r
 import type {WorldBossPgV110} from './world-boss-store-pg-v110';
 import type {PlayerNameStylePreference} from '../../../../../apps/mobile/src/core/player-name-style';
 
+export const WORLD_BOSS_PUBLIC_RANK_LIMIT_V114=25 as const;
 export interface WorldBossPublicRankRowV114 {
  readonly rank:number;readonly isViewer:boolean;readonly creditedDamage:number;readonly displayName:string;
  readonly guildTag?:string;readonly guildTagColorId?:string;readonly nameStyle?:PlayerNameStylePreference;

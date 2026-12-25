@@ -3,15 +3,15 @@ do $check$
 declare player uuid:=gen_random_uuid();hero uuid:=gen_random_uuid();runs uuid[];answer jsonb;started timestamptz;before_revision bigint;
 begin
  insert into auth.users(id,email) values(player,'inbox-check-'||player||'@example.invalid');
- insert into public.characters(id,account_id,name,class_id) values(hero,player,'Check'||substr(player::text,1,8),'WAYFINDER');
+ insert into public.characters(id,account_id,name,class_id) values(hero,player,'Inboxcheck','WAYFINDER');
  insert into public.character_wallets(character_id,gold) values(hero,10) on conflict(character_id) do update set gold=10;
  insert into public.online_game_states(account_id,character_id,revision,state) values(player,hero,1,jsonb_build_object('version',11,
-  'character',jsonb_build_object('id',hero,'name','Check','classId','WAYFINDER','gold',10,'xp',0),
+  'character',jsonb_build_object('id',hero,'name','Inboxcheck','classId','WAYFINDER','gold',10,'xp',0),
   'inventory','{"capacity":30,"stacks":[]}'::jsonb,'bank','{"capacity":50,"stacks":[]}'::jsonb,'overflow','{"stacks":[],"expiresAtMs":null}'::jsonb,
   'activity',null,'currentRegionId','STARFALL','account','{}'::jsonb,'otherCharacters','[]'::jsonb))
   on conflict(account_id) do update set character_id=excluded.character_id,state=excluded.state;
- with made as (insert into public.expedition_runs(expedition_id,tier,content_version,seed_hash,created_by,coop_mode,phase)
-  select 'EXP_001',1,'check','check-'||i,player,'qmode','completed' from generate_series(1,1200) i returning id) select array_agg(id) into runs from made;
+ with made as (insert into public.expedition_runs(expedition_id,tier,content_version,seed_hash,created_by,coop_mode,phase,gem_reward_version)
+  select 'EXP_001',1,'check','check-'||i,player,'qmode','completed',case when public.native_gem_reward_reservations_released_v2() then 2 else 1 end from generate_series(1,1200) i returning id) select array_agg(id) into runs from made;
  insert into public.coop_reward_entitlements(run_id,recipient_account_id,character_id,entitlement_kind,reward_stage,period_date_key,period_week_key,reward_json)
   select id,player,hero,'echo_assistance','final',current_date,date_trunc('week',current_date)::date,jsonb_build_object('marks',case when n<=1000 then 7 else 0 end)
   from unnest(runs) with ordinality as r(id,n);

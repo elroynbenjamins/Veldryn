@@ -1,8 +1,6 @@
 /** Selected production account/progression screens on an isolated in-memory QA state.
  * Never mounts authentication, live transports, save persistence, or privileged APIs.
  * Do not replace production release flags or grant real account entitlements here. */
-import PartyEventLiveReview from './PartyEventLiveReview';
-import PartyEventCosmeticsReview from './PartyEventCosmeticsReview';
 import {useState} from 'react';
 import {ScrollView,View,Text} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
@@ -21,10 +19,7 @@ import {ActivityOverviewScreen} from '../screens/ActivityOverviewScreen';
 import {ArenaScreen} from '../screens/ArenaScreen';
 import {CollectionsScreen} from '../screens/CollectionsScreen';
 import {MoreScreen} from '../screens/MoreScreen';
-import {MarketHubScreen} from '../screens/MarketHubScreen';
-// The real staging answer, captured 2026-12-23: 27 resource kinds, 487 gear
-// kinds, the ten listings actually on the board and one unclaimed delivery.
-import marketFixture from './market-review-fixture.json';
+import {SHOW_UNRELEASED,hiddenScreen} from './hidden-review-screens';
 import {NewUnlocksScreen} from '../screens/NewUnlocksScreen';
 import {AdminQaScreen} from '../screens/AdminQaScreen';
 import {WorldBossSeasonPreview} from '../components/WorldBossSeasonPreview';
@@ -43,7 +38,7 @@ export default function AdditionalScreensReview({screen}:{screen:AdditionalRevie
    ResourceCodex:'resources',AdventurersJournal:'journal',Bestiary:'bestiary',
    MasteryHall:'mastery',Collections:'collections',DailySupplies:'daily',RewardsInbox:'inbox',
    AccountBonuses:'bonuses',Activity:'characters',Arena:'arena',NewUnlocks:'unlocks',
-   Settings:'account',Market:'market',
+   Settings:'account',...(SHOW_UNRELEASED?{Market:'market' as const}:{}),
   };
   setSelected(screens[destination]??'account');
  };
@@ -62,11 +57,10 @@ export default function AdditionalScreensReview({screen}:{screen:AdditionalRevie
   case 'collections':body=<CollectionsScreen state={state} onChange={setState}/>;break;
   case 'account':body=<MoreScreen language={state.settings.language} character={state.character} accountStatus="local" onNavigate={navigate} onOpenAdminQa={()=>setSelected('admin')} onOpenRoadmap={noop}/>;break;
   case 'unlocks':body=<NewUnlocksScreen language={state.settings.language} entries={[]} onBack={noop} onCustomize={noop}/>;break;
-  case 'market':body=<MarketHubScreen state={state} online
-   onRefresh={async()=>{}} preview={marketFixture as never}/>;break;
+  case 'market':body=hiddenScreen('MarketHubReview',state);break;
   case 'worldboss':body=<ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:10}}><WorldBossSeasonPreview/></ScrollView>;break;
-  case 'partyevent':body=<PartyEventLiveReview/>;break;
-  case 'partycosmetics':body=<PartyEventCosmeticsReview/>;break;
+  case 'partyevent':body=hiddenScreen('PartyEventLiveReview');break;
+  case 'partycosmetics':body=hiddenScreen('PartyEventCosmeticsReview');break;
   case 'admin':body=<AdminQaScreen state={state} onChange={setState} onClose={()=>setSelected('account')} onOpenDungeon={noop}/>;break;
  }
  return <SafeAreaProvider><GameThemeProvider themeId="obsidian"><GameLanguageProvider language={reviewLanguage()}>

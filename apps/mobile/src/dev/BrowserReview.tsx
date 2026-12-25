@@ -12,11 +12,9 @@ import GuildFocusReview from './GuildFocusReview';
 import FrostfallPreviewReview from './FrostfallPreviewReview';
 import GuildLayoutReview from './GuildLayoutReview';
 import AdditionalScreensReview,{type AdditionalReviewScreen} from './AdditionalScreensReview';
+import {SHOW_UNRELEASED,hiddenScreen} from './hidden-review-screens';
 import PixelSceneReview from './PixelSceneReview';
 import ProfileCosmeticsReview from './ProfileCosmeticsReview';
-import WorldBossScreenReview from './WorldBossScreenReview';
-import PartyEventVisualReview from './PartyEventVisualReview';
-import MarketReview from './MarketReview';
 import WelcomeBackReview from './WelcomeBackReview';
 
 type Group='Game'|'Equipment'|'Dungeon'|'Guild'|'Social'|'Account'|'QA';
@@ -107,7 +105,6 @@ const allRoutes:readonly Route[]=[
 ];
 // The hosted review page is public. Screens of modes that are still hidden from
 // players appear only in a local review started with this flag.
-const SHOW_UNRELEASED=process.env.EXPO_PUBLIC_REVIEW_UNRELEASED==='1';
 const routes=allRoutes.filter(row=>SHOW_UNRELEASED||!row.unreleased);
 const groups:readonly Group[]=['Game','Equipment','Dungeon','Guild','Social','Account','QA'];
 const findRoute=(id:string|null)=>routes.find(row=>row.id===id)??routes[0];
@@ -167,9 +164,9 @@ export default function BrowserReview(){
   case 'extra':content=<AdditionalScreensReview screen={route.extra!}/>;break;
   case 'pixel-scenes':content=<PixelSceneReview/>;break;
   case 'profile-cosmetics':content=<ProfileCosmeticsReview/>;break;
-  case 'world-boss':content=<WorldBossScreenReview/>;break;
-  case 'party-events':content=<PartyEventVisualReview/>;break;
-  case 'market-live':content=<MarketReview/>;break;
+  case 'world-boss':content=hiddenScreen('WorldBossScreenReview');break;
+  case 'party-events':content=hiddenScreen('PartyEventVisualReview');break;
+  case 'market-live':content=hiddenScreen('MarketReview');break;
   case 'welcome-back':content=<WelcomeBackReview/>;break;
   default:content=<StoreCaptureReview/>;
  }

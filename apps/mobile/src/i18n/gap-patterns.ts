@@ -148,7 +148,8 @@ export function numeralTemplate(english:string):{template:string;values:Record<s
  const template=english.replace(NUMERAL,numeral=>{index++;const key=numerals.length===1?'n':'n'+index;values[key]=numeral;return '{'+key+'}';});
  return {template,values};
 }
-function numeralSentence(language:Target,english:string,row:RowReader):string|undefined{
+/** "Complete 2,500 profession actions." from the row "Complete {n} profession actions." */
+export function numeralSentence(language:Target,english:string,row:RowReader):string|undefined{
  const source=numeralTemplate(english),translated=source?row(source.template):undefined;
  return source&&translated!==undefined?fill(translated,Object.fromEntries(Object.entries(source.values).map(([key,value])=>[key,localizedNumeral(language,value)]))):undefined;
 }

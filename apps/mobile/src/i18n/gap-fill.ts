@@ -31,7 +31,7 @@ import {ZH_NAME_ROWS} from './gap-rows/zh-names';
 import {expeditionNameRows} from './expedition-names';
 import {gearName} from './gear-names';
 import {applyTemplate,SENTENCE_TEMPLATES,WHOLE_SENTENCES} from './content-templates';
-import {isStatName,localizedNumeral,patternText,signedPercent} from './gap-patterns';
+import {isStatName,localizedNumeral,numeralSentence,patternText,signedPercent} from './gap-patterns';
 
 const ROWS:Readonly<Partial<Record<Language,Readonly<Record<string,string>>>>>={
  de:{...DE_GAP_ROWS,...DE_GAP_ROWS_2,...DE_NAME_ROWS,...expeditionNameRows('de')},
@@ -76,6 +76,8 @@ export function registerCatalogs(lookup:NonNullable<typeof everyCatalog>,items?:
 const wholeText=(language:Language,english:string)=>gapRow(language,english)??(everyCatalog??composedText)(language,english);
 /** "+2.5% Armor" with the sign, decimals and spacing of the language, asked before a catalog's generic "+{percent}% {boost}". */
 export function measuredText(language:Language,english:string):string|undefined{return language!=='en'&&/^[+-]?\d/.test(english)?patternText(language,english,reader(language)):undefined;}
+/** "Complete 2,500 profession actions.": a sentence whose row leaves its numbers open, asked before a catalog's word patterns as well. */
+export function numberedText(language:Language,english:string):string|undefined{return language!=='en'&&/\d/.test(english)&&/ .* /.test(english)?numeralSentence(language,english,reader(language)):undefined;}
 /** Names inside composed texts. Skill ids arrive in lower case: "Requires mining level 5". */
 const nameText=(language:Language)=>(name:string):string=>wholeText(language,name)??(/^[a-z]/.test(name)?wholeText(language,name.charAt(0).toUpperCase()+name.slice(1)):undefined)??name;
 /** "Travel to {region} first.": a sentence with its own row, asked before a catalog's word patterns. */

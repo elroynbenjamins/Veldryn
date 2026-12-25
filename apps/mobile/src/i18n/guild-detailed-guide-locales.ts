@@ -1,4 +1,5 @@
 import {idText} from './indonesian';
+import {packText} from './keyed-pack';
 import type {Language} from './languages';
 import {GUILD_DETAILED_GUIDES,guildDetailedGuide,type GuildDetailedGuide} from '../core/guild-detailed-guides';
 import {guildGuideSectionTitle} from './guild-guide-library';
@@ -25,7 +26,9 @@ export function localizedGuildDetailedGuide(language:Language,section:string):Gu
  if(!source)return undefined;
  const translated=TABLES[language]?.[section];
  const title=guildGuideSectionTitle(language,section,source.title);
- if(language==='id')return {...source,title,body:idText(source.body),topics:source.topics.map(topic=>({...topic,title:idText(topic.title),body:idText(topic.body)}))};
+ // Indonesian and Chinese keep these texts as rows of their pack, keyed by the English text.
+ const row=language==='id'?idText:language==='zh'?(text:string)=>packText('zh',text):undefined;
+ if(row)return {...source,title,body:row(source.body),topics:source.topics.map(topic=>({...topic,title:row(topic.title),body:row(topic.body)}))};
  if(!translated||translated[1].length!==source.topics.length)return {...source,title};
  return {...source,title,body:translated[0],topics:source.topics.map((topic,index)=>{
   const row=translated[1][index];

@@ -87,7 +87,7 @@ const patterns:ReadonlyArray<readonly [RegExp,keyof typeof itemDetailRows,readon
  [/^(.+) · Lv (\d+) · ([\d.]+%) drop$/,'{region} · Lv {level} · {chance} drop',['region','level','chance']],
  [/^(.+) Lv (\d+) · (.+)$/,'{skill} Lv {level} · {region}',['skill','level','region']],
  [/^Open (.+) in (.+)\.$/,'Open {name} in {region}.',['name','region']],
- [/^Open (.+)\.$/,'Open {name}.',['name']],
+ [/^Open ([A-Z][^.]*)\.$/,'Open {name}.',['name']],
 ];
 export function itemDetailContent(language:Language,value:string,localize:(value:string)=>string):string{
  if(Object.prototype.hasOwnProperty.call(itemDetailRows,value))return itemDetailText(language,value);

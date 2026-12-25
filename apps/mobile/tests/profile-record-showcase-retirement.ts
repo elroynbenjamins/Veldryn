@@ -16,4 +16,7 @@ assert.equal(progress.find(x=>x.definition.id==='combatant_grandmaster')?.comple
 assert.equal(journal.unlockedAchievements.combatant_grandmaster,20);
 assert.equal(journal.unlockedTitles.the_unbroken,20);
 assert.equal(journal.records.longest_activity_seconds.value,108000);
-console.log('PASS retired public pins and sticky earned history');
+applyJournalSnapshot(journal,{metrics:{'boss.fallen_knight_defeated':1}},30);
+applyJournalSnapshot(journal,{metrics:{'boss.fallen_knight_defeated':1}},40);
+assert.equal(journal.unlockedAchievements.fallen_knight_first_clear,30);
+console.log('PASS retired public pins, sticky history and first clear replay');

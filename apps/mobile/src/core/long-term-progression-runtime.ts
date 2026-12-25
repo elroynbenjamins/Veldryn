@@ -145,6 +145,7 @@ function companionCollectionPercent(state:GameState){const ids=state.account.unl
 export function journalMetrics(state:GameState){
  const metrics={...(state.account.longTermMetrics??{})};
  metrics['account.combined_skill_levels']=combinedAccountSkillLevels(state);
+ metrics['boss.fallen_knight_defeated']=(state.defeatedBossIds.includes('FALLEN_KNIGHT')||(state.otherCharacters??[]).some(row=>row.defeatedBossIds?.includes('FALLEN_KNIGHT')))?1:0;
  metrics['bestiary.completion_percent']=bestiaryProjection(state).completionPercent;
  metrics['companions.collection_percent']=companionCollectionPercent(state);
  metrics['profession.mastered_actions']=Object.values(state.account.professionMasteryByAction??{}).filter(row=>professionMasteryRank(row.points)>=50).length;

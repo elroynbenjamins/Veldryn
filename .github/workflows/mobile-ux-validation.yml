@@ -66,7 +66,7 @@ jobs:
       - name: Validate Inventory storage controls
         run: node tests/inventory-storage-management-ui.cjs
       - name: Validate approved compact item inspect
-        run: node tests/item-inspect-compact-ui.cjs && node tests/equipment-disposal-ui.cjs && node tests/equipment-full-height-modal-ui.cjs && node tests/equipment-slot-shared-compare-ui.cjs && node tests/equipment-inspection-detail-ui.cjs
+        run: node tests/item-inspect-compact-ui.cjs && node tests/equipment-disposal-ui.cjs && node tests/equipment-full-height-modal-ui.cjs && node tests/equipment-slot-shared-compare-ui.cjs && node tests/equipment-inspection-detail-ui.cjs && node tests/equipment-modal-polish-ui.cjs
       - name: Validate UX popup and activity Stop reliability
         run: |
           pnpm exec tsc -p tsconfig.ux-popup.json --outDir .ux-popup-build

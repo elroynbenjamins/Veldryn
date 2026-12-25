@@ -14,6 +14,7 @@ import {useEffect,useMemo,useState} from 'react';
 import type {ReactNode} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import {GameModalSurface} from './GameModalSurface';
+import {equipmentModalActionsNeedScroll} from './equipment-modal-presentation';
 import {StatHelpDisclosure,type StatHelpEntry} from './StatHelpDisclosure';
 
 import {GameState} from '../core/types';
@@ -73,13 +74,14 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
  const compactGermanTitle=language==='de'&&width<=380&&Math.max(fontScale,state.settings.textScale)<=1;
   // Very narrow screens stack the footer even at normal font scale. Keep
   // the entire inspector reachable instead of reserving an oversized footer.
-  const scrollWholeSheet=width<345||height<650||effectiveTextScale>=1.25;
+  const compactNonGearScroll=width<345||height<650||effectiveTextScale>=1.25;
+  const [headerHeight,setHeaderHeight]=useState<number|null>(null),[actionsHeight,setActionsHeight]=useState<number|null>(null);
   const [sourceDisclosure,setSourceDisclosure]=useState<Record<string,boolean>>({}),[craftingDisclosure,setCraftingDisclosure]=useState<Record<string,boolean>>({}),[useLimits,setUseLimits]=useState<Record<string,number>>({}),[detailsOpen,setDetailsOpen]=useState(false),[disposalOpen,setDisposalOpen]=useState(false),[codexOpen,setCodexOpen]=useState(false),[showRollRanges,setShowRollRanges]=useState(false),[showSetDetails,setShowSetDetails]=useState(false);
   useEffect(()=>{setDetailsOpen(false);setDisposalOpen(false);setCodexOpen(false);setShowRollRanges(false);setShowSetDetails(false)},[itemId,instanceId,source]);
   const model=useMemo(()=>itemId?itemInspectModel(state,itemId,instanceId,source):undefined,[state,itemId,instanceId,source]);
   const craftPath=useMemo(()=>itemId&&model?.item.type==='gear'?equipmentCraftingPath(state,itemId):undefined,[state,itemId,model?.item.type]);
   if(!itemId||!model)return null;
-  const item=model.item,fullHeightGear=item.type==='gear',rarity=model.rarity,upgrade=model.upgrade,sockets=model.sockets,gearDecision=model.gearDecision,nameColor=rarityNameColor(model.rarityId,C.dark,C.text);
+  const item=model.item,fullHeightGear=item.type==='gear',scrollWholeSheet=fullHeightGear?equipmentModalActionsNeedScroll({height,width,textScale:effectiveTextScale,headerHeight,actionsHeight:quickActions||disposalActions?actionsHeight:0}):compactNonGearScroll,rarity=model.rarity,upgrade=model.upgrade,sockets=model.sockets,gearDecision=model.gearDecision,nameColor=rarityNameColor(model.rarityId,C.dark,C.text);
   // Never show a speculative loadout delta for a nonspecific forged copy.
   // itemInspectModel verifies an exact receipt and runs the same equip projection
   // used by Compare & Swap; bank copies cannot be equipped directly.
@@ -123,21 +125,21 @@ export function ItemQuickInspect({state,itemId,instanceId,source='inventory',onC
   const gearAccent=gameplayAccentV2(C,'inventory'),gemAccent=gameplayAccentV2(C,'magic'),craftAccent=gameplayAccentV2(C,'crafting');
  const stackSockets=width<360||effectiveTextScale>1.2;
   const gearTier=item.type==='gear'?Number(/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]??item.equipmentTier??0):0;
-  const header=<View style={[s.hero,compactHeader&&s.heroCompact]}>
+  const header=<View style={[s.hero,compactHeader&&s.heroCompact]} onLayout={fullHeightGear?event=>{const measured=event.nativeEvent.layout.height;setHeaderHeight(previous=>Math.abs((previous??0)-measured)>1?measured:previous)}:undefined}>
           <View style={[s.artBox,{borderColor:rarity.color,backgroundColor:rarity.surface},item.type==='gear'&&{width:64,height:64,borderWidth:rarity.borderWidth}]}><InspectArt itemId={itemId} model={model}/></View>
           <View style={[s.heroCopy,compactHeader&&s.heroCopyCompact]}>
             {item.type==='gear'?<View style={s.gearIdentityMeta}>
               <Text style={[s.rarity,{color:rarityNameColor(model.rarityId,C.dark,C.muted)}]}>{rarity.symbol+' '+contentText(language,rarity.label)}</Text>
               {gearTier>=1&&gearTier<=9?<View style={s.tierTag}><Text style={s.tierTagText}>T{gearTier}</Text></View>:null}
             </View>:<Text style={[s.rarity,{color:rarity.color}]}>{rarity.symbol+' '+contentText(language,rarity.label).toLocaleUpperCase(language)+(model.selectedQuality!==undefined?' · Q'+model.selectedQuality:'')+' · '+contentText(language,item.type).toLocaleUpperCase(language)}</Text>}
-            <Text numberOfLines={language==='de'?undefined:2} style={[s.name,compactGermanTitle&&s.compactGermanTitle,{color:nameColor}]}>{localizedItemName(language,item.id)+(upgrade?.rank?' +'+upgrade.rank:'')}</Text>
+            <Text numberOfLines={fullHeightGear||language==='de'?undefined:2} style={[s.name,compactGermanTitle&&s.compactGermanTitle,{color:nameColor}]}>{localizedItemName(language,item.id)+(upgrade?.rank?' +'+upgrade.rank:'')}</Text>
             <Text numberOfLines={2} style={s.owned}>{item.type==='gear'?(source==='bank'?gt('Bank'):gl('Gear'))+' '+formatGameNumber(source==='bank'?model.bankQuantity:source==='equipment_pouch'?storedGearCount:model.inventoryQuantity,state.settings.numberMode,language)+' · '+(state.character?.name??gl('Character')):gl('Carried')+' '+formatGameNumber(model.inventoryQuantity,state.settings.numberMode,language)+' · '+gt('Bank')+' '+formatGameNumber(model.bankQuantity,state.settings.numberMode,language)}</Text>
             <EquipmentQualityMeter quality={gearQuality}/>
             {isExactEquippedGear?<View style={s.equippedPill}><Text style={s.equippedPillText}>{gt('Equipped').toLocaleUpperCase(language)}</Text></View>:null}
           </View>
           <View style={[s.heroControls,compactHeader&&s.heroControlsCompact]}><InventoryItemHeaderControls favorite={favorite} locked={locked} onFavorite={onToggleFavorite} onLock={onToggleLock} onClose={onClose}/></View>
         </View>;
-  const footer=(quickActions||disposalActions)?<View style={s.quickFooter}>
+  const footer=(quickActions||disposalActions)?<View style={s.quickFooter} onLayout={fullHeightGear?event=>{const measured=event.nativeEvent.layout.height;setActionsHeight(previous=>Math.abs((previous??0)-measured)>1?measured:previous)}:undefined}>
     <View style={s.footerActionRow}>
       <View style={s.flex}>{quickActions}</View>
       {disposalActions&&item.type==='gear'?<Pressable accessibilityRole="button" accessibilityLabel={gl('Sell copy')+' / '+gl('Salvage copy')} accessibilityState={{expanded:disposalOpen}} onPress={()=>setDisposalOpen(value=>!value)} style={({pressed})=>[s.overflowButton,disposalOpen&&{borderColor:C.accent},pressed&&s.pressed]}><Text style={s.overflowMark}>{disposalOpen?'×':'⋯'}</Text></Pressable>:null}

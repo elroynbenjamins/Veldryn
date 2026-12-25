@@ -58,11 +58,11 @@ test('Equipment entrypoints use safe-area height while non-gear and unrelated sh
  assert.ok(character.includes('<GameModalSurface visible={showInspector} fillSafeArea')&&character.includes('onDismiss={finishInspectorHandoff}'));
  assert.ok(character.includes('inspectorScroll:{flex:1,minHeight:0}')&&character.includes('inspectorFooter:{flexShrink:0'));
  assert.ok(character.includes('{scrollInspectorActions?inspectorActions:null}')&&character.includes('</ScrollView>{!scrollInspectorActions?<View style={s.inspectorFooter}>{inspectorActions}</View>:null}'),'Actions stick to footer normally but scroll in constrained windows');
- assert.ok(character.includes('scrollInspectorActions=height<650||width<345||effectiveTextScale>=1.25'));
- assert.ok(inspect.includes("fullHeightGear=item.type==='gear'")&&inspect.includes('fillSafeArea={fullHeightGear}')&&inspect.includes('fullHeightGear&&s.fullHeightGearScroll'));
+ assert.ok(character.includes('scrollInspectorActions=equipmentModalActionsNeedScroll('));
+ assert.ok(inspect.includes("fullHeightGear=item.type==='gear'")&&inspect.includes('fillSafeArea={fullHeightGear}')&&inspect.includes('scrollWholeSheet=fullHeightGear?equipmentModalActionsNeedScroll(')&&inspect.includes('fullHeightGear&&s.fullHeightGearScroll'));
  assert.ok(inspect.includes("sheet:{maxHeight:'88%'")&&inspect.includes('scroll:{maxHeight:520')&&inspect.includes('{scrollWholeSheet?footer:null}')&&inspect.includes('{!scrollWholeSheet?footer:null}'),'Non-gear caps and all actions are retained');
  assert.ok(compare.includes('<GameModalSurface visible fillSafeArea onClose=')&&compare.includes('<GameModalSurface visible fillSafeArea reduceMotion=')&&!compare.includes('height*.89'));
- assert.ok(compare.includes('scroll:{flex:1,minHeight:0}')&&compare.includes('{scrollWithActions?footer:null}')&&compare.includes('{!scrollWithActions?footer:null}'));
+ assert.ok(compare.includes('scrollWithActions=equipmentModalActionsNeedScroll(')&&compare.includes('scroll:{flex:1,minHeight:0}')&&compare.includes('{scrollWithActions?footer:null}')&&compare.includes('{!scrollWithActions?footer:null}'));
  assert.ok(chooser.includes('<GameModalSurface visible fillSafeArea onClose={close}')&&chooser.includes('scroll:{flex:1,minHeight:0}')&&!chooser.includes('height*.82'));
  for(const source of [inspect,compare,chooser])assert.ok(/maxWidth:5[36]0/.test(source),'Retain a bounded tablet modal width');
 });

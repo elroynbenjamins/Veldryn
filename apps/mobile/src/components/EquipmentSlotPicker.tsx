@@ -101,8 +101,8 @@ export function EquipmentSlotPicker({state,slot,onEquip,onEquipInstance,onEquipP
      style={({pressed})=>[s.choice,active&&s.choiceActive,pressed&&!pending.current&&s.choicePressed]}>
       <EquipmentArtwork item={choice.item} rarity={rarity.id} size={44} framed={false}/>
       <View style={s.flex}>
-       <Text numberOfLines={1} style={[s.choiceName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{localizedItemName(language,choice.item.id)}{rank?' +'+rank:''}</Text>
-       <Text numberOfLines={1} style={s.meta}>{contentText(language,rarity.label)}{choice.instance?' · Q'+craftedGearDisplayQuality(choice.instance):''}{' · '+(choice.source==='equipment_pouch'?gl('Equipment Pouch'):gl('Inventory'))}</Text>
+       <Text style={[s.choiceName,{color:rarityNameColor(rarity.id,C.dark,C.text)}]}>{localizedItemName(language,choice.item.id)}{rank?' +'+rank:''}</Text>
+       <Text style={s.meta}>{contentText(language,rarity.label)}{choice.instance?' · Q'+craftedGearDisplayQuality(choice.instance):''}{' · '+(choice.source==='equipment_pouch'?gl('Equipment Pouch'):gl('Inventory'))}</Text>
        {choice.instance?<View style={s.qualityTrack}><View style={[s.qualityFill,{width:`${craftedGearDisplayQuality(choice.instance)}%`,backgroundColor:rarity.color}]}/></View>:null}
        {[...(choice.instance?.weaponBonuses??[]),...(choice.instance?.equipmentBonuses??[])].map(roll=><Text key={roll.stat} style={s.innate}>{weaponBonusStatText(language,roll.stat)} +{(roll.basisPoints/100).toFixed(1)}%</Text>)}
        {choice.item.passive?<Text style={s.note}>{contentText(language,choice.item.passive)}</Text>:null}
@@ -131,14 +131,14 @@ function makeStyles(C:ThemeColors){
   sortButton:{flex:1,minHeight:44,padding:7,justifyContent:'center',alignItems:'center',borderRadius:radii.sm,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
   flex:{flex:1,minWidth:0},
   kicker:{...typography.caption,fontSize:9,fontWeight:'900',letterSpacing:.5,color:E.goldSoft},
-  currentName:{...typography.bodyStrong,color:C.text},
+  currentName:{...typography.bodyStrong,color:C.text,flex:1,minWidth:0},
   huntHint:{...typography.caption,color:C.muted,lineHeight:17,paddingHorizontal:2},
   meta:{...typography.caption,color:C.muted},
   heading:{...typography.caption,fontSize:10,fontWeight:'900',color:E.goldSoft,letterSpacing:.7},
   choice:{minHeight:60,padding:7,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
   choiceActive:{borderWidth:2,borderColor:E.selectedLine,backgroundColor:E.stage,padding:6},choicePressed:{backgroundColor:C.selection},
-  choiceName:{...typography.bodyStrong,color:C.text},
-  choiceEnd:{alignItems:'flex-end',minWidth:38},
+  choiceName:{...typography.bodyStrong,color:C.text,flexShrink:1},
+  choiceEnd:{alignItems:'flex-end',minWidth:38,flexShrink:1,maxWidth:'30%'},
   choiceDelta:{...typography.bodyStrong,fontWeight:'900'},
   powerLabel:{fontSize:9,fontWeight:'900',color:C.muted},
   

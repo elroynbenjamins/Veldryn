@@ -51,6 +51,7 @@ import {accountBonusOverview} from '../core/account-bonuses';
 import {projectConfirmedTreeEffectsV2,type ConfirmedTreeEffectsV2} from '../core/stat-tree-stat-projection-v2';
 import {CharacterIdentityHero} from '../components/CharacterIdentityHero';
 import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
+import {equipmentModalActionsNeedScroll} from '../components/equipment-modal-presentation';
 import {characterLoadoutSlotCount,normalizeCharacterLoadouts} from '../core/character-loadouts';
 
 type Busy='save'|GearSlot|null;
@@ -78,7 +79,8 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
   const effectiveTextScale=Math.max(fontScale,state.settings.textScale??1);
   const columns=effectiveTextScale>1.45||gearWidth<224?2:effectiveTextScale>1.2||gearWidth<270?4:5,slotSize=Math.floor((gearWidth-(columns-1)*6)/columns);
   const stackItem=width<360||effectiveTextScale>=1.3;
-  const scrollInspectorActions=height<650||width<345||effectiveTextScale>=1.25;
+  const [inspectorActionsHeight,setInspectorActionsHeight]=useState<number|null>(null);
+  const scrollInspectorActions=equipmentModalActionsNeedScroll({height,width,textScale:effectiveTextScale,headerHeight:48*effectiveTextScale,actionsHeight:inspectorActionsHeight});
   const stackSockets=gearWidth-18<270||effectiveTextScale>1.2;
   const stackSummary=true;
   const summaryCellBasis=effectiveTextScale>=1.2||width<350?'46%':'22%';
@@ -210,7 +212,7 @@ export function CharacterScreen({state,confirmedTree,onEquip,onEquipInstance,onE
     :row.id==='companion'
       ?activeCompanion&&companionProgress?profileT(language,'{name} · Lv. {level} · Bond {bond}',{name:contentText(language,activeCompanion.name),level:companionProgress.level,bond:companionProgress.bondLevel}):profileT(language,'No combat companion equipped')
       :profileText(language,row.detail);
-  const inspectorActions=<View style={[s.enhancementGroup,{backgroundColor:identityTintV2(C.panel2,craftAccent,.09),borderColor:identityTintV2(C.lineStrong,craftAccent,.45)}]}>{selectedDecision?<View style={s.sectionHeading}><Text style={[s.detailStats,{color:craftAccent}]}>{selectedDecision.upgrade.maxed?profileT(language,'Fully enhanced'):profileT(language,'Next enhancement')+' +'+selectedDecision.upgrade.targetRank+' · '+Math.round(selectedDecision.upgrade.successChance*100)+'%'}</Text>{!selectedDecision.upgrade.maxed?<Text style={[s.toolReady,selectedDecision.upgrade.canAfford?s.toolSuccess:s.toolWarning]}>{profileT(language,selectedDecision.upgrade.canAfford?'Ready':'Materials needed')}</Text>:null}</View>:null}
+  const inspectorActions=<View onLayout={event=>{const measured=event.nativeEvent.layout.height;setInspectorActionsHeight(previous=>Math.abs((previous??0)-measured)>1?measured:previous)}} style={[s.enhancementGroup,{backgroundColor:identityTintV2(C.panel2,craftAccent,.09),borderColor:identityTintV2(C.lineStrong,craftAccent,.45)}]}>{selectedDecision?<View style={s.sectionHeading}><Text style={[s.detailStats,{color:craftAccent}]}>{selectedDecision.upgrade.maxed?profileT(language,'Fully enhanced'):profileT(language,'Next enhancement')+' +'+selectedDecision.upgrade.targetRank+' · '+Math.round(selectedDecision.upgrade.successChance*100)+'%'}</Text>{!selectedDecision.upgrade.maxed?<Text style={[s.toolReady,selectedDecision.upgrade.canAfford?s.toolSuccess:s.toolWarning]}>{profileT(language,selectedDecision.upgrade.canAfford?'Ready':'Materials needed')}</Text>:null}</View>:null}
         <View style={[s.focusButtons,stackItem&&s.stackedActions]}>
           {selectedDecision?<View style={[s.buttonFlex,stackItem&&s.stackedAction]}><GameButton compact colors={identityButton(craftAccent)} title={profileT(language,selectedDecision.upgrade.maxed?'View enhancement':'Enhance')} disabled={busy!==null} onPress={()=>openEnhancement('upgrade')}/></View>:null}
           <View style={[s.buttonFlex,stackItem&&s.stackedAction]}><GameButton compact tone={selectedDecision?'secondary':'primary'} title={selected.item?profileText(language,'Swap gear'):profileT(language,'Equip')} disabled={busy!==null} onPress={()=>handoffInspector(()=>{if(onEquip)setPickerSlot(selected.slot);else onInventory()})}/></View>

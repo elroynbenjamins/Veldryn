@@ -41,4 +41,11 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     : context.resolveRequest(context, request, platform);
 };
 
+// The public browser review is one file, and its host refuses files over 25 MiB. By default the minifier writes every
+// Russian or Chinese letter as \\uXXXX. Only that web page gets the letters themselves; builds of the app stay as they are.
+if (process.env.EXPO_PUBLIC_BROWSER_REVIEW === '1') {
+  const minifier = config.transformer.minifierConfig ?? {};
+  config.transformer.minifierConfig = {...minifier, output: {...minifier.output, ascii_only: false}};
+}
+
 module.exports = config;

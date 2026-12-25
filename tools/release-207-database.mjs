@@ -9,6 +9,8 @@
  *   evidence   reads GitHub only: may this commit go to production?
  *   apply      runs the missing files, then sets WORLD_BOSS_CHEST_SECRET when it does not exist
  *   rehearse   staging only: tools/release-207-rehearsal.mjs
+ *   compare    staging only, reads: is the Market there the one these files make? tools/release-207-market-adoption.mjs
+ *   prepare    staging only: closes the Market that was opened there by hand, so that the files from V24 on can follow
  *   cleanup    staging only: removes what an interrupted rehearsal left behind
  *   hash       prints the manifest hash; needs nothing
  *
@@ -198,7 +200,7 @@ export async function inspect(target,files){
    installed&&present===false?{state:'blocked',why:'recorded, but its objects are not there'}:
    row&&!row.note&&alias!==file.version&&row.plain!==plain(file.sql)?{state:'blocked',why:'recorded by another tool with another text: compare, then write its own number in installedAs'}:
    installed?{state:'recorded',why:row?.note?'':row?'by another tool':'as '+alias}:
-   target.recordWithoutRunning.includes(file.version)?present?{state:'record',why:'its objects are there; only the history is written'}:{state:'blocked',why:'recordWithoutRunning is set, but its objects are not there'}:
+   present&&target.recordWithoutRunning.includes(file.version)?{state:'record',why:'its objects are there; only the history is written'}:
    elsewhere?{state:'blocked',why:`the same name is recorded as ${elsewhere.version}: compare, then fill in installedAs`}:
    missing.length?{state:'blocked',why:'missing: '+missing.join('; ')}:
    present&&!file.repeatable?{state:'blocked',why:'its objects are there, but nothing is recorded: compare, then fill in recordWithoutRunning'}:
@@ -302,16 +304,22 @@ export async function ensureSecret(target){
 
 export async function main(argv=process.argv.slice(2),env=process.env){
  const mode=argv[0]&&!argv[0].startsWith('--')?argv[0]:'inspect',at=argv.indexOf('--environment'),environment=at<0?undefined:argv[at+1];
- if(!['inspect','evidence','apply','rehearse','cleanup','hash'].includes(mode))refuse(`Unknown mode ${mode}`);
+ if(!['inspect','evidence','apply','rehearse','cleanup','compare','prepare','hash'].includes(mode))refuse(`Unknown mode ${mode}`);
  const files=loadFiles();
  if(mode==='hash'){console.log(manifestHash(files));return;}
  if(mode==='evidence'){if(environment!=='production')refuse('Only production needs evidence');await checkEvidence(files,env);return;}
- if(['rehearse','cleanup'].includes(mode)&&environment!=='staging')refuse(`${mode} exists for staging only`);
+ if(['rehearse','cleanup','compare','prepare'].includes(mode)&&environment!=='staging')refuse(`${mode} exists for staging only`);
  const target=project(environment,env);
  if(mode==='inspect'){
   const report=await inspect(target,files);printReport(target,files,report);
   print([`To install: ${waiting(files,report).length}. Blocked: ${blocked(files,report).length}. Nothing was changed.`]);
  }else if(mode==='apply')await apply(target,files,env);
+ else if(mode==='compare'||mode==='prepare'){
+  const market=await import('./release-207-market-adoption.mjs');
+  if(mode==='prepare')return market.prepare(target);
+  const {stage,lines}=await market.compare(target);
+  print([`### The Market on ${environment}, compared at '${stage}'`,'',...lines,`${lines.length} difference(s). Nothing was changed.`]);
+ }
  else{const rehearsal=await import('./release-207-rehearsal.mjs');await (mode==='rehearse'?rehearsal.rehearse(target,files):rehearsal.cleanup(target));}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))

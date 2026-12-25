@@ -7,10 +7,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: inspect only reads. rehearse is for staging only
+        description: inspect and compare only read. compare, prepare and rehearse are for staging only
         type: choice
         required: true
-        options: [inspect, apply, rehearse]
+        options: [inspect, compare, prepare, apply, rehearse]
         default: inspect
       environment:
         description: Target project
@@ -57,10 +57,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Refuse a rehearsal on production
-        if: ${{ inputs.mode == 'rehearse' && inputs.environment != 'staging' }}
+      - name: Refuse the staging modes on production
+        if: ${{ contains(fromJSON('["compare","prepare","rehearse"]'), inputs.mode) && inputs.environment != 'staging' }}
         run: |
-          echo '::error::rehearse makes test accounts and exists for staging only.'
+          echo '::error::compare, prepare and rehearse exist for staging only.'
           exit 1
       - name: Production needs the confirmation, the merge gate and a rehearsed staging
         if: ${{ inputs.mode == 'apply' && inputs.environment == 'production' }}
@@ -107,7 +107,7 @@ jobs:
       # The proof the production run asks for: which files this staging run was about.
       - name: Name the proof
         id: proof
-        if: ${{ inputs.mode != 'inspect' && inputs.environment == 'staging' }}
+        if: ${{ contains(fromJSON('["apply","rehearse"]'), inputs.mode) && inputs.environment == 'staging' }}
         run: |
           set -euo pipefail
           hash="$(node tools/release-207-database.mjs hash)"

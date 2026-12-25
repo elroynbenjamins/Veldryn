@@ -12,13 +12,14 @@
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {createHash,randomUUID} from 'node:crypto';
-import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {bootstrap,migrationsDir,replayPlan} from '../../tools/replay-migrations-pglite.mjs';
+import {ADOPTED,EXPECTED,FINGERPRINT,PREPARE} from '../../tools/release-207-market-adoption.mjs';
 import {ENVIRONMENTS,FILES} from '../../tools/release-207-database.manifest.mjs';
 import {CONFIRMATION,Refusal,apply,project,SECRET,WORKFLOW,artifactName,loadFiles,manifestHash,safeError,statements,transaction} from '../../tools/release-207-database.mjs';
 
@@ -227,7 +228,7 @@ try{
 
  // 5. The whole installation on staging, twice.
  const done=await fresh();
- const first=await ok('apply','staging');assert.equal(first.match(/^installed \d/gm).length,28);assert.equal(await recorded(),28);
+ const first=await ok('apply','staging');assert.equal(first.match(/^installed \d/gm).length,27);assert.match(first,/recorded  20261224190000/);assert.equal(await recorded(),28);
  const kept=world.secrets.get(SECRET);world.queries=[];
  const again=await ok('apply','staging');assert.ok(!/^installed/m.test(again));assert.equal(world.queries.length,0,'the second run wrote something');
  assert.equal(world.secrets.get(SECRET),kept);assert.equal(world.sets,1);assert.match(again,/stays as it is/);
@@ -269,6 +270,9 @@ try{
  const surface=files.find(f=>f.version==='20261224191000');
  await simple(world.database,"delete from supabase_migrations.schema_migrations where version='20261224191000'");
  await assert.rejects(simple(world.database,transaction(surface,surface.sql)),/RELEASE_207_WOULD_UNDO_A_LATER_FILE/);
+ // On staging this file is known to be there: only its line comes back. One that nobody compared stops the run.
+ await ok('apply','staging');assert.ok(!world.queries.some(q=>q.includes('create or replace function public.market_status_v18')));
+ await simple(world.database,"delete from supabase_migrations.schema_migrations where version='20261224195500'");
  await no(/are there already|is there already|its objects are there/,'apply','staging');
  // By hand, past this tool: seen by inspect and by the check of a stranger in every transaction.
  await simple(world.database,surface.sql.replace(/create or replace function public\.market_status_v18/,'create or replace function public.market_status_v18'));
@@ -298,6 +302,34 @@ try{
  await fresh();await simple(world.database,"insert into supabase_migrations.schema_migrations(version,name) values('20261224170100','world_boss_runtime_v110')");await no(/recorded, but its objects are not there/,'apply','staging');
  await fresh(STAGING,done);await simple(world.database,"update supabase_migrations.schema_migrations set statements=array['-- release-207-database sha256 0'] where version='20261224170100'");await no(/other contents now/,'apply','staging');
  pass('open modes, testers, missing or unrecorded objects and changed files stop the run before it starts');
+
+ // Staging as it was found on 25 December: the Market up to V23 there without history, opened before the tester list.
+ const byHand=files.filter(f=>ADOPTED.includes(f.version)),openers=files.filter(f=>['20261224200710','20261224200720'].includes(f.version));
+ assert.equal(byHand.length,8);assert.deepEqual(ENVIRONMENTS.staging.recordWithoutRunning,ADOPTED);
+ const found=await fresh();
+ for(const file of byHand)await simple(found,file.sql);
+ for(const file of openers){const old=file.sql.replace(/do \$(\w+order)\$[\s\S]*?\$\1\$;/,'');assert.notEqual(old,file.sql);await simple(found,old);}
+ const v23=await one(found,FINGERPRINT),final=await one(done,FINGERPRINT),expected=JSON.stringify({v23,final},null,1)+'\n';
+ assert.ok(Object.keys(v23).length>200&&Object.keys(final).length>Object.keys(v23).length);
+ if(process.env.RELEASE_207_WRITE_EXPECTED==='1')writeFileSync(EXPECTED,expected);
+ assert.equal(readFileSync(EXPECTED,'utf8').replace(/\r\n/g,'\n'),expected,'run once with RELEASE_207_WRITE_EXPECTED=1 and review the difference');
+ await no(/NOT CLOSED: .*the Market trades WITHOUT asking the tester list/,'apply','staging');
+ assert.match(await ok('compare','staging'),/compared at 'v23'[\s\S]*\n0 difference\(s\)/);assert.equal(world.queries.length,0);
+ await no(/exist|staging only/,'prepare','production');
+ // Another text of one function: seen, and nothing is closed or changed.
+ await simple(found,"create or replace function private.market_fee_basis_points_v22(p_item_id text,p_asset_kind text) returns integer language sql as 'select 1'").catch(async()=>{const def=await one(found,"select pg_get_functiondef(to_regprocedure('private.market_fee_basis_points_v22(text,text)'))");await simple(found,def.replace(/\$function\$([\s\S]*)\$function\$/,'$function$$$1 $function$'));});
+ await no(/Nothing was changed\. The Market differs from the files in 1 place[\s\S]*DIFFERENT function private\.market_fee_basis_points_v22/,'prepare','staging');assert.equal(world.queries.length,0);
+ await fresh();for(const file of byHand)await simple(world.database,file.sql);for(const file of openers)await simple(world.database,file.sql.replace(/do \$(\w+order)\$[\s\S]*?\$\1\$;/,''));
+ // Older price rules are written again by the activation.
+ await simple(world.database,"update private.market_price_bands_v10 set max_unit_price=max_unit_price+1 where item_id=(select min(item_id) from private.market_price_bands_v10 where approved)");
+ assert.match(await ok('prepare','staging'),/closed and ready/);
+ assert.match(await ok('inspect','staging'),/To install: 28\. Blocked: 0\./);
+ const adopted=await ok('apply','staging');assert.equal(adopted.match(/^installed \d/gm).length,20);assert.equal(adopted.match(/^recorded /gm).length,8);assert.equal(await recorded(),28);
+ assert.deepEqual(await one(world.database,FINGERPRINT),final,'the adopted Market is not the Market of a new installation');
+ assert.match(await ok('compare','staging'),/compared at 'final'[\s\S]*\n0 difference\(s\)/);
+ await no(/nothing to prepare/,'prepare','staging');await assert.rejects(simple(world.database,PREPARE),/ALREADY_HAS_THE_TESTER_LIST/);
+ assert.equal((await ok('rehearse','staging')).match(/^PASS /gm).length,4);
+ pass('the Market that was opened by hand: compared, closed, adopted, and then equal to a new installation');
 
  // 10. The rehearsal, and its cleanup.
  await fresh(STAGING,done);world.secrets.set(SECRET,kept);

@@ -11,6 +11,7 @@ Everything Party Events needs drawn, with the exact file name, folder and size f
   record of what each file is, and as the spec for a redraw.
 - **Still to draw:** section 6. The 4 finale boss portraits, 2 story banners, 8 party path enemy
   portraits and 12 party path icons.
+- **Drawn, but not in 2.0.7:** the gear and the 4 gear chests (sections 1 and 2). Party Event equipment comes in a later update.
 - **Not yet in the game:** Tier 6 gear. It is planned for later and needs its own brief then.
 
 **Totals:** 67 gear icons, 27 weapon combat sprites, 4 gear chests, 1 currency icon, 2 profile

@@ -285,12 +285,14 @@ create table if not exists public.party_sigil_shop_catalogue_v1(
      or (grant_kind='companion' and reward_id is not null and gear_tier is null and reward_field is null))
 );
 -- Seeded from backend/src/server/party/party-sigil-shop-v1.ts; a parity test compares the two.
+-- The four gear chests are the only source of Party Event equipment. They are not part of 2.0.7 (owner, 25 December 2026):
+-- not enabled here, so they cannot be bought, and the app leaves them out of the shop.
 insert into public.party_sigil_shop_catalogue_v1
 (offer_id,name,price,grant_kind,reward_field,reward_id,gear_tier,permanent,enabled) values
- ('psigil_gear_chest_t2','Roadbreaker Arms Chest',80,'gear_chest',null,null,2,false,true),
- ('psigil_gear_chest_t3','Nightfall Spoils Chest',110,'gear_chest',null,null,3,false,true),
- ('psigil_gear_chest_t4','Reliquary Regalia Chest',150,'gear_chest',null,null,4,false,true),
- ('psigil_gear_chest_t5','Unbound Arms Chest',200,'gear_chest',null,null,5,false,true),
+ ('psigil_gear_chest_t2','Roadbreaker Arms Chest',80,'gear_chest',null,null,2,false,false),
+ ('psigil_gear_chest_t3','Nightfall Spoils Chest',110,'gear_chest',null,null,3,false,false),
+ ('psigil_gear_chest_t4','Reliquary Regalia Chest',150,'gear_chest',null,null,4,false,false),
+ ('psigil_gear_chest_t5','Unbound Arms Chest',200,'gear_chest',null,null,5,false,false),
  ('psigil_caravan_border','Caravan Lantern Frame',600,'profile_collectible','unlockedProfileBorderIds','party:broken-caravan:lantern-frame',null,true,true),
  ('psigil_caravan_background','Broken Caravan Road',900,'profile_collectible','unlockedProfileBackgroundIds','party:broken-caravan:road',null,true,true),
  ('psigil_nightfall_border','Moonfang Frame',600,'profile_collectible','unlockedProfileBorderIds','party:nightfall-hunt:moonfang-frame',null,true,true),

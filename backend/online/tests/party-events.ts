@@ -237,7 +237,7 @@ async function run(){
   // --- The database seed matches this build ---------------------------------------------------------
   const sql=readFileSync(join(__dirname,'../../../../../supabase/migrations/20261224180000_party_events_live_service_v1.sql'),'utf8');
   for(const offer of PARTY_SIGIL_SHOP_CATALOG_V1){
-   const row=sql.match(new RegExp("\\('"+offer.id+"','((?:[^']|'')+)',(\\d+),'(\\w+)',(null|'\\w+'),(null|'[^']+'),(null|\\d),(true|false),true\\)"));
+   const row=sql.match(new RegExp("\\('"+offer.id+"','((?:[^']|'')+)',(\\d+),'(\\w+)',(null|'\\w+'),(null|'[^']+'),(null|\\d),(true|false),"+(offer.grant.kind==='gear_chest'?'false':'true')+"\\)"));
    assert.ok(row,'seed row for '+offer.id);
    assert.equal(row![1]!.replace(/''/g,"'"),offer.name);assert.equal(Number(row![2]),offer.sigils,offer.id+' price');assert.equal(row![3],offer.grant.kind);
    assert.equal(row![7]==='true',offer.permanent===true);

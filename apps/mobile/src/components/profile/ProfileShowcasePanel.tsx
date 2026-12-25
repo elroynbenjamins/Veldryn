@@ -9,6 +9,7 @@ import type {GameState} from '../../core/types';
 import type {ProfileCollectionRefV43,ProfileExtensionSelfV43} from '../../online/profile-extension-v43';
 import type {ProfileExtensionDraft} from '../../online/useProfileExtensionDraft';
 import {JOURNAL_ACHIEVEMENTS_V42} from '../../core/adventurers-journal-v42';
+import {profileAchievementOptions} from '../../core/profile-achievement-options';
 import {personalRecordDefinition,isProfileRecordEligible} from '../../core/personal-records-v43';
 import {professionMasteryMasteredRecords,skillIdentity} from '../../core/profession-mastery-presentation';
 import {profileCollectionLabel} from '../../core/profile-presentation';
@@ -27,6 +28,7 @@ import {radii,spacing,typography,type ThemeColors} from '../../theme/theme';
 import {useGameTheme} from '../../theme/ThemeContext';
 import {usePlayerBadges} from '../../online/PlayerBadgeProvider';
 import {CardBackground} from '../CardBackground';
+import {GameTextInput} from '../GameTextInput';
 import {GameButton} from '../GameButton';
 import {GameModalHeader,GameModalSurface} from '../GameModalSurface';
 import {Panel} from '../Panel';
@@ -45,8 +47,9 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const language=useGameLanguage();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const [picker,setPicker]=useState<Picker>(null);
+ const [query,setQuery]=useState(''),[pinnedOnly,setPinnedOnly]=useState(false);
  const badges=usePlayerBadges();
- const openPicker=(next:Exclude<Picker,null>)=>{Keyboard.dismiss();setPicker(next)};
+ const openPicker=(next:Exclude<Picker,null>)=>{Keyboard.dismiss();setQuery('');setPinnedOnly(false);setPicker(next)};
  const {value,busy,guest,showcaseDirty:dirty,error,notice}=draft;
 
  const characters=[...(state.character?[state.character]:[]),...(state.otherCharacters??[]).map(row=>row.character)];
@@ -57,8 +60,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const focusedInventory=ACCOUNT_SOCIAL_IDENTITY_RELEASED?(focusedOther?.inventory??(focusedId===state.character?.id?state.inventory:undefined)):state.inventory;
  const skills=focusedSkills.map(row=>({id:row.skillId,label:profileText(language,row.skillId)}));
  const companions=(state.account.unlockedCombatCompanionIds??[]).map(id=>({id,label:COMBAT_COMPANIONS.find(row=>row.id===id)?.name??id.replace(/_/g,' ')}));
- const achievements=Object.keys(state.account.journalState?.unlockedAchievements??{}).map(id=>{const def=JOURNAL_ACHIEVEMENTS_V42.find(row=>row.id===id);
-  return {id,label:contentText(language,def?.title)||id.replace(/_/g,' '),category:def?.category,tier:def?.tier}});
+ const achievements=profileAchievementOptions(state.account.journalState?.unlockedAchievements,value?.claimedAchievementEntries).map(row=>({...row,label:contentText(language,row.label),iconCategory:JOURNAL_ACHIEVEMENTS_V42.find(def=>def.category===row.category)?.category}));
  const records=Object.keys(state.account.journalState?.records??{}).filter(id=>isProfileRecordEligible(id)&&state.account.journalState?.records[id]?.characterId===focusedId).map(id=>{const def=personalRecordDefinition(id);
   return {id,label:profileText(language,def?.label??id.replace(/_/g,' ')),category:def?.category}});
  const masteries=professionMasteryMasteredRecords(state).map(row=>({id:row.actionId,label:contentText(language,row.name),skillId:row.skillId,
@@ -104,7 +106,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const scene=profileBackgroundPreviewById.get(backgroundId),base=BASE_PROFILE_BACKGROUNDS.find(row=>row.id===backgroundId);
  const headlineFrame=character?.profileBorderId?profileBorderSourceById.get(character.profileBorderId):undefined;
  const skill=skills.find(row=>row.id===value.favoriteSkillId),companion=companions.find(row=>row.id===value.favoriteCompanionId);
- const achievementSlots:Slot[]=value.achievementShowcaseIds.map(id=>({key:'ach:'+id,label:achievements.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
+ const achievementSlots:Slot[]=value.achievementShowcaseIds.flatMap(id=>{const earned=achievements.find(row=>row.id===id);return earned?[{key:'ach:'+id,label:earned.label}]:[]});
  const recordSlots:Slot[]=value.recordShowcaseIds.filter(id=>records.some(row=>row.id===id)).map(id=>({key:'rec:'+id,label:records.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
  const masterySlots:Slot[]=value.masteryShowcaseActionIds.map(id=>{const row=masteries.find(item=>item.id===id);return {key:'mas:'+id,label:row?.label??id.replace(/_/g,' '),meta:row?.meta}});
  const collectionSlots:Slot[]=value.collectionShowcase.map(ref=>({key:refKey(ref),label:contentText(language,profileCollectionLabel(ref)),meta:profileText(language,ref.kind).toUpperCase(),art:refArt(ref),
@@ -116,6 +118,9 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const pickerCount=picker==='achievements'?value.achievementShowcaseIds.length:picker==='records'?recordSlots.length
   :picker==='collections'?value.collectionShowcase.length:picker==='mastery'?value.masteryShowcaseActionIds.length:0;
  const pickerMaxed=multiPicker&&pickerCount>=3;
+ const matching=(label:string)=>!query.trim()||label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+ const pickRows=<T,>(rows:readonly T[],label:(row:T)=>string,pinned:(row:T)=>boolean)=>
+  rows.filter(row=>matching(label(row))&&(!pinnedOnly||pinned(row))).sort((a,b)=>Number(pinned(b))-Number(pinned(a)));
  const pickerEmpty=(picker==='achievements'&&achievements.length===0)||(picker==='records'&&records.length===0)
   ||(picker==='collections'&&collections.length===0)||(picker==='mastery'&&masteries.length===0);
 
@@ -175,9 +180,11 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
   {error?<Text accessibilityRole="alert" style={s.error}>{profileText(language,error)}</Text>:null}
  </View>
 
- <GameModalSurface visible={picker!==null} reduceMotion={state.settings.reduceMotion} onClose={()=>setPicker(null)} backdropLabel={profileT(language,"Close profile picker")} surfaceStyle={s.pickerSheet}>
+ <GameModalSurface visible={picker!==null} reduceMotion={state.settings.reduceMotion} onClose={()=>setPicker(null)} backdropLabel={profileT(language,"Close profile picker")} presentation={multiPicker?"fullscreen":"sheet"} surfaceStyle={s.pickerSheet}>
   <GameModalHeader domain="social" eyebrow={profileT(language,"SOCIAL PROFILE")} title={profileText(language,pickerTitle)} onClose={()=>setPicker(null)}/>
   <Text style={s.copy}>{picker==='character'?socialIdentityT(language,'Choose a hero to edit. This does not switch gameplay characters.'):multiPicker?profileT(language,'{count}/3 selected · tap a selected item to remove it.',{count:pickerCount}):profileT(language,"Choose one option.")}</Text>
+  {picker!=='character'?<GameTextInput accessibilityLabel={profileText(language,'Search showcase')} placeholder={profileText(language,'Search showcase')} value={query} onChangeText={setQuery}/>:null}
+  {multiPicker?<Pressable accessibilityRole="button" accessibilityState={{selected:pinnedOnly}} onPress={()=>setPinnedOnly(value=>!value)} style={s.pinnedFilter}><Text style={s.copy}>{profileText(language,pinnedOnly?'Show all earned':'Show pinned only')}</Text></Pressable>:null}
   <ScrollView style={s.pickerList} contentContainerStyle={s.pickerContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {pickerEmpty?<Text style={s.pickerEmpty}>{profileT(language,"No entries unlocked for this showcase yet.")}</Text>:null}
    {picker==='character'?characters.map(row=>{const selected=(value.selectedCharacterId??state.character?.id)===row.id;
@@ -186,30 +193,30 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
      <Text style={s.optionSub}>{row.classId.replace(/_/g,' ')} · {profileT(language,'Level {level}',{level:row.level})}{row.id===state.character?.id?' · '+profileT(language,'currently active'):''}{row.id===draft.featuredCharacterId?' · '+socialIdentityT(language,'featured'):''}</Text></Pressable>}):null}
    {picker==='skill'?<OptionGrid>
     <OptionTile label={profileT(language,"None")} fallback="—" selected={!value.favoriteSkillId} onPress={()=>{patch({favoriteSkillId:null});setPicker(null)}}/>
-    {skills.map(row=><OptionTile key={row.id} label={row.label} art={skillOptionIcon(row.id)} selected={value.favoriteSkillId===row.id}
+    {pickRows(skills,row=>contentText(language,row.label),row=>value.favoriteSkillId===row.id).map(row=><OptionTile key={row.id} label={row.label} art={skillOptionIcon(row.id)} selected={value.favoriteSkillId===row.id}
      onPress={()=>{patch({favoriteSkillId:row.id});setPicker(null)}}/>)}
    </OptionGrid>:null}
    {picker==='companion'?<OptionGrid>
     <OptionTile label={profileT(language,"None")} fallback="—" selected={!value.favoriteCompanionId} onPress={()=>{patch({favoriteCompanionId:null});setPicker(null)}}/>
-    {companions.map(row=>{const tone=companionTone(row.id,C.dark);
+    {pickRows(companions,row=>contentText(language,row.label),row=>value.favoriteCompanionId===row.id).map(row=>{const tone=companionTone(row.id,C.dark);
      return <OptionTile key={row.id} label={contentText(language,row.label)} art={companionArtSource(row.id)} fallback="✦"
       meta={tone?profileText(language,tone.label):undefined} tone={tone?.color} selected={value.favoriteCompanionId===row.id}
       onPress={()=>{patch({favoriteCompanionId:row.id});setPicker(null)}}/>})}
    </OptionGrid>:null}
    {picker==='achievements'?<OptionGrid>
-    {achievements.map(row=>{const selected=value.achievementShowcaseIds.includes(row.id),tone=achievementTone(row.tier,C.dark);
-     return <OptionTile key={row.id} label={row.label} art={achievementIcon(row.category)} meta={tone?profileText(language,tone.label):undefined}
+    {pickRows(achievements,row=>contentText(language,row.label),row=>value.achievementShowcaseIds.includes(row.id)).map(row=>{const selected=value.achievementShowcaseIds.includes(row.id),tone=achievementTone(row.tier,C.dark);
+     return <OptionTile key={row.id} label={row.label} art={achievementIcon(row.iconCategory)} meta={tone?profileText(language,tone.label):row.points===undefined?undefined:String(row.points)}
       tone={tone?.color} selected={selected} disabled={pickerMaxed&&!selected}
       onPress={()=>patch({achievementShowcaseIds:toggle(value.achievementShowcaseIds,row.id)})}/>})}
    </OptionGrid>:null}
    {picker==='records'?<OptionGrid>
-    {records.map(row=>{const selected=value.recordShowcaseIds.includes(row.id);
+    {pickRows(records,row=>contentText(language,row.label),row=>value.recordShowcaseIds.includes(row.id)).map(row=>{const selected=value.recordShowcaseIds.includes(row.id);
      return <OptionTile key={row.id} label={row.label} art={recordIcon(row.category)}
       meta={row.category?profileText(language,row.category).toUpperCase():undefined} selected={selected} disabled={pickerMaxed&&!selected}
       onPress={()=>patch({recordShowcaseIds:toggle(value.recordShowcaseIds.filter(id=>records.some(record=>record.id===id)),row.id)})}/>})}
    </OptionGrid>:null}
    {picker==='collections'?<OptionGrid>
-    {collections.map(ref=>{const selected=value.collectionShowcase.some(row=>refKey(row)===refKey(ref)),tone=collectionRefTone(ref,C.dark);
+    {pickRows(collections,ref=>contentText(language,profileCollectionLabel(ref)),ref=>value.collectionShowcase.some(row=>refKey(row)===refKey(ref))).map(ref=>{const selected=value.collectionShowcase.some(row=>refKey(row)===refKey(ref)),tone=collectionRefTone(ref,C.dark);
      return <OptionTile key={refKey(ref)} label={contentText(language,profileCollectionLabel(ref))} art={refArt(ref)} fallback="◆"
       icon={ref.kind==='profile_icon'&&character?<ProfileIcon id={ref.id} classId={character.classId} size={50}/>:undefined}
       meta={tone?profileText(language,tone.label).toUpperCase():profileText(language,ref.kind).toUpperCase()}
@@ -217,7 +224,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
       onPress={()=>patch({collectionShowcase:toggleCollection(value.collectionShowcase,ref)})}/>})}
    </OptionGrid>:null}
    {picker==='mastery'?<OptionGrid>
-    {masteries.map(row=>{const selected=value.masteryShowcaseActionIds.includes(row.id);
+    {pickRows(masteries,row=>contentText(language,row.label),row=>value.masteryShowcaseActionIds.includes(row.id)).map(row=>{const selected=value.masteryShowcaseActionIds.includes(row.id);
      return <OptionTile key={row.id} label={row.label} art={skillOptionIcon(row.skillId)} meta={row.meta} selected={selected}
       disabled={pickerMaxed&&!selected} onPress={()=>patch({masteryShowcaseActionIds:toggle(value.masteryShowcaseActionIds,row.id)})}/>})}
    </OptionGrid>:null}
@@ -295,7 +302,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  revert:{width:104},
  notice:{color:C.good,fontWeight:'800',textAlign:'center'},
  error:{color:C.bad,fontWeight:'800',textAlign:'center'},
- pickerSheet:{maxHeight:'88%',paddingHorizontal:spacing.lg,backgroundColor:C.bg,borderColor:C.line,gap:8},
+ pinnedFilter:{minHeight:48,justifyContent:'center'},
+ pickerSheet:{paddingHorizontal:spacing.lg,backgroundColor:C.bg,borderColor:C.line,gap:8},
  pickerList:{maxHeight:520},
  pickerContent:{gap:3,paddingBottom:8},
  option:{paddingVertical:8,minHeight:48,justifyContent:'center',paddingHorizontal:12,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel},

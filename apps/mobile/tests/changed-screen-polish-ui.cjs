@@ -11,7 +11,7 @@ assert.ok(pager.includes('railWidth>=options.length*30'),'Nine tier dots must ch
 assert.ok(pager.includes('if(reduceMotion){drag.setValue(0);return;}'),'Reduced motion must settle instantly instead of springing');
 
 const wardrobe=read('src/components/profile/ProfileWardrobeChips.tsx');
-assert.ok(wardrobe.includes('accessibilityState={{expanded:open}}')&&wardrobe.includes('row.owned')&&wardrobe.includes('row.total'),'Wardrobe direct category menu announces selection and retains completion counts');
+assert.ok(wardrobe.includes('accessibilityState={{selected:row.available&&row.key===chip,disabled:!row.available}}')&&wardrobe.includes("count:category?category.owned+'/'+category.total:''")&&wardrobe.includes('{row.count?<Text accessible={false} style={s.count}>{row.count}</Text>')&&wardrobe.includes('accessibilityLabel={[row.label,row.meta,row.count].filter(Boolean)')&&wardrobe.includes('disabled={!row.available} onPress={()=>onChange(row.key)}'),'Wardrobe direct category menu announces selection and retains completion counts');
 
 const profile=read('src/screens/ProfileCustomizeScreen.tsx');
 assert.ok(profile.includes('<TabsV2 domain="social"'),'Compact profile tabs must adapt to large font settings');
@@ -28,7 +28,7 @@ assert.ok(showcase.includes('tone={tone?.color}'),'Collectible picker tiles must
 const profileCopy=read('src/i18n/profile.ts');
 assert.ok(profileCopy.includes('"No entries unlocked for this showcase yet."'),'Empty showcase copy must be translated');
 
-assert.ok(profile.includes('previewAction:{minHeight:44,minWidth:44'),'Profile stage controls need minimum 44-point touch targets');
+assert.ok(profile.includes('previewAction:{minHeight:48,minWidth:48'),'Profile stage controls need minimum 48-point touch targets');
 
 const audience=read('src/components/ProfileAudiencePreviewModal.tsx');
 assert.ok(audience.includes('reduceMotion={state.settings.reduceMotion}'),'Audience preview modal must respect reduced motion');

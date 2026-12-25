@@ -12,9 +12,6 @@ import {worldBossSourceText} from './world-boss-live';
 // English source keys are limited to authored UI copy, never player-authored text.
 // Each row contains de, es, nl, it and fr, in SUPPORTED_LANGUAGES order after en.
 export const profileTranslationRows = {
-  "Longest credited settlement": ["Längste angerechnete Abrechnung","Liquidación acreditada más larga","Langste toegekende afrekening","Rendiconto accreditato più lungo","Décompte crédité le plus long"],
-  "Largest historical settlement count": ["Höchster historischer Abrechnungswert","Mayor recuento histórico de una liquidación","Hoogste historische afrekeningsteller","Conteggio storico massimo di un rendiconto","Plus grand compteur historique d’un décompte"],
-
   "Equipped gear": ["Ausgerüstete Ausrüstung","Equipo actual","Uitgeruste uitrusting","Equipaggiamento indossato","Équipement porté"],
   "Slot {number}": ["Platz {number}","Ranura {number}","Plaats {number}","Spazio {number}","Emplacement {number}"],
   "Open slot": ["Freier Platz","Ranura libre","Vrije plaats","Spazio libero","Emplacement libre"],
@@ -35,6 +32,8 @@ export const profileTranslationRows = {
   "Ascendant name styles": ["Aszendenten-Namensstile","Estilos de nombre ascendentes","Ascendant-naamstijlen","Stili del nome Ascendente","Styles de nom Ascendant"],
   "Cosmetic name styles": ["Kosmetische Namensstile","Estilos de nombre cosméticos","Cosmetische naamstijlen","Stili del nome cosmetici","Styles de nom cosmétiques"],
   "Restore standard name style": ["Standard-Namensstil wiederherstellen","Restaurar estilo de nombre estándar","Standaard naamstijl herstellen","Ripristina stile del nome standard","Rétablir le style de nom standard"],
+  "Longest credited settlement": ["Längste angerechnete Abrechnung", "Liquidación con mayor duración acreditada", "Langste meegetelde afrekening", "Liquidazione con la durata accreditata più lunga", "Règlement à la durée créditée la plus longue"],
+  "Largest historical settlement count": ["Höchster historischer Abrechnungszähler", "Mayor recuento histórico de liquidación", "Hoogste historische afrekeningsteller", "Conteggio storico di liquidazione più alto", "Plus grand compteur de règlement historique"],
   "Largest craft result": ["Größtes Herstellungsergebnis","Mayor resultado de fabricación","Grootste vervaardigingsresultaat","Maggior risultato di creazione","Plus grand résultat de fabrication"],
   "Complete Beyond the Green and break the Fallen Knight’s oath.": ["Schließe „Jenseits des Grünen“ ab und brich den Eid des Gefallenen Ritters.","Completa «Más allá del verdor» y rompe el juramento del Caballero Caído.","Voltooi ‘Voorbij het groen’ en verbreek de eed van de Gevallen Ridder.","Completa Beyond the Green e infrangi il giuramento del Cavaliere Caduto.","Terminez Beyond the Green et brisez le serment du Chevalier déchu."],
   // Equipped gear detail viewer.
@@ -187,6 +186,10 @@ export const profileTranslationRows = {
   "PROFILE SETTINGS": ["PROFILEINSTELLUNGEN","AJUSTES DE PERFIL","PROFIELINSTELLINGEN","IMPOSTAZIONI PROFILO","PARAMÈTRES DU PROFIL"],
   "Shape the identity other players see. Appearance is saved per character; player-name styling and social details belong to your account profile.": ["Gestalte deine Identität. Das Aussehen wird pro Charakter gespeichert; Namensstil und soziale Details gehören zum Kontoprofil.","Define la identidad que ven otros jugadores. La apariencia se guarda por personaje; el estilo del nombre y los datos sociales pertenecen a la cuenta.","Bepaal hoe anderen je zien. Uiterlijk wordt per personage opgeslagen; naamstijl en sociale gegevens horen bij je accountprofiel.","Modella l'identità vista dagli altri. L'aspetto si salva per personaggio; stile del nome e dettagli sociali appartengono al profilo account.","Façonnez l'identité vue par les autres. L'apparence est propre au personnage ; le style du nom et les détails sociaux appartiennent au compte."],
   "Preview as others see me": ["Ansicht für andere prüfen","Ver como otros me ven","Bekijken zoals anderen mij zien","Anteprima per gli altri","Voir comme les autres"],
+  "Search cosmetics": ["Kosmetik suchen","Buscar cosméticos","Cosmetica zoeken","Cerca cosmetici","Rechercher des cosmétiques"],
+  "Search showcase": ["Vitrine durchsuchen","Buscar en el escaparate","Showcase doorzoeken","Cerca nella vetrina","Rechercher dans la vitrine"],
+  "Show pinned only": ["Nur angeheftete anzeigen","Mostrar solo fijados","Alleen vastgezette tonen","Mostra solo i fissati","Afficher les éléments épinglés"],
+  "Show all earned": ["Alle freigeschalteten anzeigen","Mostrar todos los obtenidos","Alle vrijgespeelde tonen","Mostra tutti gli ottenuti","Afficher tous les éléments obtenus"],
   "Appearance": ["Aussehen","Apariencia","Uiterlijk","Aspetto","Apparence"],
   "Identity & Showcases": ["Identität und Präsentation","Identidad y vitrinas","Identiteit en vitrines","Identità e vetrine","Identité et vitrines"],
   "Background · border · title · Pet · name style": ["Hintergrund · Rahmen · Titel · Haustier · Namensstil","Fondo · borde · título · mascota · estilo de nombre","Achtergrond · rand · titel · huisdier · naamstijl","Sfondo · bordo · titolo · animale · stile nome","Fond · bordure · titre · familier · style du nom"],
@@ -916,8 +919,17 @@ export const profileTranslationRows = {
   "Color {index}": ["Farbe {index}","Color {index}","Kleur {index}","Colore {index}","Couleur {index}"],
 } as const satisfies Record<string,readonly [string,string,string,string,string]>;
 export type ProfileKey = keyof typeof profileTranslationRows;
+// Supplemental profile-only translations for the five additional supported locales.
+const profileAdditionalLocales:Partial<Record<ProfileKey,Partial<Record<Language,string>>>>={
+  "Longest credited settlement": {"ru": "Самый длительный зачтённый расчёт", "tr": "En uzun süre kredilendirilen hesaplama", "id": "Penyelesaian dengan durasi tercatat terlama", "pt": "Apuração com maior duração creditada", "zh": "计入时长最长的结算"},
+  "Largest historical settlement count": {"ru": "Наибольший исторический счётчик расчёта", "tr": "En yüksek tarihsel hesaplama sayacı", "id": "Jumlah historis terbesar dalam satu penyelesaian", "pt": "Maior contagem histórica de apuração", "zh": "历史结算最高计数"},
+  "Search cosmetics": {"ru": "Поиск косметики", "tr": "Kozmetik ara", "id": "Cari kosmetik", "pt": "Buscar cosméticos", "zh": "搜索外观"},
+  "Search showcase": {"ru": "Поиск по витрине", "tr": "Vitrinde ara", "id": "Cari di etalase", "pt": "Buscar na vitrine", "zh": "搜索展示"},
+  "Show pinned only": {"ru": "Только закреплённые", "tr": "Yalnızca sabitlenenleri göster", "id": "Tampilkan hanya yang disematkan", "pt": "Mostrar apenas fixados", "zh": "仅显示已置顶"},
+  "Show all earned": {"ru": "Показать все полученные", "tr": "Kazanılanların tümünü göster", "id": "Tampilkan semua yang diperoleh", "pt": "Mostrar todos os obtidos", "zh": "显示全部已获得"},
+};
 export const profileCatalogs = Object.fromEntries(SUPPORTED_LANGUAGES.map((language,index)=>[
-  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,language==='id'?idText(key):isPackLanguage(language)?packText(language,key):index===0?key:values[index-1]??key])),
+  language,Object.fromEntries(Object.entries(profileTranslationRows).map(([key,values])=>[key,profileAdditionalLocales[key as ProfileKey]?.[language]??(language==='id'?idText(key):isPackLanguage(language)?packText(language,key):index===0?key:values[index-1]??key)])),
 ])) as Record<Language,Record<ProfileKey,string>>;
 export const profileT = createTranslator(profileCatalogs);
 

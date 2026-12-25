@@ -34,18 +34,18 @@ ok(screen.includes("const TABS:readonly Tab[]=['Look','Identity','Showcase']"),'
 ok(screen.includes("section==='Appearance'?'Look'"),'Legacy Appearance deep links must still resolve to the Look tab');
 ok(screen.includes('appearanceDirty||identityDirty'),'Wardrobe and identity drafts must both participate in dirty state');
 ok(screen.includes("sectionHidden:{display:'none'}")&&screen.includes("tab==='Identity'?s.sectionShown:s.sectionHidden"),'Customization tabs must stay mounted instead of being destroyed on tab switches');
-ok(screen.includes('<ProfileStage')&&screen.includes('collapsed={collapsed}')&&screen.includes('const collapsed=!expanded'),'The stage reflects its saved expansion preference');
-ok(screen.includes('useProfileStagePreference()')&&screen.includes('onToggle={toggleExpanded}')&&!screen.includes('setExpanded(false)'),'Tab switches must never reset the stage preference');
+ok(screen.includes('<ProfileStage')&&screen.includes('collapsed={collapsed}')&&screen.includes('const collapsed=!stageExpanded'),'The stage reflects its saved expansion preference');
+ok(screen.includes('useProfileStagePreference()')&&screen.includes('onToggle={toggleStage}')&&!screen.includes('setExpanded(false)'),'Tab switches must never reset the stage preference');
 ok(stagePreference.includes('let expanded=true')&&stagePreference.includes('AsyncStorage.getItem(KEY)')&&stagePreference.includes('AsyncStorage.setItem(KEY')&&stagePreference.includes('if(!loaded&&')&&stagePreference.includes('writeQueue=writeQueue.then'),'Stage defaults expanded, restores from device storage, protects taps from stale reads and serializes writes');
-ok(stage.includes('accessibilityState={{expanded:false}}')&&screen.includes('accessibilityState={{expanded}}')&&screen.includes('onPress={toggleExpanded}')&&screen.includes('expanded?"Collapse":"Expand"'),'The header toggle and the collapsed strip announce expansion');
+ok(stage.includes('accessibilityState={{expanded:false}}')&&screen.includes('accessibilityState={{expanded:stageExpanded}}')&&screen.includes('onPress={toggleStage}')&&screen.includes('stageExpanded?"Collapse":"Expand"'),'The header toggle and the collapsed strip announce expansion');
 ok(!stage.includes('onAudiencePreview')&&(screen.match(/setPreviewOpen\(true\)/g)??[]).length===1,'Preview and collapse live once in the header, with no duplicate buttons under the stage');
 const scrollStart=screen.indexOf('<ScrollView ref={scrollRef}');
 const headerStart=screen.indexOf('<View style={s.header}');
 const stageStart=screen.indexOf('<ProfileStage ');
 const tabsStart=screen.indexOf('<TabsV2 ');
 const wardrobeStart=screen.indexOf('<ProfileWardrobeChips ');
-const contentStart=screen.indexOf("<View style={tab==='Look'?s.sectionShown:s.sectionHidden}");
-ok(headerStart>=0&&headerStart<stageStart&&stageStart<tabsStart&&tabsStart<wardrobeStart&&wardrobeStart<scrollStart&&scrollStart<contentStart&&!screen.includes('stickyHeaderIndices='),'Stage, tabs and wardrobe controls must remain pinned outside the scrolling native layer');
+const contentStart=screen.indexOf("<View style={tab==='Look'&&pickerOpen?s.sectionShown:s.sectionHidden}");
+ok(headerStart>=0&&headerStart<stageStart&&stageStart<tabsStart&&tabsStart<scrollStart&&scrollStart<wardrobeStart&&wardrobeStart<contentStart&&!screen.includes('stickyHeaderIndices='),'Stage and tabs are pinned while category cards live in the scrollable dashboard');
 ok(screen.includes("scroll:{flex:1,minHeight:0,overflow:'hidden'}")&&screen.includes('header:{flexShrink:0'),'Scrolling content must be bounded below the pinned stage');
 ok(screen.includes('onPreviewStateChange={setAppearancePreview}'),'Wardrobe draft must feed the stage and the audience preview');
 ok(screen.includes('identityDraft={identityDraft}')&&screen.includes('draft.value?{...draft.value,bio:draft.bio}'),'Identity draft must feed the audience preview');
@@ -56,7 +56,7 @@ ok(screen.includes('notice.undo()')&&screen.includes('"UNDO"'),'An instant equip
 ok(look.includes('onDirtyChange?:(dirty:boolean)=>void')&&look.includes('onPreviewStateChange?:(preview:GameState)=>void'),'Look panel must expose draft/dirty callbacks');
 const chips=fs.readFileSync('src/components/profile/ProfileWardrobeChips.tsx','utf8');
 ok(screen.includes('profileWardrobe(state,WARDROBE_ASSETS)')&&screen.includes('<ProfileWardrobeChips categories={categories}')&&screen.includes('<ProfileLookPanel verifiedCollections={verifiedCollections} categories={categories}')&&look.includes('const category=categories.find(row=>row.kind===chip)'),'The same wardrobe model must drive both the chips and the grid');
-ok(chips.includes('row.owned')&&chips.includes('row.total'),'Category chips must carry their owned/total unlock counts');
+ok(chips.includes('category.owned')&&chips.includes('category.total'),'Category chips must carry their owned/total unlock counts');
 const wardrobe=fs.readFileSync('src/core/profile-wardrobe.ts','utf8');
 ok(wardrobe.includes("['icon','scene','frame','effect','pet','title']")&&wardrobe.includes("effect:'Effects'"),'Effects must be a first-class wardrobe family between Frames and Pets');
 ok(releaseFlags.includes('PROFILE_ANIMATED_COSMETICS_RELEASED=false')&&wardrobe.includes("kind=>kind!=='effect'"),'Animated profile effects must remain hidden from the player wardrobe until the release gate is approved');
@@ -75,10 +75,10 @@ const pager=fs.readFileSync('src/components/OptionPager.tsx','utf8');
 ok(!chips.includes('<OptionPager')&&chips.includes("{key:'badge'")&&chips.includes("{key:'set'")&&chips.includes('options.map(row=>')&&chips.includes('onChange(row.key)'),'Every category including badges and sets must be directly reachable');
 ok(pager.includes('onPanResponderRelease')&&pager.includes('accessibilityRole="adjustable"')&&pager.includes('s.dotTarget'),'A category must be reachable by arrow, by drag and by its own dot, and the control must announce itself as adjustable');
 ok(pager.includes('Math.abs(gesture.dx)>Math.abs(gesture.dy)*1.6'),'A vertical flick must keep scrolling the page instead of being eaten by the pager');
-ok(screen.includes('<ProfileWardrobeChips'),'Category chips must live in the pinned header beside the stage');
+ok(screen.includes("tab==='Look'&&!pickerOpen?<ProfileWardrobeChips")&&screen.includes('[dashboardExpanded,setDashboardExpanded]=useState(false)'),'Appearance starts on its compact dashboard with the stage collapsed');
 ok(look.includes('COMMIT_DELAY_MS')&&look.includes('queueCommit(next)'),'Explicit equip retains batched writes');
 ok(look.includes('onPress={()=>selectRow(row)}')&&look.includes('setTryOn(row)')&&look.includes('choiceActionRef.current=()=>{if(picked?.unlocked')&&screen.includes('onPreviewChoice={setChoice}')&&screen.includes('onPress={choice.equip}'),'Gallery taps preview; only the docked action equips an owned selection');
-ok(look.includes('useState(false)')&&look.includes('filter(row=>showAll||row.unlocked)'),'Owned cosmetics are the default, with released locked cosmetics discoverable');
+ok(look.includes("useState<'Owned'|'All'|'Locked'>('Owned')")&&look.includes("filter(row=>filter==='All'||row.unlocked===(filter==='Owned'))")&&look.includes('onChangeText={setQuery}'),'Owned cosmetics are the default, with released locked cosmetics discoverable');
 ok(identity.includes("section==='name'?s.open:s.closed")&&identity.includes("section==='bio'?s.open:s.closed")&&identity.includes("section==='privacy'?s.open:s.closed"),'Identity disclosures keep their editors mounted');
 ok(look.includes('useEffect(()=>()=>flush(),[flush])'),'A pending cosmetic write must be flushed when the wardrobe unmounts');
 ok(look.includes('chainRef.current=chainRef.current.then'),'Cosmetic writes must be chained: a write computed against a state the previous write has not landed in is dropped as a no-op');
@@ -110,7 +110,7 @@ ok(draft.includes('current?.selectedCharacterId===characterId'),'Character showc
 ok(draft.includes("catch{showcaseFailure='Unable to load this character showcase.';}")&&draft.includes('setShowcaseLoadError(showcaseFailure)')&&draft.includes('setValue(resolved);setSavedValue(resolved);setBioState(row.bio)'),'An unavailable character showcase must not abort the account identity load');
 ok(showcase.includes('if(draft.showcaseLoadError)return')&&showcase.includes('disabled={busy||draft.identityDirty}')&&draft.includes('!showcaseDirty||showcaseLoadError'),'Showcase failures must expose a safe retry and prevent stale showcase writes without discarding identity edits');
 ok(releaseFlags.includes('export const ACCOUNT_SOCIAL_IDENTITY_RELEASED=false')&&socialClientGate.includes("process.env.EXPO_PUBLIC_RELEASE_CHANNEL==='staging'")&&socialClientGate.includes("process.env.EXPO_PUBLIC_SUPABASE_URL==='https://iqfmmpvwanvvmxcftfxw.supabase.co'")&&socialClientGate.includes("process.env.EXPO_PUBLIC_SOCIAL_NAMES_STAGING_PREVIEW==='true'")&&draft.includes('saveLegacyProfile(')&&draft.includes('ACCOUNT_SOCIAL_IDENTITY_RELEASED&&selected')&&identity.includes('active&&ACCOUNT_SOCIAL_IDENTITY_RELEASED')&&showcase.includes('ACCOUNT_SOCIAL_IDENTITY_RELEASED?<View style={s.featuredRow}')&&showcase.includes('disabled={guest||busy||characters.length<2}')&&draft.includes('if(!ACCOUNT_SOCIAL_IDENTITY_RELEASED){'),'Social V2 is staging-only, production v43 writes survive, and the legacy featured-character picker remains available');
-ok(draft.includes('const revertIdentity=useCallback(')&&draft.includes('const revertShowcase=useCallback(')&&identity.includes('onPress={draft.revertIdentity}')&&showcase.includes('onPress={draft.revertShowcase}'),'Revert in either profile tab must preserve edits in the other');
+ok(draft.includes('const revertIdentity=useCallback(')&&draft.includes('const revertShowcase=useCallback(')&&screen.includes('onPress={draft.revertIdentity}')&&showcase.includes('onPress={draft.revertShowcase}'),'Revert in either profile tab must preserve edits in the other');
 ok(identity.includes('accessibilityRole="radiogroup"')&&identity.includes("{id:'guild'")&&identity.includes("{id:'public'"),'Identity must expose the three profile audiences as a single-choice control');
 ok(identity.includes('<PlayerNameStyleEditor'),'Identity must host the player name-style editor');
 ok(identity.includes('draft.bio.length')&&identity.includes('/160'),'Biography must keep its visible character budget');
@@ -128,3 +128,5 @@ console.log('PASS: three profile tabs over one draft, explicit equip with undo, 
 
 // Compact showcase art is clipped to its own scrolling card, not the pinned preview.
 ok(showcase.includes("headlineWrap:{position:'relative',overflow:'hidden',zIndex:0}")&&showcase.includes('source={headlineFrame} sceneSafe borderId={character?.profileBorderId}'),'small showcase frame must stay inside its own card');
+
+ok(showcase.includes('pickRows(achievements')&&showcase.includes('Number(pinned(b))-Number(pinned(a))')&&showcase.includes('presentation={multiPicker?'),'Showcase lists search earned options and keep picked options first');

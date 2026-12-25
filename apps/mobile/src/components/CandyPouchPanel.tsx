@@ -36,7 +36,7 @@ export function CandyPouchPanel({state,busy=false,pendingKind,onUse}:{state:Game
   <GameModalSurface visible={!!open} onClose={()=>setOpenKind(undefined)} surfaceStyle={{maxHeight:Math.min(height*.86,620)}}>
    {open?<>
     <GameModalHeader domain="inventory" eyebrow={gl('Candy')} title={gl(open.name)} onClose={()=>setOpenKind(undefined)} closeDisabled={busy}/>
-    <ScrollView showsVerticalScrollIndicator={false}><CandyCard state={state} kind={open.kind} now={now} busy={busy} pendingKind={pendingKind} onUse={onUse}/></ScrollView>
+    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><CandyCard state={state} kind={open.kind} now={now} busy={busy} pendingKind={pendingKind} onUse={onUse}/></ScrollView>
    </>:null}
   </GameModalSurface>
  </View>;

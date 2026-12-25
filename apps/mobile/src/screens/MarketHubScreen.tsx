@@ -104,7 +104,7 @@ export function MarketHubScreen({state,online,onRefresh,preview}:{
   onRefresh={onRefresh} onBack={back} initialStatus={status}
   preview={preview?.depth?{status:preview.status,depth:preview.depth,material:preview.material}:undefined}/>;
  if(counter==='equipment')return <MarketGearScreen state={state} online={online}
-  tradableGearIds={status.tradableEquipmentIds??[]} onBack={back}
+  tradableGearIds={status.tradableEquipmentIds??[]} tradeTaxVersion={status.tradeTaxVersion} onBack={back}
   preview={preview?.gear} onRefresh={async()=>{await onRefresh();}}/>;
  if(counter==='deliveries')return <ScrollView contentContainerStyle={s.root}
   showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>

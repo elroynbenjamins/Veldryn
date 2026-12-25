@@ -12,7 +12,7 @@ test('gear is bought as a copy, never collapsed into a depth row',()=>{
  // The material screen's whole shape is wrong here: twenty listings of one
  // ore are one row, but two copies of one chestpiece are two different
  // things. A row keyed on the OFFER is what guarantees that.
- assert.match(screen,/page\.entries\.map\(listing=><Pressable key=\{listing\.offerId\}/);
+ assert.match(screen,/displayedPage\.entries\.map\(listing=><Pressable key=\{listing\.offerId\}/);
  for(const banned of ['market_depth_v19','loadMarketDepth','ladder','cheapest-first',
   'units for sale']){
   assert.ok(!screen.includes(banned),'gear must not borrow the material model: '+banned);
@@ -86,7 +86,7 @@ test('filters are a server query, not a sieve on the device',()=>{
  assert.match(screen,/slotItemIds\(tradableGearIds,slot,classId,tier\)/);
  // status returns TWO id arrays and the resource one silently makes every
  // slot filter match nothing, so the prop is named for what it must be.
- assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh,onBack,preview\}/);
+ assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh,onBack,preview,tradeTaxVersion\}/);
  assert.ok(!/\btradableItemIds\b(?![^\n]*\*\/)/.test(
    screen.split('\n').filter(line=>!line.trim().startsWith('*')).join('\n')),
   'the gear screen must read the GEAR id list, not the resource one');

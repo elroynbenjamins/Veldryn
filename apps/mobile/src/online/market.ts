@@ -31,6 +31,7 @@ export interface MarketStatus{
  openOrders?:number;
  /** Buy orders can be placed. Absent on a server older than V26. */
  ordersEnabled?:boolean;
+ tradeTaxVersion?:number;buyerFeeBasisPoints?:number;sellerFeeBasisPoints?:number;
  maxOpenOrders?:number;
  /** The emergency stop is on: nothing moves and nothing is lost. */
  paused?:boolean;
@@ -53,6 +54,7 @@ export interface MarketPriceGuide{
  tick?:number;
  minimumLot?:number;
  feeBasisPoints?:number;
+ taxVersion?:number;buyerFeeBasisPoints?:number;sellerFeeBasisPoints?:number;
 }
 export interface MarketDepthRow{
  itemId:string;
@@ -250,6 +252,33 @@ export async function buyMarketUnits(input:{itemId:string;units:number;totalGold
  * enhancement rank. It does not price the stat roll, the weapon bonus rolls
  * or the socketed gems -- nothing does. Those three are carried here because
  * the buyer is what judges them, so the screen must show them. */
+export interface MarketTradeQuote{
+ taxVersion:27;quoteHash:string;grossGold:number;buyerFeeGold:number;sellerFeeGold:number;buyerTotalGold:number;sellerNetGold:number;
+ units?:number;requested?:number;short?:boolean;capped?:boolean;quantity?:number;unitGold?:number;offerId?:string;itemId?:string;
+}
+function validMarketTradeQuote(value:unknown):value is MarketTradeQuote{
+ if(!value||typeof value!=='object')return false;
+ const q=value as MarketTradeQuote;
+ return q.taxVersion===27&&typeof q.quoteHash==='string'&&q.quoteHash.length>0&&[q.grossGold,q.buyerFeeGold,q.sellerFeeGold,q.buyerTotalGold,q.sellerNetGold].every(x=>Number.isSafeInteger(x)&&x>=0)&&q.grossGold>0&&q.buyerTotalGold===q.grossGold+q.buyerFeeGold&&q.sellerNetGold===q.grossGold-q.sellerFeeGold;
+}
+export async function quoteMarketUnitsV27(input:{itemId:string;units:number;maxUnitGold?:number}):Promise<MarketTradeQuote>{
+ const q=await rpc<unknown>('market_quote_units_v27',{p_item_id:input.itemId,p_quantity:input.units,p_max_unit_price:input.maxUnitGold||null});
+ if(!validMarketTradeQuote(q)||q.units!==input.units||q.requested!==input.units||q.short)throw new Error('market_fill_price_changed');
+ return q;
+}
+export async function buyMarketUnitsV27(input:{itemId:string;units:number;maxUnitGold?:number;quote:MarketTradeQuote}):Promise<MarketFillResult>{
+ if(!validMarketTradeQuote(input.quote)||input.quote.units!==input.units||input.quote.requested!==input.units||input.quote.short)throw new Error('market_fill_price_changed');
+ return act<MarketFillResult>('taxfill','market_buy_units_v27',{p_item_id:input.itemId,p_quantity:input.units,p_max_unit_price:input.maxUnitGold||null,p_quote_hash:input.quote.quoteHash});
+}
+export async function quoteMarketGearV27(offerId:string):Promise<MarketTradeQuote>{
+ const q=await rpc<unknown>('market_quote_equipment_v27',{p_offer_id:offerId});
+ if(!validMarketTradeQuote(q)||q.offerId!==offerId||q.quantity!==1)throw new Error('market_fill_price_changed');return q;
+}
+export async function buyMarketGearV27(offerId:string,quote:MarketTradeQuote):Promise<{deliveryId?:string;goldSpent:number}>{
+ if(!validMarketTradeQuote(quote)||quote.offerId!==offerId||quote.quantity!==1)throw new Error('market_fill_price_changed');
+ return act('taxgearbuy','market_buy_equipment_v27',{p_offer_id:offerId,p_quote_hash:quote.quoteHash});
+}
+
 export interface MarketGearListing{
  offerId:string;
  unitGold:number;
@@ -361,6 +390,7 @@ export function marketErrorKey(error:unknown):string{
 }
 
 export const MARKET_ERROR_COPY:Readonly<Record<string,string>>={
+ market_tax_upgrade_required:'Update the app to trade with the current Market fees.',
  auth_required:'Sign in to use the Market.',
  market_disabled:'The Market is closed right now. Your items and Gold are safe.',
  market_unavailable:'The Market did not answer. Check your connection and try again.',

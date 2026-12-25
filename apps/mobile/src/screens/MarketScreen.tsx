@@ -18,7 +18,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {
  buyMarketUnits,cancelMarketOffer,cancelMarketOrder,listMarketResource,placeMarketOrder,sellMarketResource,loadMarketDepth,
- loadMarketMaterial,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,marketRefused,
+ loadMarketMaterial,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,marketRefused,quoteMarketUnitsV27,buyMarketUnitsV27,type MarketTradeQuote,
  MARKET_CLOSED_STATUS,MARKET_ERROR_COPY,
  type MarketDepthPage,type MarketMaterial,
  type MarketSellerOffers,type MarketStatus,
@@ -192,11 +192,11 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  const guard=async(action:()=>Promise<void>)=>{
   if(running.current||preview)return;
   running.current=true;setBusy(true);setError('');setNotice('');
-  try{await action();}
+  try{await action();return true;}
   catch(e){
    // It may have gone through all the same: show the Gold and goods there are now.
    if(!marketRefused(e))await Promise.resolve(onRefresh()).catch(()=>undefined);
-   setError(marketErrorMessage(e));
+   setError(marketErrorMessage(e));return marketRefused(e)?false:undefined;
   }
   finally{running.current=false;setBusy(false);}
  };
@@ -212,7 +212,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  const unitGold=Number(price.replace(/[^0-9]/g,''))||0;
  const quantity=Number(amount)||0,lot=guide?.minimumLot??1,feeRate=guide?.feeBasisPoints??status.feeBasisPoints;
  // Waiting orders at this price or more take their part at once; the rest is listed.
- const sale=planMarketSale(status.ordersEnabled?guide?.orders??[]:[],quantity,unitGold,feeRate),kept=sale.more?quantity-sale.units:0,rest=quantity-sale.units-kept;
+ const sale=planMarketSale(status.tradeTaxVersion!==27&&status.ordersEnabled?guide?.orders??[]:[],quantity,unitGold,feeRate),kept=sale.more?quantity-sale.units:0,rest=quantity-sale.units-kept;
  const gross=unitGold*rest;
  const fee=marketFeeGold(gross,feeRate);
  const priceInRange=!!guide?.approved&&!!guide.minUnitPrice&&!!guide.maxUnitPrice
@@ -225,7 +225,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
   const input={location:selected.location,characterId:state.character?.id??null,stackIndex:selected.stackIndex,itemId:selected.itemId,quantity,unitGold};
   let done:{sold:number;goldReceived:number;listed:number;kept?:number}={sold:0,goldReceived:0,listed:quantity};
   // Buyers who left meanwhile: show the new book and let the player decide again.
-  try{if(status.ordersEnabled)done=await sellMarketResource({...input,nowGold:sale.gold});else await listMarketResource(input);}
+  try{if(status.tradeTaxVersion!==27&&status.ordersEnabled)done=await sellMarketResource({...input,nowGold:sale.gold});else await listMarketResource(input);}
   catch(e){if(status.ordersEnabled&&marketRefused(e))await loadMarketMaterial(selected.itemId).then(setGuide,()=>undefined);throw e;}
   await onRefresh();await refreshStatus();await choose(null);
   setNotice([done.sold?a('Sold {units} for {gold} Gold.',{units:n(done.sold),gold:n(done.goldReceived)}):'',
@@ -237,10 +237,13 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
   * refused rather than charged, and the popup then shows what is left. After a
   * lost answer it stays as it was: the same purchase sent again brings the first
   * answer, another total would buy a second time. */
- const buyUnits=(plan:MarketPurchasePlan,maxUnitGold:number)=>guard(async()=>{
+ const buyUnits=(plan:MarketPurchasePlan,maxUnitGold:number,quote?:MarketTradeQuote)=>guard(async()=>{
   if(!buyingId||!plan.units)return;
   let bought;
-  try{bought=await buyMarketUnits({itemId:buyingId,units:plan.units,totalGold:plan.totalGold,maxUnitGold});}
+  try{
+   if(status.tradeTaxVersion===27){if(!quote)throw new Error('market_fill_price_changed');bought=await buyMarketUnitsV27({itemId:buyingId,units:plan.units,maxUnitGold,quote});}
+   else{if(quote)throw new Error('market_fill_price_changed');bought=await buyMarketUnits({itemId:buyingId,units:plan.units,totalGold:plan.totalGold,maxUnitGold});}
+  }
   catch(e){if(marketRefused(e))await loadMarketMaterial(buyingId).then(setMaterial,()=>undefined);throw e;}
   await onRefresh();await openMaterial(null);await loadDepth();
   setNotice(a('Bought {units} for {gold} Gold. Collect it in Deliveries.',
@@ -249,7 +252,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
 
  /** Buys what is on sale at this price and orders the rest. */
  const placeOrder=(units:number,unit:number,totalGold:number)=>guard(async()=>{
-  if(!buyingId)return;
+  if(!buyingId||status.tradeTaxVersion===27)return;
   let placed;
   try{placed=await placeMarketOrder({itemId:buyingId,units,unitGold:unit,totalGold});}
   catch(e){if(marketRefused(e))await loadMarketMaterial(buyingId).then(setMaterial,()=>undefined);throw e;}
@@ -364,7 +367,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
 
   {buyingId?<MarketBuyPopup key={buyingId} language={language} itemId={buyingId} name={name(buyingId)} material={material}
    gold={state.character?.gold??0} error={error} busy={busy} online={online} reduceMotion={state.settings.reduceMotion}
-   onBuy={buyUnits} ordersEnabled={status.ordersEnabled} orderDays={status.listingDays} onOrder={placeOrder} onInspect={()=>setInspecting(true)} onClose={()=>void openMaterial(null)}
+   onBuy={buyUnits} onQuote={status.tradeTaxVersion===27?(units,maxUnitGold)=>quoteMarketUnitsV27({itemId:buyingId,units,maxUnitGold}):undefined} ordersEnabled={status.tradeTaxVersion!==27&&status.ordersEnabled} orderDays={status.listingDays} onOrder={placeOrder} onInspect={()=>setInspecting(true)} onClose={()=>void openMaterial(null)}
    inspector={<ItemQuickInspect state={state} itemId={inspecting?buyingId:null} onClose={()=>setInspecting(false)}/>}/>:null}
 
   {tab==='mine'?<View style={s.block}>{listings}
@@ -414,7 +417,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
       {sale.units?<><Text style={s.summaryLine}>{a('{units} sell at once for {gold} Gold',{units:n(sale.units),gold:n(sale.gold)})}</Text>
        {kept?<Text style={s.summaryLine}>{a('One sale serves ten buyers at most. {units} stay with you: sell again for the next.',{units:n(kept)})}</Text>:null}
        {rest?<Text style={s.summaryLine}>{a('{units} are listed at {gold} Gold each',{units:n(rest),gold:n(unitGold)})}</Text>:null}</>
-       :<Text style={s.summaryLine}>{a('Buyer pays {gross} Gold',{gross:n(gross)})}</Text>}
+       :<Text style={s.summaryLine}>{a(status.tradeTaxVersion===27?'Gross sale {gross} Gold':'Buyer pays {gross} Gold',{gross:n(gross)})}</Text>}
       <Text style={s.summaryLine}>{a('Fee {fee} Gold',{fee:n(sale.gold-sale.net+fee)})}</Text>
       <Text style={s.summaryTotal}>{sale.units&&rest?a('You receive {now} Gold now and {later} Gold when the rest sells',{now:n(sale.net),later:n(Math.max(0,gross-fee))})
        :a('You receive {net} Gold',{net:n(sale.net+Math.max(0,gross-fee))})}</Text>

@@ -31,8 +31,8 @@ import {rarityMeta,rarityNameColor,type ItemRarity} from '../core/item-rarity';
  *  an affix so one full bar means one thing across the whole panel. */
 const QUALITY_RANGE:readonly [number,number]=[0,100];
 import {
- buyMarketGear,cancelMarketOffer,listMarketGear,loadGearPriceGuide,loadMarketGear,
- marketErrorMessage,
+ buyMarketGear,buyMarketGearV27,quoteMarketGearV27,cancelMarketOffer,listMarketGear,loadGearPriceGuide,loadMarketGear,type MarketTradeQuote,
+ marketErrorMessage,marketRefused,
  type MarketGearBonus,type MarketGearListing,type MarketGearPage,
  type MarketGearSort,
  type MarketPriceGuide,
@@ -140,12 +140,12 @@ export function slotItemIds(tradable:readonly string[],slot:GearSlot|null,
  });
 }
 
-export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,preview}:{
+export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,preview,tradeTaxVersion}:{
  state:GameState;
  online:boolean;
  /** The server's own list of listable GEAR ids -- status.tradableEquipmentIds,
   *  never tradableItemIds, which is resources and would match no slot. */
- tradableGearIds:readonly string[];
+ tradableGearIds:readonly string[];tradeTaxVersion?:number;
  onRefresh:()=>Promise<void>|void;
  /** Set when the Market hub opened this counter, so it can go back to it. */
  onBack?:()=>void;
@@ -170,6 +170,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  const [pageKey,setPageKey]=useState(''),pageRef=useRef<MarketGearPage>(preview??EMPTY_PAGE),browseGeneration=useRef(0),browseBusy=useRef(false);
  const [loading,setLoading]=useState(false);
  const [openOffer,setOpenOffer]=useState<MarketGearListing|null>(null);
+ const [buyerQuote,setBuyerQuote]=useState<MarketTradeQuote|null>(null),[quoting,setQuoting]=useState(false);const quoteGeneration=useRef(0);
  const [selling,setSelling]=useState<SellableCopy|null>(null);
  const [guide,setGuide]=useState<MarketPriceGuide|null>(null);
  const [comparables,setComparables]=useState<readonly MarketGearListing[]|null>(null);
@@ -186,6 +187,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   [tradableGearIds,slot,classId,tier]);
  const restricted=!!slot||!!classId||!!tier;
  const filterIsEmpty=restricted&&!filterIds.length;
+ useEffect(()=>{setOpenOffer(null);setBuyerQuote(null);quoteGeneration.current++;setQuoting(false);},[accountId]);
  const queryKey=JSON.stringify([accountId,slot,tier,classId,sort,tradableGearIds]);
  const currentQuery=useRef(queryKey);currentQuery.current=queryKey;
  const tiers=useMemo(()=>Array.from(new Set(tradableGearIds.flatMap(id=>{try{const def=itemDef(id),t=def.equipmentTier??Number(/(?:^|_)T(\d+)(?:_|$)/.exec(id)?.[1]);return Number.isSafeInteger(t)&&t>0?[t]:[];}catch{return []}}))).sort((a,b)=>a-b),[tradableGearIds]);
@@ -257,16 +259,23 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   finally{running.current=false;setBusy(false);}
  };
 
+ const askGearQuote=async(listing:MarketGearListing)=>{
+  if(quoting||preview||!online)return;const token=++quoteGeneration.current;setQuoting(true);setBuyerQuote(null);
+  try{const quote=await quoteMarketGearV27(listing.offerId);if(token===quoteGeneration.current)setBuyerQuote(quote);}
+  catch(e){if(token===quoteGeneration.current)setError(marketErrorMessage(e));}
+  finally{if(token===quoteGeneration.current)setQuoting(false);}
+ };
  const buy=async(listing:MarketGearListing)=>{
   if(running.current||preview)return;
   running.current=true;setBusy(true);setError('');setNotice('');
   try{
-   await buyMarketGear({offerId:listing.offerId,unitGold:listing.unitGold});
+   if(tradeTaxVersion===27){if(!buyerQuote||buyerQuote.offerId!==listing.offerId)throw new Error('market_fill_price_changed');await buyMarketGearV27(listing.offerId,buyerQuote);}
+   else{if(buyerQuote)throw new Error('market_fill_price_changed');await buyMarketGear({offerId:listing.offerId,unitGold:listing.unitGold});}
    setNotice(a('Bought. Collect it from Deliveries.'));
-   setOpenOffer(null);
+   setOpenOffer(null);setBuyerQuote(null);
    await onRefresh();
    await load();
-  }catch(e){setError(marketErrorMessage(e));}
+  }catch(e){if(marketRefused(e))setBuyerQuote(null);setError(marketErrorMessage(e));}
   finally{running.current=false;setBusy(false);}
  };
 
@@ -350,7 +359,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   </>:<ScreenTitleV2 domain="social" title={a('Equipment')}
    summary={a('Every listing is one copy. Check it before you buy.')}/>}
   <TabsV2<GearTab> domain="social" active={tab} onChange={value=>{setTab(value);
-   setError('');setNotice('');setOpenOffer(null);void openCopy(null);}}
+   setError('');setNotice('');setOpenOffer(null);quoteGeneration.current++;setBuyerQuote(null);setQuoting(false);void openCopy(null);}}
    options={[{id:'buy',label:a('Buy')},
     {id:'sell',label:a('Sell'),badge:copies.length?n(copies.length):undefined}]}/>
 
@@ -384,7 +393,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     accessibilityRole="button"
     accessibilityLabel={name(listing.itemId)+', '+copyLine(listing.rarity,
      listing.quality,listing.enhancementRank)+', '+a('{gold} Gold',{gold:n(listing.unitGold)})}
-    onPress={()=>setOpenOffer(listing)}>
+    onPress={()=>{quoteGeneration.current++;setBuyerQuote(null);setQuoting(false);setOpenOffer(listing)}}>
     <GearThumb itemId={listing.itemId} rarity={listing.rarity}/>
     <View style={s.flex}>
      <Text numberOfLines={2} style={[s.rowTitle,
@@ -417,11 +426,11 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
 
   {tab==='buy'&&detail?<MarketPopup title={name(detail.itemId)} titleColor={rarityNameColor(detail.rarity,C.dark,C.text)}
     icon={<GearThumb itemId={detail.itemId} rarity={detail.rarity} size={48}/>} error={error?a(error):''} busy={busy}
-    reduceMotion={state.settings.reduceMotion} onClose={()=>{setOpenOffer(null);setError('');}} footer={detail.mine
+    reduceMotion={state.settings.reduceMotion} onClose={()=>{quoteGeneration.current++;setBuyerQuote(null);setQuoting(false);setOpenOffer(null);setError('');}} footer={detail.mine
     ?<SocialActionButton label={a('Cancel listing')} busy={busy}
       disabled={busy||!online} onPress={()=>void cancel(detail)}/>
-    :<SocialActionButton primary label={a('Buy for {gold} Gold',{gold:n(detail.unitGold)})}
-      busy={busy} disabled={busy||!online} onPress={()=>void buy(detail)}/>}>
+    :<SocialActionButton primary label={tradeTaxVersion===27?(buyerQuote?a('Confirm purchase for {gold} Gold',{gold:n(buyerQuote.buyerTotalGold)}):a('Review purchase')):a('Buy for {gold} Gold',{gold:n(detail.unitGold)})}
+      busy={busy||quoting} disabled={busy||quoting||!online||(tradeTaxVersion===27&&!!buyerQuote&&buyerQuote.buyerTotalGold>(state.character?.gold??0))} onPress={()=>tradeTaxVersion===27&&!buyerQuote?void askGearQuote(detail):void buy(detail)}/>}>
    <Text style={s.rowMeta}>{copyLine(detail.rarity,detail.quality,detail.enhancementRank)}</Text>
    <Text style={s.label}>{a('This copy')}</Text>
    <View style={s.facts}>
@@ -468,10 +477,10 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
    <Text style={s.muted}>
     {a('Rolled bonuses and gems are not priced by the Market. Judge them yourself.')}</Text>
 
-   <View style={s.summary}>
+   {tradeTaxVersion===27&&!detail.mine?<View style={s.summary}><Text style={s.summaryLine}>{a('Buyer base')}: {n(buyerQuote?.grossGold??detail.unitGold)} Gold</Text>{buyerQuote?<><Text style={s.summaryLine}>{a('Buyer fee {fee} Gold',{fee:n(buyerQuote.buyerFeeGold)})}</Text><Text style={s.summaryTotal}>{a('Buyer total')}: {n(buyerQuote.buyerTotalGold)} Gold</Text></>:<Text style={s.muted}>{a('Review the current fee before confirming.')}</Text>}</View>:<View style={s.summary}>
     <View style={s.goldLine}><GoldIcon size={15}/>
      <Text style={s.summaryTotal}>{a('{gold} Gold',{gold:n(detail.unitGold)})}</Text></View>
-   </View>
+   </View>}
   </MarketPopup>:null}
 
   {tab==='sell'?<View style={s.block}>
@@ -516,7 +525,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
      {a('This range is for this copy, scaled by its rarity, quality and enhancement.')}</Text>
     {comparables?<View style={s.summary}><Text style={s.label}>{a('Comparable asking listings')}</Text>{comparables.length?comparables.map(row=><Text key={row.offerId} style={s.rowMeta}>{copyLine(row.rarity,row.quality,row.enhancementRank)} · {n(row.unitGold)} Gold</Text>):<Text style={s.muted}>{a('No comparable listings found')}</Text>}<Text style={s.muted}>{a('Asking prices are not appraisals.')}</Text></View>:null}
     <View style={s.summary}>
-     <Text style={s.summaryLine}>{a('Buyer pays {gross} Gold',{gross:n(unitGold)})}</Text>
+     <Text style={s.summaryLine}>{a(guide.taxVersion===27?'Gross sale {gross} Gold':'Buyer pays {gross} Gold',{gross:n(unitGold)})}</Text>
      <Text style={s.summaryLine}>{a('Market fee {fee} Gold',{fee:n(fee)})}</Text>
      <Text style={s.summaryTotal}>{a('You receive {net} Gold',{net:n(Math.max(0,unitGold-fee))})}</Text>
     </View>

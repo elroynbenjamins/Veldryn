@@ -90,7 +90,7 @@ test('the sell form states amount, price range and the fee before listing',()=>{
  assert.match(screen,/disabled=\{!canList\|\|busy\}/);
 });
 
-test('the client sends no identity, revision or hash, and only calls market wrappers',()=>{
+test('the client sends no identity, revision or request hash, and only calls reviewed market wrappers',()=>{
  const rpcNames=[...client.matchAll(/rpc<[^>]*>\('([a-z0-9_]+)'/g)].map(m=>m[1])
   .concat([...client.matchAll(/(?:rpc|act(?:<[^>]*>)?)\((?:'[a-z]+',)?'([a-z0-9_]+)'/g)].map(m=>m[1]));
  assert.deepEqual([...new Set(rpcNames)].sort(),[
@@ -102,7 +102,7 @@ test('the client sends no identity, revision or hash, and only calls market wrap
   'market_equipment_browse_v23','market_equipment_price_guide_v23',
   'market_list_equipment_v23','market_list_resource_v18',
   'market_material_v19','market_my_offers_v18',
-  'market_status_v18',
+  'market_status_v18','market_quote_units_v27','market_quote_equipment_v27','market_buy_units_v27','market_buy_equipment_v27',
  ].sort());
  for(const banned of ['account_id','p_account','p_revision','p_request_hash','accountId:']){
   assert.ok(!client.includes(banned),'the client must not send '+banned);
@@ -120,7 +120,7 @@ test('server error codes become player copy, never raw SQL',()=>{
   assert.ok(client.includes(code+':'),'no player copy for '+code);
  }
  assert.match(client,/marketErrorMessage\(error:unknown\):string/);
- assert.match(screen,/catch\(e\)\{setError\(marketErrorMessage\(e\)\)/);
+ assert.match(screen,/catch\(e\)\{if\(token===tradeGeneration.current\)setError\(marketErrorMessage\(e\)\)/);
 });
 
 test('the Market entry appears only when the server says the Market is open',()=>{

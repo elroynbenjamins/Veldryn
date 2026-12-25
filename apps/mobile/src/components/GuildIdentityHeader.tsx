@@ -50,7 +50,7 @@ export function GuildIdentityHeader({guildId,scope,onRoster}:Props){
  const identity=<>
   <GuildCrest size={44} bannerId={guild.banner_id} frameId={guild.profile_frame_id}/>
   <View style={s.flex}>
-   <GuildTaggedPlayerName plainTag name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} style={[s.name,{color:readableAccent(C,nameColor.color)}]}/>
+   <GuildTaggedPlayerName plainTag name={guild.name} guildTag={guild.tag} tagColorId={guild.tag_color_id} numberOfLines={2} style={[s.name,{color:readableAccent(C,nameColor.color)}]}/>
    <Text style={s.meta}>{members===null?'—':members.toLocaleString(language)+' / '+guild.member_cap.toLocaleString(language)} {st('MEMBERS')} · {st('Guild Level {level}',{level:guild.level})}</Text>
    {!!guild.motto&&<Text numberOfLines={1} style={s.meta}>{guild.motto}</Text>}
   </View>

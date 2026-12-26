@@ -411,3 +411,42 @@ assert.equal((await saved()).wallet,postRotating.wallet+paidRotating[0].reward.c
 assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1 and assignment_id=$2',[A,rotatingId])).length,1);
 assert.equal((await readHistory()).ledger.camps.find(r=>r.requestId===rotatingId).status,'claimed');
 console.log('PASS real disposable PostgreSQL rotating board: concurrent snapshot, durable consumption, exact debit, rollback, private rare settlement and paused claim replay');
+
+
+ // A deleted character's access and receipts deliberately remain in the database
+ // after recreation; its discoveries must never be granted to the replacement.
+const replacement='00000000-0000-4000-8000-000000000199';
+const beforeRecreation=await saved(),historyBeforeRecreation=await readHistory();
+const accountBeforeRecreation=await read('select * from public.account_exploration_v1 where account_id=$1',[A]);
+const oldAccess=await read('select * from public.character_scouting_access_v1 where account_id=$1 and character_id=$2',[A,C]);
+const oldClaims=await read('select * from public.scouting_claims_v1 where account_id=$1 order by request_id',[A]);
+const fresh=createCharacter(newGame(Date.now()),'IRONWARDEN','Replacement');
+fresh.character.id=replacement;fresh.character.gold=100;
+fresh.account=beforeRecreation.state.account;fresh.otherCharacters=[];
+await db.transaction(async sql=>{
+ await sql.query('insert into public.characters(id,account_id,gold) values($1,$2,100) returning id',[replacement,A]);
+ await sql.query('insert into public.character_wallets(character_id,gold) values($1,100) returning character_id',[replacement]);
+ await sql.query('update public.online_game_states set character_id=$2,state=$3::jsonb where account_id=$1 returning revision',[A,replacement,JSON.stringify(fresh)]);
+ await sql.query('delete from public.character_wallets where character_id=$1 returning character_id',[C]);
+ await sql.query('delete from public.characters where id=$1 returning id',[C]);
+});
+await assert.rejects(repo.snapshot(A,replacement),/owner_mismatch|roster_reconciliation_required/,'missing active access still fails closed');
+await read('insert into public.character_scouting_access_v1(account_id,character_id,migrated_at) values($1,$2,now()) returning character_id',[A,replacement]);
+const recreatedBefore=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]);
+const recreated=await repo.snapshot(A,replacement);
+assert.equal(recreated.character.characterId,replacement);
+assert.deepEqual(recreated.character.discoveredRouteIds,[]);
+assert.deepEqual(recreated.character.retainedRegionIds,[]);
+assert.equal(recreated.account.xp,accountBeforeRecreation[0].xp*1);
+assert.ok(recreated.assignments.some(a=>a.assignmentId===mapped.requestId&&a.characterId===C&&a.status==='claimed'));
+await assert.rejects(repo.claim({...mapClaim,characterId:replacement,requestId:'replacement_map_repeat_001'}),/owner_mismatch/);
+assert.equal((await repo.resolve({accountId:A,characterId:replacement,command:{operation:'claim',originCharacterId:C,requestId:mapClaim.requestId,assignmentId:mapClaim.assignmentId}})).outcome,'committed');
+assert.equal((await repo.resolve({accountId:A,characterId:replacement,command:{operation:'dispatch',originCharacterId:C,requestId:mapped.requestId,command:mapped.command}})).outcome,'committed');
+await assert.rejects(repo.resolve({accountId:A,characterId:replacement,command:{operation:'claim',originCharacterId:C,requestId:'replacement_uncommitted_001',assignmentId:mapClaim.assignmentId}}),/owner_mismatch/);
+await assert.rejects(repo.snapshot(A,C),/owner_or_clock_invalid/);
+assert.deepEqual(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]),recreatedBefore);
+assert.deepEqual(await readHistory(),historyBeforeRecreation);
+assert.deepEqual(await read('select * from public.character_scouting_access_v1 where account_id=$1 and character_id=$2',[A,C]),oldAccess);
+assert.deepEqual(await read('select * from public.scouting_claims_v1 where account_id=$1 order by request_id',[A]),oldClaims);
+assert.deepEqual(await read('select * from public.account_exploration_v1 where account_id=$1',[A]),accountBeforeRecreation);
+console.log('PASS deletion/recreation retains historic receipts and source identities, fails closed for missing live access, no wrong-character reward or save mutation');

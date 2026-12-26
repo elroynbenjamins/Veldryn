@@ -97,14 +97,14 @@ ok(companionTrainingTouch.includes('tab:{flex:1,minHeight:44')&&companionTrainin
 const account=read('src/screens/MoreScreen.tsx');
 ok(account.includes('useWindowDimensions')&&account.includes('singleColumn=width<350||fontScale>=1.25'),'Account hub must stack on narrow phones or large text');
 ok(account.includes('moduleRowTitle:{flex:1,minWidth:0')&&account.includes('numberOfLines={singleColumn?undefined:2}'),'Module rows wrap at narrow widths and large text sizes');
-ok(account.includes('accessibilityHint={meta.description}')&&account.includes('<Text style={s.unlockReason}>{reason}</Text>'),'Account rows expose descriptions and locked destinations expose full reasons');
+ok(account.includes('accessibilityHint={meta.description}')&&account.includes('section.items.filter(visibleDestination)'),'Account rows expose accessible descriptions; locked destinations are absent from this navigation');
 ok(account.includes('attentionLabel=(id:MoreDestination)'),'Account attention must be announced on the parent navigation tile');
 
 const world=read('src/screens/WorldScreen.tsx');
 ok(!world.includes('WORLD BOSSES')&&!world.includes('WORLD_BOSS_PREVIEWS'),'World must not show inactive World Boss preview cards');
 
 ok(account.includes("items:['Party','Recruitment','Friends','Guild','Rankings']")&&account.includes("id!=='Rankings'||RANKINGS_RELEASED"),'Unreleased Arena is omitted and Rankings remains release-gated');
-ok(account.includes('lockedItems.map(id=>')&&account.includes('accessibilityState={{expanded:unlocksOpen}}'),'Locked destinations have a separate expandable, non-actionable list');
+ok(!account.includes('lockedItems.map(id=>')&&account.includes('if(!items.length)return null')&&account.includes('accessibilityState={{expanded}}'),'Locked destinations and empty groups stay absent; Dropdown retains accessible expansion');
 
 const guildFuture=read('src/screens/GuildScreen.tsx');
 const guildNavigation=read('src/components/GuildNavigation.tsx');

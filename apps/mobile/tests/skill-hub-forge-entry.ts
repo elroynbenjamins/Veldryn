@@ -14,10 +14,14 @@ const trained=[...old,{skillId:'forge',xp:900,level:7}];
 assert.deepEqual(withForgeSkillRow(trained),trained,'a trained Forge keeps its level and appears once');
 assert.match(readFileSync('src/screens/SkillsScreen.tsx','utf8'),/withForgeSkillRow\(projectExplorationSkillRows\(state\)\)/,'the Skills hub uses it');
 
-// The text of the Store button must not take over releaseTitle's flex:1: it then has no width and one letter per line.
+// The compact Account utility row must keep Store directly reachable and
+// give long translations/large fonts enough space rather than clipping.
 const more=readFileSync('src/screens/MoreScreen.tsx','utf8');
-assert.match(more,/<Text numberOfLines=\{1\} style=\{s\.storeShortcutTitle\}>/);
-assert.doesNotMatch(more.match(/storeShortcutTitle:\{[^}]*\}/)![0],/flex:|flexBasis/);
+assert.match(more,/<Text style=\{s\.utilityLabel\}>\{a\('Store'\)\}<\/Text>/);
+assert.match(more,/const compactUtilities=width>=375&&fontScale<1\.2/);
+assert.match(more,/!compactUtilities&&s\.utilityHalf/);
+assert.match(more,/utilityHalf:\{flexBasis:'46%'/);
+assert.match(more,/accountShortcut:\{flex:1,minWidth:0,minHeight:48/);
 
 // The development previews show the real screens, stay out of a release and never act on the account.
 const app=readFileSync('App.tsx','utf8'),preview=readFileSync('src/dev/ModePreview.tsx','utf8');

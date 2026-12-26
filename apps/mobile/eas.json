@@ -133,7 +133,8 @@
       "extends": "production",
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
+        "buildType": "apk",
+        "env": {"EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1": "false"}
       },
       "env": {
         "EXPO_NO_DOTENV": "1",

@@ -36,7 +36,10 @@ async function main(){
  response={version:'party-formation-route-v1',ready:true,available:true,eventId:null};assert.equal((await route.status()).released,false,'older dedicated capability cannot expose a legacy lobby');assert.deepEqual(calls,['B GET /v1/capability']);reset();
  await rejects(()=>route.action('loadout',{}));assert.deepEqual(calls,['B GET /v1/capability'],'no legacy mutation fallback');reset();
  await rejects(()=>route.action('start',{formationVersion:'party-event-formation-v1'}));assert.deepEqual(calls,['B GET /v1/capability']);reset();
- response={version:'forged',available:true,eventId:id};assert.equal((await route.status()).released,false);assert.deepEqual(calls,['B GET /v1/capability']);
+ response={version:'forged',available:true,eventId:id};assert.equal((await route.status()).released,false);assert.deepEqual(calls,['B GET /v1/capability']);reset();
+ const unavailableRoute=new PartyFormationTransportV1({...transport,dedicated:async()=>{calls.push('B unavailable');throw Error('wrong configured URL');}},true);
+ assert.equal((await unavailableRoute.status()).released,false);assert.deepEqual(calls,['B unavailable'],'wrong configured opt-in route is dark with no legacy fallback');reset();
+ await rejects(()=>unavailableRoute.action('start',{formationVersion:'party-event-formation-v1'}));assert.deepEqual(calls,['B unavailable']);
  console.log('PASS Party formation production peer only, capability routing, legacy/staging unchanged, dedicated-only authorized lobby, no fallback on missing/denied/old route, scoped writes once, no fallback on uncertain receipt, tester read-before-retry');
 }
 void main().catch(error=>{console.error(error);throw error;});

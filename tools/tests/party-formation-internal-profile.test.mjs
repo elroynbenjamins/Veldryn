@@ -41,6 +41,7 @@ for(const [profile,settings] of Object.entries(config.build)){
 }
 const normalAndroid={...production.env,...production.android?.env};
 assert.equal(normalAndroid[flag],'true');assert.equal(normalAndroid.EXPO_NO_DOTENV,'1');
+assert.equal({...normalAndroid,...config.build['production-choice'].env,...config.build['production-choice'].android.env}[flag],'false','separate Choice QA APK remains route-off');
 const mergedAndroid={...production.env,...test.env,...production.android?.env,...test.android.env};
 const otherPlatform={...production.env,...test.env,...production.ios?.env,...test.ios?.env};
 assert.equal(mergedAndroid[flag],'true');
@@ -49,6 +50,7 @@ assert.equal(mergedAndroid.EXPO_NO_DOTENV,'1');
 // Expo statically replaces dot-notation process.env.EXPO_PUBLIC_* access.
 const client=read('apps/mobile/src/online/coop-client.ts');
 assert.ok(client.includes("partyFormationProductionBaseV1(apiBase,process.env.EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1==='true')"));
+assert.ok(client.includes("partyFormationRouteEnabled=process.env.EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1==='true'")&&client.includes('},partyFormationRouteEnabled);'),'misconfigured opted-in URL may not enable the legacy transport');
 // Compile and execute the real pure transport, rather than inventing a URL
 // mapping in this test. TypeScript is the existing locked mobile dependency.
 const require=createRequire(path.join(root,'apps/mobile/package.json'));

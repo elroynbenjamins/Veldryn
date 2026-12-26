@@ -6,8 +6,8 @@ const app=path.resolve(__dirname,'..'),read=file=>fs.readFileSync(path.join(app,
 const load=(file,resolve)=>{const mod={exports:{}},code=ts.transpileModule(read(file),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;new Function('module','exports','require',code)(mod,mod.exports,resolve);return mod.exports;};
 const native={View:'View',Text:'Text',Pressable:'Pressable',ScrollView:'ScrollView',ActivityIndicator:'ActivityIndicator',StyleSheet:{create:x=>x},AppState:{currentState:'active',addEventListener:()=>({remove(){}})}};
 const dark={released:false,rankingsReleased:false,event:null},lobby={released:true,formationAvailable:true,formationTestControlsAvailable:false,party:{partyId:'p',isLeader:true,memberCount:2},event:null};
-let calls=0,legacyCalls=0,answer=lobby,account='a',social={accountId:'a',party:{id:'p',members:[{accountId:'a',isLeader:true}]},contracts:[],loading:false,error:'',serverTime:'',characterId:'c',refresh:async()=>{}};
-const api={status:async()=>{calls++;return answer}};
+let calls=0,legacyCalls=0,answer=lobby,deferred,account='a',social={accountId:'a',party:{id:'p',members:[{accountId:'a',isLeader:true}]},contracts:[],loading:false,error:'',serverTime:'',characterId:'c',refresh:async()=>{}};
+const api={status:async()=>{calls++;return deferred??answer}};
 const translate=(value,params={})=>value.replace(/\{([^}]+)\}/g,(_,name)=>String(params[name]??name));
 const componentModule=id=>new Proxy({}, {get:(_,key)=>String(key)});
 const mocks={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':native,
@@ -34,7 +34,7 @@ const eventTab=()=>root.root.findAllByType('Pressable').find(x=>x.props.accessib
  await next(Hook,{enabled:true,flag:true,released:false,scope:'p'});assert.equal(calls,0,'denied account must not request');assert.equal(hook.attention,false);
  await next(Hook,{enabled:true,flag:true,released:true,scope:'p'});assert.equal(calls,1);assert.equal(hook.status.released,true);assert.equal(hook.attention,true);
  await next(Hook,{enabled:true,flag:true,released:false,scope:'p'});assert.equal(hook.attention,false);assert.equal(hook.status,null);assert.equal(calls,1);
- answer=dark;await next(Hook,{enabled:true,flag:true,released:true,scope:'p2'});assert.equal(calls,2);assert.equal(hook.attention,false,'unavailable B route never displays a badge');await unmount();
+ answer=dark;await next(Hook,{enabled:true,flag:true,released:true,scope:'p2'});assert.equal(calls,2);assert.equal(hook.attention,false,'unavailable B route never displays a badge');let settle;deferred=new Promise(r=>settle=r);await next(Hook,{enabled:true,flag:true,released:true,scope:'p3'});assert.equal(calls,3);await next(Hook,{enabled:true,flag:true,released:false,scope:'p3'});await act(()=>settle(lobby));assert.equal(hook.attention,false,'late capability after revocation cannot restore badge');assert.equal(hook.status,null);deferred=undefined;await unmount();
  const props={mode:'party',initialTab:'party',characterLevel:20,partyUnlocked:true,onGuild(){},onAccount(){},onRecruitment(){}};
  calls=legacyCalls=0;answer=lobby;
  await next(SocialScreen,props);await pause(300);assert.equal(calls,0);assert.equal(legacyCalls,0);assert.equal(eventTab(),undefined);

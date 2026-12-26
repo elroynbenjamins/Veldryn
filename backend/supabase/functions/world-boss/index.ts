@@ -58999,6 +58999,57 @@ function projectWornEffectGemCopiesV2(state) {
   return appendKeystoneEffectCopiesV2(copies, keystoneEffectGemCopiesV2(state));
 }
 
+// ../apps/mobile/src/core/bounded-storage.ts
+function itemStackCap(itemId) {
+  const d = itemDef(itemId);
+  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
+}
+function addBounded(stacks, capacity, incoming) {
+  const next = stacks.map((s) => ({ ...s })), overflow = [];
+  let used = next.filter((s) => s.quantity > 0).length;
+  const ids2 = new Set(next.filter((s) => s.instanceId !== void 0).map((s) => s.instanceId));
+  const byItem = /* @__PURE__ */ new Map();
+  for (const stack of next) if (stack.instanceId === void 0) {
+    const rows3 = byItem.get(stack.itemId);
+    if (rows3) rows3.push(stack);
+    else byItem.set(stack.itemId, [stack]);
+  }
+  for (const inc of incoming) {
+    if (inc.instanceId !== void 0) {
+      if (inc.quantity !== 1 || !inc.instanceId || ids2.has(inc.instanceId)) throw new Error("Duplicate or invalid unique equipment copy");
+      if (used < capacity) {
+        next.push({ ...inc });
+        ids2.add(inc.instanceId);
+        used++;
+      } else overflow.push({ ...inc });
+      continue;
+    }
+    let remaining = inc.quantity;
+    const cap2 = itemStackCap(inc.itemId);
+    const existing = byItem.get(inc.itemId) ?? [];
+    for (const stack of existing) {
+      if (remaining <= 0) break;
+      if (stack.quantity <= 0 && used >= capacity) continue;
+      const add = Math.min(Math.max(0, cap2 - stack.quantity), remaining);
+      if (add <= 0) continue;
+      if (stack.quantity <= 0 && stack.quantity + add > 0) used++;
+      stack.quantity += add;
+      remaining -= add;
+    }
+    while (remaining > 0 && used < capacity) {
+      const add = Math.min(cap2, remaining), stack = { itemId: inc.itemId, quantity: add };
+      next.push(stack);
+      existing.push(stack);
+      used++;
+      remaining -= add;
+      if (cap2 === 1) break;
+    }
+    byItem.set(inc.itemId, existing);
+    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
+  }
+  return { stacks: next, overflow };
+}
+
 // ../apps/mobile/src/core/activity-queue.ts
 init_faith();
 init_faith2();
@@ -60136,43 +60187,6 @@ function stackItems(existing, incoming) {
     } else quantities.set(row.itemId, (quantities.get(row.itemId) ?? 0) + row.quantity);
   }
   return [...quantities.entries()].filter(([, q2]) => q2 > 0).map(([itemId, quantity]) => ({ itemId, quantity })).concat(individual);
-}
-function usedSlots(stacks) {
-  return stacks.filter((s) => s.quantity > 0).length;
-}
-function itemStackCap(itemId) {
-  const d = itemDef(itemId);
-  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
-}
-function addBounded(stacks, capacity, incoming) {
-  let next = stacks.map((s) => ({ ...s }));
-  const overflow = [];
-  for (const inc of incoming) {
-    if (inc.instanceId !== void 0) {
-      if (inc.quantity !== 1 || !inc.instanceId || next.some((s) => s.instanceId === inc.instanceId))
-        throw new Error("Duplicate or invalid unique equipment copy");
-      if (usedSlots(next) < capacity) next.push({ ...inc });
-      else overflow.push({ ...inc });
-      continue;
-    }
-    let remaining = inc.quantity;
-    const cap2 = itemStackCap(inc.itemId);
-    let existing = next.find((s) => s.itemId === inc.itemId && s.instanceId === void 0);
-    if (existing) {
-      const room2 = Math.max(0, cap2 - existing.quantity);
-      const add = Math.min(room2, remaining);
-      existing.quantity += add;
-      remaining -= add;
-    }
-    while (remaining > 0 && usedSlots(next) < capacity) {
-      const add = Math.min(cap2, remaining);
-      next.push({ itemId: inc.itemId, quantity: add });
-      remaining -= add;
-      if (cap2 === 1) break;
-    }
-    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
-  }
-  return { stacks: next, overflow };
 }
 function consume(stacks, itemId, quantity) {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("Invalid item quantity");

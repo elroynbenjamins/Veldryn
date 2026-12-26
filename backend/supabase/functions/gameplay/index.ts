@@ -59927,6 +59927,57 @@ function assertNewEquipmentCraftAllowed(recipeId) {
   if (isRetiredV33EquipmentRecipeId(recipeId)) throw new Error(RETIRED_V33_CRAFT_MESSAGE);
 }
 
+// ../apps/mobile/src/core/bounded-storage.ts
+function itemStackCap(itemId) {
+  const d = itemDef(itemId);
+  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
+}
+function addBounded(stacks, capacity, incoming) {
+  const next = stacks.map((s) => ({ ...s })), overflow = [];
+  let used = next.filter((s) => s.quantity > 0).length;
+  const ids2 = new Set(next.filter((s) => s.instanceId !== void 0).map((s) => s.instanceId));
+  const byItem = /* @__PURE__ */ new Map();
+  for (const stack of next) if (stack.instanceId === void 0) {
+    const rows3 = byItem.get(stack.itemId);
+    if (rows3) rows3.push(stack);
+    else byItem.set(stack.itemId, [stack]);
+  }
+  for (const inc of incoming) {
+    if (inc.instanceId !== void 0) {
+      if (inc.quantity !== 1 || !inc.instanceId || ids2.has(inc.instanceId)) throw new Error("Duplicate or invalid unique equipment copy");
+      if (used < capacity) {
+        next.push({ ...inc });
+        ids2.add(inc.instanceId);
+        used++;
+      } else overflow.push({ ...inc });
+      continue;
+    }
+    let remaining = inc.quantity;
+    const cap = itemStackCap(inc.itemId);
+    const existing = byItem.get(inc.itemId) ?? [];
+    for (const stack of existing) {
+      if (remaining <= 0) break;
+      if (stack.quantity <= 0 && used >= capacity) continue;
+      const add = Math.min(Math.max(0, cap - stack.quantity), remaining);
+      if (add <= 0) continue;
+      if (stack.quantity <= 0 && stack.quantity + add > 0) used++;
+      stack.quantity += add;
+      remaining -= add;
+    }
+    while (remaining > 0 && used < capacity) {
+      const add = Math.min(cap, remaining), stack = { itemId: inc.itemId, quantity: add };
+      next.push(stack);
+      existing.push(stack);
+      used++;
+      remaining -= add;
+      if (cap === 1) break;
+    }
+    byItem.set(inc.itemId, existing);
+    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
+  }
+  return { stacks: next, overflow };
+}
+
 // ../apps/mobile/src/content/quests.ts
 init_progression();
 var QUESTS = [
@@ -64909,40 +64960,6 @@ function stackItems(existing, incoming) {
 function usedSlots(stacks) {
   return stacks.filter((s) => s.quantity > 0).length;
 }
-function itemStackCap(itemId) {
-  const d = itemDef(itemId);
-  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
-}
-function addBounded(stacks, capacity, incoming) {
-  let next = stacks.map((s) => ({ ...s }));
-  const overflow = [];
-  for (const inc of incoming) {
-    if (inc.instanceId !== void 0) {
-      if (inc.quantity !== 1 || !inc.instanceId || next.some((s) => s.instanceId === inc.instanceId))
-        throw new Error("Duplicate or invalid unique equipment copy");
-      if (usedSlots(next) < capacity) next.push({ ...inc });
-      else overflow.push({ ...inc });
-      continue;
-    }
-    let remaining = inc.quantity;
-    const cap = itemStackCap(inc.itemId);
-    let existing = next.find((s) => s.itemId === inc.itemId && s.instanceId === void 0);
-    if (existing) {
-      const room = Math.max(0, cap - existing.quantity);
-      const add = Math.min(room, remaining);
-      existing.quantity += add;
-      remaining -= add;
-    }
-    while (remaining > 0 && usedSlots(next) < capacity) {
-      const add = Math.min(cap, remaining);
-      next.push({ itemId: inc.itemId, quantity: add });
-      remaining -= add;
-      if (cap === 1) break;
-    }
-    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
-  }
-  return { stacks: next, overflow };
-}
 function routeRewards(state, incoming, nowMs) {
   let stored = state;
   const remaining = [];
@@ -68381,16 +68398,6 @@ function claimAllReadyEquipmentCrafts(state, nowMs, trustedRoll = Math.random())
   return { state: next, claimed, results, gemClaims, gemFailed, toolClaims, blocked: blocked4 };
 }
 var EQUIPMENT_CRAFT_CANCEL_GOLD_REFUND = 0;
-function addStackable(stacks, capacity, itemId, quantityToAdd) {
-  const index = stacks.findIndex((row) => row.itemId === itemId && row.instanceId === void 0);
-  if (index >= 0) {
-    const quantity2 = stacks[index].quantity + quantityToAdd;
-    if (!Number.isSafeInteger(quantity2)) throw new Error("Refund stack quantity is too large");
-    return { stacks: stacks.map((row, i) => i === index ? { ...row, quantity: quantity2 } : row), remaining: 0 };
-  }
-  if (stacks.filter((row) => row.quantity > 0).length >= capacity) return { stacks, remaining: quantityToAdd };
-  return { stacks: [...stacks, { itemId, quantity: quantityToAdd }], remaining: 0 };
-}
 function refundOwnerGold(state, ownerCharacterId, gold) {
   if (gold <= 0) return state;
   if (state.character?.id === ownerCharacterId) return { ...state, character: { ...state.character, gold: state.character.gold + gold } };
@@ -68401,23 +68408,26 @@ function refundMaterialToOwner(state, ownerCharacterId, input) {
     const pouch = tryStoreGemInPouch(state, input.itemId, input.quantity);
     if (pouch) return pouch;
   }
+  let remaining = [input];
+  let next = state;
   if (state.character?.id === ownerCharacterId) {
-    const inv = addStackable(state.inventory.stacks, state.inventory.capacity, input.itemId, input.quantity);
-    if (inv.remaining === 0) return { ...state, inventory: { ...state.inventory, stacks: inv.stacks } };
+    const inv = addBounded(state.inventory.stacks, entitlementStorageCapacity(state, "inventory"), remaining);
+    next = { ...state, inventory: { ...state.inventory, stacks: inv.stacks } };
+    remaining = inv.overflow;
   } else {
     const index = (state.otherCharacters ?? []).findIndex((entry2) => entry2.character.id === ownerCharacterId);
     if (index >= 0) {
-      const target2 = state.otherCharacters[index], inv = addStackable(target2.inventory.stacks, target2.inventory.capacity, input.itemId, input.quantity);
-      if (inv.remaining === 0) {
-        const others = state.otherCharacters.slice();
-        others[index] = { ...target2, inventory: { ...target2.inventory, stacks: inv.stacks } };
-        return { ...state, otherCharacters: others };
-      }
+      const target2 = state.otherCharacters[index], inv = addBounded(target2.inventory.stacks, target2.inventory.capacity + accountEntitlementBenefits(state).inventorySlots, remaining);
+      const others = state.otherCharacters.slice();
+      others[index] = { ...target2, inventory: { ...target2.inventory, stacks: inv.stacks } };
+      next = { ...state, otherCharacters: others };
+      remaining = inv.overflow;
     }
   }
-  const bank = addStackable(state.bank.stacks, state.bank.capacity, input.itemId, input.quantity);
-  if (bank.remaining > 0) throw new Error("Free Inventory or Bank space before cancelling this craft");
-  return { ...state, bank: { ...state.bank, stacks: bank.stacks } };
+  if (!remaining.length) return next;
+  const bank = addBounded(next.bank.stacks, entitlementStorageCapacity(next, "bank"), remaining);
+  if (bank.overflow.length) throw new Error("Free Inventory or Bank space before cancelling this craft");
+  return { ...next, bank: { ...next.bank, stacks: bank.stacks } };
 }
 function cancelEquipmentCraft(state, jobId, nowMs) {
   const projected = withProjectedQueue(state, nowMs), queue = equipmentCraftingQueue(projected), job = queue.find((row) => row.id === jobId);
@@ -70583,7 +70593,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     settle();
     state = stopActivity(state, now);
   };
-  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "settings_patch" && !GAMEPLAY_SETTING_KEYS.some((key2) => Object.prototype.hasOwnProperty.call(a.patch, key2)) || command.type === "quick_nav_destinations" || command.type === "inventory_preference" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type === "event_light_gold" || command.type.startsWith("qa_");
+  const settlementFreeCommand = command.type === "companion_training" || command.type === "companion_essence" || command.type === "queue_add" && a.handoffGoal === void 0 || command.type === "queue_remove" || command.type === "queue_move" || command.type === "queue_clear" || command.type === "queue_start" || command.type === "daily_supplies_claim" || command.type === "monthly_quest_milestone" || command.type === "roster_delete" || command.type === "chat_dock_lines" || command.type === "settings_patch" && !GAMEPLAY_SETTING_KEYS.some((key2) => Object.prototype.hasOwnProperty.call(a.patch, key2)) || command.type === "quick_nav_destinations" || command.type === "inventory_preference" || command.type === "inventory_preference_bulk" && a.kind === "favorite" || command.type === "inventory_seen_all" || command.type === "event_accept" || command.type === "event_light_gold" || command.type.startsWith("qa_");
   const activityStartCommand = ["start", "explore", "class_training", "faith_practice", "alchemy_start", "processing_start"].includes(command.type);
   if (state.character && command.type !== "create" && !settlementFreeCommand) {
     if (activityStartCommand) settleAndStop();

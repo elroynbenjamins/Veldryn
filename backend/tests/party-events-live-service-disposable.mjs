@@ -418,6 +418,24 @@ try{
   console.log('PASS: running event (stage advance without a vote, starting with the planned supplies)');
  }else console.log('SKIP: running-event part (not a calendar event week)');
 
+ // The new live board is tier first even if another party has more damage, then damage,
+ // earliest result, stable ID. A different difficulty never leaks into the chosen board.
+ const selectedMigration=partyEventMigrations({selectedLineup:true}).at(-1);
+ await db.exec(selectedMigration.sql);
+ await db.query("update private.party_event_boss_leaderboard_entries_v2 set boss_damage=999999 where event_id=$1",[rivalEvent]);
+ const ranks=()=>value("select public.party_event_rankings_server_v1($1,$2,'heroic','damage',null,50)",[accounts[0],week]);
+ assert.equal((await ranks()).rows[0].partyId,party,'higher damage cannot beat a higher cleared tier');
+ await db.query("update private.party_event_boss_leaderboard_entries_v2 set tiers_cleared=5,highest_tier=6 where event_id=$1",[rivalEvent]);
+ assert.equal((await ranks()).rows[0].partyId,rival,'damage breaks same-tier ties');
+ await db.query("update private.party_event_boss_leaderboard_entries_v2 set boss_damage=999999,recorded_at='2026-11-18' where event_id=$1",[event]);
+ await db.query("update private.party_event_boss_leaderboard_entries_v2 set recorded_at='2026-11-17' where event_id=$1",[rivalEvent]);
+ assert.equal((await ranks()).rows[0].partyId,rival,'earliest recorded result wins equal damage and tier');
+ await db.query("update private.party_event_boss_leaderboard_entries_v2 set recorded_at='2026-11-18' where event_id=$1",[rivalEvent]);
+ assert.equal((await ranks()).rows[0].partyId,event<rivalEvent?party:rival,'stable event id breaks exact ties');
+ const separate=await value("select public.party_event_rankings_server_v1($1,$2,'standard','damage',null,50)",[accounts[0],week]);
+ assert.ok(separate.rows.every(row=>row.partyId!==party&&row.partyId!==rival));
+ console.log('PASS: tier-first live ranking, damage, earliest and stable id ties, separate difficulty');
+
  // --- Grants --------------------------------------------------------------------------------------
  const open=(await db.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname in ('public','private') and (p.proname like 'party_event_%' or p.proname like 'party_sigil_%')

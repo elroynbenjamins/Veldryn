@@ -6,15 +6,15 @@ import {PARTY_EVENT_BANNER_INK as INK} from '../../theme/party-event-art';
 export function makePartyEventStyles(C:ThemeColors){return StyleSheet.create({
  panel:{gap:spacing.md},flex:{flex:1,minWidth:0},body:{gap:spacing.md},section:{gap:spacing.xs},
  // Header banner
- banner:{minHeight:136,borderRadius:radii.lg,overflow:'hidden',backgroundColor:INK.placeholder,justifyContent:'space-between'},
+ banner:{minHeight:98,borderRadius:radii.lg,overflow:'hidden',backgroundColor:INK.placeholder,justifyContent:'space-between'},
  bannerArt:{position:'absolute',left:0,right:0,top:0,bottom:0,width:'100%',height:'100%'},
  bannerScrim:{position:'absolute',left:0,right:0,top:0,bottom:0,backgroundColor:INK.scrim},
  bannerTint:{position:'absolute',left:0,right:0,top:0,bottom:0,opacity:0.22},
  bannerMark:{position:'absolute',right:-18,bottom:-22,width:150,height:150,opacity:0.16},
  bannerTop:{flexDirection:'row',alignItems:'flex-start',justifyContent:'space-between',gap:spacing.sm,padding:spacing.md,paddingBottom:0},
- bannerBottom:{gap:spacing.xs,padding:spacing.md,paddingTop:spacing.lg},
+ bannerBottom:{gap:spacing.xs,padding:spacing.md,paddingTop:spacing.sm},
  eyebrow:{...typography.caption,color:INK.soft,fontWeight:'800',letterSpacing:1},
- bannerTitle:{...typography.hero,color:INK.text},
+ bannerTitle:{...typography.title,color:INK.text},
  bannerPitch:{...typography.body,color:INK.soft},
  bannerChips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs,marginTop:2},
  bannerChip:{paddingHorizontal:spacing.sm,paddingVertical:3,borderRadius:radii.sm,borderWidth:1,borderColor:INK.chipLine,backgroundColor:INK.chip},
@@ -45,7 +45,7 @@ export function makePartyEventStyles(C:ThemeColors){return StyleSheet.create({
  roadNodeText:{...typography.caption,color:C.muted,fontWeight:'800'},roadNodeTextDone:{color:C.bg},roadNodeTextOn:{color:C.text},
  roadLabel:{...typography.caption,color:C.muted,fontWeight:'700',textAlign:'center'},roadLabelOn:{color:C.text},
  // Cards
- card:{gap:spacing.sm,padding:spacing.md,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
+ card:{gap:spacing.sm,padding:10,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},
  cardTitle:{...typography.bodyStrong,color:C.accentSoft},
  between:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:spacing.sm},
  gate:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
@@ -54,7 +54,7 @@ export function makePartyEventStyles(C:ThemeColors){return StyleSheet.create({
  gateText:{...typography.body,color:C.text,flex:1},gateTextDone:{color:C.muted},
  track:{height:6,borderRadius:3,backgroundColor:C.line,overflow:'hidden'},fill:{height:6,backgroundColor:C.accent},fillGood:{backgroundColor:C.good},
  // Options (difficulty, vote, reward cache)
- option:{minHeight:52,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:spacing.md,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
+ option:{minHeight:52,flexDirection:'row',alignItems:'center',gap:spacing.sm,padding:10,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  optionOn:{borderColor:C.accent,backgroundColor:C.accentSurface},optionTitle:{...typography.bodyStrong,color:C.text},dim:{opacity:0.45},
  radio:{width:18,height:18,borderRadius:9,borderWidth:2,borderColor:C.lineStrong,alignItems:'center',justifyContent:'center'},
  radioOn:{borderColor:C.accent},radioDot:{width:8,height:8,borderRadius:4,backgroundColor:C.accent},
@@ -63,6 +63,9 @@ export function makePartyEventStyles(C:ThemeColors){return StyleSheet.create({
  chips:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},
  chip:{minHeight:44,paddingHorizontal:spacing.md,justifyContent:'center',borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  chipOn:{borderColor:C.accent,backgroundColor:C.accentSurface},chipText:{...typography.caption,color:C.muted,fontWeight:'700'},
+ lineupPreview:{flexDirection:'row',flexWrap:'wrap',gap:spacing.sm,justifyContent:'center'},lineupMini:{minWidth:72,flexBasis:'22%',flexGrow:1,alignItems:'center',gap:spacing.xs},
+ lineupDetail:{padding:spacing.sm,borderWidth:1,borderColor:C.line,borderRadius:radii.md,gap:spacing.xs,backgroundColor:C.panel},
+ contributionGrid:{flexDirection:'row',flexWrap:'wrap',gap:spacing.xs},contributionCell:{flexBasis:'46%',flexGrow:1,minWidth:66,gap:2,backgroundColor:C.panel,padding:6,borderRadius:radii.sm},
  // Supplies and party
  order:{flexDirection:'row',alignItems:'center',gap:spacing.sm},give:{flexDirection:'row',gap:spacing.xs,marginLeft:'auto'},
  /** An order still open: the buttons move below the name where both do not fit. */

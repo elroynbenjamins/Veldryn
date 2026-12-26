@@ -35,6 +35,7 @@ const ALLOWED=new Set([
  './v2/solo-potion-review',
  './v2/stat-tree-talent-mitigation-review',
  './v2/stat-tree-gem-synergy-draft',
+ './v2/party-event-target-authority-v1',
  './enemy-v2-status-rules',
 ]);
 // Keep neutral virtual module labels distinct from the private implementation
@@ -44,6 +45,7 @@ const SHIM_LABELS=new Map([
  ['./v2/choice-progression-engine-authority','legacy-blocked-choice-review'],
  ['./v2/equipment-private-hit-qa-v22','legacy-blocked-hit-review'],
  ['./v2/dungeon-reward-engine-v2','legacy-blocked-reward-review'],
+ ['./v2/party-event-target-authority-v1','legacy-blocked-party-formation-target'],
 ]);
 const SHIM_IMPORTS=new Map([...SHIM_LABELS].map(([source,label])=>[label,source]));
 const DISABLED='throw Error("combat_v2_not_available_in_live_edge_bundle");';
@@ -68,6 +70,26 @@ const ONLINE_COMPILER_NEUTRAL=new Map([
  ['legacy-blocked-skill-compiler',`export function compileServerSkillBuildV2(){ ${DISABLED} } export function compactStaticTalentV2(){ ${DISABLED} }`],
 ]);
 const neutral={
+ // Party Event B is intentionally not an available combat authority in the
+ // default Edge bundle. Pure descriptor/version checks may be shared by the
+ // gated read surface; issuing, consuming or observing a B run is denied.
+ './v2/party-event-target-authority-v1':`
+export const PARTY_EVENT_FORMATION_VERSION='party-event-formation-v1';
+export const PARTY_EVENT_TARGET_ORDERS=Object.freeze(['healers_first','buffers_first','damage_first','boss_first']);
+export const PARTY_EVENT_DEFAULT_TARGET_ORDER='healers_first';
+export const PARTY_EVENT_FORMATION_ENEMY_IDS=Object.freeze(['PARTY_EVENT_BOSS','PARTY_EVENT_GUARD_1','PARTY_EVENT_GUARD_2']);
+export function isPartyEventTargetOrderV1(value){return typeof value==='string'&&PARTY_EVENT_TARGET_ORDERS.includes(value);}
+function legacyPartyFormationIssueDenied(){ ${DISABLED} }
+function legacyPartyFormationAuthorize(input,authority){if(authority!==undefined) ${DISABLED} return undefined;}
+function legacyPartyFormationSelect(actor,enemies,order){if(order!==undefined) ${DISABLED} return undefined;}
+function legacyPartyFormationCapture(authority){if(authority!==undefined) ${DISABLED}}
+function legacyPartyFormationReadDenied(){ ${DISABLED} }
+export {legacyPartyFormationIssueDenied as issuePartyEventTargetAuthorityV1,
+ legacyPartyFormationAuthorize as authorizePartyEventTargetOrderV1,
+ legacyPartyFormationSelect as partyEventOrderedEnemyV1,
+ legacyPartyFormationCapture as capturePartyEventHealthFrameV1,
+ legacyPartyFormationReadDenied as readPartyEventHealthFramesV1};
+`,
  './v2/resource-runtime':`
 const blocked=()=>{ ${DISABLED} };
 export function initCombatResourceV2(def){if(def.combatV2)blocked();return undefined;}
@@ -241,6 +263,11 @@ export function liveEdgeCombatV2IsolationPlugin({compactSkillCompiler=false,solo
      if(!REGIONAL_ALLOWED.has(args.path))throw Error('unexpected_combat_v2_legacy_shim:'+args.path);
      return {path:args.path,namespace:'live-edge-v2-disabled'};
     }
+    // The party formation descriptor module imports the same authority as the
+    // combat engine. The default bundle must resolve both sites to ONE inert
+    // module, not accidentally carry the real issuer through a second path.
+    if(importer.endsWith('/backend/src/server/party/weekly-party-formation-v1.ts')&&args.path==='../combat/v2/party-event-target-authority-v1')
+     return {path:'legacy-blocked-party-formation-target',namespace:'live-edge-v2-disabled'};
     if(!importer.endsWith(ENGINE_SUFFIX))return;
     if(!args.path.startsWith('./v2/')&&args.path!=='./enemy-v2-status-rules')return;
     if(!ALLOWED.has(args.path))throw Error('unexpected_combat_v2_legacy_shim:'+args.path);
@@ -315,6 +342,7 @@ export function assertLegacyEdgeIsolation(result,outputName,{compactSkillCompile
   'issuePersistedPartyEquipmentV2TraitAuthority','party-v2-run-binding-review-1',
   'issuePersistedPartyEnemyV2EngineAuthority','preparePartyEnemyKitsV2',
   'projectPartySynchronizationLobbyV2','previewPartySynchronizationCandidateV2',
+  'party_event_formation_invalid_target_authority','party_event_formation_frame_limit','party_event_formation_frame_order','PartyEventTargetAuthorityV1',
  ]){
   if(compactSkillCompiler&&['applyChoiceElementalVariantV2','choice_elemental_variant_identity'].includes(forbidden))continue;
   if(js.includes(forbidden))

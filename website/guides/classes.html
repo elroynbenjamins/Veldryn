@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/assets/icon.png">
 <link rel="stylesheet" href="/style.css?v=20261130-roadmap">
-<link rel="stylesheet" href="/guides/classes.css?v=9">
+<link rel="stylesheet" href="/guides/classes.css?v=10">
 <title>Class Guides — VELDRYN</title>
 </head>
 <body>
@@ -35,23 +35,23 @@
 
 <div class="wrap">
 <nav class="class-nav" aria-label="Class quick links">
-<div class="class-nav-group">
-<span class="class-nav-role">Tanks</span>
-<a href="#ironwarden" class="class-pick" style="--pill:#70BDFA"><img src="/assets/class-icons/ironwarden.webp" width="124" height="124" alt=""><span>Ironwarden</span></a>
-<a href="#bastion" class="class-pick" style="--pill:#C98342"><img src="/assets/class-icons/bastion.webp" width="124" height="124" alt=""><span>Bastion</span></a>
-<a href="#dreadguard" class="class-pick" style="--pill:#A4536C"><img src="/assets/class-icons/dreadguard.webp" width="124" height="124" alt=""><span>Dreadguard</span></a>
+<div class="class-nav-group class-nav-tanks" role="group" aria-labelledby="picker-tanks">
+<span class="class-nav-role" id="picker-tanks">Tanks</span>
+<a href="#ironwarden" class="class-pick"><img src="/assets/class-icons/ironwarden.webp" width="124" height="124" alt=""><span>Ironwarden</span></a>
+<a href="#bastion" class="class-pick"><img src="/assets/class-icons/bastion.webp" width="124" height="124" alt=""><span>Bastion</span></a>
+<a href="#dreadguard" class="class-pick"><img src="/assets/class-icons/dreadguard.webp" width="124" height="124" alt=""><span>Dreadguard</span></a>
 </div>
-<div class="class-nav-group">
-<span class="class-nav-role">Damage</span>
-<a href="#wayfinder" class="class-pick" style="--pill:#9EC57F"><img src="/assets/class-icons/wayfinder.webp" width="124" height="124" alt=""><span>Wayfinder</span></a>
-<a href="#ravager" class="class-pick" style="--pill:#EB6A43"><img src="/assets/class-icons/ravager.webp" width="124" height="124" alt=""><span>Ravager</span></a>
-<a href="#hexweaver" class="class-pick" style="--pill:#C4A0FA"><img src="/assets/class-icons/hexweaver.webp" width="124" height="124" alt=""><span>Hexweaver</span></a>
-<a href="#knife-dancer" class="class-pick" style="--pill:#E968AF"><img src="/assets/class-icons/knife_dancer.webp" width="124" height="124" alt=""><span>Knife Dancer</span></a>
+<div class="class-nav-group class-nav-damage" role="group" aria-labelledby="picker-damage">
+<span class="class-nav-role" id="picker-damage">Damage</span>
+<a href="#wayfinder" class="class-pick"><img src="/assets/class-icons/wayfinder.webp" width="124" height="124" alt=""><span>Wayfinder</span></a>
+<a href="#ravager" class="class-pick"><img src="/assets/class-icons/ravager.webp" width="124" height="124" alt=""><span>Ravager</span></a>
+<a href="#hexweaver" class="class-pick"><img src="/assets/class-icons/hexweaver.webp" width="124" height="124" alt=""><span>Hexweaver</span></a>
+<a href="#knife-dancer" class="class-pick"><img src="/assets/class-icons/knife_dancer.webp" width="124" height="124" alt=""><span>Knife Dancer</span></a>
 </div>
-<div class="class-nav-group">
-<span class="class-nav-role">Support</span>
-<a href="#dawnkeeper" class="class-pick" style="--pill:#F1DE75"><img src="/assets/class-icons/dawnkeeper.webp" width="124" height="124" alt=""><span>Dawnkeeper</span></a>
-<a href="#stonecaller" class="class-pick" style="--pill:#54C8BE"><img src="/assets/class-icons/stonecaller.webp" width="124" height="124" alt=""><span>Stonecaller</span></a>
+<div class="class-nav-group class-nav-support" role="group" aria-labelledby="picker-support">
+<span class="class-nav-role" id="picker-support">Support</span>
+<a href="#dawnkeeper" class="class-pick"><img src="/assets/class-icons/dawnkeeper.webp" width="124" height="124" alt=""><span>Dawnkeeper</span></a>
+<a href="#stonecaller" class="class-pick"><img src="/assets/class-icons/stonecaller.webp" width="124" height="124" alt=""><span>Stonecaller</span></a>
 </div>
 </nav>
 </div>
@@ -61,17 +61,18 @@
 <header class="section-heading"><p class="eyebrow"><span class="ornament" aria-hidden="true"></span> Tank classes</p><h2>Hold the <em>line.</em></h2><p class="intro">Tanks absorb damage, generate threat and protect the party. High HP and Defense, built for endurance.</p></header>
 
 <!-- IRONWARDEN -->
-<article class="class-card" id="ironwarden" style="--accent:#70BDFA">
+<article class="class-card" id="ironwarden">
 <div class="class-header">
 <div class="class-icon" aria-hidden="true"><img src="/assets/class-icons/ironwarden.webp" width="124" height="124" alt=""></div>
 <div class="class-title-block"><h3>Ironwarden</h3><span class="class-role-badge tank">Tank</span></div>
 <p class="class-desc">Runic defender built around guard, threat and counterplay. The balanced tank, strong in all situations.</p>
 </div>
 <div class="class-body">
-<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Base Stats (from level 12)</h4>
-<div class="stat-row"><span class="stat-label">HP</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-hp" style="width:95%"></div></div><span class="stat-value">1550</span></div>
-<div class="stat-row"><span class="stat-label">Attack</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-atk" style="width:68%"></div></div><span class="stat-value">150</span></div>
-<div class="stat-row"><span class="stat-label">Defense</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-def" style="width:95%"></div></div><span class="stat-value">190</span></div>
+<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Class Base Stats</h4>
+<p class="stat-note">Class baseline before gear and bonuses, reached at level 12. Full bars mark the highest value for each stat across the nine classes.</p>
+<div class="stat-row"><span class="stat-label">HP</span><meter class="stat-meter stat-bar-hp" min="0" max="164" value="155" aria-label="HP compared with highest class baseline">155 of 164</meter><span class="stat-value" aria-hidden="true">155</span></div>
+<div class="stat-row"><span class="stat-label">Attack</span><meter class="stat-meter stat-bar-atk" min="0" max="22" value="15" aria-label="Attack compared with highest class baseline">15 of 22</meter><span class="stat-value" aria-hidden="true">15</span></div>
+<div class="stat-row"><span class="stat-label">Defense</span><meter class="stat-meter stat-bar-def" min="0" max="20" value="19" aria-label="Defense compared with highest class baseline">19 of 20</meter><span class="stat-value" aria-hidden="true">19</span></div>
 </div>
 <div class="guide-block combat-style"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 1 5 5-8 8-5-5Z"/><path d="m4 9-2 2 5 5 2-2"/></svg>Combat Style</h4>
 <p><strong>Runic Guard</strong> — takes 12% less damage in hunts. The balanced tank with threat, shields and interrupts.</p>
@@ -130,17 +131,18 @@
 </article>
 
 <!-- BASTION -->
-<article class="class-card" id="bastion" style="--accent:#C98342">
+<article class="class-card" id="bastion">
 <div class="class-header">
 <div class="class-icon" aria-hidden="true"><img src="/assets/class-icons/bastion.webp" width="124" height="124" alt=""></div>
 <div class="class-title-block"><h3>Bastion</h3><span class="class-role-badge tank">Tank</span></div>
 <p class="class-desc">Fortress tank using layered barriers and heavy protection. The tankiest class in the game.</p>
 </div>
 <div class="class-body">
-<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Base Stats (from level 12)</h4>
-<div class="stat-row"><span class="stat-label">HP</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-hp" style="width:100%"></div></div><span class="stat-value">1640</span></div>
-<div class="stat-row"><span class="stat-label">Attack</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-atk" style="width:64%"></div></div><span class="stat-value">140</span></div>
-<div class="stat-row"><span class="stat-label">Defense</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-def" style="width:100%"></div></div><span class="stat-value">200</span></div>
+<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Class Base Stats</h4>
+<p class="stat-note">Class baseline before gear and bonuses, reached at level 12. Full bars mark the highest value for each stat across the nine classes.</p>
+<div class="stat-row"><span class="stat-label">HP</span><meter class="stat-meter stat-bar-hp" min="0" max="164" value="164" aria-label="HP compared with highest class baseline">164 of 164</meter><span class="stat-value" aria-hidden="true">164</span></div>
+<div class="stat-row"><span class="stat-label">Attack</span><meter class="stat-meter stat-bar-atk" min="0" max="22" value="14" aria-label="Attack compared with highest class baseline">14 of 22</meter><span class="stat-value" aria-hidden="true">14</span></div>
+<div class="stat-row"><span class="stat-label">Defense</span><meter class="stat-meter stat-bar-def" min="0" max="20" value="20" aria-label="Defense compared with highest class baseline">20 of 20</meter><span class="stat-value" aria-hidden="true">20</span></div>
 </div>
 <div class="guide-block combat-style"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 1 5 5-8 8-5-5Z"/><path d="m4 9-2 2 5 5 2-2"/></svg>Combat Style</h4>
 <p><strong>Hold the Line</strong> — takes 16% less damage in hunts. Highest HP and Defense in the game.</p>
@@ -199,17 +201,18 @@
 </article>
 
 <!-- DREADGUARD -->
-<article class="class-card" id="dreadguard" style="--accent:#A4536C">
+<article class="class-card" id="dreadguard">
 <div class="class-header">
 <div class="class-icon" aria-hidden="true"><img src="/assets/class-icons/dreadguard.webp" width="124" height="124" alt=""></div>
 <div class="class-title-block"><h3>Dreadguard</h3><span class="class-role-badge tank">Tank</span></div>
 <p class="class-desc">Aggressive control tank using threat, dread and self-sustain. The offensive tank with real damage potential.</p>
 </div>
 <div class="class-body">
-<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Base Stats (from level 12)</h4>
-<div class="stat-row"><span class="stat-label">HP</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-hp" style="width:91%"></div></div><span class="stat-value">1500</span></div>
-<div class="stat-row"><span class="stat-label">Attack</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-atk" style="width:77%"></div></div><span class="stat-value">170</span></div>
-<div class="stat-row"><span class="stat-label">Defense</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-def" style="width:85%"></div></div><span class="stat-value">170</span></div>
+<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Class Base Stats</h4>
+<p class="stat-note">Class baseline before gear and bonuses, reached at level 12. Full bars mark the highest value for each stat across the nine classes.</p>
+<div class="stat-row"><span class="stat-label">HP</span><meter class="stat-meter stat-bar-hp" min="0" max="164" value="150" aria-label="HP compared with highest class baseline">150 of 164</meter><span class="stat-value" aria-hidden="true">150</span></div>
+<div class="stat-row"><span class="stat-label">Attack</span><meter class="stat-meter stat-bar-atk" min="0" max="22" value="17" aria-label="Attack compared with highest class baseline">17 of 22</meter><span class="stat-value" aria-hidden="true">17</span></div>
+<div class="stat-row"><span class="stat-label">Defense</span><meter class="stat-meter stat-bar-def" min="0" max="20" value="17" aria-label="Defense compared with highest class baseline">17 of 20</meter><span class="stat-value" aria-hidden="true">17</span></div>
 </div>
 <div class="guide-block combat-style"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 1 5 5-8 8-5-5Z"/><path d="m4 9-2 2 5 5 2-2"/></svg>Combat Style</h4>
 <p><strong>Dread Momentum</strong> — hunts 9% faster and takes 6% less damage. Highest Attack of any tank.</p>
@@ -273,17 +276,18 @@
 <header class="section-heading"><p class="eyebrow"><span class="ornament" aria-hidden="true"></span> Damage classes</p><h2>Strike <em>hard.</em></h2><p class="intro">Damage dealers focus on output — physical, arcane, shadow and nature. High Attack, built for destruction.</p></header>
 
 <!-- WAYFINDER -->
-<article class="class-card" id="wayfinder" style="--accent:#9EC57F">
+<article class="class-card" id="wayfinder">
 <div class="class-header">
 <div class="class-icon" aria-hidden="true"><img src="/assets/class-icons/wayfinder.webp" width="124" height="124" alt=""></div>
 <div class="class-title-block"><h3>Wayfinder</h3><span class="class-role-badge damage">Damage</span></div>
 <p class="class-desc">Precise ranged hunter with reliable sustained damage. Marks targets, controls distance and never misses.</p>
 </div>
 <div class="class-body">
-<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Base Stats (from level 12)</h4>
-<div class="stat-row"><span class="stat-label">HP</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-hp" style="width:67%"></div></div><span class="stat-value">1100</span></div>
-<div class="stat-row"><span class="stat-label">Attack</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-atk" style="width:95%"></div></div><span class="stat-value">210</span></div>
-<div class="stat-row"><span class="stat-label">Defense</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-def" style="width:55%"></div></div><span class="stat-value">110</span></div>
+<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Class Base Stats</h4>
+<p class="stat-note">Class baseline before gear and bonuses, reached at level 12. Full bars mark the highest value for each stat across the nine classes.</p>
+<div class="stat-row"><span class="stat-label">HP</span><meter class="stat-meter stat-bar-hp" min="0" max="164" value="110" aria-label="HP compared with highest class baseline">110 of 164</meter><span class="stat-value" aria-hidden="true">110</span></div>
+<div class="stat-row"><span class="stat-label">Attack</span><meter class="stat-meter stat-bar-atk" min="0" max="22" value="21" aria-label="Attack compared with highest class baseline">21 of 22</meter><span class="stat-value" aria-hidden="true">21</span></div>
+<div class="stat-row"><span class="stat-label">Defense</span><meter class="stat-meter stat-bar-def" min="0" max="20" value="11" aria-label="Defense compared with highest class baseline">11 of 20</meter><span class="stat-value" aria-hidden="true">11</span></div>
 </div>
 <div class="guide-block combat-style"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 1 5 5-8 8-5-5Z"/><path d="m4 9-2 2 5 5 2-2"/></svg>Combat Style</h4>
 <p><strong>Marked Quarry</strong> — hunts 8% faster. Precise ranged attacks with consistent damage.</p>
@@ -342,17 +346,18 @@
 </article>
 
 <!-- RAVAGER -->
-<article class="class-card" id="ravager" style="--accent:#EB6A43">
+<article class="class-card" id="ravager">
 <div class="class-header">
 <div class="class-icon" aria-hidden="true"><img src="/assets/class-icons/ravager.webp" width="124" height="124" alt=""></div>
 <div class="class-title-block"><h3>Ravager</h3><span class="class-role-badge damage">Damage</span></div>
 <p class="class-desc">Aggressive heavy melee fighter built around breaking defenses. Highest raw damage in the game.</p>
 </div>
 <div class="class-body">
-<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Base Stats (from level 12)</h4>
-<div class="stat-row"><span class="stat-label">HP</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-hp" style="width:78%"></div></div><span class="stat-value">1280</span></div>
-<div class="stat-row"><span class="stat-label">Attack</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-atk" style="width:100%"></div></div><span class="stat-value">220</span></div>
-<div class="stat-row"><span class="stat-label">Defense</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-def" style="width:50%"></div></div><span class="stat-value">100</span></div>
+<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Class Base Stats</h4>
+<p class="stat-note">Class baseline before gear and bonuses, reached at level 12. Full bars mark the highest value for each stat across the nine classes.</p>
+<div class="stat-row"><span class="stat-label">HP</span><meter class="stat-meter stat-bar-hp" min="0" max="164" value="128" aria-label="HP compared with highest class baseline">128 of 164</meter><span class="stat-value" aria-hidden="true">128</span></div>
+<div class="stat-row"><span class="stat-label">Attack</span><meter class="stat-meter stat-bar-atk" min="0" max="22" value="22" aria-label="Attack compared with highest class baseline">22 of 22</meter><span class="stat-value" aria-hidden="true">22</span></div>
+<div class="stat-row"><span class="stat-label">Defense</span><meter class="stat-meter stat-bar-def" min="0" max="20" value="10" aria-label="Defense compared with highest class baseline">10 of 20</meter><span class="stat-value" aria-hidden="true">10</span></div>
 </div>
 <div class="guide-block combat-style"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 1 5 5-8 8-5-5Z"/><path d="m4 9-2 2 5 5 2-2"/></svg>Combat Style</h4>
 <p><strong>Bloodrush</strong> — hunts 14% faster, but takes 9% more damage. Restores a little HP after each kill. Fastest hunting class.</p>
@@ -411,17 +416,18 @@
 </article>
 
 <!-- HEXWEAVER -->
-<article class="class-card" id="hexweaver" style="--accent:#C4A0FA">
+<article class="class-card" id="hexweaver">
 <div class="class-header">
 <div class="class-icon" aria-hidden="true"><img src="/assets/class-icons/hexweaver.webp" width="124" height="124" alt=""></div>
 <div class="class-title-block"><h3>Hexweaver</h3><span class="class-role-badge damage">Damage</span></div>
 <p class="class-desc">Arcane damage caster weaving hexes through wand and focus. Damage over time, enemy weakening and burst spells.</p>
 </div>
 <div class="class-body">
-<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Base Stats (from level 12)</h4>
-<div class="stat-row"><span class="stat-label">HP</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-hp" style="width:66%"></div></div><span class="stat-value">1080</span></div>
-<div class="stat-row"><span class="stat-label">Attack</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-atk" style="width:77%"></div></div><span class="stat-value">170</span></div>
-<div class="stat-row"><span class="stat-label">Defense</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-def" style="width:55%"></div></div><span class="stat-value">110</span></div>
+<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Class Base Stats</h4>
+<p class="stat-note">Class baseline before gear and bonuses, reached at level 12. Full bars mark the highest value for each stat across the nine classes.</p>
+<div class="stat-row"><span class="stat-label">HP</span><meter class="stat-meter stat-bar-hp" min="0" max="164" value="108" aria-label="HP compared with highest class baseline">108 of 164</meter><span class="stat-value" aria-hidden="true">108</span></div>
+<div class="stat-row"><span class="stat-label">Attack</span><meter class="stat-meter stat-bar-atk" min="0" max="22" value="17" aria-label="Attack compared with highest class baseline">17 of 22</meter><span class="stat-value" aria-hidden="true">17</span></div>
+<div class="stat-row"><span class="stat-label">Defense</span><meter class="stat-meter stat-bar-def" min="0" max="20" value="11" aria-label="Defense compared with highest class baseline">11 of 20</meter><span class="stat-value" aria-hidden="true">11</span></div>
 </div>
 <div class="guide-block combat-style"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 1 5 5-8 8-5-5Z"/><path d="m4 9-2 2 5 5 2-2"/></svg>Combat Style</h4>
 <p><strong>Withering Hex</strong> — hunts 7% faster and takes 5% less damage.</p>
@@ -480,17 +486,18 @@
 </article>
 
 <!-- KNIFE DANCER -->
-<article class="class-card" id="knife-dancer" style="--accent:#E968AF">
+<article class="class-card" id="knife-dancer">
 <div class="class-header">
 <div class="class-icon" aria-hidden="true"><img src="/assets/class-icons/knife_dancer.webp" width="124" height="124" alt=""></div>
 <div class="class-title-block"><h3>Knife Dancer</h3><span class="class-role-badge damage">Damage</span></div>
 <p class="class-desc">Fast melee attacker built around precision, crits and execution. High skill ceiling, devastating when mastered.</p>
 </div>
 <div class="class-body">
-<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Base Stats (from level 12)</h4>
-<div class="stat-row"><span class="stat-label">HP</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-hp" style="width:65%"></div></div><span class="stat-value">1060</span></div>
-<div class="stat-row"><span class="stat-label">Attack</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-atk" style="width:100%"></div></div><span class="stat-value">220</span></div>
-<div class="stat-row"><span class="stat-label">Defense</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-def" style="width:50%"></div></div><span class="stat-value">100</span></div>
+<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Class Base Stats</h4>
+<p class="stat-note">Class baseline before gear and bonuses, reached at level 12. Full bars mark the highest value for each stat across the nine classes.</p>
+<div class="stat-row"><span class="stat-label">HP</span><meter class="stat-meter stat-bar-hp" min="0" max="164" value="106" aria-label="HP compared with highest class baseline">106 of 164</meter><span class="stat-value" aria-hidden="true">106</span></div>
+<div class="stat-row"><span class="stat-label">Attack</span><meter class="stat-meter stat-bar-atk" min="0" max="22" value="22" aria-label="Attack compared with highest class baseline">22 of 22</meter><span class="stat-value" aria-hidden="true">22</span></div>
+<div class="stat-row"><span class="stat-label">Defense</span><meter class="stat-meter stat-bar-def" min="0" max="20" value="10" aria-label="Defense compared with highest class baseline">10 of 20</meter><span class="stat-value" aria-hidden="true">10</span></div>
 </div>
 <div class="guide-block combat-style"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 1 5 5-8 8-5-5Z"/><path d="m4 9-2 2 5 5 2-2"/></svg>Combat Style</h4>
 <p><strong>Blade Rhythm</strong> — hunts 13% faster and takes 12% less damage. Second fastest hunter in the game.</p>
@@ -554,17 +561,18 @@
 <header class="section-heading"><p class="eyebrow"><span class="ornament" aria-hidden="true"></span> Support classes</p><h2>Mend and <em>shield.</em></h2><p class="intro">Supports keep the party alive and empowered. Healing, barriers, buffs and enemy weakening — the backbone of every group.</p></header>
 
 <!-- DAWNKEEPER -->
-<article class="class-card" id="dawnkeeper" style="--accent:#F1DE75">
+<article class="class-card" id="dawnkeeper">
 <div class="class-header">
 <div class="class-icon" aria-hidden="true"><img src="/assets/class-icons/dawnkeeper.webp" width="124" height="124" alt=""></div>
 <div class="class-title-block"><h3>Dawnkeeper</h3><span class="class-role-badge support">Support</span></div>
 <p class="class-desc">Solar support focused on healing, cleansing and protection. The primary healer of Veldryn.</p>
 </div>
 <div class="class-body">
-<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Base Stats (from level 12)</h4>
-<div class="stat-row"><span class="stat-label">HP</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-hp" style="width:72%"></div></div><span class="stat-value">1180</span></div>
-<div class="stat-row"><span class="stat-label">Attack</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-atk" style="width:64%"></div></div><span class="stat-value">140</span></div>
-<div class="stat-row"><span class="stat-label">Defense</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-def" style="width:65%"></div></div><span class="stat-value">130</span></div>
+<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Class Base Stats</h4>
+<p class="stat-note">Class baseline before gear and bonuses, reached at level 12. Full bars mark the highest value for each stat across the nine classes.</p>
+<div class="stat-row"><span class="stat-label">HP</span><meter class="stat-meter stat-bar-hp" min="0" max="164" value="118" aria-label="HP compared with highest class baseline">118 of 164</meter><span class="stat-value" aria-hidden="true">118</span></div>
+<div class="stat-row"><span class="stat-label">Attack</span><meter class="stat-meter stat-bar-atk" min="0" max="22" value="14" aria-label="Attack compared with highest class baseline">14 of 22</meter><span class="stat-value" aria-hidden="true">14</span></div>
+<div class="stat-row"><span class="stat-label">Defense</span><meter class="stat-meter stat-bar-def" min="0" max="20" value="13" aria-label="Defense compared with highest class baseline">13 of 20</meter><span class="stat-value" aria-hidden="true">13</span></div>
 </div>
 <div class="guide-block combat-style"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 1 5 5-8 8-5-5Z"/><path d="m4 9-2 2 5 5 2-2"/></svg>Combat Style</h4>
 <p><strong>Sunlit Guard</strong> — hunts 7% faster and takes 6% less damage. A steady hunter and the primary healer.</p>
@@ -613,7 +621,8 @@
 </div>
 <div class="guide-block tip-block"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1a5 5 0 0 0-3 9v2h6v-2a5 5 0 0 0-3-9Z"/><path d="M7 14h4M8 16h2"/></svg>Quick Start Tips</h4>
 <ul class="tips">
-<li>Dawn Mend auto-targets the lowest-HP ally. Focus on timing, not targeting.</li>
+<li>Starter skills in 2.0.7: Sun Smite and Sunthread (level 1). Deal damage while Sunthread restores health over time.</li>
+<li>Dawn Mend unlocks at level 10 and auto-targets the lowest-HP ally.</li>
 <li>Build Radiance with Sun Smite between heals, then Solar Hymn for party-wide recovery.</li>
 <li>Purifying Light is essential for cleansable debuffs — learn which bosses need it.</li>
 <li>Mercy gems are your best friend — overheal becomes shields.</li>
@@ -623,17 +632,18 @@
 </article>
 
 <!-- STONECALLER -->
-<article class="class-card" id="stonecaller" style="--accent:#54C8BE">
+<article class="class-card" id="stonecaller">
 <div class="class-header">
 <div class="class-icon" aria-hidden="true"><img src="/assets/class-icons/stonecaller.webp" width="124" height="124" alt=""></div>
 <div class="class-title-block"><h3>Stonecaller</h3><span class="class-role-badge support">Support</span></div>
 <p class="class-desc">Earth-and-storm support caster using resonance, geomancy and totems. The hybrid support with real damage potential.</p>
 </div>
 <div class="class-body">
-<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Base Stats (from level 12)</h4>
-<div class="stat-row"><span class="stat-label">HP</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-hp" style="width:73%"></div></div><span class="stat-value">1200</span></div>
-<div class="stat-row"><span class="stat-label">Attack</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-atk" style="width:91%"></div></div><span class="stat-value">200</span></div>
-<div class="stat-row"><span class="stat-label">Defense</span><div class="stat-bar-wrap"><div class="stat-bar stat-bar-def" style="width:60%"></div></div><span class="stat-value">120</span></div>
+<div class="guide-block"><h4><svg class="si" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1"/><rect x="7" y="4" width="4" height="13" rx="1"/><rect x="13" y="7" width="4" height="10" rx="1"/></svg>Class Base Stats</h4>
+<p class="stat-note">Class baseline before gear and bonuses, reached at level 12. Full bars mark the highest value for each stat across the nine classes.</p>
+<div class="stat-row"><span class="stat-label">HP</span><meter class="stat-meter stat-bar-hp" min="0" max="164" value="120" aria-label="HP compared with highest class baseline">120 of 164</meter><span class="stat-value" aria-hidden="true">120</span></div>
+<div class="stat-row"><span class="stat-label">Attack</span><meter class="stat-meter stat-bar-atk" min="0" max="22" value="20" aria-label="Attack compared with highest class baseline">20 of 22</meter><span class="stat-value" aria-hidden="true">20</span></div>
+<div class="stat-row"><span class="stat-label">Defense</span><meter class="stat-meter stat-bar-def" min="0" max="20" value="12" aria-label="Defense compared with highest class baseline">12 of 20</meter><span class="stat-value" aria-hidden="true">12</span></div>
 </div>
 <div class="guide-block combat-style"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 1 5 5-8 8-5-5Z"/><path d="m4 9-2 2 5 5 2-2"/></svg>Combat Style</h4>
 <p><strong>Earthen Ward</strong> — takes 9% less damage in hunts. A tanky support at the cost of a slower hunt.</p>
@@ -683,7 +693,8 @@
 <div class="guide-block tip-block"><h4><svg class="si" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 1a5 5 0 0 0-3 9v2h6v-2a5 5 0 0 0-3-9Z"/><path d="M7 14h4M8 16h2"/></svg>Quick Start Tips</h4>
 <ul class="tips">
 <li>Highest Attack of any support — don't be afraid to deal damage between shields.</li>
-<li>Resonant Armor shields the most threatened ally. Prioritize the tank.</li>
+<li>Starter skills in 2.0.7: Thunder Totem and River Stone (level 1). Use damage and healing together.</li>
+<li>Resonant Armor unlocks at level 10 and shields the most threatened ally.</li>
 <li>Thunder Totem's enemy vulnerability helps the whole party's damage.</li>
 <li>Stonecaller is the more versatile support; Dawnkeeper is the stronger pure healer.</li>
 </ul>
@@ -696,7 +707,7 @@
 <div class="guide-footer-cta">
 <p class="eyebrow"><span class="ornament" aria-hidden="true"></span> Ready to begin? <span class="ornament" aria-hidden="true"></span></p>
 <h2>Your legend <em>awaits.</em></h2>
-<div class="actions" style="justify-content:center">
+<div class="actions">
 <a class="store-badge" href="https://play.google.com/store/apps/details?id=com.elroybenjamins.veldryn" rel="noopener"><img src="/brand/google-play-en.svg" width="239" height="71" alt="Get it on Google Play"></a>
 <a class="store-badge store-ios" href="#"><img src="/brand/app-store-en.svg" width="240" height="80" alt="Coming soon on the App Store"></a>
 </div>

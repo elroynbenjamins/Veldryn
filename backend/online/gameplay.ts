@@ -34,6 +34,8 @@ import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/g
 export interface GameplayServices{
  /** Explicit isolated Party Event B candidate only. Default live co-op never sets this. */
  partyEventFormationAuthority?:boolean;
+ /** Future Party Sigil gear deterministic mint secret, server-only; no secret means no new gear purchase. */
+ partySigilGearSecretV1?:string;
  /** Default-off achievement receipt routes; enable only after schema/auth validation. */
  achievementReceiptsEnabled?:boolean;
  /** Hidden modes this account may see in its menu. Presentation only: each mode's own function checks its gate again. */

@@ -5,6 +5,8 @@ import {itemRarity,type ItemRarity} from './item-rarity';
 import {normalizeGemRollPercentV1} from '../content/gems-v1';
 import {isWeaponBonusRollVersion,normalizeWeaponBonuses,rollWeaponBonuses,WEAPON_BONUS_ROLL_VERSION,type WeaponBonusRollVersion} from './weapon-bonus-rolls';
 import {isEquipmentBonusRollVersion,normalizeEquipmentBonuses,rollEquipmentBonuses,equipmentBonusMintVersion} from './equipment-bonus-rolls';
+import {partyEventPreferredAffixV1,PARTY_EVENT_GEAR_MINT_VERSION} from '../content/party-event-gear-affix-v1';
+import type {WeaponBonusStat} from './weapon-bonus-rolls';
 import {isWorldBossGatheringItemId,normalizeWorldBossGatheringRoll} from './world-boss-gathering-gear';
 
 export const MAX_CRAFTED_GEAR_INSTANCES=500;
@@ -69,6 +71,7 @@ export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]
         // A World Boss piece keeps its source and roll; a record whose roll does not validate stays owned but inert.
         const quality=isValidCraftedGearQuality(row.quality)?row.quality:undefined;
         const gatheringRoll=normalizeWorldBossGatheringRoll(item.id,rarity,quality,row.gatheringRoll);
+        const partyMint=row.acquireSource==='party_event_chest'&&row.partyGearMintVersion===PARTY_EVENT_GEAR_MINT_VERSION&&partyEventPreferredAffixV1(item.id)!==undefined;
         return [{
           id:String(row.id).slice(0,180),itemId:item.id,ownerCharacterId:String(row.ownerCharacterId).slice(0,120),rarity,
           // Preserve absence as a legacy marker. In particular, do not invent an authoritative Forge roll.
@@ -79,7 +82,8 @@ export function normalizeCraftedGearInstances(raw:unknown):CraftedGearInstance[]
           weaponBonusRollVersion:version,
           equipmentBonuses:normalizeEquipmentBonuses(item.id,rarity,row.equipmentBonuses,row.equipmentBonusRollVersion),
           equipmentBonusRollVersion:isEquipmentBonusRollVersion(row.equipmentBonusRollVersion)?row.equipmentBonusRollVersion:undefined,
-          acquireSource:row.acquireSource==='world_boss_chest'&&isWorldBossGatheringItemId(item.id)?'world_boss_chest' as const:'craft' as const,
+          acquireSource:partyMint?'party_event_chest' as const:row.acquireSource==='world_boss_chest'&&isWorldBossGatheringItemId(item.id)?'world_boss_chest' as const:'craft' as const,
+          ...(partyMint?{partyGearMintVersion:PARTY_EVENT_GEAR_MINT_VERSION}:{}),
           ...(gatheringRoll?{gatheringRoll}:{}),sourceReceiptKey:String(row.sourceReceiptKey??row.id).slice(0,200),
           createdAtMs:Math.max(0,Math.floor(Number(row.createdAtMs)||0)),
           enhancement:{rank:Math.max(0,Math.min(4,Math.floor(Number(enhancement.rank)||0))),failures:Math.max(0,Math.floor(Number(enhancement.failures)||0)),statGemId:typeof enhancement.statGemId==='string'?enhancement.statGemId:undefined,effectGemId:typeof enhancement.effectGemId==='string'?enhancement.effectGemId:undefined,statGemRollPercent:normalizeGemRollPercentV1(enhancement.statGemRollPercent),effectGemRollPercent:normalizeGemRollPercentV1(enhancement.effectGemRollPercent),gemIds:Array.isArray(enhancement.gemIds)?enhancement.gemIds.filter((x:any)=>typeof x==='string').slice(0,2):[]},
@@ -169,10 +173,10 @@ export function effectiveOwnedGearRarity(state:GameState,itemId:string,ownerChar
   return bestCraftedInstanceForItem(state,itemId,ownerCharacterId)?.rarity??itemRarity(itemDef(itemId));
 }
 
-export function draftCraftedGearInstance(args:{itemId:string;ownerCharacterId:string;jobId:string;createdAtMs:number;roll:number;forgeRarityBonusPercent?:number}):CraftedGearInstance{
+export function draftCraftedGearInstance(args:{itemId:string;ownerCharacterId:string;jobId:string;createdAtMs:number;roll:number;forgeRarityBonusPercent?:number;preferredBonusStat?:WeaponBonusStat}):CraftedGearInstance{
   const rarity=craftedGearRarity(args.itemId,args.roll,args.forgeRarityBonusPercent);
-  const weaponBonuses=rollWeaponBonuses(args.itemId,rarity,args.jobId,args.roll);
-  const equipmentBonuses=rollEquipmentBonuses(args.itemId,rarity,args.jobId,args.roll);
+  const weaponBonuses=rollWeaponBonuses(args.itemId,rarity,args.jobId,args.roll,args.preferredBonusStat);
+  const equipmentBonuses=rollEquipmentBonuses(args.itemId,rarity,args.jobId,args.roll,args.preferredBonusStat);
   return {
     id:`gear:${args.ownerCharacterId}:${args.jobId}`,itemId:args.itemId,ownerCharacterId:args.ownerCharacterId,
     rarity,quality:craftedGearQualityRoll(args.roll,args.jobId),

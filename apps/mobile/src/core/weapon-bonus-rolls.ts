@@ -173,15 +173,16 @@ export function weaponBonusConfig(itemId:string,rarity:ItemRarity,version:Weapon
 }
 
 /** Trusted claim-roll + receipt seeded; independent of rarity/quality and stable across retries. */
-export function rollWeaponBonuses(itemId:string,rarity:ItemRarity,receiptKey:string,trustedRoll:number):WeaponBonusRoll[]|undefined{
+export function rollWeaponBonuses(itemId:string,rarity:ItemRarity,receiptKey:string,trustedRoll:number,preferred?:WeaponBonusStat):WeaponBonusRoll[]|undefined{
   if(!Number.isFinite(trustedRoll)||trustedRoll<0||trustedRoll>=1)throw new Error('Invalid trusted weapon roll');
   const cfg=weaponBonusConfig(itemId,rarity);
   if(!cfg)return undefined;
+  if(preferred!==undefined&&!cfg.pool.includes(preferred))throw new Error('Invalid preferred weapon affix');
   const pool=[...cfg.pool],out:WeaponBonusRoll[]=[];
   const seed=`${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for(let index=0;index<cfg.count;index++){
     const statUnit=deterministicCraftRarityRoll(`weapon-affix:v9:stat:${seed}:${index}`);
-    const position=Math.min(pool.length-1,Math.floor(statUnit*pool.length));
+    const position=index===0&&preferred!==undefined?pool.indexOf(preferred):Math.min(pool.length-1,Math.floor(statUnit*pool.length));
     const [stat]=pool.splice(position,1); // Two bonuses must have different stat types.
     const valueUnit=deterministicCraftRarityRoll(`weapon-affix:v9:value:${seed}:${index}`);
     const range=weaponBonusRange(cfg.tier,stat,WEAPON_BONUS_ROLL_VERSION,rarity)!;

@@ -1,3 +1,4 @@
+import {mintPartySigilGearV2,partySigilGearSecretValidV2} from './party-sigil-gear-mint-v2';
 /**
  * Party Events: the co-op Edge controller.
  *
@@ -302,12 +303,22 @@ export function makePartyEventController(services:GameplayServices){
     shopEnabled:snapshot.shopEnabled===true,highestCharacterLevel:count(snapshot.highestCharacterLevel,'invalid_party_sigil_snapshot'),ownedOfferIds:snapshot.ownedOfferIds,ownedNameStyleIds:snapshot.ownedNameStyleIds,
     // An offer this build does not know is ignored; one the database has not released is shown locked.
     offers:PARTY_SIGIL_SHOP_CATALOG_V1.map(offer=>({offerId:offer.id,price:live.get(offer.id)?.price??offer.sigils,
-     available:live.get(offer.id)?.enabled===true}))};
+     available:live.get(offer.id)?.enabled===true&&(offer.grant.kind!=='gear_chest'||partySigilGearSecretValidV2(services.partySigilGearSecretV1))}))};
   },
   async purchase(accountId:string,offerId:unknown,request:unknown):Promise<Row>{
-   if(typeof offerId!=='string'||!partySigilOfferV1(offerId))throw new GameplayError('invalid_party_sigil_shop_request');
-   if(typeof request!=='string'||!/^[A-Za-z0-9_-]{8,128}$/.test(request))throw new GameplayError('invalid_party_sigil_shop_request');
-   return rpc<Row>('party_sigil_shop_purchase_server_v1',{p_account_id:accountId,p_offer_id:offerId,p_request_id:request,p_roll:services.randomRoll()});
+   const offer=typeof offerId==='string'?partySigilOfferV1(offerId):undefined;
+   if(!offer||typeof request!=='string'||!/^[A-Za-z0-9_-]{8,128}$/.test(request))throw new GameplayError('invalid_party_sigil_shop_request');
+   const context={p_account_id:accountId,p_offer_id:offer.id,p_request_id:request};
+   if(offer.grant.kind!=='gear_chest')return rpc<Row>('party_sigil_shop_purchase_server_v1',{...context,p_roll:services.randomRoll()});
+   // Read a committed receipt first, even after the gear feature or secret
+   // has been turned off. Never use the legacy raw-stack purchase lane.
+   const quote=await rpc<{receipt?:Row;revision?:number;ownerCharacterId?:string}>('party_sigil_gear_quote_server_v2',context);
+   if(quote.receipt)return quote.receipt;
+   const secret=services.partySigilGearSecretV1;
+   if(!partySigilGearSecretValidV2(secret))throw new GameplayError('party_sigil_offer_unavailable');
+   if(!Number.isSafeInteger(quote.revision)||!quote.ownerCharacterId)throw new GameplayError('invalid_party_sigil_storage');
+   const minted=mintPartySigilGearV2({accountId,ownerCharacterId:quote.ownerCharacterId,offerId:offer.id,requestId:request,tier:offer.grant.tier,secret});
+   return rpc<Row>('party_sigil_gear_purchase_server_v2',{...context,p_expected_revision:quote.revision,p_item_roll:minted.itemRoll,p_copy:minted.copy});
   },
  };
  return controller;

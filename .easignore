@@ -36,17 +36,17 @@ backend/.*/
 
 # Non-mobile / build-unnecessary repo content
 control-center/
-docs/
-marketing/
-tools/
-supabase/
-output/
-artifacts/
-sites/
-review-screens/
-work/
-design-concepts/
-website/
+/docs/
+/marketing/
+/tools/
+/supabase/
+/output/
+/artifacts/
+/sites/
+/review-screens/
+/work/
+/design-concepts/
+/website/
 .codex-tmp/
 .codex-attachments/
 .wrangler/

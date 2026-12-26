@@ -108,6 +108,6 @@ const strings=node=>typeof node==='string'?node:Array.isArray(node)?node.map(str
 
 
  const app=fs.readFileSync(path.join(src,'../App.tsx'),'utf8'),policy=fs.readFileSync(path.join(src,'core/feature-hub-routes.ts'),'utf8');
- assert.match(policy,/route==='WorldBoss'/);assert.match(app,/worldBossChatDock=tab==='WorldBoss'&&onlineConfigured&&v2ChatEnabled/);assert.match(app,/chat=\{tab==='WorldBoss'\?undefined:/);assert.match(app,/tab!=='WorldBoss'\|\|worldBossRankingsVisible/);
+ assert.match(policy,/route==='WorldBoss'/);assert.match(app,/worldBossChatDock=tab==='WorldBoss'&&onlineConfigured&&v2ChatEnabled/);assert.match(app,/chat=\{tab==='WorldBoss'\?undefined:/);assert.match(app,/featureHubChatOverlayAllowed\(tab,worldBossRankingsVisible\)/);assert.equal(require('../../../tools/lib/app-source.cjs').src('core/feature-hub-routes.ts').featureHubChatOverlayAllowed('WorldBoss',false),false);assert.equal(require('../../../tools/lib/app-source.cjs').src('core/feature-hub-routes.ts').featureHubChatOverlayAllowed('WorldBoss',true),true);
  console.log('PASS: real WorldBossScreen two-fighter setup, mission-active unique companions, selected bag/bank stock, review, Camp/Rewards, public ranking names + guild tags, no last party or per-player identity fetch, 25 loaded ranks, collection-only purchases/reflow, ranking-only chat and cleanup');
 })().catch(error=>{console.error(error);process.exitCode=1;});

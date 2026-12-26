@@ -90,8 +90,16 @@ for(const file of ['EquipmentPreview.tsx','ForgeClaimAllSummaryModal.tsx']){
 }
 assert.ok(equipmentCompareSource.includes('formatBonus(weaponBonusDisplayDelta(change.deltaBps))'));
 const disciplineSource=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
-assert.ok(disciplineSource.includes("contentText(language,selectedDefinition.name)"));
-assert.ok(disciplineSource.includes('germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))'));
+assert.ok(disciplineSource.includes("classCodexText(language,'Class passives')"));
+assert.ok(disciplineSource.includes("classCodexText(language,'One Combat skill improves these bonuses up to level 60.')"));
+assert.ok(disciplineSource.includes('classCodexText(language,row.label)'));
+assert.ok(disciplineSource.includes("germanPercentSpacing(language,'+'+row.percent+'%')"));
+const {classCodexText}=appSource('i18n/class-codex.ts');
+assert.equal(classCodexText('de','Class passives'),'Passive Klassenboni');
+assert.equal(classCodexText('de','One Combat skill improves these bonuses up to level 60.'),'Eine Kampffertigkeit steigert diese Boni bis Stufe 60.');
+assert.equal(classCodexText('ru','Hunt damage'),'Урон на охоте');
+assert.equal(classCodexText('ru','Healing'),'Лечение');
+assert.equal(appSource('i18n/weapon-bonus-ux.ts').germanPercentSpacing('de','+6%'),'+6 %');
 const regionalReplaySource=fs.readFileSync(path.join(root,'src/components/RegionalCombatPanel.tsx'),'utf8');
 assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalReplaySource.includes("contentText(language,intel.remaining===1?'Guaranteed in ≤1 eligible victory':"));
 assert.ok(fs.readFileSync(path.join(root,'src/i18n/gap-rows/de.ts'),'utf8').includes('"Guaranteed in ≤1 eligible victory":"Garantiert nach spätestens einem gewerteten Sieg"'));

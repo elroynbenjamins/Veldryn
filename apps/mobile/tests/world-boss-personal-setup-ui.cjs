@@ -30,11 +30,11 @@ const deps={
  '../theme/profile-border-assets':{profileBorderSourceById:new Map()},'../theme/profile-background-assets':{profileBackgroundPreviewById:new Map()},'../theme/dungeon-shop-pet-art':{dungeonShopPetMediumArtSource:()=>1,dungeonShopPetArtSource:()=>1},
  '../components/ItemArtwork':{ItemArtwork:p=>React.createElement('Image',p)},'../content/items':{itemDef:id=>({id,name:names[id]??id})},
  '../content/skills-v2-preview':{SKILLS_V2_CLASS_NAMES:{IRONWARDEN:'Ironwarden',DAWNKEEPER:'Dawnkeeper'}},'../i18n/starter-item-names':{localizedItemName:(_l,id)=>names[id]??id},
- '../components/WorldSigilIcon':{WorldSigilIcon:()=>null},'../core/item-rarity':{GEAR_RARITIES:[]},'../components/WorldBossBattleStage':{WorldBossBattleStage:()=>null},'../theme/world-boss-art':{worldBossArt:()=>undefined},
+ '../components/WorldSigilIcon':{WorldSigilIcon:()=>null},'../core/item-rarity':{GEAR_RARITIES:[]},'../components/WorldBossBattleStage':{WorldBossBattleStage:()=>null},'../theme/world-boss-art':load('theme/world-boss-art.ts',Object.fromEntries(['hollowroot','sunscar','frostmarch','preparation'].flatMap(dir=>fs.readdirSync(path.join(src,'../assets/world-bosses',dir)).filter(file=>file.endsWith('.webp')).map(file=>{const rel='../../assets/world-bosses/'+dir+'/'+file;return [rel,rel];})))),
 };
 const {WorldBossScreen}=load('screens/WorldBossScreen.tsx',deps);
 const party=[{characterId:'tank',name:'Aldric',classId:'IRONWARDEN',role:'tank',level:25,combatPower:100,companionId:'UNIT_001'},{characterId:'support',name:'Mirelle',classId:'DAWNKEEPER',role:'support',level:25,combatPower:100,companionId:'UNIT_002'}];
-const prep={party,personalRoster:party,personalSetupVersion:'wb_personal_v113',tonics:[],personalTonics:[{itemId:'WARD_TONIC',name:'Ward Tonic',quantity:2,bagQuantity:1,bankQuantity:1},{itemId:'VIGOR_TONIC',name:'Vigor Tonic',quantity:1,bagQuantity:0,bankQuantity:1}],personalCompanions:[{id:'UNIT_001',expedition:true,scouting:false},{id:'UNIT_002',expedition:false,scouting:true}],personalLoadouts:[{characterId:'tank',defaultId:'boss-loadout',loadouts:[{id:'boss-loadout',name:'Boss Build'}],companionId:'UNIT_001'},{characterId:'support',defaultId:null,loadouts:[],companionId:'UNIT_002'}],saveRevision:7,supplies:[],campBundles:null,campGoals:null};
+const prep={party,personalRoster:party,personalSetupVersion:'wb_personal_v113',tonics:[],personalTonics:[{itemId:'WARD_TONIC',name:'Ward Tonic',quantity:2,bagQuantity:1,bankQuantity:1},{itemId:'VIGOR_TONIC',name:'Vigor Tonic',quantity:1,bagQuantity:0,bankQuantity:1}],personalCompanions:[{id:'UNIT_001',expedition:true,scouting:false},{id:'UNIT_002',expedition:false,scouting:true}],personalLoadouts:[{characterId:'tank',defaultId:'boss-loadout',loadouts:[{id:'boss-loadout',name:'Boss Build'}],companionId:'UNIT_001'},{characterId:'support',defaultId:null,loadouts:[],companionId:'UNIT_002'}],saveRevision:7,supplies:[{track:'fortifications',materials:[{itemId:'WOOD',name:'Wood',quantity:1,held:1}],affordable:true},{track:'fieldProvisions',materials:[{itemId:'FOOD',name:'Food',quantity:2,held:1}],affordable:false},{track:'siegecraft',materials:[{itemId:'ORE',name:'Ore',quantity:1,held:1}],affordable:true}],campBundles:{fortifications:0,fieldProvisions:1,siegecraft:2},campGoals:{tier1At:5,tier2At:10}};
 const listed=(itemId,name,slot,price,state)=>({item:{shelf:'featured',itemId,name,slot,price,rarity:'epic',activeBonus:null},state,bought:state==='owned'?1:0,limit:1});
 const featured=[listed('WBS_HOLLOWROOT_EMOTE','Rooted','emote',120,'owned'),listed('WBS_HOLLOWROOT_BORDER','Living Roots Border','border',180,'available'),listed('WBS_HOLLOWROOT_BACKGROUND','Heartwood Sanctuary','background',240,'closed'),listed('WBS_HOLLOWROOT_PET','Heartwood Sprout','pet',360,'insufficient_sigils')];
 const view={eventId:'event',bossId:'hollowroot',startsAtMs:Date.now()-1,endsAtMs:Date.now()+3600000,open:true,phase:'exposed',remainingBps:6600,defeated:false,worldMaxHp:100,remainingHp:66,campLevels:{fortifications:0,fieldProvisions:0,siegecraft:0},attemptsLeft:3,donationsLeft:2,sigilsThisEvent:0,sigilCap:100,impactTotal:0,creditedTotal:0,pendingRequestId:null,attempts:[],chests:[],walletBalance:260,shop:{featured,utility:[{item:{name:'Legacy utility',shelf:'utility'}}],archive:[{item:{name:'Legacy archive',shelf:'featured'}}],rotatesInMs:1000},preparation:prep,earlier:[],waitingRewards:0,deliveredRewards:0};
@@ -69,6 +69,25 @@ const strings=node=>typeof node==='string'?node:Array.isArray(node)?node.map(str
  assert.deepEqual(calls[0][4],{schema:'wb_personal_v113',fighters:[{characterId:'tank',companionId:'UNIT_001',loadoutId:'boss-loadout',tonicItemId:'WARD_TONIC'},{characterId:'support',companionId:'UNIT_002',loadoutId:null,tonicItemId:'WARD_TONIC'}]});
  assert.equal(refresh,1);
  await tap(button('War camp'));assert.ok(button('War camp'));assert.ok(!button('Review attack'),'War Camp does not expose attack as a donation action');
+ const checkPreparationArt=()=>{
+  for(const [name,file,itemId] of [['Fortifications','fortifications','WOOD'],['Field Provisions','field-provisions','FOOD'],['Siegecraft','siegecraft','ORE']]){
+   const art=r.root.findAllByType('Image').filter(n=>n.props.source==='../../assets/world-bosses/preparation/'+file+'.webp');
+   assert.equal(art.length,1,'one track icon for '+name);assert.equal(art[0].props.accessible,false);assert.equal(art[0].props.resizeMode,'contain');
+   const sprite=fs.readFileSync(path.join(src,'../assets/world-bosses/preparation',file+'.webp'));
+   assert.equal(sprite.toString('ascii',0,4),'RIFF');assert.equal(sprite.toString('ascii',8,16),'WEBPVP8L');
+   assert.equal(sprite[20],0x2f,'lossless WebP header');const bits=sprite.readUInt32LE(21);
+   assert.equal((bits&0x3fff)+1,96);assert.equal(((bits>>>14)&0x3fff)+1,96);assert.equal((bits>>>28)&1,1,'alpha channel retained');
+   assert.equal(art[0].props.style.width,32);assert.equal(art[0].props.style.flexShrink,0);
+   assert.ok(r.root.findAllByType('Image').some(n=>n.props.itemId===itemId),'actual material icon is unchanged');
+   assert.equal(!!label('Donate · '+name).props.disabled,name==='Field Provisions');
+  }
+ };
+ checkPreparationArt();
+ dimensions={width:320,height:650,fontScale:1.6};
+ await act(async()=>r.update(React.createElement(WorldBossScreen,{api,onClose(){},onSaveChanged(){refresh++;},rankingsChatDock:React.createElement('RankChatDock'),onRankingsVisibilityChange:v=>visible.push(v)})));
+ checkPreparationArt();dimensions={width:390,height:844,fontScale:1};
+ await act(async()=>r.update(React.createElement(WorldBossScreen,{api,onClose(){},onSaveChanged(){refresh++;},rankingsChatDock:React.createElement('RankChatDock'),onRankingsVisibilityChange:v=>visible.push(v)})));
+
  await tap(button('Rewards'));assert.ok(r.root.findAllByType('Text').some(n=>strings(n.props.children)==='Locked reward'));
  assert.equal(r.root.findAllByType('RankChatDock').length,0);
  await tap(button('Rankings'));assert.equal(r.root.findAllByType('RankChatDock').length,1);assert.equal(visible.at(-1),true);

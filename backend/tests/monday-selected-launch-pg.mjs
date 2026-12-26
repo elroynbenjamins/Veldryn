@@ -16,7 +16,7 @@ const {worldBossAttemptsLeftV108}=require(built+'src/server/combat/v2/world-boss
 const root=new URL('../supabase/',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
 const wb=read('ops/world-boss-selected-first-20261228.sql'),party=read('ops/party-event-selected-first-20261228.sql'),attest=s=>s.replace("='NOT_VERIFIED'","='HOSTED_SIGNED_SELECTED_PREFLIGHT_VERIFIED'");
 const real=await makeRealPartyPg(),db=real?.db??await PGlite.create();
-const id=n=>String(n).padStart(8,'0')+'-4444-4444-8444-444444444444',accounts=[1,2,3,4,5].map(id),outsider=id(99),partyId=id(20),eventId='WB_20261228_HOLLOWROOT';
+const id=n=>String(n).padStart(8,'0')+'-4444-4444-8444-444444444444',accounts=[1,2,3,4,5].map(id),pushExtra=id(6),outsider=id(99),partyId=id(20),pushId=id(21),eventId='WB_20261228_HOLLOWROOT';
 const value=async(q,p=[])=>Object.values((await db.query(q,p)).rows[0]??{})[0];
 const fail=async(sql,pattern)=>{await assert.rejects(()=>db.exec(sql),pattern);await db.exec('rollback');};
 // Actual approved time constants are verified even in future CI reruns.
@@ -34,8 +34,8 @@ try{
  for(const {sql,name} of partyEventMigrations({startFence:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
  await db.exec(read('migrations/20261224170100_world_boss_runtime_v110.sql'));
  await db.exec(read('migrations/20261226115540_world_boss_flexible_schedule_v116.sql'));
- for(const accountId of [...accounts,outsider])await db.query('insert into auth.users(id) values($1)',[accountId]);
- for(const [i,accountId] of accounts.entries()){
+ for(const accountId of [...accounts,pushExtra,outsider])await db.query('insert into auth.users(id) values($1)',[accountId]);
+ for(const [i,accountId] of [...accounts,pushExtra].entries()){
   const state=wbAccountState('hollowroot',i<4?[{classId:'IRONWARDEN'},{classId:'DAWNKEEPER'}]:[{classId:'IRONWARDEN'}]);
   const needed=new Map();for(const bundle of worldBossSupplyBundlesV112(state,'hollowroot'))for(const m of bundle.materials)needed.set(m.itemId,Math.max(needed.get(m.itemId)??0,m.quantity*3));
   for(const [itemId,quantity] of needed)state.bank.stacks.push({itemId,quantity});
@@ -43,12 +43,15 @@ try{
   for(const ch of [c,...(state.otherCharacters??[]).map(r=>r.character)])await db.query('insert into public.characters(id,account_id,name,gold,class_id,level,xp) values($1,$2,$3,1000,$4,$5,$6)',[ch.id,accountId,'Synthetic '+i,ch.classId,ch.level,ch.xp]);
   await db.query('insert into public.character_wallets(character_id,gold) values($1,1000)',[c.id]);
   await db.query('insert into public.online_game_states(account_id,character_id,revision,state) values($1,$2,7,$3::jsonb)',[accountId,c.id,JSON.stringify(state)]);
-  await db.query("select private.live_mode_testers_add_v1($1,'','world_boss')",[accountId]);
-  if(i<4)await db.query("select private.live_mode_testers_add_v1($1,'','party_events')",[accountId]);
+  if(i<5)await db.query("select private.live_mode_testers_add_v1($1,'','world_boss')",[accountId]);
+  await db.query("select private.live_mode_testers_add_v1($1,'','party_events')",[accountId]);
  }
  const leader=await value('select character_id from public.online_game_states where account_id=$1',[accounts[0]]);
  await db.query("insert into public.parties(id,leader_account_id,leader_character_id,short_name) values($1,$2,$3,'FROST')",[partyId,accounts[0],leader]);
  for(const a of accounts.slice(0,4))await db.query('insert into public.party_members(party_id,account_id,character_id) select $1,account_id,character_id from public.online_game_states where account_id=$2',[partyId,a]);
+ const pushLeader=await value('select character_id from public.online_game_states where account_id=$1',[accounts[4]]);
+ await db.query("insert into public.parties(id,leader_account_id,leader_character_id,short_name) values($1,$2,$3,'PUSH')",[pushId,accounts[4],pushLeader]);
+ for(const a of [accounts[4],pushExtra])await db.query('insert into public.party_members(party_id,account_id,character_id) select $1,account_id,character_id from public.online_game_states where account_id=$2',[pushId,a]);
  await fail(wb,/WB_MONDAY_PREFLIGHT_NOT_ATTESTED/);await fail(party,/PARTY_MONDAY_PREFLIGHT_NOT_ATTESTED/);
  assert.equal(await value('select count(*)::int from world_boss_v110.events'),0);
  const originalWB=await value("select current_value from public.ops_remote_config where config_key='feature.world_boss.live'");
@@ -84,13 +87,26 @@ try{
  const today=new Date(serverNow).toISOString().slice(0,10)+'T00:00:00Z';
  if(serverNow<approvedStart)await fail(attest(party),/PARTY_MONDAY_ADMISSION_OUTSIDE_DAY/);
  const rehearsal=attest(party.replace('2026-12-28T00:00:00Z',today));
+ const originalParty=await value("select current_value from public.ops_remote_config where config_key='feature.party_events_weekly.live'");
+ await db.exec("update public.ops_remote_config set current_value=jsonb_set(current_value,'{accounts}',(current_value->'accounts')-0) where config_key='feature.party_events_weekly.live'");
+ await fail(rehearsal,/PARTY_SELECTED_COHORT_CHANGED/);
+ await db.query("update public.ops_remote_config set current_value=$1::jsonb where config_key='feature.party_events_weekly.live'",[JSON.stringify(originalParty)]);
+ await db.query("update public.parties set status='disbanded' where id=$1",[pushId]);await fail(rehearsal,/PARTY_SELECTED_PARTIES_CHANGED/);
+ await db.query("update public.parties set status='active' where id=$1",[pushId]);
+ await db.query('update public.parties set leader_account_id=$2 where id=$1',[pushId,accounts[0]]);await fail(rehearsal,/PARTY_SELECTED_ROSTER_CHANGED/);
+ await db.query('update public.parties set leader_account_id=$2 where id=$1',[pushId,accounts[4]]);
+ await db.query('update public.party_members set account_id=$3 where party_id=$1 and account_id=$2',[pushId,pushExtra,accounts[0]]);await fail(rehearsal,/PARTY_SELECTED_ROSTER_OVERLAP/);
+ await db.query('update public.party_members set account_id=$3 where party_id=$1 and account_id=$2',[pushId,accounts[0],pushExtra]);
+ await db.query('update public.party_members set left_at=now() where party_id=$1 and account_id=$2',[pushId,pushExtra]);await fail(rehearsal,/PARTY_SELECTED_ROSTER_CHANGED/);
+ await db.query('update public.party_members set left_at=null where party_id=$1 and account_id=$2',[pushId,pushExtra]);
+ assert.equal(await value('select enabled from private.party_event_testing_v1 where id=1'),false);
  await db.exec(rehearsal);const setting=await value('select to_jsonb(t) from private.party_event_testing_v1 t where id=1');
  assert.equal(setting.enabled,true);assert.equal(setting.goal_speed,1);assert.equal(setting.paid_runs_per_week,1);
  assert.equal(await value('select count(*)::int from private.party_weekly_event_instances_v2'),0,'access script never impersonates leader or provisions Party event');
- const partyGate=await value("select private.live_mode_gate_v1('party_events')");assert.equal(partyGate.mode,'accounts');assert.equal(partyGate.accounts.length,4);assert.deepEqual(partyGate.testing,{refundable:true,unlimitedAttempts:false});
- assert.equal(await value('select private.party_event_formation_available_v1($1)',[accounts[0]]),true);
+ const partyGate=await value("select private.live_mode_gate_v1('party_events')");assert.equal(partyGate.mode,'accounts');assert.equal(partyGate.accounts.length,6);assert.deepEqual(partyGate.testing,{refundable:true,unlimitedAttempts:false});
+ for(const a of [...accounts,pushExtra])assert.equal(await value('select private.party_event_formation_available_v1($1)',[a]),true);
  assert.equal(await value('select private.party_event_formation_available_v1($1)',[outsider]),false);
  assert.equal(await value('select private.party_event_pays_xp_v1($1)',[accounts[0]]),false,'refundable trial does not pay irreversible xp');
  await db.exec(rehearsal);assert.deepEqual(await value('select to_jsonb(t) from private.party_event_testing_v1 t where id=1'),setting,'retry does not restart 14-day access');
- console.log('PASS selected FROST access only, full speed/one paid refundable run, selected/nonselected gate, no timer until leader starts, exact retry preserves expiry');
+ console.log('PASS selected FROST (4) and PUSH (2) access only, exact cohort/party/leader/overlap/leave mismatch rejection, full speed/one paid refundable run, selected/nonselected gate, no timer until leader starts, exact retry preserves expiry');
 }finally{await db.close();}

@@ -11,6 +11,8 @@ import {Pressable,Text,View,StyleSheet,useWindowDimensions} from 'react-native';
 import type {ClassId} from '../core/types';
 import {STAT_TREE_KIND_LABEL_V2,statTreeApplyV2,statTreeCanRefundV2,statTreeNodeStateV2,statTreePathSpentV2,statTreePointsV2,statTreeRouteV2,statTreeTakeRouteV2,statTreeV2,type StatTreeNodeV2} from '../core/stat-tree-concept-v2';
 import {treeCapNoticesV2,treeCappedDisplayTotalsV2,treeDisplayTotalsV2,treeDisplayGroupV2,type TreeDisplayRowV2} from '../core/stat-tree-display-v2';
+import {StatTreeLimitsV2} from './StatTreeLimitsV2';
+import type {TreeLimitReceiptV2} from '../core/stat-tree-limit-display-v2';
 import {gemFamilyV2} from '../content/gems-v2';
 import {statTalentPreviewV2,statTalentCooldownLabelV2} from '../core/stat-tree-talent-preview-v2';
 import {SOLO_HUNT_TALENTS_RELEASED} from '../core/release-flags';
@@ -28,7 +30,7 @@ const MAP_SIZE={small:8,notable:12,keystone:17} as const;
 const STAT_ICONS:Readonly<Record<string,StatIconKind>>={attackFlat:'attack',defenseFlat:'defense',maxHpFlat:'health',maxHpBps:'health',healingPowerFlat:'currentHealth',healingPowerBps:'currentHealth',accuracyFlat:'accuracy',accuracyBps:'accuracy',speedBps:'haste',abilityPowerBps:'potency',penetrationBps:'penetration',critDamageBps:'critDamage',evasionFlat:'evasion',hasteBps:'haste',critChanceBps:'critChance',damageReductionBps:'armor',retaliationBps:'retaliation',wardBps:'ward',shieldStrengthBps:'tenacity',physicalDamageBps:'physical',fireDamageBps:'fire',shadowDamageBps:'shadow',arcaneDamageBps:'arcane',natureDamageBps:'nature',arcaneResistanceBps:'resistance'};
 export const statTreeIconV2=(stat:string):StatIconKind=>STAT_ICONS[treeDisplayGroupV2(stat)]??'power';
 
-export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,blocked=false,confirmedTotals,pointsTotal,talentPreview=false}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;onSave?:()=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly TreeDisplayRowV2[];pointsTotal?:number;/** Local tester only; never means active combat mechanics. */talentPreview?:boolean}){
+export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,blocked=false,confirmedTotals,confirmedEffects,pointsTotal,talentPreview=false}:{classId:ClassId;level:number;taken:readonly string[];onChange:(next:readonly string[])=>void;onSave?:()=>void;footer?:ReactNode;blocked?:boolean;confirmedTotals?:readonly TreeDisplayRowV2[];confirmedEffects?:TreeLimitReceiptV2;pointsTotal?:number;/** Local tester only; never means active combat mechanics. */talentPreview?:boolean}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const language=useGameLanguage(),tx=(source:string,params?:Record<string,string|number>)=>textC(language,source,params);
  const {width:screen}=useWindowDimensions();
@@ -194,6 +196,7 @@ export function StatTreeBoardV2({classId,level,taken,onChange,onSave,footer,bloc
    {totals.length?<View style={s.bonusGrid}>{totals.map(row=><View key={row.stat} style={[s.bonus,{borderLeftColor:row.tone==='negative'?C.bad:row.tone==='mixed'?C.muted:C.good}]}><View style={{flexDirection:'row',alignItems:'center',gap:6}}><StatIcon kind={statTreeIconV2(row.stat)} size={16}/><Text numberOfLines={1} style={[typography.caption,{flex:1,color:C.muted}]}>{contentText(language,row.label)}</Text></View><Text style={[typography.bodyStrong,{color:row.tone==='negative'?C.bad:row.tone==='mixed'?C.muted:C.good,fontVariant:['tabular-nums']}]}>{contentText(language,row.value)}</Text></View>)}</View>
     :<Text style={[typography.body,{color:C.muted}]}>{tx('Nothing yet. Every path starts at the centre; open one and take its first node.')}</Text>}
   </View>
+  <StatTreeLimitsV2 tree={tree} taken={taken} confirmed={confirmedTotals!==undefined||confirmedEffects!==undefined} confirmedEffects={confirmedEffects}/>
   {footer}
  </View>;
 }

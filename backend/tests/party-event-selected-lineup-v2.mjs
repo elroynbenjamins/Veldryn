@@ -1,6 +1,7 @@
 /** Real co-op HTTP route + disposable PostgreSQL, no live database. PGlite serializes statements, so
  * Promise.all tests request interleaving and transaction guard behavior, not multi-connection locking. */
 import assert from 'node:assert/strict';
+import {makeRealPartyPg,installRealPartyLeaveFixture} from './party-event-real-pg-harness.mjs';
 import {PGlite} from '@electric-sql/pglite';
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
@@ -15,11 +16,12 @@ const {compileGameplayTreeV2}=require(built+'backend/online/gameplay-tree-author
 const {equipmentBonusConfig,equipmentBonusRange,equipmentBonusMintVersion}=require(built+'apps/mobile/src/core/equipment-bonus-rolls.js');
 const {CONSTELLATION_POLICY_VERSION_V2,statTreeV2}=require(built+'apps/mobile/src/core/stat-tree-concept-v2.js');
 const {createHash}=require('node:crypto');
-const db=await PGlite.create(),id=n=>String(n).padStart(8,'0')+'-1111-4111-8111-111111111111';
+const real=await makeRealPartyPg();
+const db=real?.db??await PGlite.create(),id=n=>String(n).padStart(8,'0')+'-1111-4111-8111-111111111111';
 const [A,B,C,CA,CB,ALT,PARTY]=[1,2,3,11,12,13,20].map(id);
 const value=async(sql,params=[])=>Object.values((await db.query(sql,params)).rows[0]??{})[0];
 let turn=Promise.resolve(),lastFormationLock;
-const service=(name,args)=>{const keys=Object.keys(args);const run=turn.then(async()=>{
+const service=async(name,args)=>{if(real){try{const result=await real.service(name,args);if(name==='party_event_finale_lock_server_v3')lastFormationLock=result;return result;}catch(e){if(e.code==='P0001')throw new GameplayError(e.message);throw e;}}const keys=Object.keys(args);const run=turn.then(async()=>{
  await db.exec('set role service_role');
  try{const result=await value('select public.'+name+'('+keys.map((key,i)=>key+'=>$'+(i+1)).join(',')+')',keys.map(k=>args[k]));if(name==='party_event_finale_lock_server_v3')lastFormationLock=result;return result;}
  catch(e){if(e.code==='P0001')throw new GameplayError(e.message);throw e;}finally{await db.exec('reset role');}
@@ -34,8 +36,9 @@ const ok=async(...args)=>{const r=await call(...args);assert.equal(r.status,200,
 const fromDb=(event,account)=>value('select snapshot_json from private.party_event_boss_loadouts_v2 where event_id=$1 and account_id=$2',[event,account]);
 const saveState=account=>value("select jsonb_build_object('revision',revision,'state',state) from public.online_game_states where account_id=$1",[account]);
 try{
- await db.exec(PARTY_EVENT_TEST_SCHEMA);await db.exec(PARTY_EVENT_TEST_SCHEMA_LIVE);
- for(const {sql,name} of partyEventMigrations({mitigation:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
+ await db.exec(real?PARTY_EVENT_TEST_SCHEMA.replace(/^ create role .*$/m,''):PARTY_EVENT_TEST_SCHEMA);await db.exec(PARTY_EVENT_TEST_SCHEMA_LIVE);
+ if(real)await installRealPartyLeaveFixture(db);
+ for(const {sql,name} of partyEventMigrations({mitigation:true,lockOrder:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
  await db.exec(readFileSync(new URL('../supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql',import.meta.url),'utf8'));
  const a=partyEventHero('IRONWARDEN',CA,'Active tank',25),alt=partyEventHero('WAYFINDER',ALT,'Alternate ranger',25);
  alt.character=awardClassSkillXp(alt.character,10000).character;alt.character.id=ALT;alt.character.level=25;
@@ -78,7 +81,9 @@ try{
  assert.equal((await call(C,'POST','loadout',intent(ALT,'full','UNIT_001'))).status,403);
  assert.equal((await call(A,'POST','loadout',{...intent(ALT,'full','UNIT_001'),accountId:B})).status,400);
  // Both accounts own the same canonical companion. Their concurrent requests can only yield one committed use.
+ const proveCompanionRace=real?.arm('party_event_loadout_save_server_v2');
  const pair=await Promise.all([call(A,'POST','loadout',intent(ALT,'full','UNIT_001')),call(B,'POST','loadout',intent(CB,null,'UNIT_001'))]);
+ proveCompanionRace?.();
  assert.equal(pair.filter(r=>r.status===200).length,1,JSON.stringify(pair));
  assert.equal(pair.find(r=>r.status!==200).body.error,'party_event_companion_already_selected');
  if(pair[1].status===200){await ok(B,'POST','loadout',intent(CB,null,'UNIT_002'));await ok(A,'POST','loadout',intent(ALT,'full','UNIT_001'));}
@@ -97,6 +102,17 @@ try{
  const stale={p_event_id:eventId,p_account_id:A,p_character_id:ALT,p_loadout_id:strong.loadoutId,p_revision:7,p_snapshot_hash:strong.snapshotHash,p_snapshot:strong,p_expected_snapshot_hash:strong.snapshotHash,p_explicit:true};
  await assert.rejects(()=>service('party_event_loadout_save_server_v2',stale),/stale_state/);
  assert.equal((await fromDb(eventId,A)).snapshotHash,weak.snapshotHash);
+ if(real){
+  const proveSameAccount=real.arm('party_event_loadout_save_server_v2');
+  const competing=await Promise.all([call(A,'POST','loadout',intent(ALT,'full','UNIT_001')),call(A,'POST','loadout',intent(CA,null,null))]);
+  proveSameAccount();assert.equal(competing.filter(r=>r.status===200).length,1,JSON.stringify(competing));
+  assert.equal(competing.find(r=>r.status!==200).status,409,JSON.stringify(competing));
+  const chosen=await fromDb(eventId,A),retry=await ok(A,'POST','loadout',intent(chosen.characterId,chosen.selection.loadoutId,chosen.selection.companionId));
+  assert.equal(retry.changed,false);assert.equal((await fromDb(eventId,A)).snapshotHash,chosen.snapshotHash);
+  await ok(A,'POST','loadout',intent(ALT,'light','UNIT_001'));
+  console.log('PASS concurrent same-account different selection CAS, stale loser, exact no-op retry');
+ }
+
  // Actual server tree/skill lane, only when independent existing gates are set in this disposable handler.
  const nodes=[statTreeV2('WAYFINDER').nodes.find(n=>n.root&&n.stat==='accuracyBps').id];
  const skills={specializationId:'v2:spec:wayfinder:deadeye',capstoneId:null,activeSkills:[{skillId:'v2:skill:wayfinder:windshot',variantId:'v2:skill:wayfinder:windshot:gale'}],talentRanks:{},signaturePassiveIds:[]};
@@ -257,8 +273,37 @@ try{
  await assert.rejects(()=>db.query("update private.party_event_boss_loadouts_v2 set snapshot_json=snapshot_json-'partyEventMitigation' where event_id=$1 and account_id=$2",[mitigationEvent,A]),/INVALID_MITIGATION_SNAPSHOT/);
  await assert.rejects(()=>db.query("update private.party_event_boss_loadouts_v2 set snapshot_json=jsonb_set(snapshot_json,'{partyEventMitigation,ward}','2'::jsonb) where event_id=$1 and account_id=$2",[mitigationEvent,A]),/INVALID_MITIGATION_SNAPSHOT/);
  await ok(A,'POST','loadout',intentM(ALT,'full','UNIT_001'),candidate);
+ if(real){
+  const previous=await fromDb(mitigationEvent,B),proveLeaveRace=real.arm(['party_event_loadout_save_server_v2','leave_persistent_party_v16']);
+  const [selection,left]=await Promise.all([call(B,'POST','loadout',intentM(CB,null,null),candidate),real.memberLeave(B,PARTY,'party-lineup-leave-race')]);
+  proveLeaveRace();assert.equal(left,PARTY);const after=await fromDb(mitigationEvent,B);
+  if(selection.status===200)assert.equal(after.selection.companionId,null);else{assert.match(selection.body.error,/member_not_in_party/);assert.equal(after.snapshotHash,previous.snapshotHash);}
+  assert.equal((await value('select count(*)::int from private.party_weekly_event_members_v2 where event_id=$1 and account_id=$2',[mitigationEvent,B])),1,'departed enrolled member keeps immutable settlement eligibility');
+  assert.equal(await real.memberJoin(B,PARTY,CB,'support','party-lineup-rejoin-race'),PARTY);
+  await ok(B,'POST','loadout',intentM(CB,null,'UNIT_002'),candidate);
+  console.log('PASS actual leave versus selected snapshot; valid pre-leave commit or closed refusal, no stale overwrite; actual rejoin preserves event roster');
+ }
  await db.query('update private.party_weekly_event_members_v2 set activity_points=20 where event_id=$1',[mitigationEvent]);
- const newFinale=(await ok(A,'POST','test',{eventId:mitigationEvent,action:'to_finale'},candidate)).event;
+ let newFinale;
+ if(real){
+  // Move the existing test event to its exact due boundary via the actual tester RPC.
+  await service('party_event_test_action_server_v1',{p_account_id:A,p_event_id:mitigationEvent,p_action:'to_finale',p_day:null});
+  const proveFinaleRace=real.arm(['party_event_strategy_save_server_v1','party_event_finale_lock_server_v3']);
+  const ended=await Promise.allSettled([service('party_event_strategy_save_server_v1',{p_account_id:A,p_event_id:mitigationEvent,p_target_order:'buffers_first',p_expected_revision:1}),service('party_event_finale_lock_server_v3',{p_event_id:mitigationEvent})]);
+  proveFinaleRace();assert.equal(ended[0].status,'rejected');assert.match(ended[0].reason.message,/STRATEGY_LOCKED/);assert.equal(ended[1].status,'fulfilled');
+  const accepted=ended[1].value;assert.equal(accepted.formationStrategy.mitigationPolicy,mitigationPolicy);
+  // Soft drain: disable new B starts, retain runtime for already reserved events.
+  await db.exec('update private.party_event_formation_settings_v1 set enabled=false,mitigation_enabled=false');
+  assert.equal((await service('party_event_formation_status_server_v1',{p_account_id:A,p_event_id:mitigationEvent})).formationAvailable,false);
+  const proveRecordRace=real.arm('party_event_finale_record_server_v3');
+  const recorded=await Promise.all([ok(A,'GET','',undefined,candidate),ok(B,'GET','',undefined,candidate)]);
+  proveRecordRace();assert.ok(recorded.every(r=>r.event.status==='completed'&&r.event.finale));
+  newFinale=recorded[0].event;
+  const finalRows=await value('select count(*)::int from private.party_event_boss_results_v2 where event_id=$1',[mitigationEvent]);assert.equal(finalRows,1);
+  assert.equal(await value('select count(*)::int from private.party_weekly_event_reward_entitlements_v2 where event_id=$1',[mitigationEvent]),2);
+  const seed=await service('party_event_formation_status_server_v1',{p_account_id:A,p_event_id:mitigationEvent});assert.equal(seed.strategy.seed,accepted.formationStrategy.formationSeed);assert.equal(seed.strategy.targetOrder,accepted.formationStrategy.targetOrder);
+  console.log('PASS concurrent expired strategy/finale, immutable policy/seed, two real finale workers, one result/two entitlements, B disabled drain');
+ }else newFinale=(await ok(A,'POST','test',{eventId:mitigationEvent,action:'to_finale'},candidate)).event;
  assert.ok(newFinale.finale?.replay?.some(t=>t.formation?.enemies.length===3));
  const newRecord=await value('select result_json from private.party_event_boss_results_v2 where event_id=$1',[mitigationEvent]);
  assert.equal(newRecord.formationStrategy.mitigationPolicy,mitigationPolicy);
@@ -267,6 +312,29 @@ try{
  assert.deepEqual(frozenM.roster.find(r=>r.accountId===A).partyEventMitigation,fullM.partyEventMitigation);
  assert.deepEqual(frozenM.roster.find(r=>r.accountId===B).partyEventMitigation,defaultM.partyEventMitigation);
  console.log('PASS new B policy only at creation; actual owned affix/gem presets + default Ward tree, immutable hash, HTTP/DB final lock, client cannot forge or see sidecar');
+ if(real){
+  const before=await saveState(B),sigilsBefore=Number(await value('select coalesce((select balance from public.party_sigil_wallets_v1 where account_id=$1),0)',[B]));
+  const proveClaimRace=real.arm(['party_event_reward_commit_server_v1','leave_persistent_party_v16'],3);
+  const request={eventId:mitigationEvent,choice:'warrior'};
+  const [paid,replayed,left]=await Promise.all([ok(B,'POST','reward',request,candidate),ok(B,'POST','reward',request,candidate),real.memberLeave(B,PARTY,'party-claim-leave-race')]);
+  proveClaimRace();assert.equal(left,PARTY);assert.deepEqual([paid.status,replayed.status].sort(),['already_claimed','claimed']);
+  const receipt=[paid,replayed].find(r=>r.status==='claimed'),after=await saveState(B);
+  assert.equal(after.revision,before.revision+1);assert.equal(after.state.character.gold,before.state.character.gold+receipt.bundle.gold);
+  assert.equal(await value('select balance from public.party_sigil_wallets_v1 where account_id=$1',[B]),sigilsBefore+receipt.sigilsGranted);
+  assert.equal(await value('select count(*)::int from private.party_event_test_payouts_v1 where event_id=$1 and account_id=$2',[mitigationEvent,B]),1);
+  assert.equal(await value("select count(*)::int from public.party_sigil_ledger_v1 where account_id=$1 and source_key='event:'||$2::text",[B,mitigationEvent]),1);
+  assert.equal(await value('select gold from public.character_wallets where character_id=$1',[CB]),after.state.character.gold);
+  assert.equal(await value('select gold from public.characters where id=$1',[CB]),after.state.character.gold);
+  assert.equal((await service('party_event_formation_status_server_v1',{p_account_id:B,p_event_id:mitigationEvent})).strategy.mitigationPolicy,mitigationPolicy);
+  await db.exec("update private.party_event_testing_v1 set expires_at=now()-interval '1 second' where id=1");
+  assert.equal((await ok(B,'GET','',undefined,candidate)).released,false);
+  assert.equal((await call(B,'POST','reward',request,candidate)).status,403);
+  assert.deepEqual(await saveState(B),after);
+  await db.exec("update private.party_event_testing_v1 set expires_at=now()+interval '1 day' where id=1");
+  assert.equal((await ok(B,'POST','reward',request,candidate)).status,'already_claimed');assert.deepEqual(await saveState(B),after);
+  console.log('PASS concurrent exact reward settlement/replay vs actual party leave; one wallet/save/ledger receipt, expired access denies, reopening preserves earned reward');
+ }
+
  console.log('PASS: actual B route readiness gate, selected skill authority, leader CAS, no hidden intel/seed, daily choice and retry-safe intel, 3-actor combat, locked strategy and immutable composition on rerun');
  console.log('PASS: selected alternate character, two distinct gear presets, distinct actual companion assists, concurrent conflict/CAS, optional gated selected skills, no save mutation, frozen finale and recorded companion replay');
 }finally{await db.close();}

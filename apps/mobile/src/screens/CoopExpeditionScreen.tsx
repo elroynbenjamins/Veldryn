@@ -1,3 +1,5 @@
+import {eventLimitBudgetSameDay,FROSTFALL_EXPEDITION_ID,utcEventDay} from '../core/event-daily-limits';
+import {useEventLimitClock} from '../components/useEventLimitClock';
 import {DUNGEONS_UNAVAILABLE} from '../online/coop-error-message';
 import {gameErrorText} from '../i18n/game-error-text';
 import {profileIconSource} from '../components/ProfileIcon';
@@ -54,6 +56,8 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   const [entry,setEntry]=useState<CoopEntryData>();
   // Disk-backed browse previews only: no loadouts, rewards or running state.
   const characterId=state.character?.id;
+  const frostfallRuntime=state.account.liveEvent?.eventId.startsWith('EVT_ANNUAL_012_')?state.account.liveEvent:undefined;
+  const capNow=useEventLimitClock(frostfallRuntime),capDay=utcEventDay(capNow);
   const [savedTonic,setSavedTonic]=useState<{characterId:string;preference:DungeonTonicPreference}>();
   const tonicPreference=savedTonic&&savedTonic.characterId===characterId?savedTonic.preference:undefined;
   useEffect(()=>{
@@ -73,6 +77,9 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
   const [cachedBrowse,setCachedBrowse]=useState<{characterId:string;dungeons:CoopDungeonProjection[]}>();
   const [selected,setSelected]=useState<CoopDungeonView>();
   const [selectedEvent,setSelectedEvent]=useState<CoopEventExpeditionPreview>();
+  const selectedEventScope=JSON.stringify([state.account.longTermAccountScopeId,characterId]);
+  const previousEventScope=useRef(selectedEventScope);
+  useEffect(()=>{if(previousEventScope.current!==selectedEventScope){previousEventScope.current=selectedEventScope;setSelectedEvent(undefined);}},[selectedEventScope]);
   const [mode,setMode]=useState<CoopMode>('qmode');
    const [dungeonPlaybackSpeed,setDungeonPlaybackSpeed]=useState<1|2>(1);
    useEffect(()=>{let alive=true;void rememberedDungeonPlaybackSpeed().then(value=>{if(alive)setDungeonPlaybackSpeed(value);});return()=>{alive=false;};},[]);
@@ -266,14 +273,32 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     const requestId=++loadRequestId.current;
     setLoading(true);setError('');
     try{
-      const next=await entrySource.load({characterId,characterLevel:state.character?.level,force});
+      const accountScope=entrySource.kind==='real'?state.account.longTermAccountScopeId:undefined;
+      const options={characterId,characterLevel:state.character?.level,expectedAccountId:accountScope};
+      let next=await entrySource.load({...options,force});
+      if(entrySource.kind==='real'&&!force&&next.eventExpeditions?.some(item=>item.id===FROSTFALL_EXPEDITION_ID&&item.rewardedClearsRemaining!==undefined)&&!eventLimitBudgetSameDay(next.serverNow,utcEventDay(Date.now())))next=await entrySource.load({...options,force:true});
       next.dungeons.forEach(source=>validateCoopDungeonView(presentCoopDungeon(source)));
       next.eventExpeditions?.forEach(validateCoopEventExpeditionPreview);
       if(requestId===loadRequestId.current){setEntry(next);setCachedBrowse(undefined);return true;}
       return false;
     }catch(reason){if(requestId===loadRequestId.current)setError(gameErrorText(language,reason,DUNGEONS_UNAVAILABLE));return false;}
     finally{if(requestId===loadRequestId.current)setLoading(false)}
-  },[entrySource,characterId,state.character?.level]);
+  },[entrySource,characterId,state.character?.level,state.account.longTermAccountScopeId]);
+  const capRefreshKey=useRef<string|null>(null),capWasBackground=useRef(false);
+  const freshSelectedEvent=selectedEvent&&entry?.eventExpeditions?.find(item=>item.id===selectedEvent.id&&item.liveEventId===selectedEvent.liveEventId&&Boolean(item.prelaunchPractice)===Boolean(selectedEvent.prelaunchPractice));
+  const selectedEventView=selectedEvent?.id===FROSTFALL_EXPEDITION_ID&&entrySource.kind==='real'&&!selectedEvent.prelaunchPractice?
+    {...(freshSelectedEvent??selectedEvent),rewardedClearsRemaining:foreground&&!capWasBackground.current&&!loading&&!error&&freshSelectedEvent&&eventLimitBudgetSameDay(entry?.serverNow,capDay)&&(!frostfallRuntime||capNow<frostfallRuntime.endsAtMs)?freshSelectedEvent.rewardedClearsRemaining:undefined,
+     ...(frostfallRuntime&&selectedEvent.liveEventId===frostfallRuntime.eventId&&capNow>=frostfallRuntime.endsAtMs?{status:'preview' as const}: {})}:freshSelectedEvent??selectedEvent;
+  // Refresh only for a selected Frostfall expedition after resume or a UTC day change.
+  useEffect(()=>{
+   if(!foreground){capWasBackground.current=true;capRefreshKey.current=null;return;}
+   if(entrySource.kind!=='real'||selectedEvent?.id!==FROSTFALL_EXPEDITION_ID||selectedEvent.prelaunchPractice||!frostfallRuntime||capNow>=frostfallRuntime.endsAtMs){capRefreshKey.current=null;return;}
+   const key=selectedEvent.liveEventId+':'+capDay;
+   if(capRefreshKey.current===key)return;
+   const had=capRefreshKey.current;capRefreshKey.current=key;
+   // Initial detail can reuse the already fresh entry; resume and day transitions recheck once.
+   if(capWasBackground.current||had!==null||!eventLimitBudgetSameDay(entry?.serverNow,capDay)||Date.now()-(entry?.serverNow??0)>60_000)void load(true);capWasBackground.current=false;
+  },[foreground,entrySource.kind,selectedEvent?.id,selectedEvent?.liveEventId,selectedEvent?.prelaunchPractice,capDay,frostfallRuntime?.endsAtMs,load]);
   // Server-owned ready checks are polled only while this modal is open.
   const enterRematch=useCallback(async(nextRunId:string)=>{
    if(rematchEntered.current===nextRunId)return;
@@ -412,7 +437,7 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     // A cached detail card must reflect the fresh server catalog once loaded.
     setSelected(previous=>previous?dungeons.find(item=>item.id===previous.id):undefined);
   },[entry,dungeons]);
-  const activeEventExpeditions=useMemo(()=>(entry?.eventExpeditions??[]).filter(expedition=>expedition.status==='available'),[entry]);
+  const activeEventExpeditions=useMemo(()=>(entry?.eventExpeditions??[]).filter(expedition=>expedition.status==='available').map(expedition=>entrySource.kind==='real'&&expedition.id===FROSTFALL_EXPEDITION_ID&&!expedition.prelaunchPractice&&!eventLimitBudgetSameDay(entry?.serverNow,capDay)?{...expedition,rewardedClearsRemaining:undefined}:expedition),[entry,entrySource.kind,capDay]);
   useEffect(()=>{
     if(initialDungeonHandled.current||!initialDungeonId||(!entry&&!cachedDungeons?.length))return;
     initialDungeonHandled.current=true;onInitialDungeonHandled?.();
@@ -581,8 +606,9 @@ export function CoopExpeditionScreen({onClose,onOpenChat,language,state,entrySou
     onReady={()=>respondRematch(true)} onDecline={()=>respondRematch(false)} onClose={()=>setRematchOpen(false)}
     onEnter={()=>{if(rematchState?.runId)void enterRematch(rematchState.runId).catch(error=>setRematchError(gameErrorText(language,error)));}}
    /></View>;
-  if(selectedEvent)return <CoopEventExpeditionDetails language={language} reduceMotion={state.settings.reduceMotion} event={selectedEvent} currentLevel={state.character?.level??0} notice={notice} busy={busy} socialEchoes={socialEchoes} socialEchoLoading={socialEchoLoading} socialEchoError={socialEchoError} onRefreshSocialEchoes={()=>void refreshSocialEchoes(selectedEvent.tierMinLevels?.[0]??selectedEvent.minLevel)} hostClassId={state.character?.classId??''} hostRole={(entry?.loadouts.find(item=>item.id==='current'&&item.status==='verified'&&item.ready)?.role??'damage') as 'tank'|'damage'|'support'} hostCombatPower={dungeonCombatPower} onBack={()=>{setSelectedEvent(undefined);setNotice('')}} onLaunch={(selectedTier,preferredEchoCharacterIds)=>void action(async()=>{
+  if(selectedEvent&&selectedEventView&&previousEventScope.current===selectedEventScope)return <CoopEventExpeditionDetails language={language} reduceMotion={state.settings.reduceMotion} event={selectedEventView} currentLevel={state.character?.level??0} notice={notice||error} busy={busy||loading} onRefresh={()=>void load(true)} socialEchoes={socialEchoes} socialEchoLoading={socialEchoLoading} socialEchoError={socialEchoError} onRefreshSocialEchoes={()=>void refreshSocialEchoes(selectedEvent.tierMinLevels?.[0]??selectedEvent.minLevel)} hostClassId={state.character?.classId??''} hostRole={(entry?.loadouts.find(item=>item.id==='current'&&item.status==='verified'&&item.ready)?.role??'damage') as 'tank'|'damage'|'support'} hostCombatPower={dungeonCombatPower} onBack={()=>{setSelectedEvent(undefined);setNotice('')}} onLaunch={(selectedTier,preferredEchoCharacterIds)=>void action(async()=>{
     if(entrySource.kind!=='real'){setNotice(clt(language,'intentOnly'));return;}
+    if(selectedEvent.id===FROSTFALL_EXPEDITION_ID&&!selectedEvent.prelaunchPractice&&(!eventLimitBudgetSameDay(entry?.serverNow,utcEventDay(Date.now()))||selectedEventView.status!=='available'||selectedEventView.rewardedClearsRemaining===undefined)){await load(true);return;}
     const loadout=entry?.loadouts.find(item=>item.id==='current'&&item.status==='verified'&&item.ready)??entry?.loadouts.find(item=>item.status==='verified'&&item.ready);
     if(!loadout)throw new Error("No verified expedition-ready loadout is available. Refresh your co-op loadout first.");
     const started=await coopClient.startEvent({requestId:coopRequestId(),eventExpeditionId:selectedEvent.id,tier:selectedTier,characterId:loadout.characterId,loadoutId:loadout.id,loadoutRevision:loadout.revision,...(preferredEchoCharacterIds?.length?{preferredEchoCharacterIds}:{}),...(selectedEvent.prelaunchPractice?{prelaunchPractice:true as const}:{})})

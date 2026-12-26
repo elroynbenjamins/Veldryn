@@ -9,7 +9,7 @@ import {RoleBadge} from './SocialIdentity';
 import {radii,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
-export function RecruitmentListing({card,nowMs,onPress}:{card:RecruitmentCardView;nowMs:number;onPress?:()=>void}){
+export function RecruitmentListing({card,nowMs,onPress,compact=false}:{card:RecruitmentCardView;nowMs:number;onPress?:()=>void;compact?:boolean}){
  const st=useSocialText(),language=useGameLanguage();
  const display=(source:string)=>germanSocialManagementText(language,source);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -22,6 +22,16 @@ export function RecruitmentListing({card,nowMs,onPress}:{card:RecruitmentCardVie
  const translatedFocus=socialLabel(language,interest.charAt(0).toUpperCase()+interest.slice(1));
  const translatedType=socialLabel(language,presentation.label);
  const tags=[...new Set([...recruitmentVisibleTags(card.activityTags),...recruitmentVisibleTags(card.playstyleTags),...recruitmentVisibleTags(card.availabilityTags),...card.guildInterestTags])].slice(0,2);
+ if(compact&&!guild)return <Pressable accessibilityRole="button" accessibilityLabel={`${card.title}, ${translatedType}, ${identityName}, ${time.text}`} onPress={onPress} style={({pressed})=>[s.card,s.compactCard,pressed&&s.pressed]}>
+  <View style={s.headline}><Text style={s.title}>{card.title}</Text><Text style={[s.time,time.urgency==='soon'&&s.soon]}>{time.text}</Text></View>
+  <CompactPlayerIdentity accountId={card.ownerAccountId} badges={card.playerBadges} name={identityName} guildTag={card.guildTag} guildTagColorId={card.guildTagColorId} avatarSize={38}/>
+  <Text style={s.compactMeta}>{[...metaContext.filter(item=>!/^Combat |^Total /.test(item)),socialLabel(language,interest)].filter(Boolean).map(item=>socialLabel(language,item)).join(' · ')}</Text>
+  {card.minCombatLevel!==undefined?<Text style={s.compactMeta}>{st('Combat {level}+',{level:card.minCombatLevel})}</Text>:null}
+  {card.minTotalLevel!==undefined?<Text style={s.compactMeta}>{st('Total {level}+',{level:card.minTotalLevel})}</Text>:null}
+  {!!card.currentObjective?<Text style={s.objective}>{germanSocialManagementFormat(language,'Current · {objective}',{objective:card.currentObjective})}</Text>:null}
+  <Text numberOfLines={2} style={s.body}>{card.body}</Text>
+  <View style={s.headline}>{card.openSpots!==undefined?<Text style={[s.compactMeta,card.openSpots>0?s.openText:s.fullText]}>{card.postType==='party_recruiting'?4-card.openSpots+'/4 · ':''}{card.openSpots} {st('OPEN')}</Text>:null}<Text style={s.detailLink}>{st('OPEN DETAILS ›')}</Text></View>
+ </Pressable>;
  return <Pressable accessibilityRole="button" accessibilityLabel={`${card.title}, ${translatedType}, ${display('posted by')} ${identityName}, ${time.text}`} onPress={onPress} style={({pressed})=>[s.card,pressed&&s.pressed]}>
   <CompactPlayerIdentity accountId={card.ownerAccountId} badges={card.playerBadges} name={identityName} guildTag={card.guildTag} guildTagColorId={card.guildTagColorId} guild={guild} avatarSize={54} status={socialLabel(language,presentation.shortLabel)} statusTone={statusTone} hint={st("OPEN DETAILS ›")}/>
   <View style={s.headline}><Text numberOfLines={2} style={s.title}>{card.title}</Text><Text style={[s.time,time.urgency==='soon'&&s.soon]}>{time.text}</Text></View>
@@ -38,7 +48,7 @@ export function RecruitmentListing({card,nowMs,onPress}:{card:RecruitmentCardVie
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  card:{position:'relative',borderWidth:1,borderColor:C.line,backgroundColor:C.panel,borderRadius:radii.md,padding:14,gap:10},
- pressed:{opacity:.74},
+ compactCard:{padding:10,gap:5},compactMeta:{color:C.muted,fontSize:11,lineHeight:16,flexShrink:1},detailLink:{marginLeft:'auto',fontSize:12,color:C.accent,fontWeight:'800'},pressed:{opacity:.74},
  headline:{flexDirection:'row',alignItems:'flex-start',gap:8},
  title:{...typography.bodyStrong,color:C.text,flex:1,minWidth:0},
  time:{fontSize:11,lineHeight:15,color:C.muted,fontWeight:'800',paddingTop:2},

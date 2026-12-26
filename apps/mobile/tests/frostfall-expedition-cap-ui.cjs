@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),ts=require('typescript'),React=require('react'),{act,create}=require('react-test-renderer');
+globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+const dir=path.resolve(__dirname,'../.core-build/apps/mobile/src'),model=require(path.join(dir,'core/event-daily-limits.js')),language=require(path.join(dir,'i18n/event-daily-limits.js')),content=require(path.join(dir,'content/live-events.js'));
+const mock=name=>props=>React.createElement(name,props,props.children);
+const copy=(key,args={})=>key.replace(/\{(\w+)\}/g,(_,name)=>String(args[name]??''));
+const primary=mock('PrimaryAction'),reward=mock('DungeonReward');
+const shell=props=>React.createElement('ExpeditionScreenShell',props,props.children,props.stickyAction);
+const deps={'react':React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':{ActivityIndicator:'ActivityIndicator',Image:'Image',Pressable:'Pressable',Text:'Text',View:'View',StyleSheet:{create:x=>x,hairlineWidth:1}},
+ '../../i18n/event-daily-limits':language,'../../core/event-daily-limits':model,'../../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../../i18n/translator':{formatLocalizedNumber:(_,n)=>String(n)},'../../i18n/content-text':{contentText:(_,value)=>value},'../../theme/dungeon-preparation-art':{seasonalDungeonArtwork:()=>1},'../../i18n/seasonal-dungeon-effects':{localizedSeasonalDungeonPreviewCopy:()=>undefined},'../../i18n/seasonal-dungeon-copy':{seasonalDungeonRoomTitle:(_,value)=>value},'./DungeonPreparation':{DungeonHero:mock('DungeonHero'),DungeonBossPreview:mock('DungeonBossPreview'),DungeonDisclosure:mock('DungeonDisclosure'),DungeonPartyRoles:mock('DungeonPartyRoles'),DungeonReward:reward},'../../theme/coop-ui-assets':{coopUiAssets:{}},'../ExpeditionMarkIcon':{ExpeditionMarkIcon:mock('ExpeditionMarkIcon')},'../GemArtwork':{GemArtwork:mock('GemArtwork')},'../ItemArtwork':{ItemArtwork:mock('ItemArtwork')},'../../content/gems-v1':{mobileGemFamilyV1:()=>undefined},'../../theme/gem-assets':{rawGemSpriteSourceV1:()=>undefined},'../../theme/skill-assets':{skillIcons:{}},'../SectionGuide':{SectionGuide:mock('SectionGuide')},'../../i18n/dungeon-home-guide':{DUNGEON_HOME_GUIDE:[],dungeonGuideText:(_,value)=>value},'../../i18n/dungeon-ux-copy':{dungeonUxText:(_,value)=>value},'../../content/live-events':content,'../../ui/live-event-visuals-active':{liveEventVisuals:()=>({heroBackground:1,commonCurrencyIcon:2})},'../../i18n/dungeon-preparation':{dungeonText:(_,value)=>value},'../../i18n/dungeon-reward-preview':{dungeonRewardPreviewText:(_,v)=>v},'../../theme/useCoopStyles':{useCoopStyles:()=>({styles:{}})},'../../i18n/social':{useSocialText:()=>copy},'../../i18n/screen-copy-a':{textA:(_,v)=>v},'../../core/coop-dungeon-browsing':{},'../../i18n':{clt:(_,k)=>k,ct:(_,k)=>k,coopPolicyText:(_,k)=>k},'../../theme/coop-ui-theme':{coopSpacing:{},coopTypography:{}},'./CoopVisualKit':{CoopImageSlot:mock('CoopImageSlot'),ExpeditionScreenShell:shell,FantasyPanel:mock('FantasyPanel'),PrimaryAction:primary,StateChip:mock('StateChip')},'./CoopSocialEchoPicker':{CoopSocialEchoPicker:mock('CoopSocialEchoPicker')}};
+const code=ts.transpileModule(fs.readFileSync(path.resolve(__dirname,'../src/components/coop/CoopDungeonBrowser.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
+const mod={exports:{}};new Function('module','exports','require',code)(mod,mod.exports,id=>deps[id]??require(id));
+const Details=mod.exports.CoopEventExpeditionDetails;
+const event={id:model.FROSTFALL_EXPEDITION_ID,eventName:'Frostfall Festival',name:'Aurora Hollow',description:'Hollow',routeHighlights:['Snowbell Pass','Frozen Giftworks','Aurora Belfry'],finalBoss:'Rimebell Colossus',status:'available',minLevel:10,rewardMarks:156,liveEventId:'EVT_ANNUAL_012_2026',endurance:{checkpointInterval:7,maxNormalRooms:42},tierMinLevels:[10,15,20,25,30],tierRewardMarks:[156,180,210,240,270],rewardedClearsRemaining:0};
+let launches=0,refreshes=0,r;const props={language:'en',event,currentLevel:30,onBack:()=>{},onLaunch:()=>launches++,onRefresh:()=>refreshes++};
+const byLabel=(type,label)=>r.root.findAllByType(type).find(n=>n.props.label===label);
+const allText=()=>r.root.findAllByType('Text').map(node=>node.children.filter(x=>typeof x==='string').join('')).join(' ');
+(async()=>{
+ await act(async()=>{r=create(React.createElement(Details,props));});
+ assert.match(r.root.findByType('DungeonReward').props.title,/Normal reward: 156 Frostbell Tokens/);
+ assert.match(r.root.findByType('DungeonReward').props.detail,/Practice only.*no currency payout/);
+ assert.ok(byLabel('StateChip','2/2 used'));assert.match(allText(),/Failed expeditions do not use a rewarded clear/);
+ let launch=byLabel('PrimaryAction','Launch practice expedition');assert.ok(launch&&!launch.props.disabled);await act(async()=>launch.props.onPress());assert.equal(launches,1);
+ await act(async()=>r.update(React.createElement(Details,{...props,event:{...event,rewardedClearsRemaining:1}})));
+ assert.match(r.root.findByType('DungeonReward').props.title,/156 Frostbell Tokens/);assert.ok(byLabel('StateChip','1/2 used'));
+ assert.ok(!byLabel('PrimaryAction','Launch expedition').props.disabled);
+ await act(async()=>r.update(React.createElement(Details,{...props,event:{...event,rewardedClearsRemaining:undefined}})));
+ assert.ok(byLabel('StateChip','Status unavailable'));assert.ok(byLabel('PrimaryAction','Launch expedition').props.disabled);
+ await act(async()=>byLabel('PrimaryAction','refresh').props.onPress());assert.equal(refreshes,1);
+ await act(async()=>r.update(React.createElement(Details,{...props,event:{...event,prelaunchPractice:true,rewardedClearsRemaining:undefined}})));
+ assert.equal(r.root.findByType('DungeonReward').props.title,'Practice — no rewards');assert.ok(!byLabel('StateChip','Status unavailable'));assert.ok(!byLabel('PrimaryAction','Launch practice expedition').props.disabled);
+ await act(async()=>r.unmount());console.log('PASS actual seasonal expedition details: eligible normal reward, zero practice payout, known 1/2, unknown block and explicit prelaunch practice');
+})().catch(err=>{console.error(err);process.exitCode=1;});

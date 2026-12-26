@@ -35,7 +35,7 @@ for(const token of [
  'germanPartySurfaceText(language,"Find a Party")',
  'germanPartySurfaceText(language,"Edit Party preferences")',
  'partyMinimumLevelLabel(language,preferences.minimumLevel)',
- 'title={st("Invite friends privately")}',
+ "title={st('Invite friends')}",
  'socialLabel(language,partyActivityLabel(preferences.activityLevel))',
  'socialLabel(language,contract.category??contract.focus??\'mixed\')',
  'contract.totalPoints.toLocaleString(language)',

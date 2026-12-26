@@ -46266,6 +46266,7 @@ function assertCompactSkillsV2(profile, classId) {
   if (profile.knifeTalentTimeline && Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => !id2.startsWith("v2:passive:knife_dancer:") || !Number.isSafeInteger(rank) || rank < 1 || rank > 3)) throw Error("invalid_compact_knife_talents");
   if (profile.offenseCapstoneTimeline !== void 0 && (profile.offenseCapstoneTimeline !== true || !["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(profile.classId))) throw Error("invalid_compact_offense_capstone_timeline");
   if (profile.timedSupportModifiers !== void 0 && profile.timedSupportModifiers !== true) throw Error("invalid_compact_support_modifier_timeline");
+  if (profile.dawnMendHuntTimeline !== void 0 && (profile.dawnMendHuntTimeline !== true || profile.classId !== "DAWNKEEPER" || !profile.timedSupport || !profile.supportStoryTimeline)) throw Error("invalid_compact_dawn_mend_hunt_timeline");
   if (profile.timedSupport !== void 0 && profile.timedSupport !== true) throw Error("invalid_compact_support_profile");
   if (profile.support !== void 0) {
     if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s2) => s2.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
@@ -46286,6 +46287,7 @@ function compactOffenseCapstoneSupportedV2(profile, lane) {
   if (profile.direct.some((skill2) => skill2.damage.length > 1)) return false;
   return profile.classId === "WAYFINDER" && profile.resource === "focus" && ["v2:capstone:wayfinder:perfect_aim", "v2:capstone:wayfinder:unbroken_trail"].includes(profile.capstoneId ?? "") || profile.classId === "HEXWEAVER" && profile.resource === "threads" && profile.capstoneId === "v2:capstone:hexweaver:void_surge";
 }
+var reviewedHuntSupportCastV2 = (profile, skill2) => profile.dawnMendHuntTimeline === true && skill2.name === "Dawn Mend" && /^DK_HEAL:v2:[0-2]$/.test(skill2.id) && skill2.castTimeMs === 500 && skill2.condition === "below50" && skill2.effects.every((e) => e.kind === "heal" || e.kind === "hot");
 function assertCompactRuntimeSupportV2(profile, lane) {
   assertCompactSkillsV2(profile, profile.classId);
   const unsupported = (reason) => {
@@ -46306,7 +46308,7 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   const reviewedKnifeTalents = new Set(["chain_keeper", "perfect_point", "light_steps", "endless_dance", "critical_tempo", "exit_wound", "countercraft"].map((n) => "v2:passive:knife_dancer:" + n));
   const reviewedIronTalents = new Set(["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion", "stand_together", "vengeful_rhythm"].map((n) => "v2:passive:ironwarden:" + n));
   if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(wayfinderSingleHit && id2 === "v2:passive:wayfinder:relentless_arrows" && Number.isSafeInteger(rank) && rank <= 3) && !(profile.classId === "WAYFINDER" && profile.offenseCapstoneTimeline === true && id2 === "v2:passive:wayfinder:trail_sense" && Number.isSafeInteger(rank) && rank <= 3) && !(storyHpTalent && Number.isSafeInteger(rank) && rank <= 3 && (profile.classId === "WAYFINDER" && profile.resource === "focus" && id2 === "v2:passive:wayfinder:second_wind" || profile.classId === "HEXWEAVER" && profile.resource === "threads" && id2 === "v2:passive:hexweaver:calm_mind")) && !(dreadStory && ["pain_dividend", "scar_pact", "oppressive_gaze", "unbroken_will", "predator", "dark_presence"].some((n) => id2 === "v2:passive:dreadguard:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(bastionStory && ["immovability", "seismic_guard", "unbroken_line", "heavy_presence"].some((n) => id2 === "v2:passive:bastion:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(supportStory && profile.classId === "STONECALLER" && ["echo_flow", "harmonic_circle"].some((n) => id2 === "v2:passive:stonecaller:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(furyStory && ["adrenaline", "relentless", "unchained"].some((n) => id2 === "v2:passive:ravager:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(hexThreadTimeline && ["v2:passive:hexweaver:thread_focus", "v2:passive:hexweaver:void_memory"].includes(id2) && Number.isSafeInteger(rank) && rank <= 3) && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
-  if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0) && (lane === "hunt" || !profile.timedSupport)) unsupported("cast_time");
+  if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0 && (!profile.timedSupport || lane === "hunt" && !reviewedHuntSupportCastV2(profile, skill2)))) unsupported("cast_time");
   if (lane === "hunt") {
     if (profile.direct.some((s2) => s2.totem)) unsupported("totem_timeline");
     if (profile.support?.some((s2) => s2.modifiers?.length)) unsupported("support_modifier_timeline");
@@ -46356,9 +46358,9 @@ function projectCompactRuntimeSupportV2(profile, lane) {
         for (const id2 of next.unresolved) omitted.push("effect:" + id2);
         next = { ...next, unresolved: [] };
       } else if (reason === "cast_time") {
-        const dropped = (next.support ?? []).filter((s2) => (s2.castTimeMs ?? 0) > 0);
+        const dropped = (next.support ?? []).filter((s2) => (s2.castTimeMs ?? 0) > 0 && (!next.timedSupport || lane === "hunt" && !reviewedHuntSupportCastV2(next, s2)));
         for (const s2 of dropped) omitted.push("support_cast:" + s2.id);
-        next = { ...next, support: (next.support ?? []).filter((s2) => !(s2.castTimeMs ?? 0)) };
+        next = { ...next, support: (next.support ?? []).filter((s2) => !dropped.includes(s2)) };
       } else if (reason === "support_modifier_timeline") {
         for (const s2 of next.support ?? []) if (s2.modifiers?.length) omitted.push("support_modifier:" + s2.id);
         next = { ...next, support: (next.support ?? []).map(({ modifiers, ...rest }) => rest) };

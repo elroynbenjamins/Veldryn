@@ -32,6 +32,15 @@ var isSlot = (s) => GEAR_SLOTS_V2.includes(s);
 var talentPointsAtLevelV2 = (level) => BUILD_RULES_V2.talentPointLevels.filter((x) => level >= x).length;
 function completeUnlockedSkillSlotsV2(selected, verified, catalog3, progressionOnly = false) {
   const { classId, level } = verified;
+  if (progressionOnly && level < 10 && (classId === "DAWNKEEPER" || classId === "STONECALLER")) {
+    const stem = "v2:skill:" + classId.toLowerCase() + ":";
+    const previous = catalog3.skillsById[stem + (classId === "DAWNKEEPER" ? "dawn_mend" : "resonant_armor")];
+    const next = catalog3.skillsById[stem + (classId === "DAWNKEEPER" ? "sun_smite" : "thunder_totem")];
+    if (previous?.unlockLevel === 10 && next?.unlockLevel === 1 && selected.activeSkills.filter((s) => s.skillId === previous.id).length === 1 && !selected.activeSkills.some((s) => s.skillId === next.id)) {
+      const activeSkills2 = selected.activeSkills.map((s) => s.skillId === previous.id && s.variantId === previous.defaultVariantId ? { skillId: next.id, variantId: next.defaultVariantId } : s);
+      if (activeSkills2.some((s, i) => s !== selected.activeSkills[i])) selected = { ...selected, activeSkills: activeSkills2 };
+    }
+  }
   const slots = level >= BUILD_RULES_V2.specializationLevel ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots;
   if (progressionOnly && (level < BUILD_RULES_V2.specializationLevel || selected.specializationId !== null && selected.activeSkills.length !== BUILD_RULES_V2.earlyActiveSlots)) return selected;
   const specializationId = level >= BUILD_RULES_V2.specializationLevel && selected.specializationId === null && selected.capstoneId === null ? Object.values(catalog3.specializationsById).find((s) => s.classId === classId)?.id ?? null : selected.specializationId;
@@ -231,9 +240,12 @@ var SPECIALIZATIONS_V2 = Object.entries(CLASS_NAMES_V2).flatMap(
     capstoneId: capstoneIdV2(classId, capstone)
   }))
 );
-var SKILLS_V2 = SKILL_IDENTITIES_V2.map((s) => {
+var unlockIndexV2 = (s) => {
   const index = SKILL_CONCEPT_IDENTITY_V2[CLASS_NAMES_V2[s.classId]].a.findIndex((a) => a[0] === s.name);
-  const unlockLevel = [1, 1, 10, 20, 30, 40][index];
+  return (s.classId === "DAWNKEEPER" || s.classId === "STONECALLER") && index < 3 ? 2 - index : index;
+};
+var SKILLS_V2 = Object.keys(CLASS_NAMES_V2).flatMap((classId) => SKILL_IDENTITIES_V2.filter((s) => s.classId === classId).sort((a, b) => unlockIndexV2(a) - unlockIndexV2(b))).map((s) => {
+  const unlockLevel = [1, 1, 10, 20, 30, 40][unlockIndexV2(s)];
   return { id: s.id, classId: s.classId, unlockLevel, defaultVariantId: s.variants[0].id, variantIds: s.variants.map((v) => v.id) };
 });
 var PASSIVES_V2 = Object.entries(CLASS_NAMES_V2).flatMap(([classId, name]) => {
@@ -290,7 +302,7 @@ function projectLoadoutSkillOptionsV2(ctx) {
       const id6 = specializationIdV2(classId, label), row = ctx.catalog.specializationsById[id6];
       return row?.classId === classId ? [{ id: id6, label, unlocked: level >= BUILD_RULES_V2.specializationLevel, capstoneId: row.capstoneId, capstoneLabel, capstoneUnlocked: level >= BUILD_RULES_V2.capstoneLevel }] : [];
     }),
-    skills: SKILL_IDENTITIES_V2.filter((s) => s.classId === classId).flatMap((s) => {
+    skills: SKILLS_V2.filter((s) => s.classId === classId).flatMap((row) => SKILL_IDENTITIES_V2.filter((s) => s.id === row.id)).flatMap((s) => {
       const r = ctx.catalog.skillsById[s.id];
       return r?.classId === classId ? [{ id: s.id, label: s.name, unlockLevel: r.unlockLevel, unlocked: level >= r.unlockLevel, baseCooldownMs: s.cooldownMs, defaultVariantId: r.defaultVariantId, variants: s.variants.filter((v) => r.variantIds.includes(v.id)).map((v) => ({ id: v.id, label: v.name, unlocked: level >= BUILD_RULES_V2.variantLevel || v.id === r.defaultVariantId })) }] : [];
     }),

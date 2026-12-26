@@ -45567,6 +45567,7 @@ function assertCompactSkillsV2(profile, classId) {
   if (profile.knifeTalentTimeline && Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => !id2.startsWith("v2:passive:knife_dancer:") || !Number.isSafeInteger(rank) || rank < 1 || rank > 3)) throw Error("invalid_compact_knife_talents");
   if (profile.offenseCapstoneTimeline !== void 0 && (profile.offenseCapstoneTimeline !== true || !["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(profile.classId))) throw Error("invalid_compact_offense_capstone_timeline");
   if (profile.timedSupportModifiers !== void 0 && profile.timedSupportModifiers !== true) throw Error("invalid_compact_support_modifier_timeline");
+  if (profile.dawnMendHuntTimeline !== void 0 && (profile.dawnMendHuntTimeline !== true || profile.classId !== "DAWNKEEPER" || !profile.timedSupport || !profile.supportStoryTimeline)) throw Error("invalid_compact_dawn_mend_hunt_timeline");
   if (profile.timedSupport !== void 0 && profile.timedSupport !== true) throw Error("invalid_compact_support_profile");
   if (profile.support !== void 0) {
     if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s) => s.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
@@ -45587,6 +45588,7 @@ function compactOffenseCapstoneSupportedV2(profile, lane) {
   if (profile.direct.some((skill2) => skill2.damage.length > 1)) return false;
   return profile.classId === "WAYFINDER" && profile.resource === "focus" && ["v2:capstone:wayfinder:perfect_aim", "v2:capstone:wayfinder:unbroken_trail"].includes(profile.capstoneId ?? "") || profile.classId === "HEXWEAVER" && profile.resource === "threads" && profile.capstoneId === "v2:capstone:hexweaver:void_surge";
 }
+var reviewedHuntSupportCastV2 = (profile, skill2) => profile.dawnMendHuntTimeline === true && skill2.name === "Dawn Mend" && /^DK_HEAL:v2:[0-2]$/.test(skill2.id) && skill2.castTimeMs === 500 && skill2.condition === "below50" && skill2.effects.every((e) => e.kind === "heal" || e.kind === "hot");
 function assertCompactRuntimeSupportV2(profile, lane) {
   assertCompactSkillsV2(profile, profile.classId);
   const unsupported = (reason) => {
@@ -45607,7 +45609,7 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   const reviewedKnifeTalents = new Set(["chain_keeper", "perfect_point", "light_steps", "endless_dance", "critical_tempo", "exit_wound", "countercraft"].map((n) => "v2:passive:knife_dancer:" + n));
   const reviewedIronTalents = new Set(["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion", "stand_together", "vengeful_rhythm"].map((n) => "v2:passive:ironwarden:" + n));
   if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(wayfinderSingleHit && id2 === "v2:passive:wayfinder:relentless_arrows" && Number.isSafeInteger(rank) && rank <= 3) && !(profile.classId === "WAYFINDER" && profile.offenseCapstoneTimeline === true && id2 === "v2:passive:wayfinder:trail_sense" && Number.isSafeInteger(rank) && rank <= 3) && !(storyHpTalent && Number.isSafeInteger(rank) && rank <= 3 && (profile.classId === "WAYFINDER" && profile.resource === "focus" && id2 === "v2:passive:wayfinder:second_wind" || profile.classId === "HEXWEAVER" && profile.resource === "threads" && id2 === "v2:passive:hexweaver:calm_mind")) && !(dreadStory && ["pain_dividend", "scar_pact", "oppressive_gaze", "unbroken_will", "predator", "dark_presence"].some((n) => id2 === "v2:passive:dreadguard:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(bastionStory && ["immovability", "seismic_guard", "unbroken_line", "heavy_presence"].some((n) => id2 === "v2:passive:bastion:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(supportStory && profile.classId === "STONECALLER" && ["echo_flow", "harmonic_circle"].some((n) => id2 === "v2:passive:stonecaller:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(furyStory && ["adrenaline", "relentless", "unchained"].some((n) => id2 === "v2:passive:ravager:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(hexThreadTimeline && ["v2:passive:hexweaver:thread_focus", "v2:passive:hexweaver:void_memory"].includes(id2) && Number.isSafeInteger(rank) && rank <= 3) && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
-  if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0) && (lane === "hunt" || !profile.timedSupport)) unsupported("cast_time");
+  if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0 && (!profile.timedSupport || lane === "hunt" && !reviewedHuntSupportCastV2(profile, skill2)))) unsupported("cast_time");
   if (lane === "hunt") {
     if (profile.direct.some((s) => s.totem)) unsupported("totem_timeline");
     if (profile.support?.some((s) => s.modifiers?.length)) unsupported("support_modifier_timeline");
@@ -45657,9 +45659,9 @@ function projectCompactRuntimeSupportV2(profile, lane) {
         for (const id2 of next.unresolved) omitted.push("effect:" + id2);
         next = { ...next, unresolved: [] };
       } else if (reason === "cast_time") {
-        const dropped = (next.support ?? []).filter((s) => (s.castTimeMs ?? 0) > 0);
+        const dropped = (next.support ?? []).filter((s) => (s.castTimeMs ?? 0) > 0 && (!next.timedSupport || lane === "hunt" && !reviewedHuntSupportCastV2(next, s)));
         for (const s of dropped) omitted.push("support_cast:" + s.id);
-        next = { ...next, support: (next.support ?? []).filter((s) => !(s.castTimeMs ?? 0)) };
+        next = { ...next, support: (next.support ?? []).filter((s) => !dropped.includes(s)) };
       } else if (reason === "support_modifier_timeline") {
         for (const s of next.support ?? []) if (s.modifiers?.length) omitted.push("support_modifier:" + s.id);
         next = { ...next, support: (next.support ?? []).map(({ modifiers, ...rest }) => rest) };
@@ -71769,6 +71771,15 @@ var isSlot = (s) => GEAR_SLOTS_V2.includes(s);
 var talentPointsAtLevelV2 = (level) => BUILD_RULES_V2.talentPointLevels.filter((x) => level >= x).length;
 function completeUnlockedSkillSlotsV2(selected2, verified, catalog3, progressionOnly = false) {
   const { classId, level } = verified;
+  if (progressionOnly && level < 10 && (classId === "DAWNKEEPER" || classId === "STONECALLER")) {
+    const stem = "v2:skill:" + classId.toLowerCase() + ":";
+    const previous = catalog3.skillsById[stem + (classId === "DAWNKEEPER" ? "dawn_mend" : "resonant_armor")];
+    const next = catalog3.skillsById[stem + (classId === "DAWNKEEPER" ? "sun_smite" : "thunder_totem")];
+    if (previous?.unlockLevel === 10 && next?.unlockLevel === 1 && selected2.activeSkills.filter((s) => s.skillId === previous.id).length === 1 && !selected2.activeSkills.some((s) => s.skillId === next.id)) {
+      const activeSkills2 = selected2.activeSkills.map((s) => s.skillId === previous.id && s.variantId === previous.defaultVariantId ? { skillId: next.id, variantId: next.defaultVariantId } : s);
+      if (activeSkills2.some((s, i) => s !== selected2.activeSkills[i])) selected2 = { ...selected2, activeSkills: activeSkills2 };
+    }
+  }
   const slots2 = level >= BUILD_RULES_V2.specializationLevel ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots;
   if (progressionOnly && (level < BUILD_RULES_V2.specializationLevel || selected2.specializationId !== null && selected2.activeSkills.length !== BUILD_RULES_V2.earlyActiveSlots)) return selected2;
   const specializationId = level >= BUILD_RULES_V2.specializationLevel && selected2.specializationId === null && selected2.capstoneId === null ? Object.values(catalog3.specializationsById).find((s) => s.classId === classId)?.id ?? null : selected2.specializationId;
@@ -71943,9 +71954,12 @@ var SPECIALIZATIONS_V2 = Object.entries(CLASS_NAMES_V2).flatMap(
     capstoneId: capstoneIdV2(classId, capstone)
   }))
 );
-var SKILLS_V2 = SKILL_IDENTITIES_V2.map((s) => {
+var unlockIndexV2 = (s) => {
   const index = SKILL_CONCEPT_IDENTITY_V2[CLASS_NAMES_V2[s.classId]].a.findIndex((a) => a[0] === s.name);
-  const unlockLevel = [1, 1, 10, 20, 30, 40][index];
+  return (s.classId === "DAWNKEEPER" || s.classId === "STONECALLER") && index < 3 ? 2 - index : index;
+};
+var SKILLS_V2 = Object.keys(CLASS_NAMES_V2).flatMap((classId) => SKILL_IDENTITIES_V2.filter((s) => s.classId === classId).sort((a, b) => unlockIndexV2(a) - unlockIndexV2(b))).map((s) => {
+  const unlockLevel = [1, 1, 10, 20, 30, 40][unlockIndexV2(s)];
   return { id: s.id, classId: s.classId, unlockLevel, defaultVariantId: s.variants[0].id, variantIds: s.variants.map((v) => v.id) };
 });
 var PASSIVES_V2 = Object.entries(CLASS_NAMES_V2).flatMap(([classId, name]) => {
@@ -74697,7 +74711,7 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
   const b = baseline.stats, s = actor.stats;
   const statBonus = { hp: s.maxHp / b.maxHp - 1, attack: s.attackPower / b.attackPower - 1, defense: s.defense / b.defense - 1, healing: s.healingPower / b.healingPower - 1, accuracy: (s.accuracy - b.accuracy) / 1400, speed: s.haste - b.haste + (s.evasion - b.evasion) / 1400, critChance: s.critChance - b.critChance, critMultiplier: s.critMultiplier - b.critMultiplier };
   const resource = actor.combatV2.resource;
-  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support } : {}, ...support.length || direct.some((s2) => s2.selfShieldCoeff) ? { timedSupport: true } : {}, statBonus, resource: actor.combatV2.resource, timedSupportModifiers: true, ...["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(classId) ? { offenseCapstoneTimeline: true } : {}, ...classId === "IRONWARDEN" ? { guardTauntTimeline: true } : {}, ...classId === "DREADGUARD" ? { dreadStoryTimeline: true } : {}, ...classId === "BASTION" ? { bastionStoryTimeline: true } : {}, ...["DAWNKEEPER", "STONECALLER"].includes(classId) ? { supportStoryTimeline: true } : {}, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true, knifeTalentTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
+  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support } : {}, ...support.length || direct.some((s2) => s2.selfShieldCoeff) ? { timedSupport: true } : {}, ...classId === "DAWNKEEPER" && support.some((s2) => s2.name === "Dawn Mend") ? { dawnMendHuntTimeline: true } : {}, statBonus, resource: actor.combatV2.resource, timedSupportModifiers: true, ...["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(classId) ? { offenseCapstoneTimeline: true } : {}, ...classId === "IRONWARDEN" ? { guardTauntTimeline: true } : {}, ...classId === "DREADGUARD" ? { dreadStoryTimeline: true } : {}, ...classId === "BASTION" ? { bastionStoryTimeline: true } : {}, ...["DAWNKEEPER", "STONECALLER"].includes(classId) ? { supportStoryTimeline: true } : {}, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true, knifeTalentTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
 }
 function gameplayCompactSkillCompilerAvailableV2() {
   return CLASSES.every((c) => Object.hasOwn(CLASS_NAMES_V2, c.id)) && CLASSES.length === 9;

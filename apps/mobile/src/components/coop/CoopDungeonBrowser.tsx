@@ -13,6 +13,7 @@ import {mobileGemFamilyV1} from '../../content/gems-v1';
 import {rawGemSpriteSourceV1} from '../../theme/gem-assets';
 import {skillIcons} from '../../theme/skill-assets';
 import {SectionGuide} from '../SectionGuide';
+import {DUNGEON_PREP_GUIDE} from '../../i18n/dungeon-build-guide';
 import {DUNGEON_HOME_GUIDE,dungeonGuideText} from '../../i18n/dungeon-home-guide';
 import {dungeonUxText} from '../../i18n/dungeon-ux-copy';
 import {liveEventDef} from '../../content/live-events';
@@ -62,6 +63,10 @@ export function CoopDungeonList({language,guideScope,currentLevel,currentPower,d
  const guideTarget=!loading&&!error&&!activeRun?coopDungeonGuideTarget(dungeons,currentLevel,currentPower,mode,liveAvailable,expandedId):undefined;
  const guideText=(value:string,params:Record<string,string|number>={})=>dungeonGuideText(language,value).replace(/\{(\w+)\}/g,(token,key)=>String(params[key]??token));
  const readinessContext=(topic:string)=>{
+  if(topic==='regional'){
+   const published=dungeons.filter(dungeon=>['EXP_001','EXP_003','EXP_005'].includes(dungeon.id)&&dungeon.lockedReason!=='In Development');
+   return published.length?published.map(dungeon=>[dungeon.name,...dungeon.difficulties.filter(tier=>tier<=3&&Number.isFinite(dungeon.tierMinPower[tier])&&dungeon.tierMinPower[tier]>0).map(tier=>`T${tier}: ${dungeon.tierMinPower[tier].toLocaleString(language)} CP`)].join(' · ')).join('\n'):undefined;
+  }
   if(topic!=='start'&&topic!=='bosses')return undefined;
   const lines=[guideText('Your character: Lv. {level} · {power} CP',{level:currentLevel,power:Math.round(currentPower).toLocaleString(language)})];
   if(topic==='start')lines.push(guideText('Asterfall dungeons start at Level 10. Sunscar requires Level 25 and defeating the Fallen Knight. Combat Power is suggested for Solo and required for Live.'));
@@ -73,7 +78,7 @@ export function CoopDungeonList({language,guideScope,currentLevel,currentPower,d
  };
  const handbookAction=(topic:string)=>{
   if(topic==='rewards')return {label:st('Open Expedition shop'),onPress:onShop};
-  if(topic!=='start'&&topic!=='bosses')return undefined;
+  if(topic!=='start'&&topic!=='bosses'&&topic!=='regional')return undefined;
   if(activeRun)return undefined;
   if(mode==='live'&&!liveAvailable)return {label:guideText('Choose Solo'),onPress:()=>onMode('qmode')};
   if(!guideTarget)return undefined;
@@ -225,8 +230,8 @@ function DungeonDropPreviewRow({kind,title,detail,rate}:{kind:'gem'|'recipe'|'ca
  </View>;
 }
 
-type DetailsProps={onRefreshRequirements?:()=>void;language:Language;dungeon:CoopDungeonView;onMode?:(mode:CoopMode)=>void;currentLevel:number;currentPower?:number;mode:CoopMode;tier?:CoopTier;readyToStart?:boolean;busy?:boolean;liveFellowshipRemaining?:number;rewardBudget?:{charges:number;chargeCapacity:number;weeklyRemaining:number;weeklyCapacity:number;nextChargeAtMs?:number|null;failureConsolationRemaining?:number;failureConsolationCapacity?:number};notice?:string;onBack:()=>void;onTier:(tier:CoopTier)=>void;onContinue:(tier:CoopTier)=>void};
-export function CoopDungeonDetails({language,dungeon,currentLevel,currentPower=0,mode,tier,busy=false,liveFellowshipRemaining=3,rewardBudget,notice,onBack,onTier,onContinue,onRefreshRequirements,readyToStart}:DetailsProps){
+type DetailsProps={guideScope?:string;onRefreshRequirements?:()=>void;language:Language;dungeon:CoopDungeonView;onMode?:(mode:CoopMode)=>void;currentLevel:number;currentPower?:number;mode:CoopMode;tier?:CoopTier;readyToStart?:boolean;busy?:boolean;liveFellowshipRemaining?:number;rewardBudget?:{charges:number;chargeCapacity:number;weeklyRemaining:number;weeklyCapacity:number;nextChargeAtMs?:number|null;failureConsolationRemaining?:number;failureConsolationCapacity?:number};notice?:string;onBack:()=>void;onTier:(tier:CoopTier)=>void;onContinue:(tier:CoopTier)=>void};
+export function CoopDungeonDetails({language,guideScope='',dungeon,currentLevel,currentPower=0,mode,tier,busy=false,liveFellowshipRemaining=3,rewardBudget,notice,onBack,onTier,onContinue,onRefreshRequirements,readyToStart}:DetailsProps){
  const st=useSocialText();
  const {styles:s}=useCoopStyles(makeStyles),a=(text:string)=>accountText(language,text);
  const autoTier=mode==='live'?resolveLiveDungeonTier(dungeon,currentLevel,currentPower):highestEligibleCoopTier(dungeon,currentLevel),effectiveTier=mode==='live'?autoTier:tier,eligibility=effectiveTier?coopTierEligibility(dungeon,effectiveTier,currentLevel,mode==='live'?currentPower:Number.POSITIVE_INFINITY):undefined,requiredLevel=eligibility?.requiredLevel??dungeon.minLevel,canContinue=dungeon.available&&!!eligibility?.eligible;
@@ -240,6 +245,7 @@ export function CoopDungeonDetails({language,dungeon,currentLevel,currentPower=0
   {!dungeon.available?<Text accessibilityRole="alert" style={s.lock}>{contentText(language,dungeon.lockedReason)||ct(language,'browse.locked')}</Text>:null}
   {dungeon.lockedReason!=='In Development'?<FantasyPanel><DungeonEntryRequirements language={language} dungeon={dungeon} tier={requirementsTier} currentLevel={currentLevel} currentPower={currentPower} mode={mode}/>{mode==='live'&&!autoTier&&dungeon.recommendedLiveTier?<Text style={s.lock}>{a('Your verified difficulty changed. Refresh requirements before continuing.')}</Text>:null}{canContinue&&readyToStart===false?<Text style={s.lock}>{a('Your combat loadout still needs verification. Open Prepare Loadout to review the reason.')}</Text>:null}{onRefreshRequirements?<PrimaryAction label={a('Refresh requirements')} tone="secondary" disabled={busy} onPress={onRefreshRequirements}/>:null}</FantasyPanel>:null}
   {mode==='qmode'?<FantasyPanel><View style={s.modeHead}><Text style={[s.cardTitle,s.flex]}>{ct(language,'details.difficulty')}</Text><Text style={s.questMeta}>{a('Combat level')} {currentLevel}</Text></View><View style={s.tiers}>{dungeon.difficulties.filter(value=>value<=3).map(value=><TierChoice key={value} value={value} levelLabel={a('Combat level')} difficultyLabel={ct(language,'details.difficulty')} requiredLevel={dungeon.tierMinLevels[value]} requiredPower={0} recommendedPower={dungeon.tierMinPower[value]} currentLevel={currentLevel} currentPower={Number.POSITIVE_INFINITY} selected={tier===value} marks={dungeon.expectedMarksByTier?.[value]} marksLabel={a('Expedition Marks')} onPress={()=>onTier(value)}/>)}</View><Text style={s.tierPowerHint}>{dungeonUxText(language,'soloPowerHint')}</Text>{!dungeon.difficulties.length?<Text style={s.lock}>{ct(language,'details.noDifficulty')}</Text>:null}</FantasyPanel>:<Text style={s.levels}>{ct(language,'details.liveAutoSelected',{tier:autoTier??'—'})}</Text>}
+  {dungeon.available?<SectionGuide scope={guideScope} area="dungeon" section="preparation" placement="header" guide={DUNGEON_PREP_GUIDE} translate={value=>dungeonGuideText(language,value)} header={<Text accessibilityRole="header" style={s.cardTitle}>{dungeonGuideText(language,DUNGEON_PREP_GUIDE.title)}</Text>} stepThrough topicAction={topic=>canContinue&&!busy&&(topic==='companions'||topic==='tonics')?{label:a('Prepare Loadout'),onPress:()=>{if(effectiveTier)onContinue(effectiveTier)}}:undefined}/>:null}
   <FantasyPanel contentStyle={s.rewardPreviewPanel}>
    <Text accessibilityRole="header" style={s.cardTitle}>{dungeonRewardPreviewText(language,'Rewards & drop rates')}</Text>
    <Text style={s.levels}>{a('Clear reward')}</Text>

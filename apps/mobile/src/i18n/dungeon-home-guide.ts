@@ -1,3 +1,4 @@
+import {DUNGEON_BUILD_TOPICS,DUNGEON_REGIONAL_TOPIC,dungeonBuildGuideText} from './dungeon-build-guide';
 import {fillGap} from './translator';
 import {idText} from './indonesian';
 import type {Language} from './languages';
@@ -17,6 +18,8 @@ export const DUNGEON_HOME_GUIDE={
   {id:'supplies',title:'Supplies and survival',body:'Prepare one dungeon tonic before the first room. It lasts for the run and is consumed even if you fail. Dungeon healing potions are limited, food is disabled, and your party carries HP between rooms. Watch boss casts and objectives.'},
   {id:'rewards',title:'Rewards and marks',body:'Combat and successful clears can award Expedition Marks, equipment and regional boss loot. The Dungeon Shop offers collectibles and eligible crafting resource bundles. Reward charges and weekly bonuses are shown in dungeon details.'},
   {id:'bosses',title:'Bosses and difficulty',body:'Regional dungeons have up to three tiers. Solo requires the listed level; CP is a suggestion, not an entry gate. Live uses automatic difficulty and requires eligible level and CP. Each regional dungeon has two possible bosses with distinct loot and a 50% appearance chance each.'},
+  DUNGEON_REGIONAL_TOPIC,
+  ...DUNGEON_BUILD_TOPICS,
  ],
  detail:'Boons and artifacts only affect the current dungeon run. They do not permanently increase your character power. Room outcomes are confirmed by the server.',
 } as const;
@@ -128,4 +131,4 @@ const rows:Record<string,Partial<Record<Language,string>>>={
  'Open dungeon guide':{de:'Dungeon-Hilfe öffnen',es:'Abrir guía de mazmorras',nl:'Kerkergids openen',it:'Apri guida ai dungeon',fr:'Ouvrir le guide des donjons',ru:'Открыть руководство по подземельям',tr:'Zindan rehberini aç',pt:'Abrir guia de masmorras'},
 };
 function dungeonGuideTextBase(language:Language,value:string):string{return language==='id'?idText(value):rows[value]?.[language]??value;}
-export function dungeonGuideText(language:Language,value:string):string{return fillGap(language,value,dungeonGuideTextBase(language,value));}
+export function dungeonGuideText(language:Language,value:string):string{return dungeonBuildGuideText(language,value)??fillGap(language,value,dungeonGuideTextBase(language,value));}

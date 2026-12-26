@@ -2,10 +2,13 @@
  * Screen-only rollout boundary. These are developer previews, NOT gameplay or
  * commerce release flags. Never infer server readiness from a rendered screen.
  */
-export type FeatureHubPreviewRoute='WorldBossPreview'|'PartyEventPreview'|'PlayerMarketPreview';
+export type FeatureHubPreviewRoute='WorldBossPreview'|'PartyEventPreview'|'PlayerMarketPreview'|'TrainingGroundsPreview';
 
+declare const process:{env:Record<string,string|undefined>};
+export const TRAINING_GROUNDS_PREVIEW_ENABLED=typeof __DEV__!=='undefined'&&__DEV__===true&&process.env.EXPO_PUBLIC_TRAINING_GROUNDS_PREVIEW==='true';
 export const FEATURE_HUB_PREVIEW_ROUTES:readonly FeatureHubPreviewRoute[]=[
   'WorldBossPreview','PartyEventPreview','PlayerMarketPreview',
+  ...(TRAINING_GROUNDS_PREVIEW_ENABLED?['TrainingGroundsPreview' as const]:[]),
 ];
 
 export function isFeatureHubPreviewRoute(route:string):route is FeatureHubPreviewRoute{

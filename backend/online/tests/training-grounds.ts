@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {trainingGroundsHandler,runTrainingGrounds,type TrainingServices} from '../training-grounds';
+import {DEFAULT_TRAINING_CONFIG,parseTrainingConfig,trainingComparable} from '../../../apps/mobile/src/core/training-grounds';
+import {TRAINING_COPY,TRAINING_COPY_KEYS,trainingText} from '../../../apps/mobile/src/i18n/training-grounds';
+import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
+import {characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
+import {noviceItemId,noviceSetFor} from '../../../apps/mobile/src/content/novice-sets';
+import {CONSTELLATION_POLICY_VERSION_V2} from '../../src/server/combat/v2/stat-tree-constellation-authority';
+const account='00000001-1111-4111-8111-111111111111',characterId='00000002-1111-4111-8111-111111111111';
+const state=createCharacter(newGame(0),'HEXWEAVER','Synthetic');state.character!.id=characterId;state.character!.level=25;state.character!.xp=characterTotalXpAtLevel(25);
+state.character!.equipment=Object.fromEntries(noviceSetFor('HEXWEAVER').slots.map(slot=>[slot,noviceItemId('HEXWEAVER',slot)]));
+state.account.longTermAccountScopeId=account;state.bank.stacks.push({itemId:'VIGOR_TONIC',quantity:1});
+let reads=0,trees=0;const services:TrainingServices={authenticate:async token=>token==='valid'?account:null,readSaved:async id=>{reads++;assert.equal(id,account);return {accountId:account,characterId,revision:7,state};},readTree:async args=>{trees++;assert.deepEqual(args,{p_account_id:account,p_character_id:characterId,p_expected_version:7});return {accountId:account,characterId,gameRevision:7,buildRevision:1,classId:'HEXWEAVER',characterLevel:25,policyVersion:CONSTELLATION_POLICY_VERSION_V2,nodes:[],slotEmpty:false,skills:{specializationId:null,activeSkills:[],talentRanks:{},signaturePassiveIds:[],capstoneId:null}};},now:()=>1800000000000,authorityFromMs:1,keystonesEnabled:false};
+const snapshot=JSON.stringify(state);
+const call=(handler:ReturnType<typeof trainingGroundsHandler>,body:unknown,token='valid',path='/functions/v1/training-grounds/v1/run',method='POST')=>handler(new Request('https://isolated.supabase.co'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify(body)}:{})}));
+const enabled=trainingGroundsHandler(services,true,new Set([account]));
+(async()=>{
+ assert.equal(parseTrainingConfig({...DEFAULT_TRAINING_CONFIG,duration:121}),null);
+ assert.equal(parseTrainingConfig({...DEFAULT_TRAINING_CONFIG,actor:{hp:99999}}),null);
+ assert.equal(parseTrainingConfig({...DEFAULT_TRAINING_CONFIG,mode:'support'}),null);
+ assert.equal((await call(trainingGroundsHandler(services,false,new Set([account])),{})).status,404);
+ assert.equal((await call(trainingGroundsHandler(services,true,new Set(['other'])),{})).status,403);
+ assert.equal((await call(enabled,{},'forged')).status,403);assert.equal(reads,0);
+ assert.equal((await call(enabled,{characterId,config:DEFAULT_TRAINING_CONFIG},'valid','/functions/v1/training-grounds/v1/claim')).status,404);
+ assert.equal((await call(enabled,{characterId,config:{...DEFAULT_TRAINING_CONFIG,stats:{attack:999999}}})).status,400);assert.equal(reads,0);
+ const config={...DEFAULT_TRAINING_CONFIG,duration:30 as const,hp:1000000 as const,armor:0 as const};
+ let res=await call(enabled,{characterId,config});assert.equal(res.status,200,JSON.stringify(await res.clone().json()));const a=await res.json();
+ assert.equal(a.version,'training-grounds-v1');assert.equal(a.skillMode,'selected');assert.ok(a.skills.length>0&&a.skills.length<=3);assert.ok(a.damage>0);assert.ok(a.dps>0);assert.equal(a.durationMs,30000);assert.equal(a.damageTaken,0,'passive dummy does not injure hero');
+ const repeat=await runTrainingGrounds(services,account,characterId,config);assert.deepEqual(a,repeat);
+ const tonic=await runTrainingGrounds(services,account,characterId,{...config,tonicId:'VIGOR_TONIC'});assert.ok(tonic.damage>=a.damage);assert.equal(trainingComparable(a,tonic),true);
+ await assert.rejects(runTrainingGrounds(services,account,characterId,{...config,tonicId:'OATH_VIGOR_TONIC'}),/not_owned/);
+ const ward=await runTrainingGrounds(services,account,characterId,{...config,ward:50});assert.ok(ward.damage<a.damage,'actual magical Ward changes damage');
+ const survival=await runTrainingGrounds(services,account,characterId,{...config,mode:'survival',attack:1000,interval:1000,damageType:'fire'});assert.ok(survival.damageTaken>0);assert.ok(survival.durationMs<=30000);assert.equal(trainingComparable(a,survival),false);
+ assert.equal((await call(enabled,{characterId:'other',config})).status,400);
+ assert.equal(JSON.stringify(state),snapshot);assert.ok(reads>0&&trees>0);
+ for(const [language,values] of Object.entries(TRAINING_COPY)){assert.equal(values.length,TRAINING_COPY_KEYS.length,language);for(const key of TRAINING_COPY_KEYS)assert.ok(trainingText(language as keyof typeof TRAINING_COPY,key).trim());}
+ console.log('PASS actual authenticated read-only Training Ground damage/ward/survival, repeat, owned tonic and frozen comparison; no save/reward mutations, all 11 locale keys');
+})().catch(error=>{console.error(error);process.exitCode=1;});

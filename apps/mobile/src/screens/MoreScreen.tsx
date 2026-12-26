@@ -23,7 +23,8 @@ import {CLASSES} from '../content/classes';
 import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
 import {EARLY_FEATURE_DESTINATION_ORDER} from '../core/feature-unlocks';
 import type {QuickNavDestination} from '../core/quick-navigation';
-import {FEATURE_HUB_QA_ENABLED,type FeatureHubPreviewRoute} from '../core/feature-hub-routes';
+import {FEATURE_HUB_QA_ENABLED,TRAINING_GROUNDS_PREVIEW_ENABLED,type FeatureHubPreviewRoute} from '../core/feature-hub-routes';
+import {trainingText} from '../i18n/training-grounds';
 import {liveModeText,type LiveModeTextKey} from '../i18n/live-modes';
 import type {LiveMode} from '../core/live-modes';
 
@@ -193,6 +194,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
        ] as const).map(([route,label])=><Pressable key={route} accessibilityRole="button" accessibilityLabel={'Preview '+label} onPress={()=>onOpenFeaturePreview(route)} style={({pressed})=>[s.releaseRow,pressed&&s.pressed]}>
         <Text style={s.releaseTitle}>{label} · Preview</Text><Text style={s.sectionChevron}>›</Text>
        </Pressable>)}
+       {TRAINING_GROUNDS_PREVIEW_ENABLED?<Pressable accessibilityRole="button" accessibilityLabel={trainingText(language,'title')} testID="training-grounds-preview" onPress={()=>onOpenFeaturePreview('TrainingGroundsPreview')} style={({pressed})=>[s.releaseRow,pressed&&s.pressed]}><Image source={require('../../assets/ui/training_grounds.webp')} style={{width:32,height:32}} resizeMode="contain"/><Text style={s.releaseTitle}>{trainingText(language,'title')}</Text><Text style={s.sectionChevron}>›</Text></Pressable>:null}
       </View>:null}
     {(attentionDestinations.length>0||(guildProjectRewardCount>0&&!!onOpenGuildProjects))?<View style={s.attentionRail}>
       <Text style={s.sectionLabel}>{a("NEEDS ATTENTION")}</Text>

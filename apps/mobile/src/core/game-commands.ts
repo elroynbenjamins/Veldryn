@@ -267,8 +267,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  const activityStartCommand=['start','explore','class_training','faith_practice','alchemy_start','processing_start'].includes(command.type);
  if(state.character&&command.type!=='create'&&!settlementFreeCommand){if(activityStartCommand)settleAndStop();else settle();}
  state=reconcileAccountCollections(refreshCompanions(state,now));
- // Expired event candy settlement is account-wide and shares this command's atomic receipt.
- state=events.settleExpiredEventCandies(state,now);
+ // Unused event candy stays on the account: 2.0.7 makes it permanent. Never convert it here again.
  // Explicit trusted 2.0 policy only; never inferred from client command arguments.
  const earlyStarterAction=options.earlyStarterChoice===true&&companions.starterCompanionMilestoneReached(state,true)&&(
   command.type==='companion_starter'||((command.type==='companion_equip'||command.type==='companion_unequip')&&!!state.account.starterCombatCompanionId)

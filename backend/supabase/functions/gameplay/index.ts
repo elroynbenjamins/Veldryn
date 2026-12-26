@@ -56439,42 +56439,6 @@ function consumeEventCandy(state, nowMs = Date.now(), kind = "skill", companionI
   const timers = { ...state.account.activeEventCandies ?? {}, [kind]: { eventId: active2.definition.id, itemId: candy.id, remainingSeconds: next, lastUpdatedAtMs: nowMs } };
   return { ...state, account: { ...state.account, activeEventCandies: timers } };
 }
-var EXPIRED_EVENT_CANDY_ESSENCE = 10;
-function settleExpiredEventCandies(state, nowMs) {
-  const runtime = state.account.liveEvent;
-  if (!runtime?.enabled || nowMs < runtime.startsAtMs) return state;
-  const charges = state.account.eventCandyChargesById ?? {}, receipts = state.account.eventShopPurchaseCounts ?? {};
-  const grouped2 = /* @__PURE__ */ new Map();
-  for (const [key2, amount] of Object.entries(charges)) {
-    if (!Number.isSafeInteger(amount) || amount <= 0) continue;
-    const boundary = key2.lastIndexOf(":candy:");
-    if (boundary < 1) continue;
-    const id2 = key2.slice(0, boundary), kind = key2.slice(boundary + 7);
-    if (!["skill", "combat", "companion", "pet"].includes(kind) || !liveEventDef(id2)) continue;
-    const ownEvent = id2 === runtime.eventId, definition = liveEventDef(id2);
-    const claimEnd = runtime.graceEndsAtMs ?? runtime.endsAtMs + definition.claimGraceDays * 864e5;
-    if (ownEvent ? nowMs < claimEnd : nowMs < runtime.startsAtMs) continue;
-    const receiptKey = `${id2}:candy:expired_to_essence_v1`;
-    if (receipts[receiptKey]) continue;
-    grouped2.set(id2, [...grouped2.get(id2) ?? [], key2]);
-  }
-  if (!grouped2.size) return state;
-  const nextCharges = { ...charges }, nextReceipts = { ...receipts };
-  let essence = 0;
-  for (const [id2, keys2] of grouped2) {
-    const receiptKey = `${id2}:candy:expired_to_essence_v1`;
-    let quantity2 = 0;
-    for (const key2 of keys2) {
-      quantity2 += nextCharges[key2];
-      nextCharges[key2] = 0;
-    }
-    if (quantity2 <= 0) continue;
-    essence += quantity2 * EXPIRED_EVENT_CANDY_ESSENCE;
-    nextReceipts[receiptKey] = 1;
-  }
-  if (!essence) return state;
-  return { ...state, account: { ...state.account, eventCandyChargesById: nextCharges, eventShopPurchaseCounts: nextReceipts, companionEssence: (state.account.companionEssence ?? 0) + essence } };
-}
 function eventRewardClaimed(state, eventId, rewardId) {
   return (state.account.eventRewardClaimIds ?? []).includes(`${eventId}:${rewardId}`);
 }
@@ -69973,7 +69937,6 @@ function executeGameCommand(previous, value, now, options = {}) {
     else settle();
   }
   state = reconcileAccountCollections(refreshCompanions(state, now));
-  state = settleExpiredEventCandies(state, now);
   const earlyStarterAction = options.earlyStarterChoice === true && starterCompanionMilestoneReached(state, true) && (command.type === "companion_starter" || (command.type === "companion_equip" || command.type === "companion_unequip") && !!state.account.starterCombatCompanionId);
   if (command.type.startsWith("companion_") && !earlyFeatureUnlocked(state, "companions") && !earlyStarterAction) throw new Error("companion_system_locked");
   if ((command.type === "daily_supplies_claim" || command.type === "daily_supplies_activate") && !earlyFeatureUnlocked(state, "dailySupplies")) throw new Error("daily_supplies_locked");

@@ -46879,7 +46879,7 @@ var HERBALISM_ESSENCE_BY_ZONE = {
   WYRMSPINE: { itemId: "FROSTMARCH_BOTANICAL_ESSENCE", baseChance: 0.0175 },
   ASHLANDS: { itemId: "ASHLANDS_BOTANICAL_ESSENCE", baseChance: 0.02 }
 };
-var HERB_NODES = [
+var HERB_NODES_LEGACY = [
   { id: "DEWLEAF_PATCH", name: "Dewleaf Patch", itemId: "DEWLEAF", zoneId: "GREENFIELDS", unlockLevel: 1, seconds: 30, xp: 9 },
   { id: "RIVER_MINT_BED", name: "River Mint Bed", itemId: "RIVER_MINT", zoneId: "SILVERBROOK", unlockLevel: 8, seconds: 40, xp: 20 },
   { id: "IRONBLOOM_THICKET", name: "Ironbloom Thicket", itemId: "IRONBLOOM", zoneId: "IRONWOOD", unlockLevel: 18, seconds: 50, xp: 38 },
@@ -46901,6 +46901,11 @@ var HERB_NODES = [
   const xpMultiplier = node2.unlockLevel >= 15 ? 1.45 : node2.unlockLevel >= 7 ? 1.35 : 1;
   return { ...node2, skillId: "herbalism", min: 1, max: 1, seconds: Math.ceil(node2.seconds * 2), xp: Math.round(node2.xp * xpMultiplier), difficultyMultiplier, recommendedToolTier };
 });
+var FASTER_HERB_ZONES = /* @__PURE__ */ new Set(["SAFFRON_GATE", "SCORCHWIND_FLATS", "MIRAGE_BASIN", "TYRANTS_CROWN", "THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE", "ASHLANDS"]);
+var HERB_NODES = HERB_NODES_LEGACY.map((node2) => FASTER_HERB_ZONES.has(node2.zoneId) ? { ...node2, seconds: node2.seconds / 2, xp: Math.round(node2.xp / 2) } : node2);
+function herbalismNodeForActivity(targetId, paceVersion) {
+  return (paceVersion === 2 ? HERB_NODES : HERB_NODES_LEGACY).find((node2) => node2.id === targetId);
+}
 var HERB_ITEMS = [
   { id: "DEWLEAF", name: "Dewleaf", type: "material", value: 2, rarity: "common" },
   { id: "RIVER_MINT", name: "River Mint", type: "material", value: 4, rarity: "common" },
@@ -65979,7 +65984,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, tal
       }
       return { supplyXpBase: baseActions * route.xp * characterPermanentMultipliers(state).skillXpMultiplier, xp: Math.floor(weightedActions * route.xp * characterPermanentMultipliers(state).skillXpMultiplier), gold: 0, items: [], kills: actions2, elapsedSeconds: elapsed, nextProgressFraction, explorationDiscoveries: actions2 && route.unlockMonsterId ? [route.unlockMonsterId] : [] };
     }
-    const g = [...GATHERING, ...HERB_NODES].find((x) => x.id === state.activity.targetId);
+    const g = state.activity.kind === "herbalism" ? herbalismNodeForActivity(state.activity.targetId, state.activity.herbalismPaceVersion) : GATHERING.find((x) => x.id === state.activity.targetId);
     if (!g) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: elapsed };
     const effect2 = environmentEffectForActivity(state.activity).effect;
     const pacing = gatheringPacing(state, g), mastery = professionMasteryMultipliers(g.id, state.account.professionMasteryByAction?.[g.id]), affinity = activeSkillAffinity(state, g.skillId);
@@ -67001,7 +67006,7 @@ function startHerbalism(state, targetId, nowMs) {
   if (g.zoneId !== currentRegionId(state)) throw new Error(`Travel to ${g.zoneId} before gathering ${g.name}`);
   if (state.activity) throw new Error("Settle and stop the current activity first");
   const method = herbalismMethod(state.character?.herbalismMethodId, skill2.level);
-  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { explorationGatheringLevel: nextExplorationGatheringLevel(state), earlyPaceTimeScale: earlyActionTimeScale(skill2.level), skillAffinity: captureSkillAffinity(state, "herbalism"), kind: "herbalism", targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs), herbalismMethodId: method.id } };
+  return { ...state, outOfCombatSinceMs: state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { explorationGatheringLevel: nextExplorationGatheringLevel(state), earlyPaceTimeScale: earlyActionTimeScale(skill2.level), skillAffinity: captureSkillAffinity(state, "herbalism"), kind: "herbalism", herbalismPaceVersion: 2, targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs), herbalismMethodId: method.id } };
 }
 function startExploration(state, routeId, nowMs) {
   if (accountExplorationProgress(state)) throw new Error("legacy_exploration_dispatch_closed");
@@ -70725,7 +70730,7 @@ function executeGameCommand(previous, value, now, options = {}) {
   const credit = (source, earned) => {
     if (!source || earned.kills <= 0) return;
     if (source.kind === "combat") contributions.push({ kind: "combat", contentId: source.targetId, units: earned.kills, startedAtMs: Math.max(source.lastClaimAtMs, now - earned.elapsedSeconds * 1e3) });
-    else if (["mining", "woodcutting", "fishing", "herbalism"].includes(source.kind)) contributions.push({ kind: "gathering", contentId: source.targetId, units: earned.kills, startedAtMs: Math.max(source.lastClaimAtMs, now - earned.elapsedSeconds * 1e3) });
+    else if (["mining", "woodcutting", "fishing", "herbalism"].includes(source.kind)) contributions.push({ kind: "gathering", contentId: source.targetId, units: earned.kills, startedAtMs: Math.max(source.lastClaimAtMs, now - earned.elapsedSeconds * 1e3), ...source.kind === "herbalism" && source.herbalismPaceVersion === 2 ? { herbalismPaceVersion: 2 } : {} });
   };
   const settle = () => {
     const source = state.activity, result = claimActivity(state, now, void 0, void 0, options.soloTree, options.soloTalents);
@@ -70734,7 +70739,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     if (result.reward.activityResults) {
       for (const segment of result.reward.activityResults) {
         const { activity: activity2, reward: earned } = segment;
-        if (earned.kills > 0 && (activity2.kind === "combat" || ["mining", "woodcutting", "fishing", "herbalism"].includes(activity2.kind))) contributions.push({ kind: activity2.kind === "combat" ? "combat" : "gathering", contentId: activity2.targetId, units: earned.kills, startedAtMs: activity2.lastClaimAtMs });
+        if (earned.kills > 0 && (activity2.kind === "combat" || ["mining", "woodcutting", "fishing", "herbalism"].includes(activity2.kind))) contributions.push({ kind: activity2.kind === "combat" ? "combat" : "gathering", contentId: activity2.targetId, units: earned.kills, startedAtMs: activity2.lastClaimAtMs, ...activity2.kind === "herbalism" && activity2.herbalismPaceVersion === 2 ? { herbalismPaceVersion: 2 } : {} });
       }
     } else credit(source, result.reward);
   };
@@ -75080,7 +75085,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
       const contributions = (adminQa ? [] : result.contributions).map((event) => {
         let metric = "", units = event.units;
         if (event.kind === "gathering") {
-          const target2 = [...GATHERING, ...HERB_NODES].find((row) => row.id === event.contentId);
+          const target2 = herbalismNodeForActivity(event.contentId, event.herbalismPaceVersion) ?? GATHERING.find((row) => row.id === event.contentId);
           if (!target2) throw new Error("unknown_gathering");
           metric = "verified_weighted_gather_actions";
           return { ...event, metric, units: units * target2.seconds / 22, skillId: target2.skillId, questUnits: event.units };

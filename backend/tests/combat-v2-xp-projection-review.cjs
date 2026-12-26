@@ -32,10 +32,9 @@ for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
    let state={classId,trainingFocus:focus,classSkills:defs.map(d=>({skillId:d.id,xp,level:l})),gold:123};
    const snapshot=JSON.stringify(state);
    for(const amount of [1,3,7,100]){
-    // The current mobile implementation is deliberately balanced, while this
-    // private oracle remains historical and supports the original focus ratios.
-    const expected=legacy.awardClassSkillXp({...state,trainingFocus:'balanced'},amount).character;
-    assert.deepEqual(projectClassXpReviewV2({...state,trainingFocus:'balanced'},amount),expected);
+    // Historical projection remains a pure legacy review oracle. It is not
+    // used for released settlement, which now grants into one capped XP bank.
+    // Check legacy focus ratios and carry independently below.
     const actual=projectClassXpReviewV2(state,amount);
     const shares=focus==='primary'?[.75,.25]:focus==='secondary'?[.25,.75]:[.5,.5];
     for(const [i,row] of actual.classSkills.entries()){
@@ -69,7 +68,62 @@ assert.throws(()=>projectProfessionXpReviewV2([{skillId:'mining',xp:progression.
 assert.throws(()=>projectProfessionXpReviewV2([{skillId:'mining',xp:0,level:2}],'mining',1),/skill_state_unverified/);
 assert.throws(()=>projectProfessionXpReviewV2([],'mining',1),/profession_target_unverified/);
 assert.throws(()=>projectProfessionXpReviewV2([],'faith',1),/profession_not_approved/);
-console.log('PASS: '+cases+' balanced mobile parity and historical focus conservation cases; invalid targets, drift and cap rejection. Pure projection only.');
+console.log('PASS: '+cases+' historical focus and fractional conservation cases; invalid targets, drift and cap rejection. Pure projection only.');
+
+// Verify the live mobile policy separately. Its archive, odd-XP distribution,
+// single level-60 room and no hidden focus training supersede legacy parity.
+const liveCap=legacy.MAX_COMBINED_CLASS_XP;
+let liveCases=0;
+for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
+ for(const l of [1,2,24,50,75,99,100]){
+  const xp=progression.classCombatSkillTotalXpAtLevel(l);
+  for(const focus of ['balanced','primary','secondary']){
+   const original={id:'review-live-'+classId,classId,trainingFocus:focus,
+     classSkills:defs.map(d=>({skillId:d.id,xp,level:l})),gold:123};
+   const frozen=JSON.stringify(original);
+   let state=original;
+   for(const amount of [1,3,7,100]){
+    const raw=state.classSkills.reduce((sum,row)=>sum+row.xp,0);
+    const room=Math.max(0,liveCap-raw);
+    const gain=Math.min(room,amount);
+    const expectedPrimary=Math.floor(gain/2)+(gain%2&&raw%2===0?1:0);
+    const expected=[expectedPrimary,gain-expectedPrimary];
+    const actual=legacy.awardClassSkillXp(state,amount,focus);
+    assert.deepEqual(actual.awards,defs.map((d,i)=>({skillId:d.id,xp:expected[i]})));
+    assert.deepEqual(actual.character.classSkills,state.classSkills.map((row,i)=>({
+      ...row,xp:row.xp+expected[i],level:progression.classCombatSkillLevelFromXp(row.xp+expected[i])
+    })));
+    assert.deepEqual(actual.character.classPassiveLegacyV3,{
+      version:3,characterId:original.id,classId,originalXp:[xp,xp],originalFractionalXp:[0,0]
+    });
+    assert.equal(actual.character.gold,123);
+    assert.equal(legacy.combinedClassCombatSkillProgress(actual.character).xp,Math.min(liveCap,raw+gain));
+    if(room>0)assert.deepEqual(actual.character.classSkillRemainders,Object.fromEntries(defs.map(d=>[d.id,0])));
+    state=actual.character;liveCases++;
+   }
+   assert.equal(JSON.stringify(original),frozen,'projection must not mutate source save');
+  }
+ }
+ // Fractional carry from asymmetric historical banks must be conserved once,
+ // and repeated odd grants must equal one combined award independent of focus.
+ const base={id:'review-fractional-'+classId,classId,trainingFocus:'primary',
+   classSkills:defs.map(d=>({skillId:d.id,xp:0,level:1})),
+   classSkillRemainders:{[defs[0].id]:.75,[defs[1].id]:.5}};
+ const one=legacy.awardClassSkillXp(base,8,'secondary').character;
+ let split=base;
+ for(let i=0;i<8;i++)split=legacy.awardClassSkillXp(split,1,i%2?'primary':'secondary').character;
+ assert.deepEqual(split,one);
+ assert.deepEqual(one.classPassiveLegacyV3.originalFractionalXp,[.75,.5]);
+ assert.deepEqual(one.classSkillRemainders,{[defs[0].id]:.25,[defs[1].id]:0});
+ assert.equal(one.classSkills.reduce((sum,row)=>sum+row.xp,0),9);
+ const nearCap={...base,classSkills:defs.map((d,i)=>{const xp=Math.floor((liveCap-1)/2)+(i===0?(liveCap-1)%2:0);return {skillId:d.id,xp,level:progression.classCombatSkillLevelFromXp(xp)};})};
+ const cappedLive=legacy.awardClassSkillXp(nearCap,100).character;
+ assert.equal(legacy.combinedClassXpRaw(cappedLive),liveCap);
+ assert.equal(legacy.combinedClassCombatSkillProgress(cappedLive).level,60);
+ assert.deepEqual(legacy.awardClassSkillXp(cappedLive,1).character,cappedLive,'no hidden credit beyond cap');
+ assert.deepEqual(cappedLive.classSkillRemainders,Object.fromEntries(defs.map(d=>[d.id,0])));
+}
+console.log('PASS: '+liveCases+' live unified class XP cases; archive, deterministic odd split, fractional conservation, capped and grandfathered saves.');
 const mobileCurve=sourceModule('core/combat-xp-curve-v2');
 const serverCurve=require('../dist/server/progression/v2/combat-xp-curve.js');
 assert.equal(mobileCurve.COMBAT_LEVEL_CAP_V2,serverCurve.COMBAT_LEVEL_CAP_V2);
@@ -157,8 +211,8 @@ for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
   for(const b of [1,10,25,50,75,100]){
    const original={classId,classSkills:defs.map((d,i)=>({skillId:d.id,xp:progression.classCombatSkillTotalXpAtLevel(i?b:a),level:i?b:a}))};
    const audit=balance.reviewMergedMasteryBudgetV2(original);
-   const old=legacy.characterClassEffects(original);
-   const merged=legacy.characterClassEffects({...original,classSkills:defs.map(d=>({skillId:d.id,xp:progression.classCombatSkillTotalXpAtLevel(audit.masteryLevel),level:audit.masteryLevel}))});
+   const old=legacy.legacyCharacterClassEffects(original);
+   const merged=legacy.legacyCharacterClassEffects({...original,classSkills:defs.map(d=>({skillId:d.id,xp:progression.classCombatSkillTotalXpAtLevel(audit.masteryLevel),level:audit.masteryLevel}))});
    for(const k of Object.keys(statBaseline)){
     assert.ok(Math.abs(audit.legacyBps[k]-(old[k]-statBaseline[k])*10000)<1e-8);
     assert.ok(Math.abs(audit.replacementBps[k]-(merged[k]-statBaseline[k])*10000)<1e-8);
@@ -166,6 +220,12 @@ for(const [classId,defs] of Object.entries(classes.CLASS_SKILLS)){
     assert.equal(audit.appliedBonusBps[k],0);
     if(a===b)assert.equal(audit.changesBps[k],0);
    }
+   // Live effects deliberately use the visible level-60 fraction with the
+   // historical floors, not the unmounted level-100 review budget.
+   const fraction=(legacy.combinedClassCombatSkillProgress(original).level-1)/59;
+   const live=legacy.characterClassEffects(original);
+   const liveExpected=legacy.classPassiveEffectsFor(classId,Math.max(fraction,(a-1)/99),Math.max(fraction,(b-1)/99));
+   assert.deepEqual(live,liveExpected);
    assert.equal(audit.approved,false);
    budgetCases++;
   }

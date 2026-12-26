@@ -11,7 +11,7 @@ import {createGuardEncounterV2,advanceGuardEncounterV2,advanceGuardWallClockV2,g
 import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
 import {decodeWireSnapshotV1,COMPACT_WIRE_HEADER_V1,COMPACT_WIRE_MODE_V1,COMPACT_WIRE_TOKEN_HEADER_V1} from '../../../apps/mobile/src/core/compact-gameplay-wire-v1';
-import {totalXpAtLevel,characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
+import {totalXpAtLevel,characterTotalXpAtLevel,gatheringTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import type {GameState,ClassId} from '../../../apps/mobile/src/core/types';
 import {CLASS_NAMES_V2,SKILL_CONCEPT_IDENTITY_V2,SKILL_IDENTITIES_V2,capstoneIdV2,passiveIdV2,serverBuildCatalogV2,specializationIdV2} from '../../src/server/combat/v2/skill-catalog';
 import {completeUnlockedSkillSlotsV2} from '../../src/server/combat/v2/build-contract';
@@ -21,11 +21,13 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,combatSustainProjection,claimActivity,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,startGathering,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,combatSustainProjection,claimActivity,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../../../apps/mobile/src/core/regional-combat-fixtures';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
 import {gemRefineRecipeIdV1,gemRefineRecipeV1} from '../../../apps/mobile/src/core/gem-progression-v1';
+import {activityCycleSeconds} from '../../../apps/mobile/src/core/dashboard';
+import {herbalismNodeForActivity} from '../../../apps/mobile/src/content/herbalism';
 // Exercise the actual handler with intentionally delayed analytics. Avoid a
 // hardware-dependent time threshold: require both independent reads to be in
 // flight before either completes, and let the best-effort analytics fail.
@@ -1333,7 +1335,31 @@ async function levelledSkillReadback(){
  console.log('PASS: reported legacy Dreadguard selection validates and starts without relaxing the runtime capability gate');
  console.log('PASS: authenticated levelled skill readback and three selected skills reach supported combat compiler');
 }
+async function lateHerbalismPaceHttp(){
+ const time=Date.UTC(2026,8,10,12),id='SUNSCALE_BLOOM',base=createCharacter(newGame(time),'IRONWARDEN','Herbalism Fixture');
+ const ready={...base,currentRegionId:'SAFFRON_GATE',character:{...base.character!,level:45,xp:characterTotalXpAtLevel(45)},defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:['SCOUT_KINGS_ROAD'],skills:base.skills.map(skill=>skill.skillId==='herbalism'?{...skill,level:40,xp:gatheringTotalXpAtLevel(40)}:skill)};
+ const faster=startGathering(ready,id,time),legacy={...faster,activity:{...faster.activity!,herbalismPaceVersion:undefined}};
+ const now=time+Math.ceil(activityCycleSeconds(legacy,time)*4000)+5;
+ const expectedWeight=4*herbalismNodeForActivity(id)!.seconds/22;
+ for(const [fixture,actions] of [[legacy,4],[faster,8]] as const){
+  let captured:Record<string,unknown>[]|undefined;
+  const services:GameplayServices={authenticate:async token=>token==='alice-token'?'alice':null,randomId:()=>fixture.character!.id,randomRoll:()=>.25,
+   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+    if(name==='record_player_activity_server_v1'||name==='record_online_command_outcome_server_v1'||name==='guild_quest_record_contributions_v1')return null as T;
+    if(name==='read_online_game_receipt_server_v1')return null as T;
+    if(name==='load_online_game_server_v1')return {state:structuredClone(fixture),version:7,serverNow:now,characterId:fixture.character!.id,walletGold:fixture.character!.gold,guildMember:false,communityProgress:{}} as T;
+    if(name==='commit_online_game_guild_pve_v1'){captured=args.p_contributions as Record<string,unknown>[];return args.p_response as T;}
+    throw Error('unexpected RPC '+name);
+   }};
+  const response=await gameplayHandler(services)(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer alice-token'},body:JSON.stringify({requestId:'herbalism-pace-http-'+actions,expectedVersion:7,command:{type:'claim'}})}));
+  assert.equal(response.status,200);assert.ok(captured);
+  const entry=captured!.find(row=>row.contentId===id)!;
+  assert.equal(entry.metric,'verified_weighted_gather_actions');assert.equal(entry.questUnits,actions);assert.equal(entry.units,expectedWeight,'same verified time-weighted effort under either reservation');
+ }
+ console.log('PASS legacy and faster Sunscar Herbalism settle through authenticated gameplay with equal weighted effort');
+}
 async function main(){
+ await lateHerbalismPaceHttp();
  verifiedGameplaySkillSelection();
  await levelledSkillReadback();
  await telemetryDoesNotDelayResponse();

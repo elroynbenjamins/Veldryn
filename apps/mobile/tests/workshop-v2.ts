@@ -9,11 +9,13 @@ import {defaultLaunchPreviewFiltersV2,launchPreviewItemsV2} from '../src/core/eq
 import {EQ2_RARE_SET_MATERIAL} from '../src/content/equipment-v2-ids';
 import {itemDef} from '../src/content/items';
 import {recipeDef} from '../src/content/skills';
+import {createCharacter,newGame} from '../src/core/game';
+import {equipmentCraftAvailability,startEquipmentCraft} from '../src/core/equipment-crafting-queue';
 
 const cls='IRONWARDEN' as const;
 const player=(over:{smithing?:number;tailoring?:number;level?:number;gold?:number;stacks?:{itemId:string;quantity:number}[];equipment?:Record<string,string>}={})=>workshopPlayerV2({
  skills:[{skillId:'smithing',xp:0,level:over.smithing??1},{skillId:'tailoring',xp:0,level:over.tailoring??1}],
- inventory:{stacks:over.stacks??[],capacity:100},bank:{stacks:[],capacity:100},
+ inventory:{stacks:over.stacks??[],capacity:100},bank:{stacks:[],capacity:100},account:{},
  character:{level:over.level??1,gold:over.gold??0,classId:cls,equipment:over.equipment??{}},
 } as unknown as GameState);
 
@@ -141,3 +143,34 @@ for(const tier of [1,2,3,4]){
 }
 assert.equal(workshopCodexV2(5,'all',cls).sets.filter(s=>s.rare).length,0,'T5 rare sets stay blueprint sets');
 console.log('workshop-v2 rare sets OK');
+
+// Every live Workshop craft uses the exact authoritative Forge recipe, not raw preview costs.
+let matched=0;
+for(const {tier} of tiers){
+ const codex=workshopCodexV2(tier,'all',cls,true);
+ for(const piece of [...codex.sets,...codex.rare].flatMap(set=>set.pieces).concat(codex.weapons)){
+  const actual=recipeDef('CRAFT_'+piece.id)!;
+  assert.ok(actual,'canonical recipe '+piece.id);
+  assert.deepEqual(piece.recipe!.inputs,actual.inputs,piece.id+' exact charged inputs');
+  assert.deepEqual([piece.recipe!.professionLevel,piece.recipe!.gold,piece.recipe!.xp,piece.recipe!.seconds,piece.recipe!.blueprintId],[actual.level,actual.gold,actual.xp,actual.seconds,actual.knowledgeItemId??null]);
+  if(actual.gold!==16300||actual.seconds!==1046||!actual.inputs.some(i=>i.itemId==='EQ2_SALT_TEMPERED_PLATE'&&i.quantity===14))continue;
+  matched++;
+  const state=createCharacter(newGame(0),cls,'Forge Tester');
+  const plate='EQ2_SALT_TEMPERED_PLATE';
+  const equipped={...state,character:{...state.character!,level:60,gold:1000000},skills:state.skills.map(s=>({...s,level:99})),account:{...state.account,unlockedKnowledgeIds:actual.requiredKnowledgeId?[actual.requiredKnowledgeId]:[]},inventory:{...state.inventory,stacks:actual.inputs.filter(i=>i.itemId!==plate).concat({itemId:plate,quantity:8})},bank:{...state.bank,stacks:[{itemId:plate,quantity:5}]}};
+  const short=workshopRecipeV2(piece,workshopPlayerV2(equipped))!;
+  assert.deepEqual(short.inputs.filter(i=>i.itemId===plate).map(i=>[i.have,i.need,i.missing]),[[13,14,1]]);
+  assert.ok(short.blockers.some(b=>b.includes('Need 1 more Salt-Tempered Plate')));
+  assert.equal(equipmentCraftAvailability(equipped,actual.id,0).ready,false);
+  assert.throws(()=>startEquipmentCraft(equipped,actual.id,0),/Need 14 Salt-Tempered Plate/);
+  const full={...equipped,bank:{...equipped.bank,stacks:[{itemId:plate,quantity:6}]}};
+  assert.deepEqual(workshopRecipeV2(piece,workshopPlayerV2(full))!.blockers,[]);
+  assert.equal(equipmentCraftAvailability(full,actual.id,0).ready,true);
+  const reserved=startEquipmentCraft(full,actual.id,0);
+  assert.equal(reserved.job.reservedInputs.find(i=>i.itemId===plate)!.quantity,14);
+  assert.equal(reserved.state.character!.gold,full.character!.gold-16300);
+  assert.equal([...reserved.state.inventory.stacks,...reserved.state.bank.stacks].filter(i=>i.itemId===plate).reduce((n,i)=>n+i.quantity,0),0);
+ }
+}
+assert.ok(matched>=5,'all screenshot-matching chestpieces tested');
+console.log('Workshop canonical all-recipe parity and exact 13/14 split storage regression PASS',matched);

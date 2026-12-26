@@ -31,7 +31,7 @@ export const HERBALISM_ESSENCE_BY_ZONE:Readonly<Record<string,{itemId:string;bas
 };
 
 /** Regional nodes continue the same hand-picking activity lane beyond Asterfall. */
-export const HERB_NODES:GatherDef[]=([
+const HERB_NODES_LEGACY:GatherDef[]=([
   {id:'DEWLEAF_PATCH',name:'Dewleaf Patch',itemId:'DEWLEAF',zoneId:'GREENFIELDS',unlockLevel:1,seconds:30,xp:9},
   {id:'RIVER_MINT_BED',name:'River Mint Bed',itemId:'RIVER_MINT',zoneId:'SILVERBROOK',unlockLevel:8,seconds:40,xp:20},
   {id:'IRONBLOOM_THICKET',name:'Ironbloom Thicket',itemId:'IRONBLOOM',zoneId:'IRONWOOD',unlockLevel:18,seconds:50,xp:38},
@@ -53,6 +53,17 @@ export const HERB_NODES:GatherDef[]=([
   const xpMultiplier=node.unlockLevel>=15?1.45:node.unlockLevel>=7?1.35:1;
   return {...node,skillId:'herbalism' as const,min:1,max:1,seconds:Math.ceil(node.seconds*2),xp:Math.round(node.xp*xpMultiplier),difficultyMultiplier,recommendedToolTier};
 });
+
+/** Sunscar onward: twice as many completions for roughly the same XP/hour.
+ * Keep exact pre-update definitions for already-reserved work; no offline claim
+ * can retroactively earn the new material rate. Earlier Asterfall nodes and
+ * all per-completion drops, yields and modifiers are unchanged. */
+const FASTER_HERB_ZONES=new Set(['SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN','THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE','ASHLANDS']);
+export const HERB_NODES:GatherDef[]=HERB_NODES_LEGACY.map(node=>FASTER_HERB_ZONES.has(node.zoneId)
+  ?{...node,seconds:node.seconds/2,xp:Math.round(node.xp/2)}:node);
+export function herbalismNodeForActivity(targetId:string,paceVersion?:2){
+  return (paceVersion===2?HERB_NODES:HERB_NODES_LEGACY).find(node=>node.id===targetId);
+}
 
 export const HERB_ITEMS:ItemDef[]=[
   {id:'DEWLEAF',name:'Dewleaf',type:'material',value:2,rarity:'common'},

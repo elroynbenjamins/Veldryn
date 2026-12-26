@@ -3,7 +3,7 @@ import {CLASSES} from '../../../apps/mobile/src/content/classes';
 import {newGame,createCharacter,effectiveStats,startCombat,combatSustainProjection,previewActivityReward,claimActivity,activeCombatHitProjection} from '../../../apps/mobile/src/core/game';
 import {characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import {CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/stat-tree-concept-v2';
-import {projectCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
+import {assertCompactSkillsV2,projectCompactRuntimeSupportV2} from '../../../apps/mobile/src/core/compact-skill-runtime-v2';
 import {compileGameplayCompactSkillsV2,compileGameplayTreeV2,readGameplayTreeV2} from '../gameplay-tree-authority-v2';
 import {completeUnlockedSkillSlotsV2,validateBuildV2} from '../../src/server/combat/v2/build-contract';
 import {serverBuildCatalogV2,SKILL_IDENTITIES_V2} from '../../src/server/combat/v2/skill-catalog';
@@ -70,18 +70,50 @@ async function main(){
  assert.ok(profile.dawnMendHuntTimeline);
  assert.ok(projectCompactRuntimeSupportV2({...profile,dawnMendHuntTimeline:undefined},'hunt').omitted.includes('support_cast:DK_HEAL:v2:0'));
  assert.ok(!projectCompactRuntimeSupportV2(profile,'hunt').omitted.includes('support_cast:DK_HEAL:v2:0'));
- const live=startCombat(state,'ROADSIDE_BOAR',at,'balanced','open',{activeFromMs:at-1,projection:{accountId,characterId:state.character.id,gameRevision:7,buildRevision:1,effects:compileGameplayTreeV2('DAWNKEEPER',1,[]),effectFamilies:[],compactSkills:profile}});
- let seen=false;
- for(let ms=100;ms<=15000;ms+=100){
-  const effect=activeCombatHitProjection(live,at+ms)?.lastSkillEffects?.find(e=>e.name==='Dawn Mend'&&e.kind==='heal'&&(e.amount??0)>0);
-  if(effect){seen=true;break;}
+ // The full level-10 default includes both direct damage and Dawn Mend.
+ // Hunt projection drops the unsupported split resource, not the timed heal;
+ // story still carries Radiance and its original marker. An older frozen
+ // profile without the explicit marker must never gain the delayed heal.
+ const mixed=compileGameplayCompactSkillsV2('DAWNKEEPER',10,{...selection,activeSkills:[slot('DAWNKEEPER','Sun Smite'),slot('DAWNKEEPER','Sunthread'),slot('DAWNKEEPER','Dawn Mend')]});
+ assert.equal(mixed.resource,'radiance');assert.equal(mixed.supportStoryTimeline,true);
+ const hunt=projectCompactRuntimeSupportV2(mixed,'hunt'),story=projectCompactRuntimeSupportV2(mixed,'story');
+ assert.ok(hunt.omitted.includes('resource:radiance'));
+ assert.ok(hunt.omitted.includes('support_story_timeline'));
+ assert.ok(hunt.omitted.includes('resource_spend:DK_HEAL:v2:0'));
+ assert.ok(!hunt.omitted.includes('support_cast:DK_HEAL:v2:0'));
+ assert.equal(hunt.profile.resource,undefined);assert.equal(hunt.profile.supportStoryTimeline,undefined);
+ assert.equal(hunt.profile.dawnMendHuntTimeline,true);
+ assert.equal(story.profile.resource,'radiance');assert.equal(story.profile.supportStoryTimeline,true);
+ assert.equal(story.profile.dawnMendHuntTimeline,true);
+ assert.deepEqual(projectCompactRuntimeSupportV2(JSON.parse(JSON.stringify(hunt.profile)),'hunt').omitted,[]);
+ assert.equal(mixed.resource,'radiance','source profile must not be mutated');
+ assert.throws(()=>assertCompactSkillsV2({...mixed,supportStoryTimeline:undefined},mixed.classId),/invalid_compact_dawn_mend_hunt_timeline/);
+ assert.throws(()=>assertCompactSkillsV2({...hunt.profile,timedSupport:undefined,support:[]},mixed.classId),/invalid_compact_dawn_mend_hunt_timeline/);
+ assert.throws(()=>assertCompactSkillsV2({...hunt.profile,support:hunt.profile.support?.filter(s=>s.id!=='DK_HEAL:v2:0')},mixed.classId),/invalid_compact_dawn_mend_hunt_timeline/);
+ assert.throws(()=>assertCompactSkillsV2({...hunt.profile,support:hunt.profile.support?.map(s=>s.id==='DK_HEAL:v2:0'?{...s,castTimeMs:1000}:s)},mixed.classId),/invalid_compact_dawn_mend_hunt_timeline/);
+ const historical=projectCompactRuntimeSupportV2({...mixed,dawnMendHuntTimeline:undefined},'hunt');
+ assert.ok(historical.omitted.includes('support_cast:DK_HEAL:v2:0'));
+ assert.ok(!historical.profile.support?.some(s=>s.id==='DK_HEAL:v2:0'));
+ // A mixed hunt is the actual player default; verify the retained heal and
+ // split-claim invariance on the new resource-free frozen snapshot.
+ for(const compactSkills of [profile,mixed]){
+  const live=startCombat(state,'ROADSIDE_BOAR',at,'balanced','open',{activeFromMs:at-1,projection:{accountId,characterId:state.character.id,gameRevision:7,buildRevision:1,effects:compileGameplayTreeV2('DAWNKEEPER',1,[]),effectFamilies:[],compactSkills}});
+  assert.equal(live.activity?.soloHuntTreeV2?.compactSkills?.dawnMendHuntTimeline,true);
+  assert.equal(live.activity?.soloHuntTreeV2?.compactSkills?.resource,compactSkills===mixed?undefined:'radiance');
+  let seen=false;
+  for(let ms=100;ms<=15000;ms+=100){
+   const effect=activeCombatHitProjection(live,at+ms)?.lastSkillEffects?.find(e=>e.name==='Dawn Mend'&&e.kind==='heal'&&(e.amount??0)>0);
+   if(effect){seen=true;break;}
+  }
+  assert.ok(seen,'ordinary hunt runtime actually completes Dawn Mend');
+  const whole=claimActivity(live,at+15000),first=claimActivity(live,at+3500);
+  const rest=claimActivity(JSON.parse(JSON.stringify(first.state)),at+15000);
+  assert.equal(whole.state.character?.currentHp,rest.state.character?.currentHp);
+  assert.equal(whole.reward.kills,first.reward.kills+rest.reward.kills);
+  // Projection uses undefined for dropped resource fields; persistence
+  // removes them. Compare exactly the JSON snapshot that players reload.
+  assert.deepEqual(rest.state.activity?.soloHuntTreeV2,JSON.parse(JSON.stringify(live.activity?.soloHuntTreeV2)));
  }
- assert.ok(seen,'ordinary hunt runtime actually completes Dawn Mend');
- const whole=claimActivity(live,at+15000),first=claimActivity(live,at+3500);
- const rest=claimActivity(JSON.parse(JSON.stringify(first.state)),at+15000);
- assert.equal(whole.state.character?.currentHp,rest.state.character?.currentHp);
- assert.equal(whole.reward.kills,first.reward.kills+rest.reward.kills);
- assert.deepEqual(rest.state.activity?.soloHuntTreeV2,live.activity?.soloHuntTreeV2);
  console.log('PASS',cases,'starter hunt stock/no-food cases, strict persisted support migration, new vs historical support snapshot, actual delayed healing and claim/reload');
 }
 void main().catch(e=>{console.error(e);process.exitCode=1;});

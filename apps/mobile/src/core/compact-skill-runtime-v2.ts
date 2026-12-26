@@ -55,7 +55,6 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  if(profile.knifeTalentTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:knife_dancer:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_knife_talents');
  if(profile.offenseCapstoneTimeline!==undefined&&(profile.offenseCapstoneTimeline!==true||!['WAYFINDER','HEXWEAVER','RAVAGER'].includes(profile.classId)))throw Error('invalid_compact_offense_capstone_timeline');
  if(profile.timedSupportModifiers!==undefined&&profile.timedSupportModifiers!==true)throw Error('invalid_compact_support_modifier_timeline');
- if(profile.dawnMendHuntTimeline!==undefined&&(profile.dawnMendHuntTimeline!==true||profile.classId!=='DAWNKEEPER'||!profile.timedSupport||!profile.supportStoryTimeline))throw Error('invalid_compact_dawn_mend_hunt_timeline');
  if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
  if(profile.support!==undefined){
   if(!Array.isArray(profile.support)||profile.support.length+profile.direct.length>3||new Set([...profile.direct,...profile.support].map(s=>s.id)).size!==profile.direct.length+profile.support.length)throw Error('invalid_compact_support_profile');
@@ -65,6 +64,11 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
    if(!safeId(s.id)||!profile.selectedIds.includes(s.id)||typeof s.name!=='string'||s.name.length>100||!Number.isSafeInteger(s.cooldownMs)||s.cooldownMs<1200||s.cooldownMs>60000||s.castTimeMs!==undefined&&(!Number.isSafeInteger(s.castTimeMs)||s.castTimeMs<0||s.castTimeMs>5000)||!Number.isFinite(s.priority)||!['always','below50','below80','threatened'].includes(s.condition)||!Array.isArray(s.effects)||!s.effects.length||s.effects.length>8||s.effects.some((e:CompactSupportEffectV2)=>!['heal','shield','hot'].includes(e.kind)||e.reflectPct!==undefined&&(profile.classId!=='IRONWARDEN'||e.kind!=='shield'||!Number.isFinite(e.reflectPct)||e.reflectPct<=0||e.reflectPct>.5)||e.partyShield!==undefined&&(e.partyShield!==true||profile.classId!=='BASTION'||e.kind!=='shield')||e.kind==='hot'&&(!profile.timedSupport||!validTiming(e.durationMs,e.tickMs))||!Number.isFinite(e.coeff)||e.coeff<=0||e.coeff>10||e.belowHpPct!==undefined&&(!Number.isFinite(e.belowHpPct)||e.belowHpPct<0||e.belowHpPct>.75)||e.bonus!==undefined&&(!Number.isFinite(e.bonus)||e.bonus<0||e.bonus>.4)))throw Error('invalid_compact_support_profile');
   }
  }
+ // The mixed hunt lane may omit the entire Radiance story timeline along
+ // with its unsupported resource spends. Dawn Mend's reviewed timed heal is
+ // independent of Radiance; keep this marker only with the exact legal cast.
+ // Resource-bearing profiles still require the original story timeline.
+ if(profile.dawnMendHuntTimeline!==undefined&&(profile.dawnMendHuntTimeline!==true||profile.classId!=='DAWNKEEPER'||profile.timedSupport!==true||profile.resource!==undefined&&!profile.supportStoryTimeline||!profile.support?.some(reviewedDawnMendCastV2)))throw Error('invalid_compact_dawn_mend_hunt_timeline');
  return profile;
 }
 /** A saved profile is a receipt, not permission to discard authored effects.
@@ -95,7 +99,10 @@ function compactOffenseCapstoneSupportedV2(profile:CompactSkillProfileV2,lane:'h
  return profile.classId==='WAYFINDER'&&profile.resource==='focus'&&['v2:capstone:wayfinder:perfect_aim','v2:capstone:wayfinder:unbroken_trail'].includes(profile.capstoneId??'')||profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.capstoneId==='v2:capstone:hexweaver:void_surge';
 }
 
-const reviewedHuntSupportCastV2=(profile:CompactSkillProfileV2,skill:CompactSupportSkillV2)=>profile.dawnMendHuntTimeline===true&&skill.name==='Dawn Mend'&&/^DK_HEAL:v2:[0-2]$/.test(skill.id)&&skill.castTimeMs===500&&skill.condition==='below50'&&skill.effects.every(e=>e.kind==='heal'||e.kind==='hot');
+// Dawn Mend uses the ordinary timed-support clock; the story resource
+// timeline is not needed to schedule and complete a resource-free heal.
+const reviewedDawnMendCastV2=(skill:CompactSupportSkillV2)=>skill.name==='Dawn Mend'&&/^DK_HEAL:v2:[0-2]$/.test(skill.id)&&skill.castTimeMs===500&&skill.condition==='below50'&&skill.effects.every(e=>e.kind==='heal'||e.kind==='hot');
+const reviewedHuntSupportCastV2=(profile:CompactSkillProfileV2,skill:CompactSupportSkillV2)=>profile.dawnMendHuntTimeline===true&&reviewedDawnMendCastV2(skill);
 export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
  assertCompactSkillsV2(profile,profile.classId);
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};

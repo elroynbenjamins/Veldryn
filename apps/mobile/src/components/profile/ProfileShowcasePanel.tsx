@@ -9,7 +9,7 @@ import type {GameState} from '../../core/types';
 import type {ProfileCollectionRefV43,ProfileExtensionSelfV43} from '../../online/profile-extension-v43';
 import type {ProfileExtensionDraft} from '../../online/useProfileExtensionDraft';
 import {JOURNAL_ACHIEVEMENTS_V42} from '../../core/adventurers-journal-v42';
-import {personalRecordDefinition} from '../../core/personal-records-v43';
+import {personalRecordDefinition,isProfileRecordEligible} from '../../core/personal-records-v43';
 import {professionMasteryMasteredRecords,skillIdentity} from '../../core/profession-mastery-presentation';
 import {profileCollectionLabel} from '../../core/profile-presentation';
 import {profileIconCollection} from '../../core/profile-icons';
@@ -59,7 +59,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const companions=(state.account.unlockedCombatCompanionIds??[]).map(id=>({id,label:COMBAT_COMPANIONS.find(row=>row.id===id)?.name??id.replace(/_/g,' ')}));
  const achievements=Object.keys(state.account.journalState?.unlockedAchievements??{}).map(id=>{const def=JOURNAL_ACHIEVEMENTS_V42.find(row=>row.id===id);
   return {id,label:contentText(language,def?.title)||id.replace(/_/g,' '),category:def?.category,tier:def?.tier}});
- const records=Object.keys(state.account.journalState?.records??{}).map(id=>{const def=personalRecordDefinition(id);
+ const records=Object.keys(state.account.journalState?.records??{}).filter(id=>isProfileRecordEligible(id)&&state.account.journalState?.records[id]?.characterId===focusedId).map(id=>{const def=personalRecordDefinition(id);
   return {id,label:profileText(language,def?.label??id.replace(/_/g,' ')),category:def?.category}});
  const masteries=professionMasteryMasteredRecords(state).map(row=>({id:row.actionId,label:contentText(language,row.name),skillId:row.skillId,
   meta:profileText(language,skillIdentity(row.skillId).label)+' · R50'}));
@@ -105,7 +105,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const headlineFrame=character?.profileBorderId?profileBorderSourceById.get(character.profileBorderId):undefined;
  const skill=skills.find(row=>row.id===value.favoriteSkillId),companion=companions.find(row=>row.id===value.favoriteCompanionId);
  const achievementSlots:Slot[]=value.achievementShowcaseIds.map(id=>({key:'ach:'+id,label:achievements.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
- const recordSlots:Slot[]=value.recordShowcaseIds.map(id=>({key:'rec:'+id,label:records.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
+ const recordSlots:Slot[]=value.recordShowcaseIds.filter(id=>records.some(row=>row.id===id)).map(id=>({key:'rec:'+id,label:records.find(row=>row.id===id)?.label??id.replace(/_/g,' ')}));
  const masterySlots:Slot[]=value.masteryShowcaseActionIds.map(id=>{const row=masteries.find(item=>item.id===id);return {key:'mas:'+id,label:row?.label??id.replace(/_/g,' '),meta:row?.meta}});
  const collectionSlots:Slot[]=value.collectionShowcase.map(ref=>({key:refKey(ref),label:contentText(language,profileCollectionLabel(ref)),meta:profileText(language,ref.kind).toUpperCase(),art:refArt(ref),
   icon:ref.kind==='profile_icon'&&character?<ProfileIcon id={ref.id} classId={character.classId} size={34}/>:undefined}));
@@ -113,7 +113,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
  const pickerTitle=picker==='character'?socialIdentityT(language,'Edit character showcase'):picker==='skill'?'Favorite skill':picker==='companion'?'Favorite companion'
   :picker==='achievements'?'Achievement showcase':picker==='records'?'Personal Record showcase':picker==='collections'?'Collection showcase':picker==='mastery'?'Mastery showcase':'Profile settings';
  const multiPicker=picker==='achievements'||picker==='records'||picker==='collections'||picker==='mastery';
- const pickerCount=picker==='achievements'?value.achievementShowcaseIds.length:picker==='records'?value.recordShowcaseIds.length
+ const pickerCount=picker==='achievements'?value.achievementShowcaseIds.length:picker==='records'?recordSlots.length
   :picker==='collections'?value.collectionShowcase.length:picker==='mastery'?value.masteryShowcaseActionIds.length:0;
  const pickerMaxed=multiPicker&&pickerCount>=3;
  const pickerEmpty=(picker==='achievements'&&achievements.length===0)||(picker==='records'&&records.length===0)
@@ -206,7 +206,7 @@ export function ProfileShowcasePanel({state,draft}:{state:GameState;draft:Profil
     {records.map(row=>{const selected=value.recordShowcaseIds.includes(row.id);
      return <OptionTile key={row.id} label={row.label} art={recordIcon(row.category)}
       meta={row.category?profileText(language,row.category).toUpperCase():undefined} selected={selected} disabled={pickerMaxed&&!selected}
-      onPress={()=>patch({recordShowcaseIds:toggle(value.recordShowcaseIds,row.id)})}/>})}
+      onPress={()=>patch({recordShowcaseIds:toggle(value.recordShowcaseIds.filter(id=>records.some(record=>record.id===id)),row.id)})}/>})}
    </OptionGrid>:null}
    {picker==='collections'?<OptionGrid>
     {collections.map(ref=>{const selected=value.collectionShowcase.some(row=>refKey(row)===refKey(ref)),tone=collectionRefTone(ref,C.dark);

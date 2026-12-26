@@ -12,6 +12,14 @@ const playerFrame=hunt.match(/<Animated\.View style=\{\{([^{}]*?)transform:\[\s*
 assert.ok(playerFrame,'Player portrait animation wrapper must remain present');
 assert.doesNotMatch(playerFrame[1],/border(?:Width|Color|Radius)|backgroundColor/,'No permanent circular frame or backing behind the hunting portrait');
 assert.ok(hunt.includes('<CharacterPortrait state={state} style={{width:72,height:72}}/>'),'Preserve the existing portrait size');
+// The old enemy-only absolute oval looked like an empty bar in the hunt scene.
+// Remove the decorative backing, not the live HP or authoritative skill cue.
+const foeScene=hunt.slice(hunt.indexOf('{translateX:enemyStrike.interpolate'),hunt.indexOf('{/* A ranged or spell strike'));
+assert.ok(foeScene.includes('<MonsterPortraitFrame monster={monster} size={116} framed={false}'),'Keep the actual enemy portrait and its animation wrapper');
+assert.doesNotMatch(foeScene,/bottom:-3[^}]*height:12[^}]*backgroundColor/,'No empty gray pill under the enemy at any encounter state or screen size');
+assert.ok(hunt.includes("{sceneOnly&&showVitals&&fight?")&&hunt.includes("label:contentText(state.settings.language,monster.name),hp:fight.enemyHp,max:fight.enemyMaxHp"),'Real scene-only enemy HP remains');
+assert.ok(hunt.includes('<HuntAbilityCues effects={recentSkillEffects}'),'Real skill and status cues remain');
+assert.ok(hunt.includes('>{levelLabel(state.settings.language,state.character?.level)}</Text>'),'Player level stays visible');
 
 // The hit cursor retains the previous strike while searching for a new foe.
 // A finished encounter must never trigger a phantom opening attack.

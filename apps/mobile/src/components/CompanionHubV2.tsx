@@ -83,7 +83,7 @@ export function CompanionHubV2({state,now,onCommand,onOpenScouting,onNavigateSou
  const sectionGuide=(header:ReactNode)=><SectionGuide scope={guideScope} area="companions" section={guideSection} guide={{title:guide.title,body:guide.body,detail:guide.hint}} context={companionTutorialText(language,guideContext.text).replace('{name}',()=>guideContext.name??'')} translate={text=>companionTutorialText(language,text)} header={header}/>;
  const [challenges,setChallenges]=useState(false);
  const [role,setRole]=useState<'all'|Role>('all');
- const [sheetId,setSheetId]=useState<string|null>(null),[trainId,setTrainId]=useState<string|null>(null);
+ const [sheetId,setSheetId]=useState<string|null>(null),[trainId,setTrainId]=useState<string|null>(()=>{if(initialNavigation?.section!=='Training')return null;const owned=state.account.unlockedCombatCompanionIds??[];const id=initialNavigation.selection;return owned.includes(id)?id:owned[0]??null;});
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[collected,setCollected]=useState<Collected|null>(null),[ascension,setAscension]=useState<Ascension|null>(null);
  const [gridWidth,setGridWidth]=useState(0);
  const lock=useRef(false),pending=useRef<{before:GameState;finished:boolean}|null>(null),[finishTick,setFinishTick]=useState(0),swapTimer=useRef<ReturnType<typeof setTimeout>|null>(null);

@@ -66,7 +66,7 @@ const GUIDE_ACTIONS:Partial<Record<GameGuideId,readonly (GameGuideAction|undefin
  companion_trials:[{destination:'Companions',companionSection:'Collection'}],
  stats_combat_power:[{destination:'Character'}],
  loadout:[{destination:'Character'},{destination:'Inventory'}],
- exploration:[{destination:'Skills',skillId:'exploration'}],
+ exploration:Array.from({length:5},()=>({destination:'Skills' as const,skillId:'exploration' as const})),
  faith_blessings:[{destination:'Skills',skillId:'faith'}],
  gems_enhancements:[{destination:'Inventory',inventorySection:'gem_pouch'},{destination:'Character'},{destination:'Skills',skillId:'enchanting'}],
 };

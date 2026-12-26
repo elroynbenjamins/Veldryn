@@ -15,7 +15,7 @@ import {supabase} from '../online/supabase';
 import {CLASSES} from '../content/classes';
 import {characterDeleteBlockReason,characterDeleteConfirmation} from '../core/account-actions';
 import {activityTargetLabel} from '../core/activity-target-label';
-import {accountSkillLevel,CHARACTER_SLOT_THRESHOLDS,MAX_NEW_ACCOUNT_CHARACTERS,occupiedCharacterRoles,unlockedCharacterSlots,type AccountCharacterRole} from '../core/account-roster';
+import {accountSkillLevel,CHARACTER_SLOT_THRESHOLDS,MAX_NEW_ACCOUNT_CHARACTERS,occupiedCharacterRoles,unlockedCharacterSlots,readyCharacterSlot,type AccountCharacterRole} from '../core/account-roster';
 import {equipmentCraftingQueue} from '../core/equipment-crafting-queue';
 import type {ActiveActivity,GameState} from '../core/types';
 import {spacing,typography,equipmentTheme,type ThemeColors} from '../theme/theme';
@@ -62,7 +62,7 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
  const visibleSlots=legacy?slots:Math.min(slots,MAX_NEW_ACCOUNT_CHARACTERS);
  // Keep the earned-slot watermark authoritative; it may preserve an old 550-skill unlock.
  const nextThreshold=slots<MAX_NEW_ACCOUNT_CHARACTERS?CHARACTER_SLOT_THRESHOLDS[slots]:undefined;
- const canCreate=!!onCreate&&entries.length<MAX_NEW_ACCOUNT_CHARACTERS&&entries.length<slots;
+ const readySlot=readyCharacterSlot(state),canCreate=!!onCreate&&readySlot!==undefined;
  const workingCount=entries.filter(entry=>!!entry.activity).length;
  const occupiedRoles=new Set(occupiedCharacterRoles(state));
  const roles:AccountCharacterRole[]=['Tank','Damage','Support'];
@@ -114,7 +114,8 @@ export function ActivityOverviewScreen({state,now,accountId,onSwitch,onCreate,on
     <View style={s.slotBadge}><Text style={s.slotBadgeText}>{r('{count}/{total} slots',{count:entries.length,total:visibleSlots})}</Text></View>
    </View>
     <View style={s.overviewLine}><Text style={s.sectionLabel}>{r('Character roster')}</Text><Text style={s.skillTotal}>{labelCaseV2(a('ACCOUNT SKILL'),language)} {skillTotal.toLocaleString(language)}</Text></View>
-    {nextThreshold!==undefined?<View style={s.slotProgress}>
+    {canCreate?<Text accessibilityLiveRegion="polite" style={[s.slotHint,{color:C.good}]}>{r('Character slot {count} is ready. Create your next character.',{count:readySlot!})}</Text>:null}
+    {nextThreshold!==undefined&&!canCreate?<View style={s.slotProgress}>
       <View style={s.slotProgressHead}><Text style={s.slotHint}>{r('Next slot at {count}',{count:nextThreshold})}</Text><Text style={s.slotCount}>{Math.min(skillTotal,nextThreshold).toLocaleString(language)}/{nextThreshold.toLocaleString(language)}</Text></View>
       <View style={s.track} accessible accessibilityRole="progressbar" accessibilityLabel={a('Account skill')} accessibilityValue={{min:0,max:nextThreshold,now:Math.min(nextThreshold,skillTotal)}}><View style={[s.trackFill,{width:`${Math.min(100,Math.max(0,skillTotal/Math.max(1,nextThreshold)*100))}%`}]}/></View>
      </View>:null}

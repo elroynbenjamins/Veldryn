@@ -14,9 +14,9 @@ export const PARTY_EVENT_PARTICIPATION_POINTS=5;
 export const PARTY_EVENT_FINALE_TIERS=12;
 
 export type PartyEventRole='tank'|'damage'|'support';
-export interface PartyEventLoadoutSelection{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadoutId:string|null;loadoutName:string|null;companionId:string|null;skillMode?:'legacy'|'selected'}
+export interface PartyEventLoadoutSelection{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadoutId:string|null;loadoutName:string|null;companionId:string|null;skillMode?:'legacy'|'selected'|'default'}
 export interface PartyEventLoadoutCharacter{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadouts:readonly {id:string;name:string}[]}
-export interface PartyEventLoadoutOptions{accountId:string;characters:readonly PartyEventLoadoutCharacter[];companions:readonly {id:string;name?:string}[];locked:boolean;skillMode?:'legacy'|'selected'}
+export interface PartyEventLoadoutOptions{accountId:string;characters:readonly PartyEventLoadoutCharacter[];companions:readonly {id:string;name?:string}[];locked:boolean;skillMode?:'legacy'|'selected'|'default'}
 export interface PartyEventLoadoutRequest{eventId:string;characterId:string;loadoutId:string|null;companionId:string|null}
 export interface PartyEventMember{accountId:string;name:string;activityPoints:number;specialPoints:number;loadoutSaved:boolean;selection?:PartyEventLoadoutSelection|null}
 export interface PartyEventSupplyOrder{orderId:string;stage:1|2|3;kind:'required'|'optional';preparation:string|null;itemId:string;
@@ -39,9 +39,9 @@ export interface PartyFinaleReplayMember{/** Account id. */by:string;/** Combat 
 export type PartyEventTargetOrder='healers_first'|'buffers_first'|'damage_first'|'boss_first';
 export type PartyEventEnemyRole='boss'|'healer'|'buffer'|'ranger'|'fighter';
 export interface PartyEventEnemyAbility{abilityId:string;name:string;kind:'heal'|'shield'|'buff'|'damage'|'debuff';description:string;cooldownMs:number;castTimeMs:number;target:string}
-export interface PartyEventIntelEnemy{enemyId:string;name:string;role:PartyEventEnemyRole;position:number;artKey?:string;abilities?:PartyEventEnemyAbility[]}
+export interface PartyEventIntelEnemy{enemyId:string;name:string;role:PartyEventEnemyRole;position:number;artKey?:string;clue?:string;abilities?:PartyEventEnemyAbility[]}
 export interface PartyEventStrategy{version:"party-event-formation-v1";targetOrder:PartyEventTargetOrder;revision:number;canEdit:boolean;intel:{version:"party-event-formation-v1";knownEnemies:PartyEventIntelEnemy[];unknownCount:number}}
-export interface PartyEventFormationEnemy{enemyId:string;name:string;role:PartyEventEnemyRole;position:0|1|2;maxHp:number;finalHp:number;artKey?:string;abilities?:PartyEventEnemyAbility[]}
+export interface PartyEventFormationEnemy{enemyId:string;name:string;role:PartyEventEnemyRole;position:0|1|2;maxHp:number;finalHp:number;artKey?:string;clue?:string;abilities?:PartyEventEnemyAbility[]}
 export type PartyEventFormationBeatKind='damage'|'dot_tick'|'heal'|'hot_tick'|'shield'|'cast_complete'|'phase'|'interrupt'|'death'|'down'|'combat_end';
 export interface PartyEventFormationBeat{t:number;k:PartyEventFormationBeatKind;actorId?:string;targetId?:string;abilityId?:string;amount?:number;enemyHp:number[];partyHp:number[]}
 export interface PartyEventFormationReplay{version:'party-event-formation-v1';targetOrder:PartyEventTargetOrder;enemies:PartyEventFormationEnemy[];partyActorIds:string[];beats:PartyEventFormationBeat[]}

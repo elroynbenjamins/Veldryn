@@ -16,6 +16,16 @@ function baseXpForNextLevel(level) {
 function skillXpForNextLevel(level) {
   return Math.floor(baseXpForNextLevel(level) * SKILL_XP_SCALE);
 }
+function gatheringXpMultiplier(level) {
+  if (level <= 25) return 1;
+  if (level <= 45) return 1 + (level - 25) * 0.04;
+  if (level <= 65) return 1.8 + (level - 45) * 0.05;
+  if (level <= 85) return 2.8 + (level - 65) * 0.035;
+  return 3.5;
+}
+function gatheringSkillXpForNextLevel(level) {
+  return Math.floor(skillXpForNextLevel(level) * gatheringXpMultiplier(level));
+}
 function characterXpForNextLevel(level) {
   return Math.floor(90 * Math.pow(level, CHARACTER_XP_EXPONENT) + level * 35) * CHARACTER_XP_SCALE;
 }
@@ -37,6 +47,9 @@ function levelFromXpWith(totalXp, need) {
 }
 function levelFromXp(totalXp) {
   return levelFromXpWith(totalXp, skillXpForNextLevel);
+}
+function gatheringLevelFromXp(totalXp) {
+  return levelFromXpWith(totalXp, gatheringSkillXpForNextLevel);
 }
 function accountExplorationXpMultiplierPercent(level) {
   if (level <= 5) return 150;
@@ -68,6 +81,9 @@ function totalXpAtLevelWith(level, need) {
 function totalXpAtLevel(level) {
   return totalXpAtLevelWith(level, skillXpForNextLevel);
 }
+function gatheringTotalXpAtLevel(level) {
+  return totalXpAtLevelWith(level, gatheringSkillXpForNextLevel);
+}
 function classCombatSkillTotalXpAtLevel(level) {
   return totalXpAtLevelWith(level, classCombatSkillXpForNextLevel);
 }
@@ -97,7 +113,13 @@ function rebaseCombatGameState(state) {
   if (character === state.character && (!otherCharacters || otherCharacters.every((entry2, index) => entry2 === state.otherCharacters?.[index]))) return state;
   return { ...state, character, otherCharacters };
 }
-var SKILL_XP_SCALE, CHARACTER_XP_SCALE, CHARACTER_XP_EXPONENT, CLASS_COMBAT_XP_EXPONENT;
+function skillLevelFromXp(skillId, totalXp) {
+  return GATHERING_CURVE_SKILLS.has(skillId) ? gatheringLevelFromXp(totalXp) : levelFromXp(totalXp);
+}
+function skillTotalXpAtLevel(skillId, level) {
+  return GATHERING_CURVE_SKILLS.has(skillId) ? gatheringTotalXpAtLevel(level) : totalXpAtLevel(level);
+}
+var SKILL_XP_SCALE, CHARACTER_XP_SCALE, CHARACTER_XP_EXPONENT, CLASS_COMBAT_XP_EXPONENT, GATHERING_CURVE_SKILLS;
 var init_progression = __esm({
   "../apps/mobile/src/core/progression.ts"() {
     "use strict";
@@ -105,6 +127,7 @@ var init_progression = __esm({
     CHARACTER_XP_SCALE = 8;
     CHARACTER_XP_EXPONENT = 1.65;
     CLASS_COMBAT_XP_EXPONENT = 2.09;
+    GATHERING_CURVE_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "herbalism"]);
   }
 });
 
@@ -46018,7 +46041,6 @@ var forgeGoldCostByItemId = new Map(V33_EQUIPMENT_RECIPES.map((recipe2) => [reci
 init_progression();
 init_faith2();
 var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
-var MAX_XP2 = totalXpAtLevel(100);
 
 // ../apps/mobile/src/content/skills.ts
 init_progression();
@@ -62200,7 +62222,6 @@ var FAMILIES2 = ["broken_caravan", "nightfall_hunt", "broken_wards", "lost_reliq
 var TEST_ACTIONS = ["next_day", "finish_stage", "to_finale", "finale_again", "encounter_again", "reset"];
 var savedWindow = (row) => row.savedFrom && row.savedUntil ? { fromMs: Date.parse(row.savedFrom), untilMs: Date.parse(row.savedUntil) } : void 0;
 var METRICS = ["depth", "damage", "support", "shielding", "mechanics"];
-var PROFESSION_XP_CAP = totalXpAtLevel(100);
 var count = (value, code) => {
   if (!Number.isSafeInteger(value) || Number(value) < 0) throw new GameplayError(code);
   return Number(value);
@@ -62223,8 +62244,8 @@ function applyPartyEventReward(state, bundle, professionSkill) {
   if (bundle.skillXp > 0) {
     const target2 = skills.find((skill2) => skill2.skillId === professionSkill);
     if (!professionSkill || !target2) throw new GameplayError("profession_target_required");
-    const xp = Math.min(PROFESSION_XP_CAP, count(target2.xp, "party_event_reward_state_invalid") + bundle.skillXp);
-    skills = skills.map((skill2) => skill2.skillId === professionSkill ? { ...skill2, xp, level: levelFromXp(xp) } : skill2);
+    const xp = Math.min(skillTotalXpAtLevel(professionSkill, 100), count(target2.xp, "party_event_reward_state_invalid") + bundle.skillXp);
+    skills = skills.map((skill2) => skill2.skillId === professionSkill ? { ...skill2, xp, level: skillLevelFromXp(professionSkill, xp) } : skill2);
   } else if (professionSkill !== void 0) throw new GameplayError("profession_target_unexpected");
   const account2 = {
     ...state.account,

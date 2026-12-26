@@ -124,7 +124,13 @@ function gatheringProgressWithinLevel(totalXp, level) {
   const floor = gatheringTotalXpAtLevel(level);
   return { current: Math.max(0, totalXp - floor), need: gatheringSkillXpForNextLevel(level) };
 }
-var SKILL_XP_SCALE, CHARACTER_XP_SCALE, CHARACTER_XP_EXPONENT, CLASS_COMBAT_XP_EXPONENT;
+function skillLevelFromXp(skillId, totalXp) {
+  return GATHERING_CURVE_SKILLS.has(skillId) ? gatheringLevelFromXp(totalXp) : levelFromXp(totalXp);
+}
+function skillTotalXpAtLevel(skillId, level) {
+  return GATHERING_CURVE_SKILLS.has(skillId) ? gatheringTotalXpAtLevel(level) : totalXpAtLevel(level);
+}
+var SKILL_XP_SCALE, CHARACTER_XP_SCALE, CHARACTER_XP_EXPONENT, CLASS_COMBAT_XP_EXPONENT, GATHERING_CURVE_SKILLS;
 var init_progression = __esm({
   "../apps/mobile/src/core/progression.ts"() {
     "use strict";
@@ -132,6 +138,7 @@ var init_progression = __esm({
     CHARACTER_XP_SCALE = 8;
     CHARACTER_XP_EXPONENT = 1.65;
     CLASS_COMBAT_XP_EXPONENT = 2.09;
+    GATHERING_CURVE_SKILLS = /* @__PURE__ */ new Set(["mining", "woodcutting", "fishing", "herbalism"]);
   }
 });
 
@@ -42478,7 +42485,6 @@ var MONTHLY_QUEST_MILESTONES = [
 ];
 var MONTHLY_QUEST_POINTS = { daily: 1, weekly: 3, monthly: 5 };
 var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
-var MAX_XP2 = totalXpAtLevel(100);
 function utcQuestMonth(nowMs) {
   return new Date(nowMs).toISOString().slice(0, 7);
 }
@@ -42552,12 +42558,13 @@ function claimMonthlyQuestMilestone(state, key2, threshold, characterId, skillId
   if (!selected2 || !Number.isFinite(selected2.xp) || selected2.xp < 0) throw new Error("Select an unlocked skill.");
   const faith = skillId === "faith" ? normalizeFaith(targetCharacter.faith) : void 0;
   const baseXp = faith ? Math.max(selected2.xp, faith.xp) : selected2.xp;
-  const award = Math.min(milestone.xp, Math.max(0, MAX_XP2 - baseXp));
-  const nextXp = Math.min(MAX_XP2, baseXp + award);
+  const maxXp = skillTotalXpAtLevel(skillId, 100);
+  const award = Math.min(milestone.xp, Math.max(0, maxXp - baseXp));
+  const nextXp = Math.min(maxXp, baseXp + award);
   if (award < 1) throw new Error("This skill is already at maximum level.");
   const updatedSkills = originalSkills.map((skill2) => {
     if (skill2.skillId !== skillId) return skill2;
-    return { ...skill2, xp: nextXp, level: levelFromXp(nextXp) };
+    return { ...skill2, xp: nextXp, level: skillLevelFromXp(skillId, nextXp) };
   });
   const updatedMonth = {
     ...row,

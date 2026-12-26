@@ -3,7 +3,7 @@ import {recordSeasonalActivity,seasonalQuestBoard,SEASONAL_ACTIVITY_TAGS} from '
 import {createAccountCharacter} from '../src/core/account-actions';
 import {MONTHLY_QUEST_MILESTONES,creditMonthlyQuestMilestone,claimMonthlyQuestMilestone,monthlyQuestMilestoneStatus,utcQuestMonth} from '../src/core/monthly-quest-milestones';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
-import {totalXpAtLevel} from '../src/core/progression';
+import {totalXpAtLevel,gatheringTotalXpAtLevel,skillProgressWithinLevel} from '../src/core/progression';
 import {normalizeSave} from '../src/core/save-normalization';
 import type {GameState} from '../src/core/types';
 
@@ -46,7 +46,7 @@ let rosterState:GameState={...state,otherCharacters:[parked]};
 const paidToParked=claimMonthlyQuestMilestone(rosterState,'2026-11',30,parkedId,'tailoring',now);
 ok(paidToParked.skills.find(skill=>skill.skillId==='tailoring')!.xp===0,'Active character should not receive parked character XP');
 ok(paidToParked.otherCharacters![0].skills.find(skill=>skill.skillId==='tailoring')!.xp===1000,'Parked character XP is saved');
-const maxed={...state,skills:state.skills.map(skill=>skill.skillId==='mining'?{...skill,xp:totalXpAtLevel(100),level:100}:skill)};
+const maxed={...state,skills:state.skills.map(skill=>skill.skillId==='mining'?{...skill,xp:gatheringTotalXpAtLevel(100),level:100}:skill)};
 fails(()=>claimMonthlyQuestMilestone(maxed,'2026-11',30,characterId,'mining',now),'Maxed skills must not consume a reward');
 const dec1=Date.parse('2026-12-01T00:00:00Z'),dec7=Date.parse('2026-12-07T23:59:59Z'),dec8=Date.parse('2026-12-08T00:00:00Z');
 ok(monthlyQuestMilestoneStatus(state,dec1)[0].points===0,'Monthly progress resets at 00:00 UTC');
@@ -76,5 +76,14 @@ ok(secondClaimed.account.monthlyQuestMilestones?.months[0].creditedQuestIds.leng
 fails(()=>claimSeasonalContract(claimedQuest,'daily',questId,now),'Quest cannot be claimed twice for extra points');
 const throughCommand=executeGameCommand(questState,{type:'seasonal',args:{period:'daily',id:questId}},now);
 ok(monthlyQuestMilestoneStatus(throughCommand.state,now)[0].points===1,'Online command also credits milestone points');
+
+// Gathering skills level on their own, steeper curve: claims and progress must use it.
+const gatherXp=gatheringTotalXpAtLevel(80);
+ok(gatherXp>totalXpAtLevel(100),'Fixture sits above the profession cap but below the gathering cap');
+const highMiner={...state,skills:state.skills.map(skill=>skill.skillId==='mining'?{...skill,xp:gatherXp,level:80}:skill)};
+const minerRow=claimMonthlyQuestMilestone(highMiner,'2026-11',30,characterId,'mining',now).skills.find(skill=>skill.skillId==='mining')!;
+ok(minerRow.xp===gatherXp+1000&&minerRow.level===80,'Gathering claims use the gathering curve and cap');
+const herb=skillProgressWithinLevel('herbalism',gatheringTotalXpAtLevel(30)+5,30);
+ok(herb.current===5&&herb.current<herb.need,'Gathering progress is measured from the gathering level floor');
 
 console.log('PASS monthly quest milestone account ledger, skill XP selection, grace window and duplicate protection');

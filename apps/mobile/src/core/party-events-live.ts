@@ -50,7 +50,7 @@ export interface PartyEventEnemyAbility{abilityId:string;name:string;kind:'heal'
 export interface PartyEventIntelEnemy{enemyId:string;name:string;role:PartyEventEnemyRole;position:number;artKey?:string;abilities?:PartyEventEnemyAbility[];clue?:string}
 export interface PartyEventStrategy{version:"party-event-formation-v1";targetOrder:PartyEventTargetOrder;revision:number;canEdit:boolean;intel:{version:"party-event-formation-v1";knownEnemies:PartyEventIntelEnemy[];unknownCount:number}}
 export interface PartyEventFormationEnemy{enemyId:string;name:string;role:PartyEventEnemyRole;position:0|1|2;maxHp:number;finalHp:number;artKey?:string;clue?:string;abilities?:PartyEventEnemyAbility[]}
-export type PartyEventFormationBeatKind='damage'|'dot_tick'|'heal'|'hot_tick'|'shield'|'cast_complete'|'phase'|'interrupt'|'death'|'down'|'combat_end';
+export type PartyEventFormationBeatKind='damage'|'dot_tick'|'miss'|'heal'|'hot_tick'|'shield'|'cast_complete'|'phase'|'interrupt'|'death'|'down'|'combat_end';
 export interface PartyEventFormationBeat{t:number;k:PartyEventFormationBeatKind;actorId?:string;targetId?:string;abilityId?:string;amount?:number;enemyHp:number[];partyHp:number[]}
 export interface PartyEventFormationReplay{version:'party-event-formation-v1';targetOrder:PartyEventTargetOrder;enemies:PartyEventFormationEnemy[];partyActorIds:string[];beats:PartyEventFormationBeat[]}
 export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;bossMaxHp:number;party?:PartyFinaleReplayMember[];beats:PartyFinaleReplayBeat[];formation?:PartyEventFormationReplay|null}
@@ -495,7 +495,7 @@ export function partyEventFormationReplay(tier:PartyFinaleReplayTier):PartyEvent
  const sane=(values:unknown,length:number)=>Array.isArray(values)&&values.length===length&&values.every(value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1000);
  let previous=0;
  for(const beat of f.beats){
-  if(!beat||!['damage','dot_tick','heal','hot_tick','shield','cast_complete','phase','interrupt','death','down','combat_end'].includes(beat.k)||!Number.isFinite(beat.t)||beat.t<previous||beat.t<0||!sane(beat.enemyHp,3)||!sane(beat.partyHp,party.length))return null;
+  if(!beat||!['damage','dot_tick','miss','heal','hot_tick','shield','cast_complete','phase','interrupt','death','down','combat_end'].includes(beat.k)||!Number.isFinite(beat.t)||beat.t<previous||beat.t<0||!sane(beat.enemyHp,3)||!sane(beat.partyHp,party.length))return null;
   previous=beat.t;
  }
  return f.beats[f.beats.length-1]?.k==='combat_end'?f:null;

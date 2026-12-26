@@ -52,15 +52,15 @@ function FinaleShot({from,to,kind,color,shotKey,delayMs=0}:{from:{x:number;y:num
  * it happens to: a strike lands on the boss, a boss attack on the members it hits. Everything
  * shown comes from the server's record; this screen decides nothing and can be skipped.
  */
-type ReplayProps=Pick<PartyEventShared,'gl'|'n'>&{event:PartyEventInstance;visible:boolean;onClose:()=>void;encounter?:{replay:unknown;elite:boolean;enemy?:string}|null};
+type ReplayProps=Pick<PartyEventShared,'gl'|'n'>&{event:PartyEventInstance;visible:boolean;onClose:()=>void;reduceMotion?:boolean;encounter?:{replay:unknown;elite:boolean;enemy?:string}|null};
 export function PartyEventFinaleReplay(props:ReplayProps){
  const fights=useMemo(()=>partyFinaleReplayTiers(props.event.finale?.replay),[props.event.finale?.replay]);
  const multi=!props.encounter&&fights.length>0&&fights.every(fight=>partyEventFormationReplay(fight)!==null);
  return multi?<PartyEventFormationReplay {...props} fights={fights}/>:<LegacyPartyEventFinaleReplay {...props}/>;
 }
-function LegacyPartyEventFinaleReplay({event,visible,onClose,gl,n,encounter}:ReplayProps){
+function LegacyPartyEventFinaleReplay({event,visible,onClose,gl,n,encounter,reduceMotion=false}:ReplayProps){
  const language=useGameLanguage();
- const C=useGameTheme(),r=useMemo(()=>styles(C),[C]),motion=useMotionEnabled(false,visible);
+ const C=useGameTheme(),r=useMemo(()=>styles(C),[C]),motion=useMotionEnabled(reduceMotion,visible);
  const fights=useMemo(()=>partyFinaleReplayTiers(encounter?[encounter.replay as PartyFinaleReplayTier]:event.finale?.replay),[encounter,event.finale?.replay]);
  const script=useMemo(()=>partyFinaleScript(fights),[fights]);
  const names=useMemo(()=>new Map(event.members.map(member=>[member.accountId,partyEventReplayDisplayName(event,member.accountId,!!encounter)??member.name] as const)),[event,encounter]);

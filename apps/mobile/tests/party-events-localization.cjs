@@ -51,6 +51,7 @@ for(const [text,row] of Object.entries(rows)){
  assert.equal(partyEventText('en',text),text);
 }
 assert.deepEqual(same,{},'Whole sentences left in English');
+assert.equal(partyEventText('zh','Miss'),'未命中');
 assert.equal(partyEventText('zh','View enemy details'),'查看敌人详情');
 assert.equal(partyEventText('zh','Hide enemy details'),'隐藏敌人详情');
 console.log(`party events localization: ok (${Object.keys(rows).length} texts, 9 translations each)`);

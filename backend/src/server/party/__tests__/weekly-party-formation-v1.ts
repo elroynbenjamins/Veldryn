@@ -93,6 +93,21 @@ for(const partySize of [2,4] as const){
  if(firstDead)assert.ok(first.events.filter(e=>e.atMs>firstDead.atMs&&e.actorId===healerId).length===0,'dead healer never casts again');
  assert.ok(bossFirst.events.filter(e=>e.type==='heal'&&e.actorId===healerId).reduce((n,e)=>n+(e.amount??0),0)<=boss.stats.maxHp*.12,'enemy healing is bounded over the entire 90s fight');
  assert.ok(firstReplay.beats.length<=36);
+ // A separate real combat scenario deliberately uses evasive opponents rather
+ // than relying on an incidental miss in the ordinary balance fixture.
+ const evasive=simulatePartyEventFormationV1({...combat,
+  players:party.map((p,i)=>i===0?{...p,combatV2:{version:2 as const,resource:'guard' as const,specializationId:'QA_MISS'}}:p),
+  enemies:enemies.map(e=>({...e,stats:{...e.stats,evasion:100000},combatV2:{version:2 as const,resource:'threads' as const,specializationId:'QA_MISS',
+   equipmentEffects:{accuracyPp:0,evasionPp:.4,penetrationPp:0,wardPp:0,shieldStrengthPct:0,hexPotencyPct:0}}}))
+ },formation,'healers_first');
+ const misses=evasive.events.filter(e=>e.type==='miss'&&e.actorId&&e.targetId);
+ assert.ok(misses.length>0,'actual deterministic B battle contains misses');
+ const missReplay=buildPartyFormationReplayV1(formation,'healers_first',evasive,36);
+ const missBeat=missReplay.beats.find(b=>b.k==='miss');
+ assert.ok(missBeat,'a real miss survives bounded sampling');assert.equal(missBeat.amount,undefined);
+ assert.ok(misses.some(e=>e.atMs===missBeat.t&&e.actorId===missBeat.actorId&&e.targetId===missBeat.targetId&&e.abilityId===missBeat.abilityId));
+ const tightReplay=buildPartyFormationReplayV1(formation,'healers_first',evasive,3);
+ assert.equal(tightReplay.beats.length,3);assert.ok(tightReplay.beats.some(b=>b.k==='miss'));assert.equal(tightReplay.beats.at(-1)?.k,'combat_end');
  assert.equal(firstReplay.partyActorIds.length,partySize);
  const final=firstReplay.beats.at(-1)!;
  assert.equal(final.k,'combat_end');assert.equal(final.t,first.durationMs);

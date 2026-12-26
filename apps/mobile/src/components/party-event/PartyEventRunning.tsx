@@ -20,7 +20,7 @@ type Language=Parameters<typeof localizedItemName>[0];
 
 /** A running event below the stage road: what the stage still asks for, the vote, the supply
  * orders and the party. */
-export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,ownedCount,onDonate,onPathVote,onRefreshLoadout,onStrategy}:PartyEventShared&{event:PartyEventInstance;status:PartyEventStatus;
+export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,ownedCount,onDonate,onPathVote,onRefreshLoadout,onStrategy,reduceMotion=false}:PartyEventShared&{reduceMotion?:boolean;event:PartyEventInstance;status:PartyEventStatus;
  busy:boolean;over:boolean;clock:(until:string|null)=>string;language:Language;ownedCount?:(itemId:string)=>number;
  onDonate:(orderId:string,quantity:number)=>unknown;onPathVote:(day:number,slot:number)=>void;onRefreshLoadout:(selection?:PartyEventLoadoutRequest)=>Promise<boolean>;onStrategy:(order:PartyEventTargetOrder,revision:number)=>Promise<boolean>}){
  const [contractGuide,setContractGuide]=useState(false),[showGoals,setShowGoals]=useState(false),[showSupplies,setShowSupplies]=useState(false),[showLater,setShowLater]=useState(false),[showBoss,setShowBoss]=useState(false);
@@ -69,7 +69,7 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
   </View>:null}
 
 
-  <PartyEventTrail s={s} gl={gl} n={n} event={event} busy={busy} over={over} clock={clock} language={language} onPathVote={onPathVote}/>
+  <PartyEventTrail reduceMotion={reduceMotion} s={s} gl={gl} n={n} event={event} busy={busy} over={over} clock={clock} language={language} onPathVote={onPathVote}/>
 
   <PartyEventLineup {...{s,gl,n}} event={event} status={status} busy={busy} over={over} onSave={onRefreshLoadout}/>
 

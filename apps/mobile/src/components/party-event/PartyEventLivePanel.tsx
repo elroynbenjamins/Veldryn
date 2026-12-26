@@ -52,6 +52,7 @@ export const PARTY_EVENT_NEXT_STEP_TEXT:Readonly<Record<PartyEventNextStep['kind
 };
 
 export interface PartyEventLivePanelProps{
+ reduceMotion?:boolean;
  /** Called with every status the panel loads. */
  onStatus?:(status:PartyEventStatus)=>void;
  /** Reloads the saved game after the server granted or consumed something. */
@@ -65,7 +66,7 @@ export interface PartyEventLivePanelProps{
 
 /** The live Party Event: this week's story, the party's progress, the Day 8 finale and its
  * reward, the Sigil shop and the rankings. Renders nothing until the server opens the feature. */
-export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyRenown,api=partyEventsApi}:PartyEventLivePanelProps){
+export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyRenown,api=partyEventsApi,reduceMotion=false}:PartyEventLivePanelProps){
  const C=useGameTheme(),s=useMemo(()=>makePartyEventStyles(C),[C]),{gl,language}=usePartyEventText();
  const n=(value:number)=>formatLocalizedNumber(language,value);
  const mounted=useRef(true),working=useRef(false);
@@ -184,14 +185,14 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
     <Text style={s.strong}>{gl('Your party is running this event on {difficulty}.').replace('{difficulty}',gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name))}</Text>
     <GameButton title={gl('Join the event')} loading={busy} disabled={busy} onPress={()=>act(()=>api.enroll(event.eventId),'You joined the event.')}/></View>:null}
 
-   {live&&event?<PartyEventRunning {...shared} event={event} status={status} busy={busy} over={over} clock={clock} language={language} ownedCount={ownedCount}
+   {live&&event?<PartyEventRunning reduceMotion={reduceMotion} {...shared} event={event} status={status} busy={busy} over={over} clock={clock} language={language} ownedCount={ownedCount}
     onDonate={(orderId,quantity)=>act(()=>api.donate(orderId,quantity),'Supplies delivered.',true)}
     onPathVote={(day,slot)=>void act(()=>api.pathVote(event.eventId,day,slot),'Vote cast.')}
     onStrategy={(order,revision)=>act(()=>api.saveStrategy(event.eventId,order,revision))}
     onRefreshLoadout={(selection?:PartyEventLoadoutRequest)=>act(async()=>{const result=await api.refreshLoadout(selection);if(mounted.current)setNotice(gl(result.changed?'Gear saved for the finale.':'Your saved gear already matches what you have equipped.'));})}/>:null}
 
    {(phase==='reward_ready'||phase==='finished')&&event?<>
-    {event.finale?<PartyEventFinaleCard {...shared} event={event}/>:<Text style={s.copy}>{gl('This event ended without a finale.')}</Text>}
+    {event.finale?<PartyEventFinaleCard reduceMotion={reduceMotion} {...shared} event={event}/>:<Text style={s.copy}>{gl('This event ended without a finale.')}</Text>}
     {phase==='reward_ready'&&event.reward?<View style={s.card}>
      <Text style={s.cardTitle}>{gl(event.reward.pays===false?'Test event':event.reward.participationOnly?'Participation reward':'Choose your reward')}</Text>
      {event.reward.pays===false?null:event.reward.participationOnly?<Text style={s.meta}>{gl('You earned {points} Event Points. {full} or more earns a full reward cache.').replace('{points}',n(event.reward.personalPoints)).replace('{full}',String(PARTY_EVENT_FULL_REWARD_POINTS))}</Text>

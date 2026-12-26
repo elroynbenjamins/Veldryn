@@ -29,7 +29,7 @@ function TrailLine({from,to,color,width=2,dash=0}:{from:Point;to:Point;color:str
 /** The party path as a map running down the screen: the nodes already walked joined by a solid
  * trail, today's three hidden ways forward branching from it, the days still in the dark, and the
  * finale at the bottom. */
-export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVote}:PartyEventShared&{event:PartyEventInstance;busy:boolean;over:boolean;
+export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVote,reduceMotion=false}:PartyEventShared&{reduceMotion?:boolean;event:PartyEventInstance;busy:boolean;over:boolean;
  clock:(until:string|null)=>string;language:Language;onPathVote:(day:number,slot:number)=>void}){
  const C=useGameTheme();
  const [guide,setGuide]=useState(false),[expanded,setExpanded]=useState(false),[watching,setWatching]=useState<PartyEventPathFork|null>(null),[width,setWidth]=useState(0),[forkHeight,setForkHeight]=useState<number>(MAP.forkLabels);
@@ -111,7 +111,7 @@ export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVot
    return fight?<Pressable key={fork.day} accessibilityRole="button" accessibilityLabel={name+', '+outcome(fork)+', '+gl('Watch the fight')} onPress={()=>setWatching(fork)}
      style={[s.trailChip,s.trailChipFight]}>{words}</Pressable>
     :<View key={fork.day} accessible accessibilityLabel={name+', '+outcome(fork)} style={s.trailChip}>{words}</View>;})}</View>:null}
-  <PartyEventFinaleReplay gl={gl} n={n} event={event} visible={!!watching} onClose={()=>setWatching(null)}
+  <PartyEventFinaleReplay reduceMotion={reduceMotion} gl={gl} n={n} event={event} visible={!!watching} onClose={()=>setWatching(null)}
    encounter={watching?{replay:watching.outcome?.replay,elite:watching.node==='elite',enemy:partyEventPathNodeName(event.family,watching.node==='elite'?'elite':'encounter')}:null}/>
   <PartyEventGuide s={s} gl={gl} visible={guide} onClose={()=>setGuide(false)} {...partyEventPathGuide(event.family)}/>
  </View>;

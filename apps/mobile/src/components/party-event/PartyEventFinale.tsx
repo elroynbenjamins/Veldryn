@@ -14,7 +14,7 @@ const capital=(text:string)=>text.replace(/^./,letter=>letter.toUpperCase());
 
 /** The finale as a fight: the boss, how far up the twelve tiers the party climbed, where it
  * fell, and what each member did. */
-export function PartyEventFinaleCard({event,n,s,gl}:PartyEventShared&{event:PartyEventInstance}){
+export function PartyEventFinaleCard({event,n,s,gl,reduceMotion=false}:PartyEventShared&{reduceMotion?:boolean;event:PartyEventInstance}){
  const finale=event.finale!,names=new Map(event.members.map(member=>[member.accountId,member.name] as const));
  const art=partyEventBannerArt(event.family),tint=partyEventFamilyTint(event.family);
  const ladder=partyEventTierLadder(finale.tiersCleared),toNext=partyEventTiersToNextBand(finale.tiersCleared);
@@ -49,7 +49,7 @@ export function PartyEventFinaleCard({event,n,s,gl}:PartyEventShared&{event:Part
   {toNext>0?<Text style={s.meta}>{gl(toNext===1?'One more tier would have reached reward level {band}.':'{tiers} more tiers would have reached reward level {band}.').replace('{tiers}',String(toNext)).replace('{band}',String(finale.rewardBand+1))}</Text>:null}
 
   {canWatch?<GameButton title={gl('Watch the finale')} onPress={()=>setWatching(true)}/>:null}
-  {canWatch?<PartyEventFinaleReplay event={event} visible={watching} onClose={()=>setWatching(false)} gl={gl} n={n}/>:null}
+  {canWatch?<PartyEventFinaleReplay reduceMotion={reduceMotion} event={event} visible={watching} onClose={()=>setWatching(false)} gl={gl} n={n}/>:null}
 
   {contributions.length?<View style={s.section}>
    <Text style={s.cardTitle}>{gl('Combat performance')}</Text>

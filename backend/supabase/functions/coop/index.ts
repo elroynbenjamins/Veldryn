@@ -62071,7 +62071,7 @@ function buildPartyFinaleReplayTier(input) {
 }
 
 // src/server/party/weekly-party-formation-replay-v1.ts
-var replayKinds = ["damage", "dot_tick", "heal", "hot_tick", "shield", "cast_complete", "phase", "interrupt", "death", "down", "combat_end"];
+var replayKinds = ["damage", "dot_tick", "miss", "heal", "hot_tick", "shield", "cast_complete", "phase", "interrupt", "death", "down", "combat_end"];
 function buildPartyFormationReplayV1(formation, order, result2, maxBeats) {
   const limit = Math.max(3, Math.min(96, Math.floor(maxBeats)));
   const enemies = result2.enemies.map((e, i) => {
@@ -62094,6 +62094,8 @@ function buildPartyFormationReplayV1(formation, order, result2, maxBeats) {
   const room = limit - 1, high = candidates.filter((c) => c.event.type === "death" || c.event.type === "down" || c.event.type === "phase" || c.event.type === "interrupt" || c.event.type === "cast_complete" && formation.enemies.some((e) => e.enemyId === c.event.actorId));
   const takeEvenly = (values, count2) => Array.from({ length: Math.min(count2, values.length) }, (_, i) => values[Math.floor((i + 1) * values.length / Math.min(count2, values.length)) - 1]);
   const selected2 = new Set(takeEvenly(high, Math.ceil(room / 2)));
+  const misses = candidates.filter((c) => c.event.type === "miss" && !selected2.has(c));
+  if (selected2.size < room && misses.length) selected2.add(takeEvenly(misses, 1)[0]);
   for (const row of takeEvenly(candidates.filter((c) => !selected2.has(c)), room - selected2.size)) selected2.add(row);
   const beats = [...selected2].sort((a, b) => a.index - b.index).map(({ event, frame }) => ({
     t: event.atMs,

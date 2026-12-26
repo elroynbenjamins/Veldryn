@@ -3,8 +3,8 @@
 import type {CombatEvent,CombatResult} from '../combat/types';
 import type {PartyEventHealthFrameV1} from '../combat/v2/party-event-target-authority-v1';
 import {PARTY_EVENT_FORMATION_VERSION,type PartyEventFormationV1,type PartyEventFormationEnemyV1,type PartyEventTargetOrderV1} from './weekly-party-formation-v1';
-export type PartyFormationReplayBeatKindV1='damage'|'dot_tick'|'heal'|'hot_tick'|'shield'|'cast_complete'|'phase'|'interrupt'|'death'|'down'|'combat_end';
-const replayKinds:readonly PartyFormationReplayBeatKindV1[]=['damage','dot_tick','heal','hot_tick','shield','cast_complete','phase','interrupt','death','down','combat_end'];
+export type PartyFormationReplayBeatKindV1='damage'|'dot_tick'|'miss'|'heal'|'hot_tick'|'shield'|'cast_complete'|'phase'|'interrupt'|'death'|'down'|'combat_end';
+const replayKinds:readonly PartyFormationReplayBeatKindV1[]=['damage','dot_tick','miss','heal','hot_tick','shield','cast_complete','phase','interrupt','death','down','combat_end'];
 export interface PartyFormationReplayBeatV1{
  readonly t:number;readonly k:PartyFormationReplayBeatKindV1;readonly actorId?:string;readonly targetId?:string;readonly abilityId?:string;readonly amount?:number;
  /** HP thousandths at the end of the completed combat tick. */
@@ -40,6 +40,10 @@ export function buildPartyFormationReplayV1(formation:PartyEventFormationV1,orde
  const room=limit-1,high=candidates.filter(c=>c.event.type==='death'||c.event.type==='down'||c.event.type==='phase'||c.event.type==='interrupt'||c.event.type==='cast_complete'&&formation.enemies.some(e=>e.enemyId===c.event.actorId));
  const takeEvenly=<T>(values:readonly T[],count:number)=>Array.from({length:Math.min(count,values.length)},(_,i)=>values[Math.floor((i+1)*values.length/Math.min(count,values.length))-1]!);
  const selected=new Set(takeEvenly(high,Math.ceil(room/2)));
+ // One actual miss, when present, keeps avoidance visible without flooding the
+ // bounded replay or displacing the reserved authored-cast/defeat cues.
+ const misses=candidates.filter(c=>c.event.type==='miss'&&!selected.has(c));
+ if(selected.size<room&&misses.length)selected.add(takeEvenly(misses,1)[0]!);
  for(const row of takeEvenly(candidates.filter(c=>!selected.has(c)),room-selected.size))selected.add(row);
  const beats:PartyFormationReplayBeatV1[]=[...selected].sort((a,b)=>a.index-b.index).map(({event,frame})=>({
   t:event.atMs,k:event.type as PartyFormationReplayBeatKindV1,...(event.actorId?{actorId:event.actorId}:{}),...(event.targetId?{targetId:event.targetId}:{}),

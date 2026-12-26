@@ -38,7 +38,7 @@ const saveState=account=>value("select jsonb_build_object('revision',revision,'s
 try{
  await db.exec(real?PARTY_EVENT_TEST_SCHEMA.replace(/^ create role .*$/m,''):PARTY_EVENT_TEST_SCHEMA);await db.exec(PARTY_EVENT_TEST_SCHEMA_LIVE);
  if(real)await installRealPartyLeaveFixture(db);
- for(const {sql,name} of partyEventMigrations({mitigation:true,lockOrder:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
+ for(const {sql,name} of partyEventMigrations({startFence:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
  await db.exec(readFileSync(new URL('../supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql',import.meta.url),'utf8'));
  const a=partyEventHero('IRONWARDEN',CA,'Active tank',25),alt=partyEventHero('WAYFINDER',ALT,'Alternate ranger',25);
  alt.character=awardClassSkillXp(alt.character,10000).character;alt.character.id=ALT;alt.character.level=25;
@@ -148,9 +148,13 @@ try{
  await db.exec('insert into private.party_event_formation_settings_v1(singleton,enabled) values(true,true)');
  assert.equal((await ok(A,'GET')).formationAvailable,false,'default service incapable even with test DB gate on');
  assert.equal((await call(A,'POST','start',formationRequest)).body.error,'party_event_formation_unavailable');
+ assert.equal((await call(A,'POST','start',{difficulty:'standard',family:'broken_wards'})).body.error,'party_event_formation_unavailable','unopted old app cannot start a legacy event while B is enabled');
  assert.equal((await ok(C,'GET','',undefined,candidate)).released,false,'unlisted player remains blocked');
  const startB=await ok(A,'POST','start',formationRequest,candidate),formationEvent=startB.eventId;
  assert.notEqual(formationEvent,eventId);assert.equal(startB.formationVersion,version);
+ assert.equal((await ok(A,'POST','start',formationRequest,candidate)).eventId,formationEvent,'exact HTTP retry reads back event');
+ assert.equal((await call(A,'POST','start',{...formationRequest,difficulty:'heroic'},candidate)).status,409);
+ assert.equal((await call(A,'POST','start',{difficulty:'standard',family:'broken_wards'})).body.error,'party_event_formation_unavailable');
  const selectB=(characterId,loadoutId,companionId)=>({eventId:formationEvent,characterId,loadoutId,companionId});
  const initial=await ok(A,'GET','',undefined,candidate);
  assert.equal(initial.formationAvailable,true);assert.equal(initial.event.strategy.version,version);assert.equal(initial.event.strategy.targetOrder,'healers_first');
@@ -285,6 +289,10 @@ try{
  const expectedA=await saveState(A),expectedB=await saveState(B);
  const startMitigation=await ok(A,'POST','start',formationRequest,productionCandidate),mitigationEvent=startMitigation.eventId;
  assert.notEqual(mitigationEvent,formationEvent);
+ assert.equal(await value('select status from private.party_weekly_event_instances_v2 where id=$1',[formationEvent]),'completed','new B does not cancel historical B');
+ assert.equal((await ok(A,'POST','start',formationRequest,productionCandidate)).eventId,mitigationEvent,'actual generated dedicated POST retry is readback');
+ assert.equal((await call(A,'POST','start',{...formationRequest,family:'nightfall_hunt'},productionCandidate)).status,409);
+ assert.equal((await call(A,'POST','start',{difficulty:'standard',family:'broken_wards'})).body.error,'party_event_formation_unavailable','canonical old client cannot cancel active dedicated event');
  const mitigationPolicy='party-event-mitigation-v1';
  const serviceStrategy=(await service('party_event_formation_status_server_v1',{p_account_id:A,p_event_id:mitigationEvent})).strategy;
  assert.equal(serviceStrategy.mitigationPolicy,mitigationPolicy);
@@ -380,6 +388,7 @@ try{
   // Soft drain: disable new B starts, retain runtime for already reserved events.
   await db.exec('update private.party_event_formation_settings_v1 set enabled=false,mitigation_enabled=false');
   assert.equal((await service('party_event_formation_status_server_v1',{p_account_id:A,p_event_id:mitigationEvent})).formationAvailable,false);
+  assert.equal((await call(A,'POST','start',{difficulty:'standard',family:'broken_wards'})).status,409,'old client denied while expired B is draining');
   const proveRecordRace=real.arm('party_event_finale_record_server_v3');
   const recorded=await Promise.all([ok(A,'GET','',undefined,productionCandidate),ok(B,'GET','',undefined,productionCandidate)]);
   proveRecordRace();assert.ok(recorded.every(r=>r.event.status==='completed'&&r.event.finale));
@@ -428,6 +437,17 @@ try{
   console.log('PASS concurrent exact reward settlement/replay vs actual party leave; one wallet/save/ledger receipt, expired access denies, reopening preserves earned reward');
  }
 
+ // After the owner drains and disables B, legacy operation is still usable.
+ // It must not cancel the old B result rows or make an earned receipt disappear.
+ if(real)await real.memberJoin(B,PARTY,CB,'support','party-after-drain-rejoin');
+ const oldB=await value('select to_jsonb(i) from private.party_weekly_event_instances_v2 i where id=$1',[mitigationEvent]);
+ await db.exec('update private.party_event_formation_settings_v1 set enabled=false,mitigation_enabled=false');
+ const newLegacy=await ok(A,'POST','start',{difficulty:'standard',family:'broken_wards'});
+ assert.notEqual(newLegacy.eventId,mitigationEvent);
+ assert.deepEqual(await value('select to_jsonb(i) from private.party_weekly_event_instances_v2 i where id=$1',[mitigationEvent]),oldB);
+ assert.deepEqual(await value('select result_json from private.party_event_boss_results_v2 where event_id=$1',[mitigationEvent]),newRecord);
+ assert.ok(['already_claimed','closed_unpaid'].includes((await ok(A,'POST','reward',claimM)).status));
+ console.log('PASS canonical legacy start after B drain preserves historical B event/result/earned reward replay');
  console.log('PASS: actual B route readiness gate, selected skill authority, leader CAS, no hidden intel/seed, daily choice and retry-safe intel, 3-actor combat, locked strategy and immutable composition on rerun');
  console.log('PASS: selected alternate character, two distinct gear presets, distinct actual companion assists, concurrent conflict/CAS, optional gated selected skills, no save mutation, frozen finale and recorded companion replay');
 }finally{await db.close();}

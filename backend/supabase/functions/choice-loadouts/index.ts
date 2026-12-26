@@ -47687,6 +47687,11 @@ var MATCHED = Object.freeze({ xpMultiplier: CLASS_AFFINITY_XP_MULTIPLIER, speedM
 // ../apps/mobile/src/core/account-enchanting-progress.ts
 var MASTERY_XP = totalXpAtLevel(100);
 
+// src/shared/wardling-kit-v1.ts
+var WARDLING_ID_V1 = "PARTY_COMPANION_WARDLING";
+var WARDLIGHT_TEMPO_V1 = 0.018;
+var WARDLING_BASE_STATS_V1 = { hp: 205, power: 18, defense: 15, attackSpeed: 2.2 };
+
 // ../apps/mobile/src/core/monthly-quest-milestones.ts
 var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
 var MAX_XP2 = totalXpAtLevel(100);
@@ -48323,8 +48328,8 @@ var GUILD_COMBAT_COMPANIONS = seeds2.map((seed) => {
 
 // ../apps/mobile/src/content/party-event-companions-v1.ts
 var PARTY_SIGIL_SHOP_ORIGIN_ID = "PARTY_SIGIL_SHOP";
-var WARDLING_ID = "PARTY_COMPANION_WARDLING";
-var ACTIVE_DESCRIPTION = "Runebound Wardling's ward-forged technique.";
+var WARDLING_ID = WARDLING_ID_V1;
+var ACTIVE_DESCRIPTION = "Shields the lowest-health living ally below 80% for up to 5 seconds. The shield is bounded to 6% of the caster\u2019s max HP and cannot stack.";
 var PARTY_EVENT_COMBAT_COMPANIONS = [{
   id: WARDLING_ID,
   name: "Runebound Wardling",
@@ -48334,22 +48339,22 @@ var PARTY_EVENT_COMBAT_COMPANIONS = [{
   rarity: "elite",
   origin: { type: "meta", id: PARTY_SIGIL_SHOP_ORIGIN_ID, name: "Party Sigil Shop" },
   unlockRequirements: [{ type: "meta", target: "party_sigil_shop:" + WARDLING_ID, description: "Purchase this companion with Party Sigils." }],
-  baseStats: { hp: 195, power: 18, defense: 16, attackSpeed: 2.25 },
+  baseStats: { ...WARDLING_BASE_STATS_V1 },
   activeAbility: {
     id: WARDLING_ID + "_ACTIVE",
     name: "Wardlight Pulse",
     description: ACTIVE_DESCRIPTION,
-    cooldownSeconds: 22,
+    cooldownSeconds: 24,
     target: "Lowest-HP ally",
-    effect: { kind: "utility", value: 0.05, description: ACTIVE_DESCRIPTION, durationSeconds: 5 },
-    scaling: { baseValue: 0.05, perLevel: 1e-3, maxValue: void 0 }
+    effect: { kind: "shield", value: 0.03, description: ACTIVE_DESCRIPTION, durationSeconds: 5, cap: 0.06 },
+    scaling: { baseValue: 0.03, perLevel: 8e-4, maxValue: 0.06 }
   },
-  passiveAbility: { kind: "haste", value: 0.018, description: "Runebound Vigil" },
+  passiveAbility: { kind: "haste", value: WARDLIGHT_TEMPO_V1, description: "Runebound Vigil: +1.8% Speed while assisting." },
   bondTrait: {
     id: WARDLING_ID + "_BOND",
     name: "Unbroken Seal",
     description: "Unbroken Seal",
-    effect: { kind: "utility", value: 0.025, description: "Unbroken Seal" }
+    effect: { kind: "shield", value: 0.1, description: "Unbroken Seal: +10% own Wardlight shield strength, within the cap." }
   },
   ascensionMaterialId: "TRIAL_SANCTUARY_MATERIAL",
   ascensionMaterialCosts: [
@@ -49519,7 +49524,7 @@ var raw = [
   ["GUILD_UNIT_001", "Stormwatch Sentinel", "tank", "elite", "GUILD_TOKEN_SHOP", 205, 18, 25, 2.2, "mitigation", 0.07],
   ["GUILD_UNIT_002", "Oathbound Seeker", "damage", "elite", "GUILD_TOKEN_SHOP", 205, 27, 15, 2, "damage", 1.08],
   ["GUILD_UNIT_003", "Dawncall Herald", "support", "elite", "GUILD_TOKEN_SHOP", 205, 18, 15, 2.2, "utility", 0.05],
-  // Party Sigil shop companion. Stand-in kit: the Dawncall Herald's numbers under its own names, to be rebalanced.
+  // Historical pre-Wardlight definition retained only for old frozen snapshots.
   ["PARTY_COMPANION_WARDLING", "Runebound Wardling", "support", "elite", "PARTY_SIGIL_SHOP", 205, 18, 15, 2.2, "utility", 0.05],
   ["EVT_UNIT_001", "Keeper of First Dawn", "support", "elite", "EVENT_TURNING_OF_THE_AGE", 205, 18, 15, 2.2, "utility", 0.05],
   ["EVT_UNIT_002", "Vowbound Cherub", "support", "prestige", "EVENT_HEARTBOND_FESTIVAL", 225, 18, 15, 2.2, "utility", 0.05],
@@ -49596,6 +49601,8 @@ var COMPANION_SERVER_DEFINITIONS = raw.map(([id6, name, role, rarity2, originId,
   identity: COMPANION_IDENTITY_PROFILES[id6],
   visual: rarity2 === "prestige" ? { rarityFrame: "prestige", summonEffect: "prestige_summon", idleEffect: "prestige_idle", profileFrame: "prestige_profile", masteryMarker: "prestige_mastery", nameplateTreatment: "prestige_nameplate", animationRef: `${id6}_prestige_entry`, rarityIcon: "\u2605", rarityLabel: "Prestige", accessibilityLabel: "Prestige combat companion. Star rarity icon and ornate structured frame.", reducedMotionFallback: "prestige_static_entry" } : rarity2 === "elite" ? { rarityFrame: "elite", summonEffect: "elite_summon", masteryMarker: "elite_mastery", rarityIcon: "\u25C6\u25C6\u25C6", rarityLabel: "Elite", accessibilityLabel: "Elite combat companion. Triple-diamond rarity icon and distinct structured frame.", reducedMotionFallback: "elite_static_entry" } : rarity2 === "rare" ? { rarityFrame: "rare", rarityIcon: "\u25C6\u25C6", rarityLabel: "Rare", accessibilityLabel: "Rare combat companion. Double-diamond rarity icon and enhanced frame." } : { rarityFrame: "standard", rarityIcon: "\u25C6", rarityLabel: "Standard", accessibilityLabel: "Standard combat companion. Single-diamond rarity icon and simple frame." }
 }));
+var wardlingLegacyDefinition = COMPANION_SERVER_DEFINITIONS.find((x) => x.id === "PARTY_COMPANION_WARDLING");
+COMPANION_SERVER_DEFINITIONS[COMPANION_SERVER_DEFINITIONS.indexOf(wardlingLegacyDefinition)] = { ...wardlingLegacyDefinition, active: { ...wardlingLegacyDefinition.active, effectKind: "shield", baseCoeff: 0.03, perLevelCoeff: 8e-4, targeting: { assistTarget: "lowest_hp_ally", standaloneTarget: "lowest_hp_ally" }, condition: "ally_below_80" }, identity: { activeName: "Wardlight Pulse", hasteBonus: 0.018, bond: { activeShieldMultiplier: 1.1 } } };
 var COMPANION_TECHNIQUE_UNLOCK = { ascensionTier: 2, bondLevel: 7, mode: "any" };
 var CUSTOM_TECHNIQUE_SEEDS = {
   UNIT_001: [
@@ -49680,7 +49687,7 @@ var CUSTOM_TECHNIQUE_SEEDS = {
     { suffix: "DAWNCALL", name: "Dawncall", description: "Carry a brighter restorative refrain through the party.", effects: [{ kind: "heal_strength", value: 0.08 }, { kind: "haste", value: 0.06 }] }
   ],
   PARTY_COMPANION_WARDLING: [
-    { suffix: "UNBROKEN_SEAL", name: "Unbroken Seal", description: "Hold the Wardling\u2019s restoring ward open for longer.", effects: [{ kind: "heal_strength", value: 0.08 }, { kind: "haste", value: 0.06 }] }
+    { suffix: "UNBROKEN_SEAL", name: "Reinforced Rune", description: "Wardlight Pulse gains +12% shield strength, within its cap.", effects: [{ kind: "shield_strength", value: 0.12 }] }
   ],
   EVT_UNIT_001: [
     { suffix: "FIRST_LIGHT", name: "First Light", description: "Strengthen the Keeper\u2019s opening protection.", effects: [{ kind: "shield_strength", value: 0.12 }, { kind: "haste", value: 0.04 }] }

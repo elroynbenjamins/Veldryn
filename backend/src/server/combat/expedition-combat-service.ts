@@ -133,6 +133,7 @@ function publicReplay(result:CombatResult,initialPlayerState?:Record<string,Pers
     if(event.type==='damage'||event.type==='dot_tick'){state.shield=Math.max(0,state.shield-absorbed);state.hp=Math.max(0,state.hp-amount);return;}
     if(event.type==='heal'||event.type==='hot_tick'){state.hp=Math.min(maxHp,state.hp+amount);return;}
     if(event.type==='shield'){state.shield=Math.max(0,state.shield+amount);}
+    if(event.type==='status_remove'&&event.detail==='wardlight_expired')state.shield=Math.max(0,state.shield-amount);
   };
   const abilityNames=new Map<string,string>(),castDurations=new Map<string,number>(),companionAbilities=new Set<string>(),bossIds=new Set(result.enemies.filter(enemy=>enemy.definition.boss).map(enemy=>enemy.definition.id));
   for(const definition of definitions){

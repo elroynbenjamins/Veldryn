@@ -192,7 +192,7 @@ export function exportWorldBossReplayV112(fight:WorldBossFightV112,fighters:read
    if(e.type==='shield')recorded.shieldGranted+=e.amount;
   }
   // An assist is instant: its effects share one moment, and that moment counts once.
-  if(companion&&e.actorId&&!assistMoments.has(e.actorId+'|'+e.atMs)){assistMoments.add(e.actorId+'|'+e.atMs);assists.set(e.actorId,(assists.get(e.actorId)??0)+1);}
+  if(companion&&e.detail!=='wardlight_expired'&&e.actorId&&!assistMoments.has(e.actorId+'|'+e.atMs)){assistMoments.add(e.actorId+'|'+e.atMs);assists.set(e.actorId,(assists.get(e.actorId)??0)+1);}
   if(e.type==='cast_start'&&fromBoss&&e.abilityId!=='BASIC'){
    const k=roundOf(e.atMs)+'|'+e.abilityId,targets=castTargets.get(k);
    if(targets&&targets.size>=2&&!telegraphed.has(k)){telegraphed.add(k);single(e,'telegraph',name,{targetId:undefined,detail:[...targets].map(actor).join(',')});}

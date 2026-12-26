@@ -1,3 +1,4 @@
+import {WARDLING_ID_V1,newWardlightHuntV1,normalizeWardlightHuntV1,wardlightHuntHitV1,type WardlightHuntV1} from '../../../../backend/src/shared/wardling-kit-v1';
 import {isRetiredStandardOffhandId,sharedOffhandCandidateById} from '../content/equipment-v2-shared-offhand-contract';
 import {equipmentClassCompatible} from './equipment-class-compatibility';
 import {accountExplorationProgress,gatheringActivityKind,nextExplorationGatheringLevel} from './account-exploration-progress';
@@ -457,6 +458,12 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
   // This account-scoped internal candidate is not wired to Edge configuration.
   // Never infer its activation from a client command or an existing build.
   const guardCandidate=!!frozenTree?.compactSkills?.guardTauntTimeline&&!!soloTree&&'projection' in soloTree&&soloTree.guardCheckpointReview===true;
+  const wardlingProgress=state.character.equippedCombatCompanionId===WARDLING_ID_V1&&state.account.unlockedCombatCompanionIds?.includes(WARDLING_ID_V1)?state.account.combatCompanionProgress?.[WARDLING_ID_V1]:undefined;
+  // The separate, non-live Guard checkpoint experiment has its own cursor.
+  // Never degrade that experiment or falsely claim new-kit execution there.
+  if(guardCandidate&&wardlingProgress)throw Error('wardling_guard_review_unavailable');
+  const wardlingHuntV1=wardlingProgress?newWardlightHuntV1(wardlingProgress,nowMs):undefined;
+
   if(guardCandidate&&projectConfirmedTreeEffectsV2(frozenTree!.effects).retaliation>0)throw Error('guard_review_tree_retaliation_not_supported');
   // A legally saved build never loses the player their encounter. The shape
   // check stays a hard failure, then the lane's executable subset is frozen in
@@ -474,7 +481,7 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
      ...(projected.omitted.length?{omittedEffects:projected.omitted}:{})};
    }
   }
-  const next:GameState={...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',classPassivePolicyV3:3,characterCombatXpPaceVersion:2,gemRewardVersion:newHuntGemRewardVersionV2(),...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),...(guardCandidate?{guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1' as const}}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}};
+  const next:GameState={...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',classPassivePolicyV3:3,characterCombatXpPaceVersion:2,gemRewardVersion:newHuntGemRewardVersionV2(),...(wardlingHuntV1?{wardlingHuntV1}:{}),...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),...(guardCandidate?{guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1' as const}}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}};
   if(guardCandidate){const input=guardHuntReviewInputV2(next,monsterId,nowMs);createGuardEncounterV2(input,Math.min(next.character!.currentHp,input.maxHp));}
   return next;
 }
@@ -1094,7 +1101,8 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  // against this target, never borrowing weather or tactics from another activity.
  if(options?.freshHunt||state.activity?.kind!=='combat'||state.activity.targetId!==monsterId){
    const soloHuntTreeV2=forecastHuntTreeV2(state,monsterId);
-   state={...state,activity:{kind:'combat',classPassivePolicyV3:3,characterCombatXpPaceVersion:2,gemRewardVersion:newHuntGemRewardVersionV2(),targetId:monsterId,combatTacticId:normalizeCombatTactic(options?.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs),...(soloHuntTreeV2?{soloHuntTreeV2}:{})}};
+   const wardlingProgress=state.character?.equippedCombatCompanionId===WARDLING_ID_V1&&state.account.unlockedCombatCompanionIds?.includes(WARDLING_ID_V1)?state.account.combatCompanionProgress?.[WARDLING_ID_V1]:undefined;
+   state={...state,activity:{kind:'combat',classPassivePolicyV3:3,characterCombatXpPaceVersion:2,gemRewardVersion:newHuntGemRewardVersionV2(),...(wardlingProgress?{wardlingHuntV1:newWardlightHuntV1(wardlingProgress,nowMs)}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(options?.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs),...(soloHuntTreeV2?{soloHuntTreeV2}:{})}};
  }
  if(!state.character)return undefined;
  const guard=state.activity?.targetId===monsterId&&!!state.activity.guardCheckpointReviewV2;
@@ -1148,6 +1156,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const supplySpeed=dailySupplySpeedMultiplier(state,'combat_speed',elapsed),startCandy=1+(eventCandyUtilityMultiplier(state,startsAtMs,'combat')-1)/supplySpeed;
  const seedFor=(index:number)=>regionalHuntSeed(state,monsterId,index);
  const dynamic=!!plain.huntOptions;
+ let wardlingHunt:WardlightHuntV1|undefined=c.equippedCombatCompanionId===WARDLING_ID_V1?normalizeWardlightHuntV1(activity.wardlingHuntV1,startsAtMs):undefined;
+
  const refreshed=applyPendingSoloHuntTreeV2(state),hasRefresh=refreshed!==state;
  const nextPlain=hasRefresh?combatRuntimeDetails({...refreshed,character:{...refreshed.character!,preparation:undefined}},monsterId,startsAtMs,elapsed):plain;
  const nextPrepared=hasRefresh?combatRuntimeDetails(refreshed,monsterId,startsAtMs,elapsed):prepared;
@@ -1231,7 +1241,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const commonCompanion=equippedAbilityCompanion?{
   id:equippedAbilityCompanion.id,name:equippedAbilityCompanion.name,
   abilityId:equippedAbilityCompanion.activeAbility.id,abilityName:equippedAbilityCompanion.activeAbility.name,
-  role:equippedAbilityCompanion.role,activeKind:equippedAbilityCompanion.activeAbility.effect.kind,
+  role:equippedAbilityCompanion.role,activeKind:equippedAbilityCompanion.id===WARDLING_ID_V1?'utility':equippedAbilityCompanion.activeAbility.effect.kind,
   cooldownSeconds:equippedAbilityCompanion.activeAbility.cooldownSeconds,
   activeValue:equippedAbilityProgress?companionAbilityValue(equippedAbilityCompanion,equippedAbilityProgress):equippedAbilityCompanion.activeAbility.scaling.baseValue}:undefined;
  const hitsFor=(runtime:ReturnType<typeof combatRuntimeDetails>,index:number,champion:boolean,attackCadenceSeconds=runtime.killCycleSeconds,isPrepared=false,encounterStartedAtMs=startsAtMs)=>{
@@ -1261,7 +1271,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    enemyHp=huntEnemyHpAt(prepared.m.hp,hitsFor(firstPrepared?prepared:plain,0,champion,undefined,firstPrepared),activity?.progressFraction??0);
  }
  enemyHp=Math.max(0,Math.min(prepared.m.hp,enemyHp));
- if(hp<=1)return {kills:0,completed,mealsAtMs,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+ if(hp<=1)return {kills:0,completed,mealsAtMs,championKills:0,foodConsumed:0,foodConsumedById:[] as ItemStack[],endHp:1,enemyHp,stoppedReason:'Too injured',qualifyingActivitySeconds:0,nextProgressFraction:0,preparationEncounters:0,retaliationHistory:retaliationEnabled?[]:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,...(wardlingHunt?{wardlingHunt:normalizeWardlightHuntV1(wardlingHunt,startsAtMs+qualifyingActivitySeconds*1000)}:{}),supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
  const timeline=combatTimelineSegments({startsAtMs,elapsedSeconds:elapsed,progressFraction:activity?.progressFraction??0,preparationEncounters:c.preparation?.remainingEncounters??0,
    cycleSeconds:plain.killCycleSeconds*(dynamic?1:startCandy),preparedCycleSeconds:prepared.killCycleSeconds*(dynamic?1:startCandy),
    cycleSecondsForEncounter:dynamic?(index,isPrepared)=>planFor(index,isPrepared).cycleSeconds:hasRefresh?(index,isPrepared)=>runtimeFor(index,isPrepared).killCycleSeconds*startCandy:undefined,
@@ -1397,6 +1407,13 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          if(!Number.isFinite(blocked)||blocked<0||blocked>hit.damage+1e-6)throw Error('invalid_compact_talent_review_absorption');
          hit.damage=Math.max(0,hit.damage-blocked);
        }
+       // Wardlight consumes only residual real enemy hits. Its clock and
+       // remainder are independent of class resource, talent and gem layers.
+       if(wardlingHunt&&prepared.companion.contributionPct>0&&hit.actor==='enemy'&&!hit.missed&&hit.damage>0){
+         const ward=wardlightHuntHitV1(wardlingHunt,hitAtMs,hp,runtime.stats.hp,hit.damage);
+         wardlingHunt=ward.state;hit.damage=Math.max(0,hit.damage-ward.blocked);
+         if(ward.blocked>0)recordSkillEffect({atMs:hitAtMs,name:'Runebound Wardling: Wardlight Pulse',kind:'shield',amount:ward.blocked,source:'companion'});
+       }
        const hpAfterDamage=hp-hit.damage;
        if(hit.actor==='enemy'&&!hit.missed){defenseGems.damageTaken(hitAtMs,hp,Math.max(0,hpAfterDamage),runtime.stats.hp);if(hit.classGuardAbility)defenseGems.defensive(hitAtMs,'block');}
        const actualHpLost=Math.min(hp,Math.max(0,hit.damage));
@@ -1500,7 +1517,7 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    }
    cursor=timeline.next();
  }
- return {kills:completed.length,completed,mealsAtMs,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:cursor.done?cursor.value:0,preparationEncounters,retaliationHistory:retaliationEnabled||(hasRefresh&&completed.length>0)?retaliationHistory:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
+ return {kills:completed.length,completed,mealsAtMs,championKills,foodConsumed,foodConsumedById:[...foodSpent].map(([itemId,quantity])=>({itemId,quantity})),endHp:hp,enemyHp,stoppedReason,qualifyingActivitySeconds,nextProgressFraction:stoppedReason?0:cursor.done?cursor.value:0,preparationEncounters,retaliationHistory:retaliationEnabled||(hasRefresh&&completed.length>0)?retaliationHistory:undefined,nativeDefenseCheckpoint:nativeDefense?defenseGems.checkpoint():undefined,nativeSustenanceCheckpoint:nativeSustenance?sustainGem.checkpoint():undefined,nativeSupportCheckpoint:nativeSupport?supportGem.checkpoint():undefined,...(wardlingHunt?{wardlingHunt:normalizeWardlightHuntV1(wardlingHunt,startsAtMs+qualifyingActivitySeconds*1000)}:{}),supportReady,timedSupport,lastHit,lastSkillEffect,lastSkillEffects};
 }
 
 /** Shared non-awarding replay projection. Both the HUD and private talent
@@ -1518,7 +1535,7 @@ function projectOrdinaryCombatReplayStateV2(source:GameState,current:ReturnType<
    ...source,inventory,
    character:{...sourceCharacter,...nextFood,currentHp:current.endHp,preparation},
    activity:{...source.activity!,lastClaimAtMs:atMs,progressFraction:current.nextProgressFraction,
-     combatEnemyHp:current.enemyHp,nativeSustenanceCheckpointV2:current.nativeSustenanceCheckpoint,nativeSoloSupportCheckpointV2:current.nativeSupportCheckpoint,nativeSoloDefenseCheckpointV2:current.nativeDefenseCheckpoint,...(current.retaliationHistory!==undefined?{soloHuntRetaliationV2:current.retaliationHistory}:{}),...(current.supportReady?{compactSupportCooldownsV2:current.supportReady}:{}),...(current.timedSupport?{compactTimedSupportV2:current.timedSupport}:{}),sessionKills:(source.activity!.sessionKills??0)+current.kills},
+     combatEnemyHp:current.enemyHp,...(source.activity!.wardlingHuntV1?{wardlingHuntV1:current.wardlingHunt}:{}),nativeSustenanceCheckpointV2:current.nativeSustenanceCheckpoint,nativeSoloSupportCheckpointV2:current.nativeSupportCheckpoint,nativeSoloDefenseCheckpointV2:current.nativeDefenseCheckpoint,...(current.retaliationHistory!==undefined?{soloHuntRetaliationV2:current.retaliationHistory}:{}),...(current.supportReady?{compactSupportCooldownsV2:current.supportReady}:{}),...(current.timedSupport?{compactTimedSupportV2:current.timedSupport}:{}),sessionKills:(source.activity!.sessionKills??0)+current.kills},
  };
  if(current.kills>0)projected=applyPendingSoloHuntTreeV2(projected);
  return projected;
@@ -1794,7 +1811,7 @@ function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],
   for(let start=0;start<sim.completed.length;){let end=start+1;while(end<sim.completed.length&&sim.completed[end].candy===sim.completed[start].candy)end++;momentumXp+=huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*(sim.completed[start].candy?1.1:1),sessionKills+start,end-start);start=end;}
   const momentumGold=huntMomentumBonus(baseGoldPerKill,sessionKills,sim.kills);
   const supplyXpBase=sim.kills*m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier*seasonalActionXpAverage(state,sim.completed.map(row=>({...row,candy:false})),'combat')+huntMomentumBonus(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier,sessionKills,sim.kills)+championBonus(championBaseXp,0,sim.championKills).xp;
-  const reward:RewardBundle={supplyXpBase,nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,nextCombatClassSkillRemainders:classGain.character.classSkillRemainders,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,nextNativeSustenanceCheckpointV2:sim.nativeSustenanceCheckpoint,nextNativeSoloSupportCheckpointV2:sim.nativeSupportCheckpoint,...(sim.nativeDefenseCheckpoint?{nextNativeSoloDefenseCheckpointV2:sim.nativeDefenseCheckpoint}:{}),...(sim.retaliationHistory!==undefined?{nextSoloHuntRetaliationV2:sim.retaliationHistory}:{}),...(sim.supportReady?{nextCompactSupportCooldownsV2:sim.supportReady}:{}),...(sim.timedSupport?{nextCompactTimedSupportV2:sim.timedSupport}:{}),stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
+  const reward:RewardBundle={supplyXpBase,nextRewardRemainders:{...(state.rewardRemainders??{}),[explorationRemainderKey]:explorationRemainder,[xpFractionKey]:nextXpFraction,[goldFractionKey]:nextGoldFraction},combatEffort:{startsAtMs:state.activity.lastClaimAtMs,endsAtMs:state.activity.lastClaimAtMs+sim.qualifyingActivitySeconds*1000},classSkillXp:classGain.awards,nextCombatClassSkillRemainders:classGain.character.classSkillRemainders,explorationXp,xp:earnedBaseXp+momentumXp+champion.xp,gold:earnedBaseGold+momentumGold+champion.gold,items:rewardItems,kills:sim.kills,elapsedSeconds:elapsed,qualifyingActivitySeconds:sim.qualifyingActivitySeconds,preparationEncounters:sim.preparationEncounters,foodConsumed:sim.foodConsumed,foodConsumedById:sim.foodConsumedById,endHp:sim.endHp,nextCombatEnemyHp:sim.enemyHp,...(sim.wardlingHunt?{nextWardlingHuntV1:sim.wardlingHunt}:{}),nextNativeSustenanceCheckpointV2:sim.nativeSustenanceCheckpoint,nextNativeSoloSupportCheckpointV2:sim.nativeSupportCheckpoint,...(sim.nativeDefenseCheckpoint?{nextNativeSoloDefenseCheckpointV2:sim.nativeDefenseCheckpoint}:{}),...(sim.retaliationHistory!==undefined?{nextSoloHuntRetaliationV2:sim.retaliationHistory}:{}),...(sim.supportReady?{nextCompactSupportCooldownsV2:sim.supportReady}:{}),...(sim.timedSupport?{nextCompactTimedSupportV2:sim.timedSupport}:{}),stoppedReason:sim.stoppedReason,nextProgressFraction:sim.nextProgressFraction,...(sim.championKills>0?{championEncounters:{count:sim.championKills,bonusXp:champion.xp,bonusGold:champion.gold}}:{})};
   return {...reward,masteryMaterialRemainders:materialRemainders,...timedEventRewards(state,'combat',sim.completed.map(row=>row.atMs),m.level)};
 }
 function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowMs:number,rateReview?:GatheringRateReview,talents?:SoloTalentRuntimeFactoryV2,events?:ActivityReplayEvents){
@@ -2284,7 +2301,7 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
     const nextXp=Math.min(totalXpAtLevel(100),skill.xp+(reward.explorationXp??0));
     return {...skill,xp:nextXp,level:levelFromXp(nextXp)};
   });
-  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop&&!continueCompletedCombatGoal?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop&&!continueCompletedCombatGoal?null:{...state.activity,lastClaimAtMs:settledAtMs,...(continueCompletedCombatGoal?{queueGoalCompletedAtMs:state.activity.queueGoalCompletedAtMs??settledAtMs}:{}),progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:savedNativeSoloSupportV2(reward.nextNativeSoloSupportCheckpointV2,settledAtMs),nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2,...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:savedTimedSupportV2(reward.nextCompactTimedSupportV2,settledAtMs)}:{}),soloTalentCheckpointV2:reward.nextSoloTalentCheckpointV2,sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
+  const nextBase={...state,skills,...routed,rewardRemainders:reward.nextRewardRemainders??state.rewardRemainders,outOfCombatSinceMs:shouldStop&&!continueCompletedCombatGoal?combatStoppedAtMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,...(routed.character??{}),...nextFood,xp,level,gold:state.character.gold+reward.gold,currentHp:reward.endHp??state.character.currentHp},activity:shouldStop&&!continueCompletedCombatGoal?null:{...state.activity,lastClaimAtMs:settledAtMs,...(continueCompletedCombatGoal?{queueGoalCompletedAtMs:state.activity.queueGoalCompletedAtMs??settledAtMs}:{}),progressFraction:reward.nextProgressFraction,combatEnemyHp:reward.nextCombatEnemyHp,...(state.activity.wardlingHuntV1?{wardlingHuntV1:reward.nextWardlingHuntV1}:{}),nativeSustenanceCheckpointV2:reward.nextNativeSustenanceCheckpointV2,nativeSoloSupportCheckpointV2:savedNativeSoloSupportV2(reward.nextNativeSoloSupportCheckpointV2,settledAtMs),nativeSoloDefenseCheckpointV2:reward.nextNativeSoloDefenseCheckpointV2,...(reward.nextSoloHuntRetaliationV2!==undefined?{soloHuntRetaliationV2:reward.nextSoloHuntRetaliationV2}:{}),...(reward.nextCompactSupportCooldownsV2?{compactSupportCooldownsV2:reward.nextCompactSupportCooldownsV2}:{}),...(reward.nextCompactTimedSupportV2?{compactTimedSupportV2:savedTimedSupportV2(reward.nextCompactTimedSupportV2,settledAtMs)}:{}),soloTalentCheckpointV2:reward.nextSoloTalentCheckpointV2,sessionKills:(state.activity.sessionKills??0)+reward.kills,sessionChampions:(state.activity.sessionChampions??0)+(reward.championEncounters?.count??0)},unlockedMonsterIds:[...new Set([...state.unlockedMonsterIds,...unlocked])]} as GameState;
   let next=commitDailySupplyTimedBoost(nextBase,supply);
   next.character={...next.character!,classPassiveLegacyV3:trained.classPassiveLegacyV3,classSkills:trained.classSkills,classSkillRemainders:trained.classSkillRemainders};
   if(reward.kills>0)next=settlePendingSoloHuntTreeV2(next);

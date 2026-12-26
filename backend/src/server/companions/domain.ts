@@ -37,6 +37,8 @@ export interface CompanionTechniqueDefinition{
 export interface OwnedCompanionSnapshot{
   companionId:string;level:number;xp:number;bankedXp?:number;ascensionTier:0|1|2|3;bondLevel:number;bondXp:number;bondCurveVersion?:2;bondTraitUnlocked:boolean;mastered?:boolean;selectedTechniqueId?:string;
   obtainedAt?:string;originalEventReleaseYear?:number;veteranCosmeticEligible?:boolean;
+  /** Trusted newly frozen snapshot only. Absence preserves legacy utility. */
+  wardlingKitV1?:true;
   /** Runtime-only verified account mastery; never persist or accept as an entitlement. */
   masteryStatMultiplier?:number;
   /** Runtime-only Housing stat bonus, calculated from persisted Quarters tier. */

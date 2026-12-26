@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {WARDLING_ID_V1} from '../src/shared/wardling-kit-v1';
 import {CLASSES} from '../../apps/mobile/src/content/classes';
 import {itemDef} from '../../apps/mobile/src/content/items';
 import {noviceItemId,noviceSetFor} from '../../apps/mobile/src/content/novice-sets';
@@ -100,7 +101,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  const record:AuthoritativeLoadoutRecord={accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:rating.total,...(rating.unadjustedTotal!==rating.total?{unadjustedCombatPower:rating.unadjustedTotal}:{}),combatScalingLevel,
   dungeonUnlocked:true,legalEquipment,capabilities,...(partyEventMitigation?{partyEventMitigation}:{}),abilities:structuredClone(kit.abilities),stats:{
    characterId:character.id,classId:character.classId,displayName:character.name,bodyPresentation:character.bodyPresentation??'male',level:character.level,
-   ...(combatCompanion?{combatCompanion:structuredClone(combatCompanion)}:{}),
+   ...(combatCompanion?{combatCompanion:{...structuredClone(combatCompanion),...(companionId===WARDLING_ID_V1?{wardlingKitV1:true as const}:{})}}:{}),
    maxHp:kit.stats.maxHp*actual.hp/reference.hp*levelScale,
    attackPower:kit.stats.attackPower*actual.attack/reference.attack*levelScale*(1+bonus.power),
    // The bonus is derived from the exact saved equipped copy. Apply only to

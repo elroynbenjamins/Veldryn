@@ -1,3 +1,4 @@
+import {normalizeWardlightHuntV1} from '../../../../backend/src/shared/wardling-kit-v1';
 import {isWorldChatPreference} from './world-chat-visibility';
 import {normalizeNativeSoloSupportCheckpointV2} from './native-solo-support-v2';
 import {normalizeNativeSustenanceCheckpointV2} from './native-solo-sustenance-v2';
@@ -217,6 +218,7 @@ export function normalizeSave(input:any):GameState{
     if(activity.kind!=='combat')activity.gemRewardVersion=undefined;
     if(activity.kind==='combat'&&activity.characterCombatXpPaceVersion!==undefined&&activity.characterCombatXpPaceVersion!==2)throw Error('Invalid character combat XP pace version.');
     if(activity.kind!=='combat')activity.characterCombatXpPaceVersion=undefined;
+    if(activity.wardlingHuntV1!==undefined){const ward=activity.kind==='combat'?normalizeWardlightHuntV1(activity.wardlingHuntV1,activity.lastClaimAtMs):undefined;if(ward)activity.wardlingHuntV1=ward;else delete activity.wardlingHuntV1;}
     activity.nativeSoloSupportCheckpointV2=activity.kind==='combat'?normalizeNativeSoloSupportCheckpointV2(activity.nativeSoloSupportCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.nativeSustenanceCheckpointV2=activity.kind==='combat'?normalizeNativeSustenanceCheckpointV2(activity.nativeSustenanceCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.nativeSoloDefenseCheckpointV2=activity.kind==='combat'?normalizeNativeSoloDefenseCheckpointV2(activity.nativeSoloDefenseCheckpointV2,activity.lastClaimAtMs):undefined;

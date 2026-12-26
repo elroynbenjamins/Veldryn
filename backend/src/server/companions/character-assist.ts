@@ -1,6 +1,7 @@
+import {WARDLING_ID_V1,WARDLIGHT_TAG_V1,WARDLIGHT_COOLDOWN_MS_V1,WARDLIGHT_DURATION_MS_V1,WARDLIGHT_TEMPO_V1,wardlightShieldFractionV1} from '../../shared/wardling-kit-v1';
 import type {CombatantDefinition,AbilityDefinition,AbilityEffect} from '../combat/types';
 import type {OwnedCompanionSnapshot} from './domain';
-import {activeCompanionTechnique,companionServerDefinition,COMPANION_RARITY_TARGET,COMPANION_RARITY_MAX_LEVEL} from './content';
+import {activeCompanionTechniqueForSnapshot,companionServerDefinitionForSnapshot,COMPANION_RARITY_TARGET,COMPANION_RARITY_MAX_LEVEL} from './content';
 import {buildOwnedCompanionCombatant} from './combat-adapter';
 import {validateCompanionLoadout,validateProgressionSnapshot,type CharacterClassId} from './policy';
 
@@ -33,9 +34,20 @@ export function applyCharacterCompanionAssist(owner:CombatantDefinition,progress
  if(!policy.ok)throw new Error(policy.reason);
  const safe=validateProgressionSnapshot(progress.companionId,progress);
  if(safe.level!==progress.level||safe.ascensionTier!==progress.ascensionTier||safe.bondLevel!==progress.bondLevel)throw new Error('invalid_companion_snapshot');
- const def=companionServerDefinition(progress.companionId)!;
+ if(progress.wardlingKitV1!==undefined){
+  if(progress.wardlingKitV1!==true||progress.companionId!==WARDLING_ID_V1)throw Error('invalid_wardling_kit_snapshot');
+  const ability:AbilityDefinition={id:`${owner.id}:${WARDLING_ID_V1}:assist`,name:'Runebound Wardling: Wardlight Pulse',
+   cooldownMs:WARDLIGHT_COOLDOWN_MS_V1,castTimeMs:0,target:'lowest_hp_ally',aiCondition:'ally_below_80',priority:85,
+   effects:[{kind:'shield',flat:owner.stats.maxHp*wardlightShieldFractionV1(progress),durationMs:WARDLIGHT_DURATION_MS_V1,tag:WARDLIGHT_TAG_V1}],
+   tags:['combat_companion',WARDLING_ID_V1,'support',WARDLIGHT_TAG_V1]};
+  // One modest explicit tempo bonus; no additional generic damage/heal or
+  // passive mitigation. The independent shield does not use native proc hooks.
+  const haste=Math.max(owner.stats.haste,Math.min(.5,owner.stats.haste+WARDLIGHT_TEMPO_V1));
+  return {...owner,stats:{...owner.stats,haste},abilities:[...owner.abilities,ability],tags:[...(owner.tags??[]),`companion:${WARDLING_ID_V1}`]};
+ }
+ const def=companionServerDefinitionForSnapshot(progress.companionId,progress.wardlingKitV1)!;
  const unit=buildOwnedCompanionCombatant(progress,{mode:'character_assist',ownerId:owner.id}),active=unit.abilities[0];
- const technique=activeCompanionTechnique(progress);
+ const technique=activeCompanionTechniqueForSnapshot(progress);
  const value=(kind:string)=>technique?.companionId===def.id?technique.effects.filter(e=>e.kind===kind).reduce((sum,e)=>sum+e.value,0):0;
  const identity=def.identity??{},bond=progress.bondTraitUnlocked?(identity.bond??{}):{};
  const multiplier=(key:'activeDamageMultiplier'|'activeShieldMultiplier'|'activeHealMultiplier'|'utilityMultiplier'|'mitigationMultiplier')=>(identity[key]??1)*(bond[key]??1);

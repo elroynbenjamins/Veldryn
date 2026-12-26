@@ -1,3 +1,4 @@
+import {wardlingCopyV1} from './wardling-copy-v1';
 import {roleText} from './context-text';
 import {gapRow,gapText,properName} from './gap-fill';
 import {idText} from './indonesian';
@@ -1471,5 +1472,5 @@ export function bestiaryHeadingText(language:Language,key:keyof typeof bestiaryH
  const index=(['de','es','nl','it','fr','ru','tr'] as readonly string[]).indexOf(language);
  return language==='id'?idText(key):index<0?key:bestiaryHeadingRows[key][index]??key;
 }
-export function companionContent(language:Language,value:string):string{return fillGap(language,value,companionContentBase(language,value));}
-export function companionLabel(language:Language,value:string):string{return roleText(language,value,fillGap(language,value,companionLabelBase(language,value)));}
+export function companionContent(language:Language,value:string):string{return wardlingCopyV1(language,value)??fillGap(language,value,companionContentBase(language,value));}
+export function companionLabel(language:Language,value:string):string{return wardlingCopyV1(language,value)??roleText(language,value,fillGap(language,value,companionLabelBase(language,value)));}

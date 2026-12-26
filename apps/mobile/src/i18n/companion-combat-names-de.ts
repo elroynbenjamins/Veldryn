@@ -1,3 +1,4 @@
+import {wardlingCopyV1} from './wardling-copy-v1';
 import {gapText} from './gap-fill';
 import {idText,indonesianText} from './indonesian';
 import type {Language} from './languages';
@@ -134,6 +135,7 @@ export function companionCombatBondName(language:Language,companionId:string,sou
 }
 
 export function companionTechniqueName(language:Language,techniqueId:string,source:string):string{
+ if(techniqueId==='PARTY_COMPANION_WARDLING_UNBROKEN_SEAL'&&source==='Reinforced Rune')return wardlingCopyV1(language,source)??source;
  if(language==='id')return idText(source);
  // IDs are authored per companion and never accepted from player input.
  if((language!=='de'&&language!=='ru')||!/^(?:UNIT_\d{3}|GUILD_UNIT_\d{3}|EVT_UNIT_\d{3}|PARTY_COMPANION_[A-Z]+)_(?:FORTIFIED|REFLECTIVE|EXECUTIONER|RELENTLESS|DEEP_RESTORATION|RAPID_AID)$/.test(techniqueId))

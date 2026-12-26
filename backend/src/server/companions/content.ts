@@ -13,7 +13,7 @@ const raw:Array<[string,string,CompanionRole,CompanionRarity,string,number,numbe
  ['GUILD_UNIT_001','Stormwatch Sentinel','tank','elite','GUILD_TOKEN_SHOP',205,18,25,2.2,'mitigation',.07],
  ['GUILD_UNIT_002','Oathbound Seeker','damage','elite','GUILD_TOKEN_SHOP',205,27,15,2.0,'damage',1.08],
  ['GUILD_UNIT_003','Dawncall Herald','support','elite','GUILD_TOKEN_SHOP',205,18,15,2.2,'utility',.05],
- // Party Sigil shop companion. Stand-in kit: the Dawncall Herald's numbers under its own names, to be rebalanced.
+ // Historical pre-Wardlight definition retained only for old frozen snapshots.
  ['PARTY_COMPANION_WARDLING','Runebound Wardling','support','elite','PARTY_SIGIL_SHOP',205,18,15,2.2,'utility',.05],
  ['EVT_UNIT_001','Keeper of First Dawn','support','elite','EVENT_TURNING_OF_THE_AGE',205,18,15,2.2,'utility',.05],
  ['EVT_UNIT_002','Vowbound Cherub','support','prestige','EVENT_HEARTBOND_FESTIVAL',225,18,15,2.2,'utility',.05],
@@ -84,6 +84,9 @@ export const COMPANION_SERVER_DEFINITIONS:CompanionServerDefinition[]=raw.map(([
  identity:COMPANION_IDENTITY_PROFILES[id],
  visual:rarity==='prestige'?{rarityFrame:'prestige',summonEffect:'prestige_summon',idleEffect:'prestige_idle',profileFrame:'prestige_profile',masteryMarker:'prestige_mastery',nameplateTreatment:'prestige_nameplate',animationRef:`${id}_prestige_entry`,rarityIcon:'★',rarityLabel:'Prestige',accessibilityLabel:'Prestige combat companion. Star rarity icon and ornate structured frame.',reducedMotionFallback:'prestige_static_entry'}:rarity==='elite'?{rarityFrame:'elite',summonEffect:'elite_summon',masteryMarker:'elite_mastery',rarityIcon:'◆◆◆',rarityLabel:'Elite',accessibilityLabel:'Elite combat companion. Triple-diamond rarity icon and distinct structured frame.',reducedMotionFallback:'elite_static_entry'}:rarity==='rare'?{rarityFrame:'rare',rarityIcon:'◆◆',rarityLabel:'Rare',accessibilityLabel:'Rare combat companion. Double-diamond rarity icon and enhanced frame.'}:{rarityFrame:'standard',rarityIcon:'◆',rarityLabel:'Standard',accessibilityLabel:'Standard combat companion. Single-diamond rarity icon and simple frame.'},
 }));
+const wardlingLegacyDefinition=COMPANION_SERVER_DEFINITIONS.find(x=>x.id==='PARTY_COMPANION_WARDLING')!;
+COMPANION_SERVER_DEFINITIONS[COMPANION_SERVER_DEFINITIONS.indexOf(wardlingLegacyDefinition)]={...wardlingLegacyDefinition,active:{...wardlingLegacyDefinition.active,effectKind:'shield',baseCoeff:.03,perLevelCoeff:.0008,targeting:{assistTarget:'lowest_hp_ally',standaloneTarget:'lowest_hp_ally'},condition:'ally_below_80'},identity:{activeName:'Wardlight Pulse',hasteBonus:.018,bond:{activeShieldMultiplier:1.10}}};
+export const companionServerDefinitionForSnapshot=(id:string,wardlingKitV1?:true)=>id==='PARTY_COMPANION_WARDLING'&&wardlingKitV1!==true?wardlingLegacyDefinition:companionServerDefinition(id);
 export const companionServerDefinition=(id:string)=>COMPANION_SERVER_DEFINITIONS.find(x=>x.id===id);
 
 export const COMPANION_TECHNIQUE_UNLOCK={ascensionTier:2,bondLevel:7,mode:'any' as const};
@@ -178,7 +181,7 @@ const CUSTOM_TECHNIQUE_SEEDS:Record<string,readonly TechniqueSeed[]>={
     {suffix:'DAWNCALL',name:'Dawncall',description:'Carry a brighter restorative refrain through the party.',effects:[{kind:'heal_strength',value:.08},{kind:'haste',value:.06}]},
   ],
   PARTY_COMPANION_WARDLING:[
-    {suffix:'UNBROKEN_SEAL',name:'Unbroken Seal',description:'Hold the Wardling’s restoring ward open for longer.',effects:[{kind:'heal_strength',value:.08},{kind:'haste',value:.06}]},
+    {suffix:'UNBROKEN_SEAL',name:'Reinforced Rune',description:'Wardlight Pulse gains +12% shield strength, within its cap.',effects:[{kind:'shield_strength',value:.12}]},
   ],
   EVT_UNIT_001:[
     {suffix:'FIRST_LIGHT',name:'First Light',description:'Strengthen the Keeper’s opening protection.',effects:[{kind:'shield_strength',value:.12},{kind:'haste',value:.04}]},
@@ -242,10 +245,16 @@ export const companionSignatureTechnique=(companionId:string)=>COMPANION_TECHNIQ
  * second-path id neither grants an effect that no longer exists nor blocks the
  * surviving one. Lives here, beside the catalogue, so combat, team power and
  * character assist can read it without importing the progression module. */
-export const activeCompanionTechnique=(progress:{companionId:string;ascensionTier:number;bondLevel:number})=>{
+export const activeCompanionTechnique=(progress:{companionId:string;ascensionTier:number;bondLevel:number;wardlingKitV1?:true})=>{
  const t=companionSignatureTechnique(progress.companionId);if(!t)return undefined;
  const asc=progress.ascensionTier>=t.unlock.ascensionTier,bond=progress.bondLevel>=t.unlock.bondLevel;
- return (t.unlock.mode==='all'?asc&&bond:asc||bond)?t:undefined;
+ if(!(t.unlock.mode==='all'?asc&&bond:asc||bond))return undefined;
+ return t;
+};
+export const activeCompanionTechniqueForSnapshot=(progress:{companionId:string;ascensionTier:number;bondLevel:number;wardlingKitV1?:true})=>{
+ const t=activeCompanionTechnique(progress);
+ if(t&&progress.companionId==='PARTY_COMPANION_WARDLING'&&progress.wardlingKitV1!==true)return {...t,name:'Unbroken Seal',description:'Hold the Wardling’s restoring ward open for longer.',effects:[{kind:'heal_strength' as const,value:.08},{kind:'haste' as const,value:.06}]};
+ return t;
 };
 
 export const COMPANION_RARITY_TARGET:Record<CompanionRarity,number>={standard:1,rare:1.09,elite:1.12,prestige:1.155};

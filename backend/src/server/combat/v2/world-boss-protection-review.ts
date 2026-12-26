@@ -3,6 +3,8 @@
 export type ProtectionTraceV2=
  |{kind:'grant';atMs:number;ownerId:string;targetId:string;amount:number;before:number;after:number}
  |{kind:'absorb';atMs:number;sourceId:string;targetId:string;amount:number;before:number;after:number;hpBefore:number;raw:number}
+ |{kind:'wardlight_grant';atMs:number;ownerId:string;targetId:string;amount:number}
+ |{kind:'wardlight_absorb';atMs:number;ownerId:string;targetId:string;amount:number;hpBefore:number;raw:number}
  |{kind:'reactive_reduction';atMs:number;targetId:string;amount:number};
 const valid=(n:number)=>Number.isFinite(n)&&n>=0;
 const close=(a:number,b:number)=>Math.abs(a-b)<=1e-6*Math.max(1,a,b);
@@ -17,6 +19,13 @@ export function reviewWorldBossProtectionV2(trace:readonly ProtectionTraceV2[],p
   if(!e||!valid(e.atMs)||e.atMs<last||!valid(e.amount)||!Object.prototype.hasOwnProperty.call(finalPools,e.targetId))
    throw Error('world_boss_protection_invalid_trace');
   last=e.atMs;
+  if(e.kind==='wardlight_grant'||e.kind==='wardlight_absorb'){
+   if(!ids.has(e.ownerId)||!ids.has(e.targetId))throw Error('world_boss_protection_wardlight_owner');
+   const owner=rows.get(e.ownerId)!;
+   if(e.kind==='wardlight_grant')owner.shieldGranted+=e.amount;
+   else{if(!valid(e.raw)||!valid(e.hpBefore)||e.amount>e.raw+1e-6)throw Error('world_boss_protection_wardlight_absorb');owner.shieldConsumed+=e.amount;owner.effectiveHpProtected+=Math.min(e.hpBefore,e.raw)-Math.min(e.hpBefore,Math.max(0,e.raw-e.amount));}
+   continue;
+  }
   if(e.kind==='reactive_reduction'){
    const row=rows.get(e.targetId);if(row)row.selfReactiveReduction+=e.amount;
    continue;

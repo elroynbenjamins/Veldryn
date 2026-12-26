@@ -30,6 +30,7 @@ import {
 import type { AbilityDefinition, AbilityEffect, CombatEvent, CombatGemStateSnapshot, CombatInput, CombatResult, CombatantDefinition, CombatantState, PersistentActorState, DamageType } from './types';
 import {living,hpPct,modifier,chooseEnemy,targetsFor,conditionOk,memoizeCombatQuery} from './combat-state-query';
 import {authorizePartyEventTargetOrderV1,readPartyEventMitigationV1,partyEventOrderedEnemyV1,capturePartyEventHealthFrameV1,type PartyEventTargetAuthorityV1} from './v2/party-event-target-authority-v1';
+import {WARDLING_ID_V1,WARDLIGHT_TAG_V1,WARDLIGHT_COOLDOWN_MS_V1,WARDLIGHT_DURATION_MS_V1,WARDLIGHT_THRESHOLD_V1,WARDLIGHT_CAP_V1} from '../../shared/wardling-kit-v1';
 import {alchemyAbilityMultiplier,gearAbilityDamageMultiplier} from './alchemy-ability';
 import {gemConsumeSupportChargeV1,gemEffectiveDefenseV1,gemEffectiveHasteV1,gemHealingMultiplierV1,gemIncomingDamageMultiplierV1,gemOnAbilityUsedV1,gemOnBossPhaseV1,gemOnBuffAppliedV1,gemOnDamageTakenV1,gemOnDebuffAppliedV1,gemOnDirectHealV1,gemOnDirectHitV1,gemOnKillV1,gemOnShieldAppliedV1,gemOutgoingDamageMultiplierV1,gemShieldMultiplierV1} from './gem-effects-v1';
 
@@ -182,6 +183,19 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   const sync=(a:CombatantState,k:PartySyncRuntimeStatV2)=>(syncSources.get(a.definition.id)?.[k]??0)/10000;
   const maxMs=input.maxDurationMs ?? 180_000; const tick=input.tickMs ?? 100; const mitigationConstant=input.mitigationConstant ?? 1200; const accuracyScale=input.accuracyScale ?? 1400;
   const players=input.players.map(def=>init(def,input.initialPlayerState?.[def.id])), enemies=input.enemies.map(def=>init(def)), all=[...players,...enemies];
+  // Wardlight is an independent short companion barrier. Never add it to
+  // native shield/reflect, talent, gem or class-resource ledgers.
+  const wardlight=new Map<string,{remaining:number;until:number;sourceId:string;abilityId:string}>();
+  const wardlightAbility=(actor:CombatantState)=>actor.definition.abilities.find(a=>a.id===actor.definition.id+':'+WARDLING_ID_V1+':assist'&&a.tags?.includes(WARDLIGHT_TAG_V1));
+  const wardlightTarget=(allies:CombatantState[])=>allies.filter(a=>a.alive&&a.hp>0&&hpPct(a)<WARDLIGHT_THRESHOLD_V1)
+   .sort((a,b)=>hpPct(a)-hpPct(b)||a.definition.id.localeCompare(b.definition.id))[0];
+  const expireWardlight=(now:number)=>{
+   for(const [targetId,row] of wardlight)if(row.until<=now){
+    wardlight.delete(targetId);
+    if(row.remaining>0)events.push({atMs:now,type:'status_remove',actorId:row.sourceId,targetId,abilityId:row.abilityId,amount:row.remaining,detail:'wardlight_expired'});
+   }
+  };
+
   talentMitigation?.bindActors(all);
   if(visualStateFrames!==undefined&&(!equipmentTraitAuthority||process.env.NODE_ENV==='production'||!Array.isArray(visualStateFrames)||visualStateFrames.length!==0||all.length>5||!Number.isSafeInteger(maxMs)||maxMs<1||maxMs>180000||!Number.isSafeInteger(tick)||tick<1))throw Error('combat_v2_visual_frame_scope');
   const captureVisual=(now:number,terminal=false)=>{if(visualStateFrames)captureVisualStateFrameV2(visualStateFrames,now,all,terminal);if(partyEventTargetAuthority)capturePartyEventHealthFrameV1(partyEventTargetAuthority,now,events.length,players,enemies,terminal);};
@@ -604,7 +618,15 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
     // Native shields keep priority. Talent protection is a separate ledger;
     // never add its absorption to the native reflect or class resource lanes.
-    const residualBeforeTalent=raw-absorbed-(eq2Absorption?.amount??0);
+    const remainingBeforeWardlight=raw-absorbed-(eq2Absorption?.amount??0);
+    const ward=target.definition.team==='players'&&source.definition.team==='enemies'&&!bypassShield&&effect.damageType!=='true'?wardlight.get(target.definition.id):undefined;
+    const wardlightAbsorbed=ward&&ward.until>now?Math.min(ward.remaining,Math.max(0,remainingBeforeWardlight)):0;
+    if(ward&&wardlightAbsorbed>0){
+     if(protectionTrace)protectionTrace.push({kind:'wardlight_absorb',atMs:now,ownerId:ward.sourceId,targetId:target.definition.id,amount:wardlightAbsorbed,hpBefore:target.hp,raw:remainingBeforeWardlight});
+     ward.remaining-=wardlightAbsorbed;
+     if(ward.remaining<=1e-8)wardlight.delete(target.definition.id);
+    }
+    const residualBeforeTalent=remainingBeforeWardlight-wardlightAbsorbed;
     const talentAbsorbed=!bypassShield&&effect.damageType!=='true'&&source.definition.team==='enemies'
       ?(talentMitigation?.absorbTalent(now,target,Math.max(0,residualBeforeTalent),events)??0):0;
     const residual=residualBeforeTalent-talentAbsorbed;
@@ -688,7 +710,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
     gemOnDamageTakenV1(now,target,dealt);emitGemState(now);
     if(eventType==='damage'&&!abilityId.startsWith('V2_COUNTER:')){const proc=gemOnDirectHitV1(now,source,target,abilityId,crit);emitGemState(now);if(proc.selfHeal>0&&source.alive){const amount=Math.min(source.definition.stats.maxHp-source.hp,source.definition.stats.maxHp*proc.selfHeal);source.hp+=amount;if(amount>0)events.push({atMs:now,type:'heal',actorId:source.definition.id,targetId:source.definition.id,abilityId:'GEM_RETALIATION',amount:Number(amount.toFixed(2))});}}
-    addThreat(target,source,dealt*(effect.threatMultiplier??1)); events.push({atMs:now,type:eventType,actorId:source.definition.id,targetId:target.definition.id,abilityId,amount:Number(dealt.toFixed(2)),...(eventType==='damage'?{critical:crit}:{}),...(heavyHit?{detail:'heavy_hit'}:{}),...(absorbed>0?{absorbed:Number(absorbed.toFixed(2))}:{})});
+    addThreat(target,source,dealt*(effect.threatMultiplier??1)); events.push({atMs:now,type:eventType,actorId:source.definition.id,targetId:target.definition.id,abilityId,amount:Number(dealt.toFixed(2)),...(eventType==='damage'?{critical:crit}:{}),...(heavyHit?{detail:'heavy_hit'}:{}),...(absorbed+wardlightAbsorbed>0?{absorbed:Number((absorbed+wardlightAbsorbed).toFixed(2))}:{})});
     if(visualDamageTypes&&dealt>0&&effect.damageType!==undefined)visualDamageTypes.set(events.length-1,effect.damageType);
     // Hidden runtime is gated by an exact signed reward token and original
     // ability provenance. Secondary effects never call this path recursively.
@@ -1117,6 +1139,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     return Math.max(.25,multiplier)*(1+sync(actor,'haste_pct'));
   };
   for(let now=0; now<=maxMs; now+=tick){
+    if(wardlight.size)expireWardlight(now);
     talentMitigation?.tick(now,players[0],events);
     if(privateDamageGem){
       const life=privateDamageGem.tickLifecycle(now);
@@ -1218,6 +1241,22 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
           (hpPct(resolvedTarget)<CRITICAL_SUPPORT_HP_V2||!allies.some(a=>a.alive&&hpPct(a)<CRITICAL_SUPPORT_HP_V2))
           ?[resolvedTarget]:tacticalAi?supportTargetsV2(fx.target??ab.target,actor,allies,foes,rng,`${now}:${ab.id}:target`,ab,fx,shieldRead):formationTargets(fx.target??ab.target,actor,allies,foes,rng,`${now}:${ab.id}:target`)))applyEffect(now,actor,t,fx,ab.id); }finishPrivateGemAction(now,actor,ab.id); } }
       if(actor.casting)continue;
+      const wardPulse=wardlightAbility(actor);
+      if(wardPulse&&actor.definition.team==='players'&&(actor.cooldownReadyAt[wardPulse.id]??0)<=now){
+       const target=wardlightTarget(allies),fx=wardPulse.effects[0];
+       if(wardPulse.effects.length!==1||fx.kind!=='shield'||fx.tag!==WARDLIGHT_TAG_V1||fx.durationMs!==WARDLIGHT_DURATION_MS_V1||wardPulse.cooldownMs!==WARDLIGHT_COOLDOWN_MS_V1||!Number.isFinite(fx.flat)||fx.flat!<=0)throw Error('invalid_wardlight_ability');
+       // If the weakest ally already has Wardlight, wait. Multiple Wardlings
+       // cannot stack or replace a still-active barrier on the same target.
+       if(target&&!wardlight.has(target.definition.id)){
+        const amount=Math.min(fx.flat!,actor.definition.stats.maxHp*WARDLIGHT_CAP_V1);
+        actor.cooldownReadyAt[wardPulse.id]=now+WARDLIGHT_COOLDOWN_MS_V1;
+        wardlight.set(target.definition.id,{remaining:amount,until:now+WARDLIGHT_DURATION_MS_V1,sourceId:actor.definition.id,abilityId:wardPulse.id});
+        if(protectionTrace)protectionTrace.push({kind:'wardlight_grant',atMs:now,ownerId:actor.definition.id,targetId:target.definition.id,amount});
+        events.push({atMs:now,type:'shield',actorId:actor.definition.id,targetId:target.definition.id,abilityId:wardPulse.id,amount:Number(amount.toFixed(2)),expiresAtMs:now+WARDLIGHT_DURATION_MS_V1,detail:'wardlight_pulse_v1'});
+        continue;
+       }
+      }
+
       // A summoned V2 Thunder Totem must finish its 2/4/6s pulse train.
       // Otherwise base haste shortens its 6s cooldown to ~5.6s, AI
       // recasts at ~5.7s and silently erases the third scheduled pulse.
@@ -1229,7 +1268,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       const uncachedHealPlan=(a:AbilityDefinition)=>tacticalAi?coordinatedHealV2(actor,a,allies,foes,now,mitigationConstant,pressureFor):undefined;
       const healPlanFor=tacticalAi&&supportV2(actor)?memoizeCombatQuery(uncachedHealPlan):uncachedHealPlan;
       const uncachedAvailable=(a:AbilityDefinition)=>{
-        if((actor.cooldownReadyAt[a.id]??0)>now||!conditionOk(a,actor,allies,foes))return false;
+        if(a.tags?.includes(WARDLIGHT_TAG_V1)||(actor.cooldownReadyAt[a.id]??0)>now||!conditionOk(a,actor,allies,foes))return false;
         const healPlan=healPlanFor(a);
         return !(tacticalAi&&actor.combatV2&&a.id.includes(':v2:')&&a.target==='interruptible_casting_enemy'&&
           !foes.some(e=>e.alive&&e.casting&&e.definition.abilities.some(b=>b.id===e.casting!.abilityId&&b.interruptible)))&&

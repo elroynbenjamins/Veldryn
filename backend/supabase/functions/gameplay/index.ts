@@ -461,6 +461,52 @@ function executeWithPartialHuntRecovery(state, commandType, run, diagnostic = ()
   }
 }
 
+// src/shared/wardling-kit-v1.ts
+var WARDLING_ID_V1 = "PARTY_COMPANION_WARDLING";
+var WARDLIGHT_TAG_V1 = "wardlight_pulse_v1";
+var WARDLIGHT_COOLDOWN_MS_V1 = 24e3;
+var WARDLIGHT_DURATION_MS_V1 = 5e3;
+var WARDLIGHT_THRESHOLD_V1 = 0.8;
+var WARDLIGHT_CAP_V1 = 0.06;
+var WARDLIGHT_TEMPO_V1 = 0.018;
+var WARDLING_BASE_STATS_V1 = { hp: 205, power: 18, defense: 15, attackSpeed: 2.2 };
+function wardlightShieldFractionV1(p) {
+  if (!Number.isInteger(p.level) || p.level < 1 || p.level > 30 || !Number.isInteger(p.ascensionTier) || p.ascensionTier < 0 || p.ascensionTier > 3 || !Number.isInteger(p.bondLevel) || p.bondLevel < 1 || p.bondLevel > 10 || p.level > [10, 20, 25, 30][p.ascensionTier]) throw Error("invalid_wardling_investment");
+  const base = 0.07 * 1.12 * (0.55 + 0.35 * p.level / 30 + 0.1 * p.bondLevel / 10) * 0.67;
+  const bond = p.bondTraitUnlocked && p.bondLevel === 10 ? 1.1 : 1;
+  const technique = p.ascensionTier >= 2 || p.bondLevel >= 7 ? 1.12 : 1;
+  return Math.min(WARDLIGHT_CAP_V1, base * bond * technique);
+}
+function newWardlightHuntV1(p, atMs) {
+  return { version: 1, fraction: wardlightShieldFractionV1(p), readyAtMs: atMs };
+}
+function normalizeWardlightHuntV1(raw2, atMs) {
+  if (!Number.isFinite(atMs) || atMs < 0 || !raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return void 0;
+  const p = raw2;
+  if (p.version !== 1 || !Number.isFinite(p.fraction) || p.fraction <= 0 || p.fraction > WARDLIGHT_CAP_V1 || !Number.isFinite(p.readyAtMs) || p.readyAtMs < 0 || p.readyAtMs > atMs + WARDLIGHT_COOLDOWN_MS_V1 || p.untilMs === void 0 !== (p.remaining === void 0) || p.untilMs !== void 0 && (!Number.isFinite(p.untilMs) || p.untilMs > atMs + WARDLIGHT_DURATION_MS_V1 || p.untilMs > p.readyAtMs || !Number.isFinite(p.remaining) || p.remaining < 0)) return void 0;
+  return { version: 1, fraction: p.fraction, readyAtMs: p.readyAtMs, ...p.untilMs !== void 0 && p.untilMs > atMs && p.remaining > 0 ? { untilMs: p.untilMs, remaining: p.remaining } : {} };
+}
+function wardlightHuntHitV1(state, atMs, hp, maxHp, raw2) {
+  if (![atMs, hp, maxHp, raw2].every(Number.isFinite) || hp <= 1 || maxHp <= 0 || raw2 <= 0) return { state, blocked: 0, granted: 0 };
+  let next = normalizeWardlightHuntV1(state, atMs);
+  if (!next) return { state, blocked: 0, granted: 0 };
+  let granted = 0;
+  if (next.untilMs === void 0 && atMs >= next.readyAtMs && hp / maxHp < WARDLIGHT_THRESHOLD_V1) {
+    granted = Math.min(WARDLIGHT_CAP_V1, next.fraction) * maxHp;
+    next = { ...next, readyAtMs: atMs + WARDLIGHT_COOLDOWN_MS_V1, untilMs: atMs + WARDLIGHT_DURATION_MS_V1, remaining: granted };
+  }
+  const blocked4 = next.untilMs !== void 0 ? Math.min(next.remaining, raw2, maxHp * WARDLIGHT_CAP_V1) : 0;
+  if (blocked4 > 0) {
+    const remaining = Math.max(0, Math.min(next.remaining, maxHp * WARDLIGHT_CAP_V1) - blocked4);
+    next = { ...next, remaining };
+    if (remaining <= 1e-8) {
+      delete next.remaining;
+      delete next.untilMs;
+    }
+  }
+  return { state: next, blocked: blocked4, granted };
+}
+
 // ../apps/mobile/src/core/equipment-crafting-v2-foundation.ts
 var EQUIPMENT_V2_HP_PER_BUDGET_POINT = 4;
 var EQUIPMENT_V2_TIER_BUDGET_FACTOR = 1.08;
@@ -50834,8 +50880,8 @@ var GUILD_COMBAT_COMPANIONS = seeds2.map((seed) => {
 
 // ../apps/mobile/src/content/party-event-companions-v1.ts
 var PARTY_SIGIL_SHOP_ORIGIN_ID = "PARTY_SIGIL_SHOP";
-var WARDLING_ID = "PARTY_COMPANION_WARDLING";
-var ACTIVE_DESCRIPTION = "Runebound Wardling's ward-forged technique.";
+var WARDLING_ID = WARDLING_ID_V1;
+var ACTIVE_DESCRIPTION = "Shields the lowest-health living ally below 80% for up to 5 seconds. The shield is bounded to 6% of the caster\u2019s max HP and cannot stack.";
 var PARTY_EVENT_COMBAT_COMPANIONS = [{
   id: WARDLING_ID,
   name: "Runebound Wardling",
@@ -50845,22 +50891,22 @@ var PARTY_EVENT_COMBAT_COMPANIONS = [{
   rarity: "elite",
   origin: { type: "meta", id: PARTY_SIGIL_SHOP_ORIGIN_ID, name: "Party Sigil Shop" },
   unlockRequirements: [{ type: "meta", target: "party_sigil_shop:" + WARDLING_ID, description: "Purchase this companion with Party Sigils." }],
-  baseStats: { hp: 195, power: 18, defense: 16, attackSpeed: 2.25 },
+  baseStats: { ...WARDLING_BASE_STATS_V1 },
   activeAbility: {
     id: WARDLING_ID + "_ACTIVE",
     name: "Wardlight Pulse",
     description: ACTIVE_DESCRIPTION,
-    cooldownSeconds: 22,
+    cooldownSeconds: 24,
     target: "Lowest-HP ally",
-    effect: { kind: "utility", value: 0.05, description: ACTIVE_DESCRIPTION, durationSeconds: 5 },
-    scaling: { baseValue: 0.05, perLevel: 1e-3, maxValue: void 0 }
+    effect: { kind: "shield", value: 0.03, description: ACTIVE_DESCRIPTION, durationSeconds: 5, cap: 0.06 },
+    scaling: { baseValue: 0.03, perLevel: 8e-4, maxValue: 0.06 }
   },
-  passiveAbility: { kind: "haste", value: 0.018, description: "Runebound Vigil" },
+  passiveAbility: { kind: "haste", value: WARDLIGHT_TEMPO_V1, description: "Runebound Vigil: +1.8% Speed while assisting." },
   bondTrait: {
     id: WARDLING_ID + "_BOND",
     name: "Unbroken Seal",
     description: "Unbroken Seal",
-    effect: { kind: "utility", value: 0.025, description: "Unbroken Seal" }
+    effect: { kind: "shield", value: 0.1, description: "Unbroken Seal: +10% own Wardlight shield strength, within the cap." }
   },
   ascensionMaterialId: "TRIAL_SANCTUARY_MATERIAL",
   ascensionMaterialCosts: [
@@ -51802,6 +51848,7 @@ function rebaseLegacyBondXp(level, rawXp) {
   return Math.min(newNext - 1, newFloor + Math.round((newNext - newFloor) * ratio));
 }
 function companionAbilityValue(def, progress) {
+  if (def.id === WARDLING_ID_V1) return wardlightShieldFractionV1(progress);
   const scaling = def.activeAbility.scaling, value = scaling.baseValue + scaling.perLevel * Math.max(0, progress.level - 1);
   return Math.min(scaling.maxValue ?? Number.POSITIVE_INFINITY, value);
 }
@@ -51811,7 +51858,9 @@ function companionCombatContribution(state) {
   if (clean2.account.companionTrialProgress?.season.activeRun?.teamCompanionIds.includes(id2) || (clean2.account.companionAssignments ?? []).some((a) => a.status !== "claimed" && a.status !== "cancelled" && a.companionIds.includes(id2))) return { outputMultiplier: 1, incomingDamageMultiplier: 1, recoveryMultiplier: 1, directHealingPctPerHour: 0, contributionPct: 0 };
   const def = combatCompanionDef(id2), p = progressFor(clean2, id2), rarity = COMPANION_RARITY_CONFIG[def.rarity];
   const investment = 0.55 + 0.35 * (p.level / rarity.maxLevel) + 0.1 * (p.bondLevel / 10), base = 0.07, bondResonance = p.bondLevel >= 6 ? 1.015 : 1, baseContribution = Math.min(0.12, base * rarity.targetPowerMultiplier * investment * bondResonance), contribution = baseContribution * (1 + companionMasteryBonuses(clean2.account.companionMasteryXp).assistPct) * companionHousingStatMultiplier(companionHousingTier(id2, clean2.account.companionHousingTiers));
-  const effects = [def.activeAbility.effect.kind, def.passiveAbility.kind, ...p.bondTraitUnlocked ? [def.bondTrait.effect.kind] : []];
+  const wardling = id2 === WARDLING_ID_V1;
+  if (wardling && (state.activity?.kind !== "combat" || state.activity.wardlingHuntV1)) return { outputMultiplier: 1 + WARDLIGHT_TEMPO_V1, incomingDamageMultiplier: 1, recoveryMultiplier: 1, directHealingPctPerHour: 0, contributionPct: contribution };
+  const effects = wardling ? ["utility", "haste", ...p.bondTraitUnlocked ? ["utility"] : []] : [def.activeAbility.effect.kind, def.passiveAbility.kind, ...p.bondTraitUnlocked ? [def.bondTrait.effect.kind] : []];
   const has3 = (...kinds) => effects.some((kind) => kinds.includes(kind));
   const restorative = has3("heal");
   const protective = has3("shield", "damage_reduction", "cleanse");
@@ -53147,6 +53196,15 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   const mitigationConstant = input.mitigationConstant ?? 1200;
   const accuracyScale = input.accuracyScale ?? 1400;
   const players = input.players.map((def) => init(def, input.initialPlayerState?.[def.id])), enemies = input.enemies.map((def) => init(def)), all = [...players, ...enemies];
+  const wardlight = /* @__PURE__ */ new Map();
+  const wardlightAbility = (actor) => actor.definition.abilities.find((a) => a.id === actor.definition.id + ":" + WARDLING_ID_V1 + ":assist" && a.tags?.includes(WARDLIGHT_TAG_V1));
+  const wardlightTarget = (allies) => allies.filter((a) => a.alive && a.hp > 0 && hpPct(a) < WARDLIGHT_THRESHOLD_V1).sort((a, b) => hpPct(a) - hpPct(b) || a.definition.id.localeCompare(b.definition.id))[0];
+  const expireWardlight = (now) => {
+    for (const [targetId, row] of wardlight) if (row.until <= now) {
+      wardlight.delete(targetId);
+      if (row.remaining > 0) events.push({ atMs: now, type: "status_remove", actorId: row.sourceId, targetId, abilityId: row.abilityId, amount: row.remaining, detail: "wardlight_expired" });
+    }
+  };
   talentMitigation?.bindActors(all);
   if (visualStateFrames !== void 0 && (!equipmentTraitAuthority || process.env.NODE_ENV === "production" || !Array.isArray(visualStateFrames) || visualStateFrames.length !== 0 || all.length > 5 || !Number.isSafeInteger(maxMs) || maxMs < 1 || maxMs > 18e4 || !Number.isSafeInteger(tick) || tick < 1)) throw Error("combat_v2_visual_frame_scope");
   const captureVisual = (now, terminal = false) => {
@@ -53723,7 +53781,15 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         detail: "private_qa_shield_depleted"
       });
     }
-    const residualBeforeTalent = raw2 - absorbed - (eq2Absorption?.amount ?? 0);
+    const remainingBeforeWardlight = raw2 - absorbed - (eq2Absorption?.amount ?? 0);
+    const ward3 = target2.definition.team === "players" && source.definition.team === "enemies" && !bypassShield && effect2.damageType !== "true" ? wardlight.get(target2.definition.id) : void 0;
+    const wardlightAbsorbed = ward3 && ward3.until > now ? Math.min(ward3.remaining, Math.max(0, remainingBeforeWardlight)) : 0;
+    if (ward3 && wardlightAbsorbed > 0) {
+      if (protectionTrace) protectionTrace.push({ kind: "wardlight_absorb", atMs: now, ownerId: ward3.sourceId, targetId: target2.definition.id, amount: wardlightAbsorbed, hpBefore: target2.hp, raw: remainingBeforeWardlight });
+      ward3.remaining -= wardlightAbsorbed;
+      if (ward3.remaining <= 1e-8) wardlight.delete(target2.definition.id);
+    }
+    const residualBeforeTalent = remainingBeforeWardlight - wardlightAbsorbed;
     const talentAbsorbed = !bypassShield && effect2.damageType !== "true" && source.definition.team === "enemies" ? talentMitigation?.absorbTalent(now, target2, Math.max(0, residualBeforeTalent), events) ?? 0 : 0;
     const residual = residualBeforeTalent - talentAbsorbed;
     const dealt = Math.max(0, source.combatV2 && eventType === "damage" || worldBossGuardReview ? Math.min(target2.hp, residual) : residual);
@@ -53892,7 +53958,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     addThreat(target2, source, dealt * (effect2.threatMultiplier ?? 1));
-    events.push({ atMs: now, type: eventType, actorId: source.definition.id, targetId: target2.definition.id, abilityId, amount: Number(dealt.toFixed(2)), ...eventType === "damage" ? { critical: crit } : {}, ...heavyHit ? { detail: "heavy_hit" } : {}, ...absorbed > 0 ? { absorbed: Number(absorbed.toFixed(2)) } : {} });
+    events.push({ atMs: now, type: eventType, actorId: source.definition.id, targetId: target2.definition.id, abilityId, amount: Number(dealt.toFixed(2)), ...eventType === "damage" ? { critical: crit } : {}, ...heavyHit ? { detail: "heavy_hit" } : {}, ...absorbed + wardlightAbsorbed > 0 ? { absorbed: Number((absorbed + wardlightAbsorbed).toFixed(2)) } : {} });
     if (visualDamageTypes && dealt > 0 && effect2.damageType !== void 0) visualDamageTypes.set(events.length - 1, effect2.damageType);
     if (dungeonRewards && eventType === "damage" && dealt > 0 && source.alive && target2.alive && source.definition.team === "players" && target2.definition.team === "enemies" && target2.hp > 0 && (abilityId === "BASIC" || source.definition.abilities.some((a) => a.id === abilityId)) && !abilityId.startsWith("V2_")) {
       for (const action of dungeonRewards.afterOriginalDirectHit({
@@ -54508,6 +54574,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     return Math.max(0.25, multiplier) * (1 + sync(actor, "haste_pct"));
   };
   for (let now = 0; now <= maxMs; now += tick) {
+    if (wardlight.size) expireWardlight(now);
     talentMitigation?.tick(now, players[0], events);
     if (privateDamageGem) {
       const life = privateDamageGem.tickLifecycle(now);
@@ -54663,12 +54730,25 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
       }
       if (actor.casting) continue;
+      const wardPulse = wardlightAbility(actor);
+      if (wardPulse && actor.definition.team === "players" && (actor.cooldownReadyAt[wardPulse.id] ?? 0) <= now) {
+        const target2 = wardlightTarget(allies), fx = wardPulse.effects[0];
+        if (wardPulse.effects.length !== 1 || fx.kind !== "shield" || fx.tag !== WARDLIGHT_TAG_V1 || fx.durationMs !== WARDLIGHT_DURATION_MS_V1 || wardPulse.cooldownMs !== WARDLIGHT_COOLDOWN_MS_V1 || !Number.isFinite(fx.flat) || fx.flat <= 0) throw Error("invalid_wardlight_ability");
+        if (target2 && !wardlight.has(target2.definition.id)) {
+          const amount = Math.min(fx.flat, actor.definition.stats.maxHp * WARDLIGHT_CAP_V1);
+          actor.cooldownReadyAt[wardPulse.id] = now + WARDLIGHT_COOLDOWN_MS_V1;
+          wardlight.set(target2.definition.id, { remaining: amount, until: now + WARDLIGHT_DURATION_MS_V1, sourceId: actor.definition.id, abilityId: wardPulse.id });
+          if (protectionTrace) protectionTrace.push({ kind: "wardlight_grant", atMs: now, ownerId: actor.definition.id, targetId: target2.definition.id, amount });
+          events.push({ atMs: now, type: "shield", actorId: actor.definition.id, targetId: target2.definition.id, abilityId: wardPulse.id, amount: Number(amount.toFixed(2)), expiresAtMs: now + WARDLIGHT_DURATION_MS_V1, detail: "wardlight_pulse_v1" });
+          continue;
+        }
+      }
       let pressureMemo;
       const pressureFor = () => pressureMemo ??= incomingBossPressureV2(now, allies, foes, mitigationConstant, shieldRead);
       const uncachedHealPlan = (a) => tacticalAi ? coordinatedHealV2(actor, a, allies, foes, now, mitigationConstant, pressureFor) : void 0;
       const healPlanFor = tacticalAi && supportV2(actor) ? memoizeCombatQuery(uncachedHealPlan) : uncachedHealPlan;
       const uncachedAvailable = (a) => {
-        if ((actor.cooldownReadyAt[a.id] ?? 0) > now || !conditionOk(a, actor, allies, foes)) return false;
+        if (a.tags?.includes(WARDLIGHT_TAG_V1) || (actor.cooldownReadyAt[a.id] ?? 0) > now || !conditionOk(a, actor, allies, foes)) return false;
         const healPlan = healPlanFor(a);
         return !(tacticalAi && actor.combatV2 && a.id.includes(":v2:") && a.target === "interruptible_casting_enemy" && !foes.some((e) => e.alive && e.casting && e.definition.abilities.some((b) => b.id === e.casting.abilityId && b.interruptible))) && !(healPlan && !healPlan.target) && (!tacticalAi || !redundantPureShieldV2(actor, a, allies, foes, now, mitigationConstant, pressureFor, shieldRead)) && !(actor.combatV2?.activeTotem && actor.definition.combatV2?.resource === "resonance" && a.name === "Thunder Totem" && a.id.includes(":v2:"));
       };
@@ -54854,7 +54934,7 @@ var raw = [
   ["GUILD_UNIT_001", "Stormwatch Sentinel", "tank", "elite", "GUILD_TOKEN_SHOP", 205, 18, 25, 2.2, "mitigation", 0.07],
   ["GUILD_UNIT_002", "Oathbound Seeker", "damage", "elite", "GUILD_TOKEN_SHOP", 205, 27, 15, 2, "damage", 1.08],
   ["GUILD_UNIT_003", "Dawncall Herald", "support", "elite", "GUILD_TOKEN_SHOP", 205, 18, 15, 2.2, "utility", 0.05],
-  // Party Sigil shop companion. Stand-in kit: the Dawncall Herald's numbers under its own names, to be rebalanced.
+  // Historical pre-Wardlight definition retained only for old frozen snapshots.
   ["PARTY_COMPANION_WARDLING", "Runebound Wardling", "support", "elite", "PARTY_SIGIL_SHOP", 205, 18, 15, 2.2, "utility", 0.05],
   ["EVT_UNIT_001", "Keeper of First Dawn", "support", "elite", "EVENT_TURNING_OF_THE_AGE", 205, 18, 15, 2.2, "utility", 0.05],
   ["EVT_UNIT_002", "Vowbound Cherub", "support", "prestige", "EVENT_HEARTBOND_FESTIVAL", 225, 18, 15, 2.2, "utility", 0.05],
@@ -54931,6 +55011,9 @@ var COMPANION_SERVER_DEFINITIONS = raw.map(([id2, name, role, rarity, originId, 
   identity: COMPANION_IDENTITY_PROFILES[id2],
   visual: rarity === "prestige" ? { rarityFrame: "prestige", summonEffect: "prestige_summon", idleEffect: "prestige_idle", profileFrame: "prestige_profile", masteryMarker: "prestige_mastery", nameplateTreatment: "prestige_nameplate", animationRef: `${id2}_prestige_entry`, rarityIcon: "\u2605", rarityLabel: "Prestige", accessibilityLabel: "Prestige combat companion. Star rarity icon and ornate structured frame.", reducedMotionFallback: "prestige_static_entry" } : rarity === "elite" ? { rarityFrame: "elite", summonEffect: "elite_summon", masteryMarker: "elite_mastery", rarityIcon: "\u25C6\u25C6\u25C6", rarityLabel: "Elite", accessibilityLabel: "Elite combat companion. Triple-diamond rarity icon and distinct structured frame.", reducedMotionFallback: "elite_static_entry" } : rarity === "rare" ? { rarityFrame: "rare", rarityIcon: "\u25C6\u25C6", rarityLabel: "Rare", accessibilityLabel: "Rare combat companion. Double-diamond rarity icon and enhanced frame." } : { rarityFrame: "standard", rarityIcon: "\u25C6", rarityLabel: "Standard", accessibilityLabel: "Standard combat companion. Single-diamond rarity icon and simple frame." }
 }));
+var wardlingLegacyDefinition = COMPANION_SERVER_DEFINITIONS.find((x) => x.id === "PARTY_COMPANION_WARDLING");
+COMPANION_SERVER_DEFINITIONS[COMPANION_SERVER_DEFINITIONS.indexOf(wardlingLegacyDefinition)] = { ...wardlingLegacyDefinition, active: { ...wardlingLegacyDefinition.active, effectKind: "shield", baseCoeff: 0.03, perLevelCoeff: 8e-4, targeting: { assistTarget: "lowest_hp_ally", standaloneTarget: "lowest_hp_ally" }, condition: "ally_below_80" }, identity: { activeName: "Wardlight Pulse", hasteBonus: 0.018, bond: { activeShieldMultiplier: 1.1 } } };
+var companionServerDefinitionForSnapshot = (id2, wardlingKitV1) => id2 === "PARTY_COMPANION_WARDLING" && wardlingKitV1 !== true ? wardlingLegacyDefinition : companionServerDefinition(id2);
 var companionServerDefinition = (id2) => COMPANION_SERVER_DEFINITIONS.find((x) => x.id === id2);
 var COMPANION_TECHNIQUE_UNLOCK = { ascensionTier: 2, bondLevel: 7, mode: "any" };
 var CUSTOM_TECHNIQUE_SEEDS = {
@@ -55016,7 +55099,7 @@ var CUSTOM_TECHNIQUE_SEEDS = {
     { suffix: "DAWNCALL", name: "Dawncall", description: "Carry a brighter restorative refrain through the party.", effects: [{ kind: "heal_strength", value: 0.08 }, { kind: "haste", value: 0.06 }] }
   ],
   PARTY_COMPANION_WARDLING: [
-    { suffix: "UNBROKEN_SEAL", name: "Unbroken Seal", description: "Hold the Wardling\u2019s restoring ward open for longer.", effects: [{ kind: "heal_strength", value: 0.08 }, { kind: "haste", value: 0.06 }] }
+    { suffix: "UNBROKEN_SEAL", name: "Reinforced Rune", description: "Wardlight Pulse gains +12% shield strength, within its cap.", effects: [{ kind: "shield_strength", value: 0.12 }] }
   ],
   EVT_UNIT_001: [
     { suffix: "FIRST_LIGHT", name: "First Light", description: "Strengthen the Keeper\u2019s opening protection.", effects: [{ kind: "shield_strength", value: 0.12 }, { kind: "haste", value: 0.04 }] }
@@ -55074,7 +55157,13 @@ var activeCompanionTechnique = (progress) => {
   const t = companionSignatureTechnique(progress.companionId);
   if (!t) return void 0;
   const asc = progress.ascensionTier >= t.unlock.ascensionTier, bond = progress.bondLevel >= t.unlock.bondLevel;
-  return (t.unlock.mode === "all" ? asc && bond : asc || bond) ? t : void 0;
+  if (!(t.unlock.mode === "all" ? asc && bond : asc || bond)) return void 0;
+  return t;
+};
+var activeCompanionTechniqueForSnapshot = (progress) => {
+  const t = activeCompanionTechnique(progress);
+  if (t && progress.companionId === "PARTY_COMPANION_WARDLING" && progress.wardlingKitV1 !== true) return { ...t, name: "Unbroken Seal", description: "Hold the Wardling\u2019s restoring ward open for longer.", effects: [{ kind: "heal_strength", value: 0.08 }, { kind: "haste", value: 0.06 }] };
+  return t;
 };
 var COMPANION_RARITY_TARGET = { standard: 1, rare: 1.09, elite: 1.12, prestige: 1.155 };
 var COMPANION_RARITY_MAX_LEVEL = { standard: 20, rare: 25, elite: 30, prestige: 35 };
@@ -55321,7 +55410,7 @@ function identityModifiers(def, progress) {
   return { basicDamageMultiplier: mul("basicDamageMultiplier") * damageResonance, defenseMultiplier: mul("defenseMultiplier") * tankResonance, activeDamageMultiplier: mul("activeDamageMultiplier") * damageResonance, activeHealMultiplier: mul("activeHealMultiplier") * supportResonance, activeShieldMultiplier: mul("activeShieldMultiplier") * tankResonance, activeCooldownMultiplier: mul("activeCooldownMultiplier"), mitigationMultiplier: mul("mitigationMultiplier") * tankResonance, utilityMultiplier: mul("utilityMultiplier") * supportResonance, hasteBonus: add("hasteBonus"), activeReflectPct: add("activeReflectPct"), activeExecuteBonus: add("activeExecuteBonus") };
 }
 function techniqueEffects(progress) {
-  return activeCompanionTechnique(progress)?.effects ?? [];
+  return activeCompanionTechniqueForSnapshot(progress)?.effects ?? [];
 }
 function effectValue(progress, kind) {
   return techniqueEffects(progress).filter((x) => x.kind === kind).reduce((sum2, x) => sum2 + x.value, 0);
@@ -55395,7 +55484,7 @@ function buildCompanionCombatant(def, progress, context) {
   return { id: def.id, name: def.name, team: "players", role: def.role, level: progress.level, stats: { maxHp, attackPower, healingPower: Number(healingPower.toFixed(2)), defense: Number((base.defense * derived * identity.defenseMultiplier * (1 + clamp5(effectValue(progress, "defense"), -0.15, 0.15))).toFixed(2)), accuracy: Math.min(0.98, 0.84 + progress.level * 2e-3), evasion: Math.min(0.22, 0.04 + (def.role === "damage" ? 0.03 : 0)), critChance: def.role === "damage" ? 0.1 : 0.05, critMultiplier: 1.5, haste: Math.min(0.45, 0.04 + hasteBonus + identity.hasteBonus + Math.max(0, 2.5 - base.attackSpeed) * 0.03 + clamp5(effectValue(progress, "haste"), -0.15, 0.15)) }, basicAttackMs: Math.max(850, Math.round(base.attackSpeed * 1e3)), basicAttackCoeff: (def.role === "damage" ? 0.72 : def.role === "tank" ? 0.46 : 0.4) * identity.basicDamageMultiplier, abilities: [ability2], tags: ["combat_companion", def.rarity, def.originId, context.mode] };
 }
 function buildOwnedCompanionCombatant(progress, context) {
-  const def = companionServerDefinition(progress.companionId);
+  const def = companionServerDefinitionForSnapshot(progress.companionId, progress.wardlingKitV1);
   if (!def) throw new Error("unknown_companion");
   return buildCompanionCombatant(def, progress, context);
 }
@@ -65003,6 +65092,9 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
   if (zoneIdForTarget(monsterId) !== currentRegionId(state)) throw new Error(`Travel to ${m.zone} before fighting ${m.name}`);
   let frozenTree = freezeSoloHuntTreeV2(state, nowMs, soloTree);
   const guardCandidate = !!frozenTree?.compactSkills?.guardTauntTimeline && !!soloTree && "projection" in soloTree && soloTree.guardCheckpointReview === true;
+  const wardlingProgress = state.character.equippedCombatCompanionId === WARDLING_ID_V1 && state.account.unlockedCombatCompanionIds?.includes(WARDLING_ID_V1) ? state.account.combatCompanionProgress?.[WARDLING_ID_V1] : void 0;
+  if (guardCandidate && wardlingProgress) throw Error("wardling_guard_review_unavailable");
+  const wardlingHuntV1 = wardlingProgress ? newWardlightHuntV1(wardlingProgress, nowMs) : void 0;
   if (guardCandidate && projectConfirmedTreeEffectsV2(frozenTree.effects).retaliation > 0) throw Error("guard_review_tree_retaliation_not_supported");
   if (frozenTree?.compactSkills) {
     assertCompactSkillsV2(frozenTree.compactSkills, state.character.classId);
@@ -65016,7 +65108,7 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
       };
     }
   }
-  const next = { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", classPassivePolicyV3: 3, characterCombatXpPaceVersion: 2, gemRewardVersion: newHuntGemRewardVersionV2(), ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, ...guardCandidate ? { guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1" } } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
+  const next = { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", classPassivePolicyV3: 3, characterCombatXpPaceVersion: 2, gemRewardVersion: newHuntGemRewardVersionV2(), ...wardlingHuntV1 ? { wardlingHuntV1 } : {}, ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, ...guardCandidate ? { guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1" } } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
   if (guardCandidate) {
     const input = guardHuntReviewInputV2(next, monsterId, nowMs);
     createGuardEncounterV2(input, Math.min(next.character.currentHp, input.maxHp));
@@ -65557,7 +65649,8 @@ function combatSustainProjection(state, monsterId, hours = 1, options) {
   const nowMs = options?.nowMs ?? Date.now();
   if (options?.freshHunt || state.activity?.kind !== "combat" || state.activity.targetId !== monsterId) {
     const soloHuntTreeV2 = forecastHuntTreeV2(state, monsterId);
-    state = { ...state, activity: { kind: "combat", classPassivePolicyV3: 3, characterCombatXpPaceVersion: 2, gemRewardVersion: newHuntGemRewardVersionV2(), targetId: monsterId, combatTacticId: normalizeCombatTactic(options?.tacticId ?? "balanced"), sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(monsterId, nowMs), ...soloHuntTreeV2 ? { soloHuntTreeV2 } : {} } };
+    const wardlingProgress = state.character?.equippedCombatCompanionId === WARDLING_ID_V1 && state.account.unlockedCombatCompanionIds?.includes(WARDLING_ID_V1) ? state.account.combatCompanionProgress?.[WARDLING_ID_V1] : void 0;
+    state = { ...state, activity: { kind: "combat", classPassivePolicyV3: 3, characterCombatXpPaceVersion: 2, gemRewardVersion: newHuntGemRewardVersionV2(), ...wardlingProgress ? { wardlingHuntV1: newWardlightHuntV1(wardlingProgress, nowMs) } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(options?.tacticId ?? "balanced"), sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(monsterId, nowMs), ...soloHuntTreeV2 ? { soloHuntTreeV2 } : {} } };
   }
   if (!state.character) return void 0;
   const guard2 = state.activity?.targetId === monsterId && !!state.activity.guardCheckpointReviewV2;
@@ -65583,6 +65676,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
   const supplySpeed = dailySupplySpeedMultiplier(state, "combat_speed", elapsed), startCandy = 1 + (eventCandyUtilityMultiplier(state, startsAtMs, "combat") - 1) / supplySpeed;
   const seedFor = (index) => regionalHuntSeed(state, monsterId, index);
   const dynamic = !!plain2.huntOptions;
+  let wardlingHunt = c.equippedCombatCompanionId === WARDLING_ID_V1 ? normalizeWardlightHuntV1(activity.wardlingHuntV1, startsAtMs) : void 0;
   const refreshed = applyPendingSoloHuntTreeV2(state), hasRefresh = refreshed !== state;
   const nextPlain = hasRefresh ? combatRuntimeDetails({ ...refreshed, character: { ...refreshed.character, preparation: void 0 } }, monsterId, startsAtMs, elapsed) : plain2;
   const nextPrepared = hasRefresh ? combatRuntimeDetails(refreshed, monsterId, startsAtMs, elapsed) : prepared;
@@ -65700,7 +65794,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     abilityId: equippedAbilityCompanion.activeAbility.id,
     abilityName: equippedAbilityCompanion.activeAbility.name,
     role: equippedAbilityCompanion.role,
-    activeKind: equippedAbilityCompanion.activeAbility.effect.kind,
+    activeKind: equippedAbilityCompanion.id === WARDLING_ID_V1 ? "utility" : equippedAbilityCompanion.activeAbility.effect.kind,
     cooldownSeconds: equippedAbilityCompanion.activeAbility.cooldownSeconds,
     activeValue: equippedAbilityProgress ? companionAbilityValue(equippedAbilityCompanion, equippedAbilityProgress) : equippedAbilityCompanion.activeAbility.scaling.baseValue
   } : void 0;
@@ -65739,7 +65833,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     enemyHp = huntEnemyHpAt(prepared.m.hp, hitsFor(firstPrepared ? prepared : plain2, 0, champion, void 0, firstPrepared), activity?.progressFraction ?? 0);
   }
   enemyHp = Math.max(0, Math.min(prepared.m.hp, enemyHp));
-  if (hp <= 1) return { kills: 0, completed, mealsAtMs, championKills: 0, foodConsumed: 0, foodConsumedById: [], endHp: 1, enemyHp, stoppedReason: "Too injured", qualifyingActivitySeconds: 0, nextProgressFraction: 0, preparationEncounters: 0, retaliationHistory: retaliationEnabled ? [] : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
+  if (hp <= 1) return { kills: 0, completed, mealsAtMs, championKills: 0, foodConsumed: 0, foodConsumedById: [], endHp: 1, enemyHp, stoppedReason: "Too injured", qualifyingActivitySeconds: 0, nextProgressFraction: 0, preparationEncounters: 0, retaliationHistory: retaliationEnabled ? [] : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, ...wardlingHunt ? { wardlingHunt: normalizeWardlightHuntV1(wardlingHunt, startsAtMs + qualifyingActivitySeconds * 1e3) } : {}, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
   const timeline = combatTimelineSegments({
     startsAtMs,
     elapsedSeconds: elapsed,
@@ -65911,6 +66005,12 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
           if (!Number.isFinite(blocked4) || blocked4 < 0 || blocked4 > hit.damage + 1e-6) throw Error("invalid_compact_talent_review_absorption");
           hit.damage = Math.max(0, hit.damage - blocked4);
         }
+        if (wardlingHunt && prepared.companion.contributionPct > 0 && hit.actor === "enemy" && !hit.missed && hit.damage > 0) {
+          const ward3 = wardlightHuntHitV1(wardlingHunt, hitAtMs, hp, runtime.stats.hp, hit.damage);
+          wardlingHunt = ward3.state;
+          hit.damage = Math.max(0, hit.damage - ward3.blocked);
+          if (ward3.blocked > 0) recordSkillEffect({ atMs: hitAtMs, name: "Runebound Wardling: Wardlight Pulse", kind: "shield", amount: ward3.blocked, source: "companion" });
+        }
         const hpAfterDamage = hp - hit.damage;
         if (hit.actor === "enemy" && !hit.missed) {
           defenseGems.damageTaken(hitAtMs, hp, Math.max(0, hpAfterDamage), runtime.stats.hp);
@@ -66013,7 +66113,7 @@ function simulateCombat2(state, monsterId, elapsed, nowMs = Date.now(), observe,
     }
     cursor = timeline.next();
   }
-  return { kills: completed.length, completed, mealsAtMs, championKills, foodConsumed, foodConsumedById: [...foodSpent].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })), endHp: hp, enemyHp, stoppedReason, qualifyingActivitySeconds, nextProgressFraction: stoppedReason ? 0 : cursor.done ? cursor.value : 0, preparationEncounters, retaliationHistory: retaliationEnabled || hasRefresh && completed.length > 0 ? retaliationHistory : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
+  return { kills: completed.length, completed, mealsAtMs, championKills, foodConsumed, foodConsumedById: [...foodSpent].map(([itemId, quantity2]) => ({ itemId, quantity: quantity2 })), endHp: hp, enemyHp, stoppedReason, qualifyingActivitySeconds, nextProgressFraction: stoppedReason ? 0 : cursor.done ? cursor.value : 0, preparationEncounters, retaliationHistory: retaliationEnabled || hasRefresh && completed.length > 0 ? retaliationHistory : void 0, nativeDefenseCheckpoint: nativeDefense ? defenseGems.checkpoint() : void 0, nativeSustenanceCheckpoint: nativeSustenance ? sustainGem.checkpoint() : void 0, nativeSupportCheckpoint: nativeSupport ? supportGem.checkpoint() : void 0, ...wardlingHunt ? { wardlingHunt: normalizeWardlightHuntV1(wardlingHunt, startsAtMs + qualifyingActivitySeconds * 1e3) } : {}, supportReady, timedSupport, lastHit, lastSkillEffect, lastSkillEffects };
 }
 function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, talents, events) {
   if (!state.activity || !state.character) return { xp: 0, gold: 0, items: [], kills: 0, elapsedSeconds: 0 };
@@ -66184,7 +66284,7 @@ function combatRewardFromSimulationV2(state, m, sim, elapsed) {
   }
   const momentumGold = huntMomentumBonus(baseGoldPerKill, sessionKills, sim.kills);
   const supplyXpBase = sim.kills * m.xp * combatXpScale * effect2.xpMultiplier * multipliers.characterXpMultiplier * seasonalActionXpAverage(state, sim.completed.map((row) => ({ ...row, candy: false })), "combat") + huntMomentumBonus(m.xp * combatXpScale * effect2.xpMultiplier * multipliers.characterXpMultiplier, sessionKills, sim.kills) + championBonus(championBaseXp, 0, sim.championKills).xp;
-  const reward5 = { supplyXpBase, nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, nextCombatClassSkillRemainders: classGain.character.classSkillRemainders, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, nextNativeSustenanceCheckpointV2: sim.nativeSustenanceCheckpoint, nextNativeSoloSupportCheckpointV2: sim.nativeSupportCheckpoint, ...sim.nativeDefenseCheckpoint ? { nextNativeSoloDefenseCheckpointV2: sim.nativeDefenseCheckpoint } : {}, ...sim.retaliationHistory !== void 0 ? { nextSoloHuntRetaliationV2: sim.retaliationHistory } : {}, ...sim.supportReady ? { nextCompactSupportCooldownsV2: sim.supportReady } : {}, ...sim.timedSupport ? { nextCompactTimedSupportV2: sim.timedSupport } : {}, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
+  const reward5 = { supplyXpBase, nextRewardRemainders: { ...state.rewardRemainders ?? {}, [explorationRemainderKey]: explorationRemainder, [xpFractionKey]: nextXpFraction, [goldFractionKey]: nextGoldFraction }, combatEffort: { startsAtMs: state.activity.lastClaimAtMs, endsAtMs: state.activity.lastClaimAtMs + sim.qualifyingActivitySeconds * 1e3 }, classSkillXp: classGain.awards, nextCombatClassSkillRemainders: classGain.character.classSkillRemainders, explorationXp, xp: earnedBaseXp + momentumXp + champion.xp, gold: earnedBaseGold + momentumGold + champion.gold, items: rewardItems, kills: sim.kills, elapsedSeconds: elapsed, qualifyingActivitySeconds: sim.qualifyingActivitySeconds, preparationEncounters: sim.preparationEncounters, foodConsumed: sim.foodConsumed, foodConsumedById: sim.foodConsumedById, endHp: sim.endHp, nextCombatEnemyHp: sim.enemyHp, ...sim.wardlingHunt ? { nextWardlingHuntV1: sim.wardlingHunt } : {}, nextNativeSustenanceCheckpointV2: sim.nativeSustenanceCheckpoint, nextNativeSoloSupportCheckpointV2: sim.nativeSupportCheckpoint, ...sim.nativeDefenseCheckpoint ? { nextNativeSoloDefenseCheckpointV2: sim.nativeDefenseCheckpoint } : {}, ...sim.retaliationHistory !== void 0 ? { nextSoloHuntRetaliationV2: sim.retaliationHistory } : {}, ...sim.supportReady ? { nextCompactSupportCooldownsV2: sim.supportReady } : {}, ...sim.timedSupport ? { nextCompactTimedSupportV2: sim.timedSupport } : {}, stoppedReason: sim.stoppedReason, nextProgressFraction: sim.nextProgressFraction, ...sim.championKills > 0 ? { championEncounters: { count: sim.championKills, bonusXp: champion.xp, bonusGold: champion.gold } } : {} };
   return { ...reward5, masteryMaterialRemainders: materialRemainders, ...timedEventRewards(state, "combat", sim.completed.map((row) => row.atMs), m.level) };
 }
 function previewStandardActivityRewardWithSupplies(state, effectiveNowMs, rateReview, talents, events) {
@@ -66643,7 +66743,7 @@ function applyCombatSettlementV2(state, nowMs, settledAtMs, idleWindow, supply, 
     const nextXp = Math.min(totalXpAtLevel(100), skill2.xp + (reward5.explorationXp ?? 0));
     return { ...skill2, xp: nextXp, level: levelFromXp(nextXp) };
   });
-  const nextBase = { ...state, skills, ...routed, rewardRemainders: reward5.nextRewardRemainders ?? state.rewardRemainders, outOfCombatSinceMs: shouldStop && !continueCompletedCombatGoal ? combatStoppedAtMs : void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, ...routed.character ?? {}, ...nextFood, xp, level, gold: state.character.gold + reward5.gold, currentHp: reward5.endHp ?? state.character.currentHp }, activity: shouldStop && !continueCompletedCombatGoal ? null : { ...state.activity, lastClaimAtMs: settledAtMs, ...continueCompletedCombatGoal ? { queueGoalCompletedAtMs: state.activity.queueGoalCompletedAtMs ?? settledAtMs } : {}, progressFraction: reward5.nextProgressFraction, combatEnemyHp: reward5.nextCombatEnemyHp, nativeSustenanceCheckpointV2: reward5.nextNativeSustenanceCheckpointV2, nativeSoloSupportCheckpointV2: savedNativeSoloSupportV2(reward5.nextNativeSoloSupportCheckpointV2, settledAtMs), nativeSoloDefenseCheckpointV2: reward5.nextNativeSoloDefenseCheckpointV2, ...reward5.nextSoloHuntRetaliationV2 !== void 0 ? { soloHuntRetaliationV2: reward5.nextSoloHuntRetaliationV2 } : {}, ...reward5.nextCompactSupportCooldownsV2 ? { compactSupportCooldownsV2: reward5.nextCompactSupportCooldownsV2 } : {}, ...reward5.nextCompactTimedSupportV2 ? { compactTimedSupportV2: savedTimedSupportV2(reward5.nextCompactTimedSupportV2, settledAtMs) } : {}, soloTalentCheckpointV2: reward5.nextSoloTalentCheckpointV2, sessionKills: (state.activity.sessionKills ?? 0) + reward5.kills, sessionChampions: (state.activity.sessionChampions ?? 0) + (reward5.championEncounters?.count ?? 0) }, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...unlocked])] };
+  const nextBase = { ...state, skills, ...routed, rewardRemainders: reward5.nextRewardRemainders ?? state.rewardRemainders, outOfCombatSinceMs: shouldStop && !continueCompletedCombatGoal ? combatStoppedAtMs : void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, ...routed.character ?? {}, ...nextFood, xp, level, gold: state.character.gold + reward5.gold, currentHp: reward5.endHp ?? state.character.currentHp }, activity: shouldStop && !continueCompletedCombatGoal ? null : { ...state.activity, lastClaimAtMs: settledAtMs, ...continueCompletedCombatGoal ? { queueGoalCompletedAtMs: state.activity.queueGoalCompletedAtMs ?? settledAtMs } : {}, progressFraction: reward5.nextProgressFraction, combatEnemyHp: reward5.nextCombatEnemyHp, ...state.activity.wardlingHuntV1 ? { wardlingHuntV1: reward5.nextWardlingHuntV1 } : {}, nativeSustenanceCheckpointV2: reward5.nextNativeSustenanceCheckpointV2, nativeSoloSupportCheckpointV2: savedNativeSoloSupportV2(reward5.nextNativeSoloSupportCheckpointV2, settledAtMs), nativeSoloDefenseCheckpointV2: reward5.nextNativeSoloDefenseCheckpointV2, ...reward5.nextSoloHuntRetaliationV2 !== void 0 ? { soloHuntRetaliationV2: reward5.nextSoloHuntRetaliationV2 } : {}, ...reward5.nextCompactSupportCooldownsV2 ? { compactSupportCooldownsV2: reward5.nextCompactSupportCooldownsV2 } : {}, ...reward5.nextCompactTimedSupportV2 ? { compactTimedSupportV2: savedTimedSupportV2(reward5.nextCompactTimedSupportV2, settledAtMs) } : {}, soloTalentCheckpointV2: reward5.nextSoloTalentCheckpointV2, sessionKills: (state.activity.sessionKills ?? 0) + reward5.kills, sessionChampions: (state.activity.sessionChampions ?? 0) + (reward5.championEncounters?.count ?? 0) }, unlockedMonsterIds: [.../* @__PURE__ */ new Set([...state.unlockedMonsterIds, ...unlocked])] };
   let next = commitDailySupplyTimedBoost(nextBase, supply);
   next.character = { ...next.character, classPassiveLegacyV3: trained.classPassiveLegacyV3, classSkills: trained.classSkills, classSkillRemainders: trained.classSkillRemainders };
   if (reward5.kills > 0) next = settlePendingSoloHuntTreeV2(next);
@@ -75461,9 +75561,25 @@ function applyCharacterCompanionAssist(owner, progress) {
   if (!policy.ok) throw new Error(policy.reason);
   const safe = validateProgressionSnapshot(progress.companionId, progress);
   if (safe.level !== progress.level || safe.ascensionTier !== progress.ascensionTier || safe.bondLevel !== progress.bondLevel) throw new Error("invalid_companion_snapshot");
-  const def = companionServerDefinition(progress.companionId);
+  if (progress.wardlingKitV1 !== void 0) {
+    if (progress.wardlingKitV1 !== true || progress.companionId !== WARDLING_ID_V1) throw Error("invalid_wardling_kit_snapshot");
+    const ability3 = {
+      id: `${owner.id}:${WARDLING_ID_V1}:assist`,
+      name: "Runebound Wardling: Wardlight Pulse",
+      cooldownMs: WARDLIGHT_COOLDOWN_MS_V1,
+      castTimeMs: 0,
+      target: "lowest_hp_ally",
+      aiCondition: "ally_below_80",
+      priority: 85,
+      effects: [{ kind: "shield", flat: owner.stats.maxHp * wardlightShieldFractionV1(progress), durationMs: WARDLIGHT_DURATION_MS_V1, tag: WARDLIGHT_TAG_V1 }],
+      tags: ["combat_companion", WARDLING_ID_V1, "support", WARDLIGHT_TAG_V1]
+    };
+    const haste = Math.max(owner.stats.haste, Math.min(0.5, owner.stats.haste + WARDLIGHT_TEMPO_V1));
+    return { ...owner, stats: { ...owner.stats, haste }, abilities: [...owner.abilities, ability3], tags: [...owner.tags ?? [], `companion:${WARDLING_ID_V1}`] };
+  }
+  const def = companionServerDefinitionForSnapshot(progress.companionId, progress.wardlingKitV1);
   const unit = buildOwnedCompanionCombatant(progress, { mode: "character_assist", ownerId: owner.id }), active2 = unit.abilities[0];
-  const technique = activeCompanionTechnique(progress);
+  const technique = activeCompanionTechniqueForSnapshot(progress);
   const value = (kind2) => technique?.companionId === def.id ? technique.effects.filter((e) => e.kind === kind2).reduce((sum2, e) => sum2 + e.value, 0) : 0;
   const identity = def.identity ?? {}, bond = progress.bondTraitUnlocked ? identity.bond ?? {} : {};
   const multiplier = (key2) => (identity[key2] ?? 1) * (bond[key2] ?? 1);
@@ -76524,7 +76640,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
       displayName: character.name,
       bodyPresentation: character.bodyPresentation ?? "male",
       level: character.level,
-      ...combatCompanion ? { combatCompanion: structuredClone(combatCompanion) } : {},
+      ...combatCompanion ? { combatCompanion: { ...structuredClone(combatCompanion), ...companionId === WARDLING_ID_V1 ? { wardlingKitV1: true } : {} } } : {},
       maxHp: kit.stats.maxHp * actual.hp / reference.hp * levelScale,
       attackPower: kit.stats.attackPower * actual.attack / reference.attack * levelScale * (1 + bonus.power),
       // The bonus is derived from the exact saved equipped copy. Apply only to

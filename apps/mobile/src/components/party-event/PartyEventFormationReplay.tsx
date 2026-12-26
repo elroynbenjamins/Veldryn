@@ -1,0 +1,115 @@
+
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Animated,Easing,Image,StyleSheet,Text,View} from 'react-native';
+import {partyEventClock,partyEventFormationReplay,partyEventReplayFormation,type PartyEventInstance,type PartyEventFormationReplay,type PartyEventFormationBeat,type PartyEventFormationEnemy,type PartyFinaleReplayTier} from '../../core/party-events-live';
+import {PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY} from '../../content/party-event-content';
+import {partyEventFamilyTint,partyEventFormationEnemyArt,partySigilArt} from '../../theme/party-event-art';
+import {partyVisualCardWidthV2} from '../../content/party-visual-anchors-v2';
+import {dungeonCombatAvatar} from '../../core/dungeon-combat-avatars';
+import {useGameTheme} from '../../theme/ThemeContext';
+import {radii,spacing,typography,type ThemeColors} from '../../theme/theme';
+import {useMotionEnabled} from '../anim/motion';
+import {CombatTheaterModal} from '../CombatTheaterModal';
+import {CombatImpactBurst,type CombatImpactKind} from '../CombatImpactBurst';
+import {CombatEffectShape} from '../CombatAttackSprite';
+import {GameButton} from '../GameButton';
+import {PartyEventReplayActor} from './PartyEventCombatCards';
+import type {PartyEventShared} from './party-event-styles';
+
+type Box={x:number;y:number;width:number;height:number};
+type Point={x:number;y:number};
+type Step={fight:number;beat:number;end?:boolean};
+const ROLE_LABEL={boss:'Boss',healer:'Healer',buffer:'Buffer',ranger:'Ranger',fighter:'Fighter'} as const;
+const IMPACT:Partial<Record<PartyEventFormationBeat['k'],CombatImpactKind>>={damage:'damage',dot_tick:'damage',heal:'heal',hot_tick:'heal',shield:'shield',cast_complete:'cast',phase:'phase',interrupt:'interrupt',death:'down',down:'down'};
+function FormationShot({from,to,color,stepKey}:{from:Point;to:Point;color:string;stepKey:string}){
+ const value=useRef(new Animated.Value(0)).current;
+ useEffect(()=>{value.setValue(0);const run=Animated.timing(value,{toValue:1,duration:260,easing:Easing.in(Easing.quad),useNativeDriver:true});run.start();return()=>run.stop();},[stepKey,value]);
+ return <Animated.View pointerEvents="none" style={{position:'absolute',zIndex:12,left:from.x-20,top:from.y-20,width:40,height:40,alignItems:'center',justifyContent:'center',transform:[{translateX:value.interpolate({inputRange:[0,1],outputRange:[0,to.x-from.x]})},{translateY:value.interpolate({inputRange:[0,1],outputRange:[0,to.y-from.y]})},{rotate:Math.atan2(to.y-from.y,to.x-from.x)+'rad'}]}}>
+  <CombatEffectShape kind="projectile" color={color}/>
+ </Animated.View>;
+}
+function Enemy({enemy,eventFamily,ratio,absolute,feedback,target,gl,n,boss}:Pick<PartyEventShared,'gl'|'n'>&{
+ enemy:PartyEventFormationEnemy;eventFamily:string;ratio:number;absolute:number;feedback?:{text:string;color:string};target:boolean;boss:boolean;
+}){
+ const C=useGameTheme(),s=useMemo(()=>style(C),[C]),art=partyEventFormationEnemyArt(eventFamily,enemy.role),tint=partyEventFamilyTint(eventFamily);
+ return <View style={[s.enemy,target&&{borderColor:tint},ratio<=0&&s.fallen]} accessible accessibilityLabel={[gl(enemy.name),gl(ROLE_LABEL[enemy.role]),n(absolute)+' / '+n(enemy.maxHp),feedback?.text].filter(Boolean).join(', ')}>
+  <Text numberOfLines={2} style={[s.enemyName,boss&&{color:tint}]}>{gl(enemy.name)}</Text>
+  <Text style={s.caption}>{gl(ROLE_LABEL[enemy.role])}</Text>
+  <View style={[s.enemyArtBox,boss&&s.bossArtBox]}><Image source={art??partySigilArt} resizeMode="contain" accessible={false} style={art?s.enemyArt:s.enemyFallback}/></View>
+  <Text style={s.caption}>{n(absolute)} / {n(enemy.maxHp)}</Text>
+  <View style={s.hpTrack}><View style={[s.hpFill,{width:(Math.round(ratio*100)+'%') as never,backgroundColor:C.bad}]}/></View>
+  {feedback?<Text style={[s.feedback,{color:feedback.color}]}>{feedback.text}</Text>:null}
+ </View>;
+}
+/** B replay is read-only and uses only actual versioned sidecars. No live target selection. */
+export function PartyEventFormationReplay({event,visible,onClose,gl,n,fights}:Pick<PartyEventShared,'gl'|'n'>&{
+ event:PartyEventInstance;visible:boolean;onClose:()=>void;fights:readonly PartyFinaleReplayTier[];
+}){
+ const C=useGameTheme(),s=useMemo(()=>style(C),[C]),motion=useMotionEnabled(false,visible),[at,setAt]=useState(0),[paused,setPaused]=useState(false),[stageWidth,setStageWidth]=useState(0);
+ const formations=useMemo(()=>fights.map(tier=>partyEventFormationReplay(tier)),[fights]);
+ const sequence=useMemo(()=>{
+  const list:Step[]=[];formations.forEach((f,index)=>{if(!f)return;list.push({fight:index,beat:-1});f.beats.forEach((_,beat)=>list.push({fight:index,beat}));});
+  if(list.length)list.push({...list[list.length-1]!,end:true});return list;
+ },[formations]);
+ useEffect(()=>{if(visible){setAt(0);setPaused(false);}},[visible]);
+ const step=sequence[Math.min(at,sequence.length-1)],fight=step?fights[step.fight]:undefined,formation=step?formations[step.fight]:null,done=!!step?.end;
+ const beat=formation&&step&&step.beat>=0?formation.beats[step.beat]:undefined;
+ useEffect(()=>{if(!visible||!step||paused||done)return;const ms=(step.beat<0?950:step.fight===fights.length-1?760:520)*(motion?1:.6);const timer=setTimeout(()=>setAt(v=>Math.min(sequence.length-1,v+1)),ms);return()=>clearTimeout(timer)},[visible,step,paused,done,motion,sequence.length,fights.length]);
+ const party=fight?.party??[],names=new Map(event.members.map(member=>[member.accountId,member.name] as const)),roles=new Map((event.finale?.contributions??[]).map(row=>[row.accountId,row.role] as const));
+ const arranged=partyEventReplayFormation(party,member=>roles.get(member.by)??dungeonCombatAvatar(member.c)?.role);
+ const rawParty=formation?.partyActorIds??[],enemies=formation?.enemies??[];
+ const visual=(id:string|undefined)=>id?enemies.some(enemy=>enemy.enemyId===id)?id:party[rawParty.indexOf(id)]?.by:undefined;
+ const actor=visual(beat?.actorId),target=visual(beat?.targetId),impact=beat?IMPACT[beat.k]:undefined;
+ // A self cast, stance change or death may carry only actorId. Damage never guesses an impact target.
+ const affected=target??(beat&&['cast_complete','phase','death','down','shield'].includes(beat.k)?actor:undefined);
+ const nameOf=(id:string|undefined)=>id?(enemies.find(enemy=>enemy.enemyId===id)?.name?gl(enemies.find(enemy=>enemy.enemyId===id)?.name):names.get(id)??gl('Adventurer')):undefined;
+ const color=impact==='heal'?C.good:impact==='shield'?C.info:impact==='damage'||impact==='down'?C.bad:C.warning;
+ const feedback=beat&&affected&&impact&&!done?{text:typeof beat.amount==='number'&&Number.isFinite(beat.amount)?(impact==='damage'?'−':impact==='heal'||impact==='shield'?'+':'')+n(Math.round(Math.abs(beat.amount))):gl(impact==='down'?'Down':impact==='interrupt'?'Interrupted':impact==='phase'?'Stance change':'Cast'),color}:undefined;
+ const [rows,setRows]=useState<Record<string,Box>>({}),[cards,setCards]=useState<Record<string,Box>>({});
+ const centre=(id:string|undefined):Point|undefined=>{
+  if(!id)return undefined;const row=enemies.some(enemy=>enemy.enemyId===id)?rows.enemies:arranged.front.some(member=>member.member.by===id)?rows.front:rows.rear,card=cards[id];
+  return row&&card?{x:row.x+card.x+card.width/2,y:row.y+card.y+Math.min(card.height/2,enemies.some(enemy=>enemy.enemyId===id)?90:38)}:undefined;
+ };
+ const from=centre(actor),to=centre(affected),hasShot=!!(motion&&!done&&actor&&affected&&actor!==affected&&from&&to&&impact&&['damage','heal','shield','interrupt'].includes(impact));
+ const key=(step?.fight??0)+':'+at,[landed,setLanded]=useState('');
+ useEffect(()=>{if(!hasShot){setLanded(key);return;}const timer=setTimeout(()=>setLanded(key),250);return()=>clearTimeout(timer)},[key,hasShot]);
+ const elapsed=done?fight?.durationMs??0:beat?.t??0,clock=fight?.clockMs??90000,cardWidth=partyVisualCardWidthV2(stageWidth);
+ const bossName=gl(PARTY_EVENT_FAMILY_COPY[event.family].boss);
+ const abilityName=enemies.find(enemy=>enemy.enemyId===actor)?.abilities?.find(ability=>ability.abilityId===beat?.abilityId)?.name;
+ const phrase=beat&&impact?([nameOf(actor),abilityName?gl(abilityName):undefined,feedback?.text,nameOf(affected)].filter(Boolean).join(' · ')):undefined;
+ return <CombatTheaterModal visible={visible} onClose={onClose} tone="event" compactHeader reduceMotion={!motion} closeLabel={gl('Close the finale')} eyebrow={gl('FINALE')+' · '+gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name).toUpperCase()} title={bossName}
+  footer={sequence.length?<View style={s.actions}>{done?<><GameButton compact tone="secondary" style={s.flex} title={gl('Watch again')} onPress={()=>{setAt(0);setPaused(false)}}/><GameButton compact style={s.flex} title={gl('See the result')} onPress={onClose}/></>:<><GameButton compact tone="secondary" style={s.flex} title={gl(paused?'Resume':'Pause')} onPress={()=>setPaused(v=>!v)}/><GameButton compact tone="secondary" style={s.flex} title={gl('Skip to the end')} onPress={()=>{setAt(sequence.length-1);setPaused(false)}}/></>}</View>:undefined}>
+  {!fight||!formation?<Text style={s.caption}>{gl('This finale was fought before fights were recorded, so there is nothing to watch.')}</Text>:<>
+   <View style={s.strip}><View style={s.actions}><Text style={[s.strong,s.flex]}>{gl('Tier {tier} of {total}').replace('{tier}',n(fight.tier)).replace('{total}','12')}</Text><Text style={s.strong}>{partyEventClock(Math.max(0,clock-elapsed))}</Text></View>
+    <View style={s.hpTrack}><View style={[s.hpFill,{width:(Math.round(Math.max(0,1-elapsed/clock)*100)+'%') as never,backgroundColor:C.accent}]}/></View>
+    <View style={s.pips}>{Array.from({length:12},(_,i)=><View key={i} style={[s.pip,i+1<fight.tier&&{backgroundColor:C.accent},i+1===fight.tier&&{borderColor:C.accent}]}/>)}</View>
+   </View>
+   <View style={s.arena} onLayout={layout=>setStageWidth(Math.max(0,layout.nativeEvent.layout.width-16))}>
+    <View style={s.enemyRow} onLayout={layout=>setRows(old=>({...old,enemies:layout.nativeEvent.layout}))}>
+     {[1,0,2].map(position=>{const enemy=enemies[position];if(!enemy)return null;const ratio=done?enemy.finalHp/enemy.maxHp:(beat?.enemyHp[position]??1000)/1000,absolute=done?enemy.finalHp:Math.round(enemy.maxHp*ratio);
+      return <View key={enemy.enemyId} style={position===0?s.bossCell:s.guardCell} onLayout={layout=>setCards(old=>({...old,[enemy.enemyId]:layout.nativeEvent.layout}))}>
+       <Enemy enemy={enemy} eventFamily={event.family} ratio={ratio} absolute={absolute} feedback={affected===enemy.enemyId?feedback:undefined} target={affected===enemy.enemyId} gl={gl} n={n} boss={position===0}/>
+       {!done&&affected===enemy.enemyId&&impact&&landed===key?<CombatImpactBurst eventId={event.eventId+':'+key+':'+enemy.enemyId} kind={impact} reduceMotion={!motion} size={90}/>:null}
+      </View>;
+     })}
+    </View>
+    <View style={s.clash} accessibilityLiveRegion="polite"><Text style={s.strong}>{done?gl('Your party cleared {cleared} of {total} tiers.').replace('{cleared}',n(event.finale?.tiersCleared??0)).replace('{total}','12'):phrase??gl('Tier {tier}').replace('{tier}',n(fight.tier))}</Text></View>
+    {(['front','rear'] as const).map(row=>arranged[row].length?<View key={row} style={s.party} onLayout={layout=>setRows(old=>({...old,[row]:layout.nativeEvent.layout}))}>
+     {stageWidth>0?arranged[row].map(({member,index})=>{const hpRatio=(beat?.partyHp[index]??1000)/1000;return <View key={member.by} onLayout={layout=>setCards(old=>({...old,[member.by]:layout.nativeEvent.layout}))}>
+      <PartyEventReplayActor name={names.get(member.by)??gl('Adventurer')} classId={member.c} role={roles.get(member.by)??dungeonCombatAvatar(member.c)?.role} companionId={member.companionId} health={{hp:Math.round(member.maxHp*hpRatio),maxHp:member.maxHp,hpRatio,downed:hpRatio<=0}} feedback={affected===member.by?feedback:undefined} focused={actor===member.by||affected===member.by} width={cardWidth} gl={gl} n={n}/>
+      {!done&&affected===member.by&&impact&&landed===key?<CombatImpactBurst eventId={event.eventId+':'+key+':'+member.by} kind={impact} reduceMotion={!motion} size={100}/>:null}
+     </View>}):null}
+    </View>:null)}
+    {hasShot&&from&&to?<FormationShot key={key} from={from} to={to} color={color} stepKey={key}/>:null}
+   </View>
+  </>}
+ </CombatTheaterModal>;
+}
+function style(C:ThemeColors){return StyleSheet.create({
+ flex:{flex:1,minWidth:0},actions:{flexDirection:'row',alignItems:'center',gap:8},strong:{...typography.bodyStrong,color:C.text,textAlign:'center'},caption:{...typography.caption,color:C.muted,textAlign:'center',fontSize:11,lineHeight:15},
+ strip:{padding:10,gap:6,borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2},pips:{flexDirection:'row',gap:3},pip:{flex:1,height:6,borderRadius:3,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},
+ hpTrack:{height:6,borderRadius:3,overflow:'hidden',backgroundColor:C.lineStrong},hpFill:{height:6,borderRadius:3},
+ arena:{padding:8,gap:8,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,overflow:'hidden'},enemyRow:{flexDirection:'row',alignItems:'flex-end',gap:4},guardCell:{flex:1,minWidth:0},bossCell:{flex:1.55,minWidth:0},
+ enemy:{borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,padding:5,gap:3,backgroundColor:C.panel2},enemyName:{...typography.bodyStrong,fontSize:12,lineHeight:16,textAlign:'center',color:C.text},enemyArtBox:{height:76,alignItems:'center',justifyContent:'center'},bossArtBox:{height:125},enemyArt:{width:'100%',height:'100%'},enemyFallback:{width:38,height:38},fallen:{opacity:.4},feedback:{...typography.caption,fontWeight:'800',textAlign:'center'},
+ clash:{minHeight:36,alignItems:'center',justifyContent:'center',paddingHorizontal:6},party:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8},
+});}

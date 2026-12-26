@@ -14,10 +14,13 @@ function load(file){
  const mod={exports:{}};cache.set(file,mod);
  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
  new Function('exports','module','require',code)(mod.exports,mod,name=>{
-  if(name==='react-native')return {View:'View',Text:'Text',Image:'Image',Pressable:'Pressable'};
+  if(name==='react-native')return {View:'View',Text:'Text',Image:'Image',Pressable:'Pressable',ScrollView:'ScrollView'};
   if(!name.startsWith('.'))return require(name);
   if(name.endsWith('i18n/party-events'))return {usePartyEventText:()=>({language:'en',gl:value=>value??''})};
   if(name.endsWith('i18n/translator'))return {formatLocalizedNumber:(_,value)=>String(value)};
+  if(name.endsWith('class-icon-colors'))return {CLASS_ICON_ACCENT:{Guardian:'#fff'}};
+  if(name.endsWith('dungeon-combat-avatars'))return {dungeonCombatAvatar:()=>({label:'Guardian',role:'tank'})};
+  if(name.endsWith('theme/theme'))return {readableAccent:(_,v)=>v};
   const target=path.resolve(path.dirname(file),name);
   return REAL.test(target)?load(target+'.ts'):standIn;
  });
@@ -63,5 +66,39 @@ const status=()=>({released:true,rankingsReleased:false,serverNow:iso(now),sigil
   assert.doesNotMatch(closed,/chest/i);assert.match(open,/Gear chests/);
   for(const offer of catalog){assert.ok(open.includes(offer.name));assert.equal(closed.includes(offer.name),offer.grant.kind!=='gear_chest',offer.id);}
   console.log('PASS party event shop: gear chests only when the server sells them');
+  const {PartyEventLoadoutPicker}=load(path.join(root,'components/party-event/PartyEventLineup.tsx'));
+  const {PartyEventStrategyPanel}=load(path.join(root,'components/party-event/PartyEventStrategyPanel.tsx'));
+  const {partyEventReplayFormation,partyEventFormationReplay}=load(path.join(root,'core/party-events-live.ts'));
+  const own={characterId:'own-2',name:'Second',classId:'Guardian',role:'tank',level:40,loadoutId:'preset',loadoutName:'Guard',companionId:null};
+  const event={...status().event,members:[{accountId:'me',name:'Me',selection:own},{accountId:'other',name:'Other',selection:{...own,characterId:'other-1',companionId:'wolf'}}]};
+  const opts={accountId:'me',characters:[{...own,loadouts:[{id:'preset',name:'Guard'}]}],companions:[{id:'wolf'},{id:'hawk'}],locked:false};
+  const saved=[];let close=0;let picker;
+  const pickerProps={event,options:opts,selected:own,busy:false,s:{},gl:v=>v,n:String,onSave:async request=>{saved.push(request);return false;},onClose:()=>close++};
+  await act(async()=>{picker=create(React.createElement(PartyEventLoadoutPicker,pickerProps));});
+  const buttons=()=>picker.root.findAllByType('Pressable');
+  assert.equal(buttons().filter(b=>b.props.disabled).length,1,'other member companion is disabled');
+  await act(async()=>{buttons().at(-1).props.onPress();});
+  const confirm=()=>picker.root.findAllByType('GameButton').find(b=>b.props.title==='Confirm my setup');
+  await act(async()=>{await confirm().props.onPress();});
+  assert.deepEqual(saved,[{eventId:'e',characterId:'own-2',loadoutId:'preset',companionId:'hawk'}]);
+  assert.equal(close,0,'failed save stays visible');
+  await act(async()=>{picker.update(React.createElement(PartyEventLoadoutPicker,{...pickerProps,options:{...opts,locked:true}}));});
+  assert.equal(confirm().props.disabled,true);
+  await act(async()=>picker.unmount());
+  const formation=partyEventReplayFormation([{by:'d'},{by:'t'},{by:'s'}],m=>m.by==='t'?'tank':'damage');
+  assert.deepEqual(formation.front.map(m=>m.index),[1]);assert.deepEqual(formation.rear.map(m=>m.index),[0,2]);
+  assert.equal(partyEventFormationReplay({party:[{by:'a'},{by:'b'}],formation:null}),null);
+  const strategy={version:'party-event-formation-v1',targetOrder:'healers_first',revision:4,canEdit:false,intel:{version:'party-event-formation-v1',knownEnemies:[{enemyId:'boss',name:'Boss',role:'boss',position:0}],unknownCount:2}};
+  let panel;const strategyCalls=[];
+  const strategyProps={strategy,busy:false,s:{},gl:v=>v,n:String,onSave:async(...req)=>{strategyCalls.push(req);return true;}};
+  await act(async()=>{panel=create(React.createElement(PartyEventStrategyPanel,strategyProps));});
+  assert.equal(panel.root.findAllByType('GameButton').length,0,'non-leader may not change strategy');
+  await act(async()=>{panel.update(React.createElement(PartyEventStrategyPanel,{...strategyProps,strategy:{...strategy,canEdit:true}}));});
+  await act(async()=>panel.root.findAllByType('GameButton')[0].props.onPress());
+  await act(async()=>panel.root.findAllByType('Pressable')[1].props.onPress());
+  await act(async()=>panel.root.findAllByType('GameButton').find(b=>b.props.title==='Save').props.onPress());
+  assert.deepEqual(strategyCalls,[['buffers_first',4]]);
+  await act(async()=>panel.unmount());
+  console.log('PASS party loadout and strategy: owned selection, unique companion, locked state, role formation, leader revision');
  }finally{if(tree)await act(async()=>tree.unmount());}
 })().catch(error=>{console.error(error);process.exitCode=1;});

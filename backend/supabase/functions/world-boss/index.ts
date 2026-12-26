@@ -91,6 +91,7 @@ function rebaseCombatCharacter(character) {
 var SKILL_XP_SCALE, CHARACTER_XP_SCALE, CHARACTER_XP_EXPONENT, CLASS_COMBAT_XP_EXPONENT;
 var init_progression = __esm({
   "../apps/mobile/src/core/progression.ts"() {
+    "use strict";
     SKILL_XP_SCALE = 1.6;
     CHARACTER_XP_SCALE = 8;
     CHARACTER_XP_EXPONENT = 1.65;
@@ -109,6 +110,7 @@ function activeMealBonus(character) {
 var MAX_MEAL_BUFF_HOURS, MAX_MEAL_BUFF_SECONDS, MEAL_BONUSES;
 var init_meal_buffs = __esm({
   "../apps/mobile/src/core/meal-buffs.ts"() {
+    "use strict";
     MAX_MEAL_BUFF_HOURS = 24;
     MAX_MEAL_BUFF_SECONDS = MAX_MEAL_BUFF_HOURS * 3600;
     MEAL_BONUSES = [
@@ -126,6 +128,7 @@ var init_meal_buffs = __esm({
 var HOLY_WATER_ID, FAITH_TIERS, FAITH_BLESSINGS, FAITH_BLESSING_GROUPS, HOLY_WATER_SOURCES, faithBlessingDef, faithBlessingGroup;
 var init_faith = __esm({
   "../apps/mobile/src/content/faith.ts"() {
+    "use strict";
     HOLY_WATER_ID = "HOLY_WATER";
     FAITH_TIERS = [
       { id: "FAITH_QUIET", name: "Quiet prayer", level: 1, water: 1, xp: 90, seconds: 30 },
@@ -215,6 +218,7 @@ function activeFaithPreferences(state) {
 var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing, selectedFaithBlessings;
 var init_faith2 = __esm({
   "../apps/mobile/src/core/faith.ts"() {
+    "use strict";
     init_meal_buffs();
     init_faith();
     init_progression();
@@ -48234,7 +48238,7 @@ function authorizeEq2PrivateHitQaV22(input, authority) {
     afterSupportHeal(e) {
       if (!scope.supportOnly || supportHealReceipts.has(e) || e.actorId !== scope.actorId || !e.direct || !e.originalClassHeal || !e.sourceAlive || !e.targetAlive || /^(V2_|GEM_|COMPANION_)/.test(e.abilityId) || !e.abilityId || !Number.isSafeInteger(e.now) || e.now < 0 || scope.playerMaxHp.get(e.targetId) !== e.targetMaxHp || ![e.targetHpBefore, e.targetMaxHp, e.actualHeal].every(Number.isFinite) || e.targetHpBefore <= 0 || e.targetHpBefore >= e.targetMaxHp || e.actualHeal <= 0 || e.actualHeal > e.targetMaxHp - e.targetHpBefore + 1e-9) return [];
       supportHealReceipts.add(e);
-      const grants = [];
+      const grants2 = [];
       const eligible3 = scope.ids.filter(isSupport).filter((id2) => e.now >= (cooldown2.get(supportSpecs[id2].family) ?? 0)).sort((a, b) => supportSpecs[b].pct - supportSpecs[a].pct || a.localeCompare(b));
       for (const channel of ["shield", "defense"]) {
         const id2 = eligible3.find((id3) => supportSpecs[id3].channel === channel);
@@ -48250,16 +48254,16 @@ function authorizeEq2PrivateHitQaV22(input, authority) {
           if (old && (old.id === id2 || amount <= old.remaining)) continue;
           const replaced = old ? { id: old.id, remaining: old.remaining } : void 0;
           supportShields.set(e.targetId, { id: id2, ownerId: e.targetId, earnedAt: e.now, expiresAt, remaining: amount });
-          grants.push({ channel, id: id2, amount, expiresAt, ...replaced ? { replaced } : {} });
+          grants2.push({ channel, id: id2, amount, expiresAt, ...replaced ? { replaced } : {} });
         } else {
           const old = supportDefense.get(e.targetId);
           if (old && e.now < old.expiresAt && s.pct <= old.pct) continue;
           supportDefense.set(e.targetId, { id: id2, earnedAt: e.now, expiresAt, pct: s.pct });
-          grants.push({ channel, id: id2, pct: s.pct, expiresAt });
+          grants2.push({ channel, id: id2, pct: s.pct, expiresAt });
         }
         cooldown2.set(s.family, e.now + s.cd);
       }
-      return grants;
+      return grants2;
     },
     afterEffectiveHeal(e) {
       if (healReceipts.has(e) || e.actorId !== scope.actorId || !e.originalClassHeal || /^(V2_|GEM_|COMPANION_)/.test(e.abilityId) || !Number.isSafeInteger(e.now) || e.now < 0 || !Number.isFinite(e.actualHeal) || e.actualHeal <= 0) return [];
@@ -51612,6 +51616,33 @@ function triggerCapstoneV2(actor, kind, now, ctx = {}) {
   } };
 }
 
+// src/server/combat/v2/party-event-target-authority-v1.ts
+var grants = /* @__PURE__ */ new WeakMap();
+function authorizePartyEventTargetOrderV1(input, authority) {
+  if (authority === void 0) return void 0;
+  const grant = grants.get(authority);
+  if (!grant || grant.used || grant.input !== input || grant.snapshot !== JSON.stringify(input) || grant.enemyIds.some((id2, i) => input.enemies[i]?.id !== id2) || input.enemies.length !== grant.enemyIds.length)
+    throw Error("party_event_formation_invalid_target_authority");
+  grant.used = true;
+  return grant.order;
+}
+function partyEventOrderedEnemyV1(actor, enemies, order4) {
+  return actor.definition.team === "players" && order4 ? order4.map((id2) => enemies.find((e) => e.alive && e.definition.id === id2)).find(Boolean) : void 0;
+}
+function capturePartyEventHealthFrameV1(authority, atMs, eventCount, players, enemies, terminal = false) {
+  if (!authority) return;
+  const grant = grants.get(authority);
+  if (!grant) throw Error("party_event_formation_invalid_target_authority");
+  const previous = grant.frames.at(-1);
+  if (previous && atMs < previous.atMs) throw Error("party_event_formation_frame_order");
+  if (!terminal && previous?.eventCount === eventCount) return;
+  if (grant.frames.length >= 1202) throw Error("party_event_formation_frame_limit");
+  const hp2 = (actor) => Math.round(Math.max(0, Math.min(1, actor.hp / actor.definition.stats.maxHp)) * 1e3);
+  const frame = { atMs, eventCount, partyHp: players.map(hp2), enemyHp: enemies.map(hp2) };
+  if (previous?.atMs === atMs) grant.frames[grant.frames.length - 1] = frame;
+  else grant.frames.push(frame);
+}
+
 // src/server/combat/alchemy-ability.ts
 function gearAbilityDamageMultiplier(definition, abilityId) {
   const bonus = definition.gearAbilityDamage;
@@ -51921,7 +51952,7 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:opportunist_ready"
 ]);
 function simulateCombatWithServerAuthoritiesV2(input, authorities) {
-  if (!authorities || typeof authorities !== "object" || Array.isArray(authorities) || Object.keys(authorities).some((key3) => !["enemy", "equipmentTrait", "dungeonReward", "privateHit", "partySync", "aiPolicy", "rngReviewPolicy", "privateDamageGem", "choice", "soloPotionReview", "protectionTrace", "worldBossGuardReview", "talentMitigationReview"].includes(key3)))
+  if (!authorities || typeof authorities !== "object" || Array.isArray(authorities) || Object.keys(authorities).some((key3) => !["enemy", "equipmentTrait", "dungeonReward", "privateHit", "partySync", "aiPolicy", "rngReviewPolicy", "privateDamageGem", "choice", "soloPotionReview", "protectionTrace", "worldBossGuardReview", "talentMitigationReview", "partyEventTargetOrder"].includes(key3)))
     throw Error("combat_v2_unknown_authority_channel");
   if (authorities.aiPolicy !== void 0 && authorities.aiPolicy !== "tactical" && authorities.aiPolicy !== "authored-priority")
     throw Error("combat_v2_unknown_ai_policy");
@@ -51941,10 +51972,19 @@ function simulateCombatWithServerAuthoritiesV2(input, authorities) {
     void 0,
     authorities.protectionTrace,
     authorities.worldBossGuardReview,
-    authorities.talentMitigationReview
+    authorities.talentMitigationReview,
+    authorities.partyEventTargetOrder
   );
 }
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview, visualDamageTypes, visualStateFrames, protectionTrace, worldBossGuardReview, talentMitigationAuthority) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview, visualDamageTypes, visualStateFrames, protectionTrace, worldBossGuardReview, talentMitigationAuthority, partyEventTargetAuthority) {
+  if (partyEventTargetAuthority !== void 0 && (enemyV2Authority || equipmentTraitAuthority || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || reviewAiPolicy === "tactical" || rngReviewPolicy || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview || talentMitigationAuthority || privateDamageGemAuthority && !isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority)))
+    throw Error("party_event_formation_mixed_authority");
+  const partyEventTargetOrder = authorizePartyEventTargetOrderV1(input, partyEventTargetAuthority);
+  const chooseFormationEnemy = (actor, foes, rng2, label2) => partyEventOrderedEnemyV1(actor, foes, partyEventTargetOrder) ?? chooseEnemy(actor, foes, rng2, label2);
+  const formationTargets = (rule, actor, allies, foes, rng2, label2) => {
+    const selected2 = rule === "current_target" ? partyEventOrderedEnemyV1(actor, foes, partyEventTargetOrder) : void 0;
+    return selected2 ? [selected2] : targetsFor(rule, actor, allies, foes, rng2, label2);
+  };
   const mixedTalentGem = authorizeTalentNativeGemPair(input, talentMitigationAuthority, privateDamageGemAuthority, enemyV2Authority, equipmentTraitAuthority);
   if (talentMitigationAuthority !== void 0 && (!mixedTalentGem && (enemyV2Authority || equipmentTraitAuthority || rngReviewPolicy || privateDamageGemAuthority) || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview)) throw Error("talent_mitigation_review_mixed_authority");
   if (mixedTalentGem && (rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || !privateDamageGemAuthority)) throw Error("talent_mitigation_review_mixed_gem_scope");
@@ -51999,6 +52039,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   if (visualStateFrames !== void 0 && (!equipmentTraitAuthority || process.env.NODE_ENV === "production" || !Array.isArray(visualStateFrames) || visualStateFrames.length !== 0 || all.length > 5 || !Number.isSafeInteger(maxMs) || maxMs < 1 || maxMs > 18e4 || !Number.isSafeInteger(tick) || tick < 1)) throw Error("combat_v2_visual_frame_scope");
   const captureVisual = (now, terminal = false) => {
     if (visualStateFrames) captureVisualStateFrameV2(visualStateFrames, now, all, terminal);
+    if (partyEventTargetAuthority) capturePartyEventHealthFrameV1(partyEventTargetAuthority, now, events.length, players, enemies, terminal);
   };
   const guardHit = (now, source, target2, abilityId, amount) => worldBossGuardReview && source.definition.team === "players" && target2.definition.id === worldBossGuardReview.bossId ? worldBossGuardReview.resolveHit(now, source.definition.id, abilityId, amount) : amount;
   const v2Encounter = players.some((player) => Boolean(player.definition.combatV2));
@@ -53503,7 +53544,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           emitGemState(now);
           const executed = spend(actor, ab2, now);
           for (const fx of executed.effects) {
-            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx, shieldRead) : targetsFor(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
+            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx, shieldRead) : formationTargets(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
           }
           finishPrivateGemAction(now, actor, ab2.id);
         }
@@ -53573,7 +53614,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
       if (ab) {
         const coordinated = healPlanFor(ab);
-        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab, void 0, shieldRead) : targetsFor(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
+        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab, void 0, shieldRead) : formationTargets(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
         const t = ts[0];
         if (t) {
           sequenceHoldsV2.delete(actor.definition.id + ":" + ab.id);
@@ -53586,7 +53627,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
             emitGemState(now);
             const executed = spend(actor, ab, now);
             for (const fx of executed.effects) {
-              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx, shieldRead) : targetsFor(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
+              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx, shieldRead) : formationTargets(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
                 if (x.alive) applyEffect(now, actor, x, fx, ab.id);
               }
             }
@@ -53596,7 +53637,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
       }
       if (actor.nextBasicAt <= now) {
-        const t = chooseEnemy(actor, foes, rng, `${now}:${actor.definition.id}:basic`);
+        const t = chooseFormationEnemy(actor, foes, rng, `${now}:${actor.definition.id}:basic`);
         if (t) {
           talentMitigation?.begin(now, actor, "BASIC", events);
           beginPrivateGemAction(now, actor, "BASIC");

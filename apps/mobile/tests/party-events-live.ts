@@ -191,6 +191,9 @@ import {weeklyPartyBudget} from '../../../backend/src/server/party/weekly-party-
  if(rows[0]!.percentDown!==100||rows[0]!.seconds!==38)throw new Error('a cleared tier is fully down');
  if(rows[1]!.percentDown!==71)throw new Error('an unfinished tier shows how much of the boss was down');
  if(rows[2]!.percentDown!==99)throw new Error('a tier that was not cleared never reads as 100%');
+ const b=live.partyEventTierSummaries([{tier:4,cleared:false,bossMaxHp:720,bossRemainingHp:0,partyDamage:720,formationMaxHp:1000,formationRemainingHp:280,formationDamage:720,durationMs:90000,reason:'timeout'}])[0]!;
+ if(b.percentDown!==72||!b.formation)throw new Error('a killed boss with living bodyguards uses the actual formation health pool');
+
  if(live.partyEventTierSummaries(null).length!==0||live.partyEventTierSummaries([{tier:1,bossMaxHp:0} as never]).length!==0)throw new Error('missing tier data shows nothing');
  if(live.partyEventClock(38400)!=='0:39'||live.partyEventClock(90000)!=='1:30'||live.partyEventClock(-5)!=='0:00')throw new Error('clock format');
  const kept=live.partyFinaleReplayTiers([{tier:8,cleared:false,reason:'timeout',durationMs:90000,clockMs:0,bossMaxHp:10,beats:[

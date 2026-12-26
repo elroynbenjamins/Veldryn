@@ -1,4 +1,4 @@
-# Party formation production candidate: separate opt-in, not 2.0.7 deployment
+# Party formation production candidate: selected-only normal Android route, not deployment
 
 This work does not deploy anything, enable any database feature, change required app versions, or replace `coop`. It prepares a **separate** function named `party-formation` for the production project. The existing private staging rehearsal still rejects production, and the canonical gameplay, co-op, Choice and World Boss artifacts have not changed. The new function is disabled in `supabase/config.toml`, absent from standard deployment workflows and explicit deployment function lists. An owner-approved separate release is required.
 
@@ -12,7 +12,7 @@ The generated function pins `SUPABASE_URL` to the production project origin and 
 - Enrollment, donations, daily votes, reward claims, rankings and shop remain on canonical co-op. Daily one-enemy combat is resolved by dedicated status but uses the existing daily encounter rules; B Ward/Penetration policy applies only to the new versioned formation finale. Donations and shop continue to use their existing durable request journal on the same canonical route; no duplicated cross-route mutation occurs.
 - Dedicated tester controls default **off**. Existing tester commands such as next day or finale again are not automatically idempotent. Explicitly enabling them for a controlled rehearsal requires status read after uncertain response before a human retry; do not enable them on the production candidate until an atomic server receipt is added and verified. They are unnecessary for real-time selected-party events.
 
-The future app binary must explicitly set `EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1=true`. It can derive only the exact production sibling of the configured canonical `coop` URL. With the opt-in unset, both existing production and private staging client transport stay unchanged. Capability is read before selecting the dedicated status/action, explicit start carries the B version, and there is no fallback after a dedicated mutation (even a timeout/404). A missing dedicated capability endpoint can fall back to canonical status only before any new mutation. Test action failures require authoritative status read before another test action. This public switch is only routing metadata; the server and database still independently authorize every operation.
+The normal production Android profile explicitly sets `EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1=true` in Android platform env only. iOS and staging remain off; the optional internal track can use the same selected-only routing. It can derive only the exact production sibling of the configured canonical `coop` URL. With the opt-in unset, existing older-client and private staging transport remain unchanged. The opted-in client only requests Party status after explicit positive server selection and current party membership (or an earned historical claim). Dedicated capability contains a read-only B lobby only for the authorized, eligible party with no existing event; existing immutable B status stays scoped. An absent, disabled, unreachable, old, denied or legacy-only capability hides the mode; no legacy status or Start fallback. Explicit B Start carries its version, with no second-route mutation after a timeout/404. Test action failures require authoritative status read before another test action. This public switch is only routing metadata; the server and database still independently authorize every operation.
 
 ## Preparation commands (offline, no deploy)
 
@@ -31,16 +31,12 @@ node tools/run-mobile-core-tests.mjs --match party-formation --match party-event
 
 Run the strict backend online compiler, the disposable `backend/tests/party-event-selected-lineup-v2.mjs` fixture and the independent real PostgreSQL locking/retry audit. The build tool emits the dedicated bundle and prints exact SHA256/byte size; it contains no credential handling beyond the normal runtime configuration and performs no network/deployment work. The test verifies pinned project and inbound origin, wrong-project denial, old version, Auth, gate off, selected denial, scoped status, hidden intel, default-disabled tester controls and no canonical byte changes. The disposable selected-lineup fixture loads the actual generated dedicated artifact, mocks Auth only and runs service RPCs against PostgreSQL. It advances fixture time through the ordinary path-open/finale-due workers with player tester controls off; enrollment, donation receipt replay, daily encounter and reward repeat exercise the real split transport.
 
-## Selected Android internal-test build (not a public release)
+## Normal production Android AAB (selected features remain private)
 
-The Android-only `party-formation-play-internal` profile extends the existing
-production profile to retain the real project, application ID, production
-release channel and Google linking. It opts in to the dedicated Party route
-only in Android platform env, disables dotenv, and selects **store AAB**.
-Do not confuse Google Play Internal testing with EAS internal distribution
+The normal `production` profile retains the real project, application ID, production release channel and Google linking. Its Android environment enables the dedicated Party route and disables dotenv. The Android-only `party-formation-play-internal` profile is an optional additional **store AAB** test track, not a required second build.
+If using the optional additional internal test track, do not confuse Google Play Internal testing with EAS internal distribution
 (APK); the latter may have an upload/signature incompatible with an existing
-Play-installed app. Public/default EAS profiles and app marketing version
-remain unchanged, and there is no corresponding auto-submit profile. iOS,
+Play-installed app. The marketing version remains unchanged, and there is no separate automatic submission for the optional internal profile. iOS,
 including the first public iOS release, remains unchanged. This is not a
 TestFlight invitation or iOS build instruction.
 
@@ -60,7 +56,7 @@ node tools/validate-app-build.mjs
 With owner-approved Expo and Play Console access, verify the existing EAS
 project/application ID and signing credentials (do not create a replacement
 keystore), current EAS remote Android version code, and highest version code
-already assigned or uploaded on **all** Play tracks, including Sunday 2.0.7.
+already assigned or uploaded on **all** Play tracks.
 The next auto-incremented code must exceed both. The marketing version remains
 2.0.7; do not modify any public required/minimum release policy. Use only a
 read-only version check before owner approval for the build:
@@ -68,7 +64,7 @@ read-only version check before owner approval for the build:
 ```sh
 cd apps/mobile
 npx eas-cli@23.2.0 whoami
-npx eas-cli@23.2.0 build:version:get --platform android --profile party-formation-play-internal
+npx eas-cli@23.2.0 build:version:get --platform android --profile production
 ```
 
 If the remote counter lags Play, stop and have the owner approve reconciling
@@ -78,24 +74,20 @@ Only after separate approval and a clean exact checkout, issue an Android
 build without automatic submission:
 
 ```sh
-npx eas-cli@23.2.0 build --platform android --profile party-formation-play-internal --non-interactive
+npx eas-cli@23.2.0 build --platform android --profile production --non-interactive
 ```
 
 Record EAS build ID, exact commit and built native version/code, signed AAB hash,
 and confirm the embedded source fingerprint and route opt-in. A completed EAS
-build is not a Play test release. After explicit approval, manually upload
-that exact AAB to **Google Play Console > Testing > Internal testing** only,
-select the intended tester list and verify the resulting track/release;
-never promote it to production or use `--auto-submit`. Distribution and
+build is not a Play test release. After explicit approval, upload that exact AAB only to the owner's approved Play track and verify the resulting track/release. No automatic submission or publication; public distribution of the ordinary app is separate from activating selected modes. Distribution and
 server authorization are independent: even someone obtaining this binary must
 pass the existing selected account and party gates, private formation switch,
 authenticated dedicated service, and prospective mitigation policy.
 
-After installing from the internal Play testing track, verify the signed app
+After installing the exact signed candidate from an authorized Play track, verify the signed app
 build details, selected leader/member and non-selected account status, release
 policy, auth and production-host gateway registration; a hosted GET capability
-must reach the real dedicated route. Verify ordinary legacy Party and World
-Boss flows and no B controls for denied users. Keep tester reset controls off,
+must reach the real dedicated route. Verify ordinary Party and World Boss flow, existing authorized Market goods custody/claim rules, and no new mode entry, preview or polling for denied users. Keep tester reset controls off,
 verify regular live-time daily paths/replay/claims, do not advance production
 time artificially. Monday's timer is only safe after exact hosted migration,
 function and client evidence and separately approved intended selected scope.
@@ -117,7 +109,7 @@ References: [Expo build profiles](https://docs.expo.dev/build/eas-json/),
 
 ## Ordered rollout, only after further owner approval
 
-1. Consolidate and verify the exact private Party candidate, canonical parity, signed client build and independent real PostgreSQL migrations/locking audit. Keep Sunday 2.0.7 separate. Assess the exact deployed DB migration chain, including `20261226130621_party_event_selected_lineup_v2.sql`, `20261226131728_party_event_formation_strategy_v1.sql`, `20261226152000_party_event_mitigation_policy_v1.sql`, their pre-existing Party Event foundation/tester gates, and the real multi-session lock-order repair `20261226152100_party_event_start_strategy_lock_order_v1.sql`, and the serialized old-client/B admission fence `20261226162303_party_event_formation_start_admission_v1.sql`. See [the PostgreSQL migration, race and soft-drain runbook](../../backend/supabase/release-candidates/party_event_formation_production_readiness.md). Confirm the selected members' gate/window will remain active throughout the trial and reward claim period. No migration or flag activation is authorized by this document.
+1. Consolidate and verify the exact private Party candidate, canonical parity, signed client build and independent real PostgreSQL migrations/locking audit. Keep public feature activation separate from the normal 2.0.7 binary and the selected-only server gate; an additional internal AAB is optional. Assess the exact deployed DB migration chain, including `20261226130621_party_event_selected_lineup_v2.sql`, `20261226131728_party_event_formation_strategy_v1.sql`, `20261226152000_party_event_mitigation_policy_v1.sql`, their pre-existing Party Event foundation/tester gates, and the real multi-session lock-order repair `20261226152100_party_event_start_strategy_lock_order_v1.sql`, and the serialized old-client/B admission fence `20261226162303_party_event_formation_start_admission_v1.sql`. See [the PostgreSQL migration, race and soft-drain runbook](../../backend/supabase/release-candidates/party_event_formation_production_readiness.md). Confirm the selected members' gate/window will remain active throughout the trial and reward claim period. No migration or flag activation is authorized by this document.
 2. Separately approve reviewed migrations and the **dedicated** Edge artifact; standard deploy automation must stay unchanged. In a reviewed release checkout/config, explicitly enable only `[functions.party-formation]` and deploy only that function to the pinned production project using the repository-pinned Supabase CLI and exact approved artifact. Do not copy the staging artifact to production, replace `coop`, or deploy all functions. Verify deployed source/artifact hash and endpoint Auth policy. No runtime secrets are committed.
 3. Set the server-only dedicated `PARTY_FORMATION_AUTHORITY_V1` (default false) and explicit positive `PARTY_FORMATION_TREE_ACTIVE_FROM_MS` only once the dedicated service is verified. `PARTY_FORMATION_KEYSTONE_AUTHORITY_V1` is independently default false. Leave `PARTY_FORMATION_TEST_CONTROLS_V1` false. Existing generic co-op skill/authority switches are not used by this function.
 4. Keep database formation and mitigation switches false until the selected app build can actually reach the dedicated, authenticated production endpoint. Smoke with selected and nonselected accounts, verify no public exposure, correct selected roster and saved loadouts, path votes/full daily encounter, reconnect/retry, finale/reward and historic single-boss compatibility. Only then enable new formation for the intended selected accounts/party (existing SQL gate) and independently approve prospective mitigation. The mitigation flag applies only at new B event creation.

@@ -83,7 +83,7 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
  // The screen around the panel shows a summary and a dot from the same status.
  useEffect(()=>{if(status)onStatus?.(status);},[status,onStatus]);
  const load=useCallback(async()=>{
-  try{const next=await api.status();if(mounted.current){setStatus(next);setError('');}}catch(cause){fail(cause);}
+  try{const next=await api.status();if(mounted.current){setStatus(next);setError('');}return next.released;}catch(cause){if(mounted.current)setStatus(null);fail(cause);return false;}
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[api]);
  useEffect(()=>{mounted.current=true;void load();return()=>{mounted.current=false;};},[load]);
@@ -102,8 +102,8 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
   try{
    await work();
    if(touchesSave)await Promise.resolve(onRewardsChanged?.()).catch(()=>{});
-   await load();
-   if(tab==='shop')setShop(await api.shop());
+   const open=await load();
+   if(open&&tab==='shop'&&mounted.current)setShop(await api.shop());
    if(mounted.current&&done)setNotice(gl(done));
    return true;
   }catch(cause){
@@ -112,7 +112,7 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
    try{
     const next=await api.status();if(mounted.current)setStatus(next);
     if(touchesSave)await onRewardsChanged?.();
-    if(tab==='shop'){const now=await api.shop();if(mounted.current)setShop(now);}
+    if(next.released&&tab==='shop'){const now=await api.shop();if(mounted.current)setShop(now);}
    }catch{/* still no connection: the next tap tries again */}
    return false;
   }finally{working.current=false;if(mounted.current)setBusy(false);}

@@ -25,6 +25,7 @@ const isDevelopment=typeof __DEV__==='undefined'||__DEV__;
 const productionApiBase=supabasePublicEndpoint?`${supabasePublicEndpoint.replace(/\/$/,'')}/functions/v1/coop`:undefined;
 const apiBase=(process.env.EXPO_PUBLIC_COOP_API_URL??(!isDevelopment?productionApiBase:undefined))?.replace(/\/$/,'');
 const formationBase=partyFormationProductionBaseV1(apiBase,process.env.EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1==='true');
+export const partyFormationRouteEnabled=Boolean(formationBase);
 export const coopRogueliteEnabled=process.env.EXPO_PUBLIC_COOP_ROGUELITE_V1===undefined?!isDevelopment:process.env.EXPO_PUBLIC_COOP_ROGUELITE_V1==='true';
 export const coopOnlineConfigured=Boolean(coopRogueliteEnabled&&apiBase&&supabase);
 // Production has a deployed Live backend. An explicit false still provides an

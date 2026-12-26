@@ -19,6 +19,7 @@ import {PartyEventHubPanel} from '../components/PartyEventHubPanel';
 import {PartyEventLivePanel} from '../components/party-event/PartyEventLivePanel';
 import {PartyEventOverviewCard} from '../components/party-event/PartyEventOverviewCard';
 import {partyEventsApi} from '../online/party-events';
+import {partyFormationRouteEnabled} from '../online/coop-client';
 import {partyEventNeedsAttention,type PartyEventStatus} from '../core/party-events-live';
 import {SocialHubPanel,type SocialHubTab} from '../components/SocialHubPanel';
 import {RecruitmentBoardPanel} from '../components/RecruitmentBoardPanel';
@@ -52,20 +53,24 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
  const [partyView,setPartyView]=useState<'Overview'|'Event'|'Contracts'|'Chat'>('Overview');
  // The event's status, for the Overview card and the dot on the Event view. The Event view's own
  // panel loads it itself and hands every fresh copy back through onStatus.
- const [eventStatus,setEventStatus]=useState<PartyEventStatus|null>(initialEventStatus??null);
- // Another account's event never shows: the status is dropped when the account changes.
- const eventAccount=useRef(social.accountId);
- useEffect(()=>{if(eventAccount.current&&eventAccount.current!==social.accountId)setEventStatus(null);eventAccount.current=social.accountId;},[social.accountId]);
+ const partyEventAllowed=partyEventsReleased===true&&!!social.accountId;
+ const eventScope=partyEventAllowed?social.accountId+':'+(social.party?.id??'earned-history'):null;
+ const eventAccount=useRef(eventScope);
+ const [storedEventStatus,setEventStatus]=useState<PartyEventStatus|null>(partyEventAllowed?initialEventStatus??null:null);
+ const eventStatus=partyEventAllowed&&eventAccount.current===eventScope?storedEventStatus:null;
+ // No stale account or party snapshot survives a gate change.
+ useEffect(()=>{if(eventAccount.current!==eventScope)setEventStatus(null);eventAccount.current=eventScope;},[eventScope]);
+ const legacyPartyExtrasAllowed=partyEventAllowed&&!partyFormationRouteEnabled;
  useEffect(()=>{
-  if(mode!=='party'||!social.accountId||partyView==='Event'||partyEventsReleased===false)return;
+  if(mode!=='party'||!partyEventAllowed||partyView==='Event')return;
   let cancelled=false;
-  void partyEventsApi.status().then(next=>{if(!cancelled)setEventStatus(next);}).catch(()=>{});
+  void partyEventsApi.status().then(next=>{if(!cancelled)setEventStatus(next);}).catch(()=>{if(!cancelled)setEventStatus(null);});
   return()=>{cancelled=true;};
- },[mode,social.accountId,social.party?.id,partyView,partyEventsReleased]);
- useEffect(()=>{if(partyView==='Event'&&eventStatus&&!eventStatus.released)setPartyView('Overview');},[partyView,eventStatus]);
+ },[mode,eventScope,partyView,partyEventAllowed]);
+ useEffect(()=>{if(partyView==='Event'&&!eventStatus?.released)setPartyView('Overview');},[partyView,eventStatus]);
  // Closed for this account while the screen is open: nothing of the event stays behind.
- useEffect(()=>{if(partyEventsReleased===false){setEventStatus(null);setPartyView(view=>view==='Event'?'Overview':view);}},[partyEventsReleased]);
- useEffect(()=>{if(eventStatus)onEventStatus?.(eventStatus);},[eventStatus,onEventStatus]);
+ useEffect(()=>{if(!partyEventAllowed){setEventStatus(null);setPartyView(view=>view==='Event'?'Overview':view);}},[partyEventAllowed]);
+ useEffect(()=>{if(partyEventAllowed&&eventStatus)onEventStatus?.(eventStatus);},[partyEventAllowed,eventStatus,onEventStatus]);
  const [showPartyCreate,setShowPartyCreate]=useState(false),[showFriendInvites,setShowFriendInvites]=useState(false);
  useEffect(()=>{setTab(mode==='party'?'party':initialTab==='guild'?'guild':'party');setSelected(null);setDraft(null)},[initialTab,mode]);
  useEffect(()=>{setShowFriendInvites(false)},[social.accountId,social.party?.id]);
@@ -99,7 +104,7 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
      ?membershipRequest.then(membership=>membership===undefined?[] as RecruitmentCardView[]:repository.browseRecruitment(browse))
      :repository.browseRecruitment(browse);
    const [membership,next,mine,board,invites,outgoing,alerts]=await Promise.all([
-    membershipRequest,browseRequest,ownRecruitmentPosts(),mode==='recruitment'?Promise.resolve([] as PartyRanking[]):partyRankings(),
+    membershipRequest,browseRequest,ownRecruitmentPosts(),mode==='recruitment'||!legacyPartyExtrasAllowed?Promise.resolve([] as PartyRanking[]):partyRankings(),
     mode==='recruitment'?Promise.resolve({party:[] as PartyInvitationView[],guild:[],serverTime:''}):socialInvitations().catch(()=>({party:[],guild:[],serverTime:''})),
     mode==='recruitment'?Promise.resolve({party:[] as OutgoingInvitationView[],guild:[],serverTime:''}):socialOutgoingInvitations().catch(()=>({party:[],guild:[],serverTime:''})),
     mode==='party'?Promise.resolve([] as RecruitmentMatchAlert[]):recruitmentMatchAlerts().catch(()=>[])
@@ -130,7 +135,7 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
   }finally{
    if(generation===requestGeneration.current&&accountIdRef.current===accountId)setUpdating(false);
   }
- },[filters,tab,social.accountId,mode]);
+ },[filters,tab,social.accountId,mode,legacyPartyExtrasAllowed]);
  useEffect(()=>{
   requestGeneration.current++;
   setBoardCache({accountId:social.accountId,party:EMPTY_BOARD,guild:EMPTY_BOARD});
@@ -147,7 +152,7 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
  useEffect(()=>{if(tab==='chat'){setUpdating(false);return;}const timer=setTimeout(()=>void load(),250);return()=>{clearTimeout(timer);requestGeneration.current++;};},[load,tab,social.party?.id]);
  // Background ticks must not fan out the seven social reads; returning to the foreground refreshes once.
  useEffect(()=>{const visible=()=>AppState.currentState==='active'||AppState.currentState===null;const tick=()=>{if(!visible())return;setNow(Date.now());if(tab!=='chat')void load();};const timer=setInterval(tick,30000);const foreground=AppState.addEventListener('change',next=>{if(next==='active')tick();});return()=>{clearInterval(timer);foreground.remove();};},[load,tab]);
- useEffect(()=>{if(tab!=='party'||!social.accountId)return;let cancelled=false;void activePartyEvent().then(event=>{if(!cancelled)setLiveEvent(event);}).catch(()=>{if(!cancelled)setLiveEvent(null);});return()=>{cancelled=true;};},[tab,social.accountId,social.party?.id]);
+ useEffect(()=>{if(tab!=='party'||!social.accountId||!legacyPartyExtrasAllowed)return;let cancelled=false;void activePartyEvent().then(event=>{if(!cancelled)setLiveEvent(event);}).catch(()=>{if(!cancelled)setLiveEvent(null);});return()=>{cancelled=true;};},[tab,social.accountId,social.party?.id,legacyPartyExtrasAllowed]);
  const run=async(action:()=>Promise<unknown>)=>{if(busy)return;setBusy(true);setError('');try{
   await action();command.current=null;
   // Update the authoritative Party snapshot before re-enabling membership
@@ -208,10 +213,10 @@ export function SocialScreen({mode='legacy',initialTab='party',characterLevel=0,
  </>;
  // Shown with or without a party: it tells a solo player what the event needs. Renders nothing
  // until the server opens Party Events.
- const partyEventPanel=social.accountId&&partyEventsReleased!==false?<PartyEventLivePanel reduceMotion={reduceMotion} key={social.accountId+':'+(social.party?.id??'')} onStatus={setEventStatus} onRewardsChanged={onRewardsChanged} ownedCount={ownedItemCount} partyRenown={partyRenown}/>:null;
+ const partyEventPanel=partyEventAllowed&&eventStatus?.released===true?<PartyEventLivePanel reduceMotion={reduceMotion} key={social.accountId+':'+(social.party?.id??'')} onStatus={setEventStatus} onRewardsChanged={onRewardsChanged} ownedCount={ownedItemCount} partyRenown={partyRenown}/>:null;
  // The earlier event card and ranking list. Hidden once the new Party Events are open, so the
  // party sees one event, in the Event view.
- const partyExtras=social.party&&!eventStatus?.released?<>
+ const partyExtras=legacyPartyExtrasAllowed&&social.party&&!eventStatus?.released?<>
    {(liveEvent||rankings.length>0)?<>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:showPartyEvents}} onPress={()=>setShowPartyEvents(value=>!value)} style={s.prefsHeader}><Text style={s.prefsHeaderLabel}>{gl("Party events")}</Text><Text style={s.chevron}>{showPartyEvents?'−':'+'}</Text></Pressable>
     {showPartyEvents?<>

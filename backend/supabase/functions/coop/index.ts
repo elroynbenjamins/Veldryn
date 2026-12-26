@@ -46266,7 +46266,6 @@ function assertCompactSkillsV2(profile, classId) {
   if (profile.knifeTalentTimeline && Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => !id2.startsWith("v2:passive:knife_dancer:") || !Number.isSafeInteger(rank) || rank < 1 || rank > 3)) throw Error("invalid_compact_knife_talents");
   if (profile.offenseCapstoneTimeline !== void 0 && (profile.offenseCapstoneTimeline !== true || !["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(profile.classId))) throw Error("invalid_compact_offense_capstone_timeline");
   if (profile.timedSupportModifiers !== void 0 && profile.timedSupportModifiers !== true) throw Error("invalid_compact_support_modifier_timeline");
-  if (profile.dawnMendHuntTimeline !== void 0 && (profile.dawnMendHuntTimeline !== true || profile.classId !== "DAWNKEEPER" || !profile.timedSupport || !profile.supportStoryTimeline)) throw Error("invalid_compact_dawn_mend_hunt_timeline");
   if (profile.timedSupport !== void 0 && profile.timedSupport !== true) throw Error("invalid_compact_support_profile");
   if (profile.support !== void 0) {
     if (!Array.isArray(profile.support) || profile.support.length + profile.direct.length > 3 || new Set([...profile.direct, ...profile.support].map((s2) => s2.id)).size !== profile.direct.length + profile.support.length) throw Error("invalid_compact_support_profile");
@@ -46276,6 +46275,7 @@ function assertCompactSkillsV2(profile, classId) {
       if (!safeId(s2.id) || !profile.selectedIds.includes(s2.id) || typeof s2.name !== "string" || s2.name.length > 100 || !Number.isSafeInteger(s2.cooldownMs) || s2.cooldownMs < 1200 || s2.cooldownMs > 6e4 || s2.castTimeMs !== void 0 && (!Number.isSafeInteger(s2.castTimeMs) || s2.castTimeMs < 0 || s2.castTimeMs > 5e3) || !Number.isFinite(s2.priority) || !["always", "below50", "below80", "threatened"].includes(s2.condition) || !Array.isArray(s2.effects) || !s2.effects.length || s2.effects.length > 8 || s2.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.reflectPct !== void 0 && (profile.classId !== "IRONWARDEN" || e.kind !== "shield" || !Number.isFinite(e.reflectPct) || e.reflectPct <= 0 || e.reflectPct > 0.5) || e.partyShield !== void 0 && (e.partyShield !== true || profile.classId !== "BASTION" || e.kind !== "shield") || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
     }
   }
+  if (profile.dawnMendHuntTimeline !== void 0 && (profile.dawnMendHuntTimeline !== true || profile.classId !== "DAWNKEEPER" || profile.timedSupport !== true || profile.resource !== void 0 && !profile.supportStoryTimeline || !profile.support?.some(reviewedDawnMendCastV2))) throw Error("invalid_compact_dawn_mend_hunt_timeline");
   return profile;
 }
 var LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2 = [":unbroken_trail", ":perfect_aim", ":void_surge"];
@@ -46287,7 +46287,8 @@ function compactOffenseCapstoneSupportedV2(profile, lane) {
   if (profile.direct.some((skill2) => skill2.damage.length > 1)) return false;
   return profile.classId === "WAYFINDER" && profile.resource === "focus" && ["v2:capstone:wayfinder:perfect_aim", "v2:capstone:wayfinder:unbroken_trail"].includes(profile.capstoneId ?? "") || profile.classId === "HEXWEAVER" && profile.resource === "threads" && profile.capstoneId === "v2:capstone:hexweaver:void_surge";
 }
-var reviewedHuntSupportCastV2 = (profile, skill2) => profile.dawnMendHuntTimeline === true && skill2.name === "Dawn Mend" && /^DK_HEAL:v2:[0-2]$/.test(skill2.id) && skill2.castTimeMs === 500 && skill2.condition === "below50" && skill2.effects.every((e) => e.kind === "heal" || e.kind === "hot");
+var reviewedDawnMendCastV2 = (skill2) => skill2.name === "Dawn Mend" && /^DK_HEAL:v2:[0-2]$/.test(skill2.id) && skill2.castTimeMs === 500 && skill2.condition === "below50" && skill2.effects.every((e) => e.kind === "heal" || e.kind === "hot");
+var reviewedHuntSupportCastV2 = (profile, skill2) => profile.dawnMendHuntTimeline === true && reviewedDawnMendCastV2(skill2);
 function assertCompactRuntimeSupportV2(profile, lane) {
   assertCompactSkillsV2(profile, profile.classId);
   const unsupported = (reason) => {

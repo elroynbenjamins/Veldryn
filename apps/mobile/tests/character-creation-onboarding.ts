@@ -1,4 +1,8 @@
 import {assert} from './test-assert';
+import {newGame} from '../src/core/game';
+import {executeGameCommand} from '../src/core/game-commands';
+import {recentScreenText} from '../src/i18n/recent-screens';
+import {SUPPORTED_LANGUAGES} from '../src/i18n/languages';
 const {readFileSync}=require('fs') as {readFileSync(path:string,encoding:'utf8'):string};
 const creation=readFileSync('src/screens/ClassSelectScreen.tsx','utf8');
 const app=readFileSync('App.tsx','utf8').replace(/\r\n/g,'\n');
@@ -93,3 +97,40 @@ assert.ok(gemGuidePouch.includes('chance:combination.recipe.successChancePercent
 assert.ok(gemGuidePouch.includes('Failure: 1 gem lost, 2 returned. Gold and reagents spent.'),'Gem failure costs are explicit');
 assert.ok(refineryGuidePanel.includes('rows.filter(row=>row.ready).length'),'Refinery guidance uses actual available recipes');
 assert.ok(app.includes("action?.inventorySection==='gem_pouch'")&&app.includes('pouchOpen:true,scrollY:0'),'Guide uses character-scoped inventory memory to open Gem Pouch');
+
+// The real identity step uses the existing device stores and authoritative settings command.
+const identity=creation.slice(creation.indexOf("{step==='identity'&&<>"),creation.indexOf("{step==='review'&&<>"));
+const themeIndex=identity.indexOf('s.themeGrid'),prefsIndex=identity.indexOf('s.preferenceBlock');
+assert.ok(themeIndex>=0&&prefsIndex>themeIndex,'preference rows sit below theme selection on step 2');
+assert.equal((identity.match(/style=\{s.preferenceRow\}/g)??[]).length,2,'two equal-width rows');
+for(const [id,label] of [['music','Music'],['effects','Sound effects'],['reduce-motion','Reduced motion'],['haptics','Haptic feedback']]){
+ assert.ok(identity.includes("preferenceToggle('"+id+"','"+label+"'"),label+' must be present on identity');
+ for(const language of SUPPORTED_LANGUAGES)assert.ok(recentScreenText(language,label).trim().length>0,label+' resolves through Settings localization');
+}
+assert.ok(creation.includes('preferenceToggle:{flex:1,minWidth:0,minHeight:48,paddingVertical:4')&&creation.includes('preferenceCardCompact'),'equal flex 48dp touch cells and readable compact layout');
+assert.ok(creation.includes('preferenceBlock:{gap:0,marginTop:1}')&&creation.includes("preferenceCard:{flexGrow:1,minHeight:40,paddingHorizontal:7,paddingVertical:4"),'compact visual cards consume less vertical space without shrinking the touch target');
+assert.ok(creation.includes("preferenceRow:{flexDirection:'row',gap:6,alignItems:'stretch'}")&&creation.includes('minHeight:48,paddingVertical:4'),'adjacent rows have distinct non-overlapping touch areas');
+assert.ok(creation.includes("const compact=width<360||fontScale>1.25")&&creation.includes("preferenceCardCompact:{flexDirection:'column',alignItems:'center',justifyContent:'center'}"),'at narrow widths or larger fonts, stack switch under its label instead of clipping it');
+assert.ok(creation.includes('preferenceTrack:{width:28,height:16,borderRadius:8,padding:2,flexShrink:0')&&creation.includes("preferenceLabel:{fontSize:12,lineHeight:17,color:C.text,fontWeight:\'700\',flexShrink:1"),'small fixed switch track and full-size flexible label');
+const preferenceMarkup=creation.slice(creation.indexOf('const preferenceToggle='),creation.indexOf('const selected=CLASSES'));
+assert.ok(!preferenceMarkup.includes('hitSlop')&&!preferenceMarkup.includes('numberOfLines')&&!preferenceMarkup.includes('adjustsFontSizeToFit'),'no overlapping hit slop or clipped/scaled long labels');
+
+assert.ok(creation.includes('accessibilityRole="switch"')&&creation.includes('accessibilityState={{checked,disabled}}'),'switches expose checked and disabled state');
+assert.ok(creation.includes('const [audio]=useAudioPreferences()')&&identity.includes("toggleAudioMute('music')")&&identity.includes("toggleAudioMute('effects')"),'creation mute reuses the device preference store and remembers audible levels');
+assert.ok(creation.includes('const [hapticsOn,setHapticsOn]=useHapticsPreference()')&&identity.includes('setHapticsOn(!hapticsOn)'),'haptics uses the existing device preference store');
+assert.equal((app.match(/onReduceMotionChange=\{value=>saveSettingsPatch\(\{reduceMotion:value\},state\)\}/g)??[]).length,2,'both first-character and roster flows persist reduced motion');
+assert.ok(creation.includes('if(submitting.current||motionSaving.current)return;')&&creation.includes('disabled={saving||motionPending!==null} onPress={goBack}'),'review/cancel wait until the account setting operation completes');
+assert.ok(creation.includes('settingsBusy||motionPending!==null'),'prevent competing account preference writes');
+const now=Date.UTC(2026,11,25,12);
+const blank=newGame(now);
+const initialMotion=executeGameCommand(blank,{type:'settings_patch',args:{patch:{reduceMotion:true}}},now).state;
+assert.ok(initialMotion.settings.reduceMotion&&!initialMotion.character,'reduced motion is saved before character creation');
+const created=executeGameCommand(initialMotion,{type:'create',args:{classId:'IRONWARDEN',name:'Aldric',body:'male'}},now).state;
+assert.equal(created.settings.reduceMotion,true,'first creation preserves preference');
+const changed=executeGameCommand(created,{type:'settings_patch',args:{patch:{reduceMotion:false}}},now).state;
+assert.equal(changed.settings.reduceMotion,false,'new roster identity can change the account preference immediately');
+changed.account.unlockedCharacterSlots=2;
+const roster=executeGameCommand(changed,{type:'roster_create',args:{classId:'DAWNKEEPER',name:'Mira',body:'male'}},now).state;
+assert.equal(roster.settings.reduceMotion,false,'additional creation preserves the changed account preference');
+assert.equal(roster.otherCharacters?.length,1,'real second-character creation path');
+console.log('PASS creation preference rows, existing stores, and persisted motion across character creation');

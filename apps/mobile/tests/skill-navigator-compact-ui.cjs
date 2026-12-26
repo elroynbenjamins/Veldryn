@@ -22,7 +22,7 @@ assert.match(screen,/accessibilityRole="button"/,'rows and filters use accessibl
 assert.match(screen,/title=\{sharedText\(language,'Clear search'\)\} tone="secondary" onPress=\{\(\)=>setSearchQuery\(''\)\}/,'empty state clears the search');
 assert.match(screen,/skillMilestoneOverview\(state,skillRow\.skillId\)/,'per-profession upcoming milestones retained');
 assert.match(screen,/classCombatSkillProgressWithinLevel\(entry\.xp,level\)/,'class discipline XP curve preserved');
-assert.match(screen,/progressWithinLevel\(entry\.xp,level\)/,'profession XP curve preserved');
+assert.match(screen,/skillProgressWithinLevel\(entry\.id as SkillId,entry\.xp,level\)/,'each profession keeps its own XP curve');
 for(const route of ["case 'combat'","case 'discipline'","case 'companion-mastery'","case 'sanctuary'"]){
  assert.ok(screen.includes(route),'missing existing skill route '+route);
 }

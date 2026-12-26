@@ -10,7 +10,7 @@ import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
-import {characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
+import {characterTotalXpAtLevel,gatheringTotalXpAtLevel,totalXpAtLevel,skillLevelFromXp} from '../../../apps/mobile/src/core/progression';
 import {EQ2_GEAR_ITEMS} from '../../../apps/mobile/src/content/equipment-v2-items';
 import type {ClassId,GameState,GearSlot} from '../../../apps/mobile/src/core/types';
 import {coopHandler} from '../coop';
@@ -230,6 +230,20 @@ async function run(){
   assert.throws(()=>applyPartyEventReward(base,{...bundle,materials:{CROWN_JEWELS:1}}),/party_event_reward_invalid/);
   assert.throws(()=>applyPartyEventReward(base,{...bundle,gold:-5}),/party_event_reward_invalid/);
   assert.throws(()=>applyPartyEventReward(base,bundle,'mining'),/profession_target_unexpected/);
+  // Reward application must honor each gathering curve without confiscating legacy XP.
+  const gatheringBundle={...bundle,kind:'artisan' as const,skillXp:2500};
+  for(const id of ['mining','woodcutting','fishing','herbalism'] as const){
+   const cap=gatheringTotalXpAtLevel(100),earned=gatheringTotalXpAtLevel(80);
+   assert.ok(earned>totalXpAtLevel(100));
+   for(const before of [earned,cap-1,cap+37]){
+    const target={...base,skills:base.skills.map(skill=>skill.skillId===id?{...skill,xp:before,level:skillLevelFromXp(id,before)}:skill)};
+    const result=applyPartyEventReward(target,gatheringBundle,id);
+    const expected=before+Math.min(2500,Math.max(0,cap-before));
+    assert.equal(result.skills.find(skill=>skill.skillId===id)!.xp,expected);
+    assert.equal(result.skills.find(skill=>skill.skillId===id)!.level,skillLevelFromXp(id,expected));
+    assert.equal(result.character!.gold,510,'other reward components still granted at cap');
+   }
+  }
 
   // --- Rankings and the Sigil shop ------------------------------------------------------------------
   assert.equal((await call(0,'GET','/coop/party-event/rankings?metric=gold')).status,400);

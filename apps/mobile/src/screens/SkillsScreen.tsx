@@ -51,7 +51,7 @@ import {type WorkshopForgeActionsV2} from '../components/WorkshopV2';
 import {ForgeClaimBanner,type ForgeResultAction} from '../components/ForgeResultFeedback';
 import {useCraftActionFeedback,type CraftActionOutcome} from '../components/useCraftActionFeedback';
 import type {ForgeCraftResult} from '../core/game-commands';
-import {progressWithinLevel,classCombatSkillProgressWithinLevel} from '../core/progression';
+import {skillProgressWithinLevel,classCombatSkillProgressWithinLevel} from '../core/progression';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {ExplorationPanel} from '../components/ExplorationPanel';
 import {ExplorationScreen} from './ExplorationScreen';
@@ -210,7 +210,7 @@ function SkillHero({state,skillId,kind,region}:{state:GameState;skillId:string;k
  const scenic=region?<><ZoneSceneArtwork regionId={region.id}/><View pointerEvents="none" style={s.skillRegionShade}/></>:null;
  const subtitle=region?`${region.symbol} ${region.name}`:gl(identity.descriptor);
  if(!skill)return <View style={[s.skillHero,{borderColor:identityAccent},region&&s.skillHeroScenic]}>{scenic}<View style={[s.skillHeroTop,compactRegion&&s.skillHeroTopWrap]}><ActivityArtwork id={skillId as any} size={region?40:52}/><View style={s.flex}>{!region?<Text style={[s.skillHeroKind,{color:identityAccent}]}>{gl(identity.label)} · {kind.toUpperCase()}</Text>:null}<Text accessibilityRole="header" style={s.h}>{title}</Text><Text style={s.sub}>{subtitle}</Text></View></View></View>;
- const progress=progressWithinLevel(skill.xp,skill.level),ratio=skill.level>=100?1:Math.min(1,progress.current/Math.max(1,progress.need)),anticipation=skill.level>=100?{band:'none' as const,remaining:0}:progressAnticipation(progress.current,progress.need,{nearAt:.88,urgentAt:.97});
+ const progress=skillProgressWithinLevel(skill.skillId,skill.xp,skill.level),ratio=skill.level>=100?1:Math.min(1,progress.current/Math.max(1,progress.need)),anticipation=skill.level>=100?{band:'none' as const,remaining:0}:progressAnticipation(progress.current,progress.need,{nearAt:.88,urgentAt:.97});
  return <View style={[s.skillHero,{borderColor:identityAccent},anticipation.band!=='none'&&s.skillHeroNear,region&&s.skillHeroScenic]}>{scenic}<View style={[s.skillHeroTop,compactRegion&&s.skillHeroTopWrap]}><ActivityArtwork id={skillId as any} size={region?40:52}/><View style={s.flex}>{!region?<Text style={[s.skillHeroKind,{color:identityAccent}]}>{gl(identity.label)} · {kind.toUpperCase()}</Text>:null}<Text accessibilityRole="header" style={s.h}>{title}</Text><Text style={s.sub}>{subtitle} · {formatGameNumber(skill.xp,state.settings.numberMode,state.settings.language)} {unitLabel(language,'XP')}</Text></View><View style={[s.skillLevelBadge,{borderColor:identityAccent}]}><Text style={[s.skillLevelValue,{color:identityAccent}]}>{skill.level}</Text><Text style={s.skillLevelLabel}>{region?gt("Level"):gt("Level").toLocaleUpperCase(language)}</Text></View></View><View style={[s.skillProgressMeta,compactRegion&&s.skillHeroTopWrap]}><Text style={s.skillProgressText}>{skill.level>=100?gt("Mastered"):`${formatGameNumber(progress.current,state.settings.numberMode,state.settings.language)} / ${formatGameNumber(progress.need,state.settings.numberMode,state.settings.language)} ${unitLabel(language,'XP')}`}</Text><Text style={s.skillProgressText}>{skill.level>=100?100:Math.min(99,Math.floor(ratio*100))}%</Text></View><View style={s.skillProgressTrack}><View style={[s.skillProgressFill,anticipation.band==='urgent'&&s.skillProgressUrgent,{width:`${Math.max(skill.level>=100?100:3,ratio*100)}%`}]}/></View>{anticipation.band!=='none'?<Text accessibilityLiveRegion="polite" style={anticipation.band==='urgent'?s.anticipationUrgent:s.anticipationNear}>{anticipation.band==='urgent'?gt("FINAL STRETCH"):gt("ALMOST THERE")} · {gt('{xp} XP to Level {level}',{xp:formatGameNumber(Math.ceil(anticipation.remaining),state.settings.numberMode,state.settings.language),level:skill.level+1})}</Text>:null}</View>;
 }
 
@@ -295,7 +295,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
  })).filter(group=>group.rows.length>0);
  const visibleCount=groups.reduce((sum,group)=>sum+group.rows.length,0);
  const overviewSkill=allEntries.find(entry=>entry.id===overviewSkillId&&entry.route==='overview');
- const overviewProgress=overviewSkill?.xp!==undefined?progressWithinLevel(overviewSkill.xp,overviewSkill.level??1):undefined;
+ const overviewProgress=overviewSkill?.xp!==undefined?skillProgressWithinLevel(overviewSkill.id as SkillId,overviewSkill.xp,overviewSkill.level??1):undefined;
  const openEntry=(entry:SkillNavigatorEntry)=>{
   switch(entry.route){
    case 'combat':onCombat?.();break;
@@ -338,7 +338,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
   }
   const isSanctuary=entry.route==='sanctuary',isMastery=entry.route==='companion-mastery',isDiscipline=entry.route==='discipline';
   const level=entry.level??0;
-  const p=isMastery?{current:mastery.current,need:mastery.need}:entry.xp===undefined?undefined:isDiscipline?classCombatSkillProgressWithinLevel(entry.xp,level):entry.id==='exploration'?explorationSkillProgressWithinLevel(state):progressWithinLevel(entry.xp,level);
+  const p=isMastery?{current:mastery.current,need:mastery.need}:entry.xp===undefined?undefined:isDiscipline?classCombatSkillProgressWithinLevel(entry.xp,level):entry.id==='exploration'?explorationSkillProgressWithinLevel(state):skillProgressWithinLevel(entry.id as SkillId,entry.xp,level);
   const ratio=isSanctuary?Math.min(1,level/3):level>=100?1:p?Math.min(1,p.current/Math.max(1,p.need)):0;
   const anticipation=p&&level<100?progressAnticipation(p.current,p.need,{nearAt:.92,urgentAt:.98}):undefined;
   const skillRow=entry.route==='skill'?state.skills.find(row=>row.skillId===entry.id):undefined;

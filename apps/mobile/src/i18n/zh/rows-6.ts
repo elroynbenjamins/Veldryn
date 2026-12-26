@@ -2391,7 +2391,7 @@ export const ZH_ROWS_6:Readonly<Record<string,string>>={
  "CONFIRMED STAT TREE BONUSES":"已确认的属性树加成",
  "YOUR STAT TREE BONUSES":"你的属性树加成",
  "Nothing yet. Every path starts at the centre; open one and take its first node.":"暂无内容。每条路径都从中心开始；打开一条并选取其第一个节点。",
- "Changes from the latest five versions.":"最近五个版本的更改。",
+ "Changes from the latest eight versions.":"最近八个版本的更改。",
  "RELEASES":"版本",
  "Version {version}, update available":"版本{version}，有可用更新",
  "No release notes available":"暂无更新说明",

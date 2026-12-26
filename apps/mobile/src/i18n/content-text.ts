@@ -1,5 +1,6 @@
 import {useCallback} from 'react';
 import {accountText} from './account';
+import {storeComparisonText} from './store-comparison';
 import {companionContent} from './companions';
 import {ITEMS} from '../content/items';
 import {RECIPES} from '../content/skills';
@@ -37,7 +38,7 @@ const gearContent:Lookup=(language,source)=>gearName(language,source)??source;
 /** Asked in this order. Companion copy is last because it also rewrites upper-case labels. */
 const LOOKUPS:readonly Lookup[]=[
  localizeGameplay,itemContent,(language,source)=>craftingDetailContent(language,source,value=>value??''),
- accountText,progressionText,profileText,journalAchievementDisplayTitle,textA,textB,textC,textD,creationText,questJournalText,socialLabel,contentName,gearContent,companionContent,
+ storeComparisonText,accountText,progressionText,profileText,journalAchievementDisplayTitle,textA,textB,textC,textD,creationText,questJournalText,socialLabel,contentName,gearContent,companionContent,
 ];
 /** The translation of an authored English text from whichever catalog holds it, or undefined.
  * For content fields and error sentences that several screens share; a screen's own literals use its own catalog. */

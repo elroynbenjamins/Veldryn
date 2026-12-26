@@ -1,13 +1,13 @@
 import {contentText} from '../i18n/content-text';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {gameErrorText} from '../i18n/game-error-text';
-import {useMemo,useRef,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Image,Keyboard,KeyboardAvoidingView,Platform,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewInstance} from 'react-native';
 import {GooglePlayCommercePanel,type CosmeticCommerce} from '../components/GooglePlayCommercePanel';
 import {GameButton} from '../components/GameButton';
 import {LineworkIcon} from '../components/LineworkIcon';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
-import {DisclosureV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
+import {TabsV2} from '../components/GameUiV2';
 import {recentScreenText} from '../i18n/recent-screens';
 import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
 import {StoreCosmeticsCatalog} from '../components/StoreCosmeticsCatalog';
@@ -38,17 +38,18 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const a=(text:string)=>accountText(state.settings.language,text);
  const {width,fontScale}=useWindowDimensions();
- const stackRedeem=state.settings.language==='de'&&(width<=380||Math.max(fontScale,state.settings.textScale)>=1.2);
+ const stackRedeem=width<360||Math.max(fontScale,state.settings.textScale)>=1.25||(state.settings.language==='de'&&width<=380);
  const cosmeticCopy=(source:string)=>profileText(state.settings.language,source);
  const [section,setSection]=useState<StoreSection>('Memberships');
  const scrollRef=useRef<ScrollViewInstance>(null);
- const changeSection=(next:StoreSection)=>{setSection(next);scrollRef.current?.scrollTo({y:0,animated:false});};
+ const changeSection=(next:StoreSection)=>{Keyboard.dismiss();setSection(next);scrollRef.current?.scrollTo({y:0,animated:false});};
  const [cosmeticCommerce,setCosmeticCommerce]=useState<CosmeticCommerce|null>(null);
- const [showPromoCode,setShowPromoCode]=useState(false);
  const [code,setCode]=useState(''),[status,setStatus]=useState(''),[redeeming,setRedeeming]=useState(false);
  const [receipt,setReceipt]=useState<RedeemCodeReceipt|null>(null);
  const redeemFlight=useRef(false);
- const keepRedeemVisible=()=>setTimeout(()=>scrollRef.current?.scrollToEnd({animated:true}),Platform.OS==='android'?180:80);
+ const redeemY=useRef(0),redeemFocused=useRef(false);
+ const keepRedeemVisible=useCallback(()=>{if(redeemFocused.current)scrollRef.current?.scrollTo({y:Math.max(0,redeemY.current-8),animated:!state.settings.reduceMotion});},[state.settings.reduceMotion]);
+ useEffect(()=>{const listener=Keyboard.addListener('keyboardDidShow',keepRedeemVisible);return()=>listener.remove();},[keepRedeemVisible]);
  const redeem=async()=>{
   const normalized=code.trim().toUpperCase();
   if(!normalized||redeemFlight.current||!onRedeemCode)return;
@@ -64,28 +65,25 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
  return <>
   <KeyboardAvoidingView style={s.screen} behavior={Platform.OS==='ios'?'padding':'height'} keyboardVerticalOffset={0}>
    <ScrollView ref={scrollRef} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
-    <View style={s.hero}>
-     <ScreenTitleV2 title={a('The Realm Store')} domain="events" summary={a('Permanent upgrades and optional Supporter benefits.')} trailing={<View pointerEvents="none" style={s.heroAccent}><LineworkIcon name="skills" size={34} tint={gameplayAccentV2(C,'events')}/></View>}/>
-     <Text style={s.heroFooter}>{recentScreenText(state.settings.language,'No paid premium currency · no paid PvP power')}</Text>
-    </View>
+    <Text accessibilityRole="header" style={s.title}>{a('The Realm Store')}</Text>
     {STORE_COSMETICS_VISIBLE?<View accessibilityLabel={cosmeticCopy("Store categories")}><TabsV2 domain="events" active={section} onChange={changeSection} options={[{id:'Memberships' as const,label:cosmeticCopy('Memberships')},{id:'Cosmetics' as const,label:cosmeticCopy('Cosmetics')}]}/></View>:null}
+    {section==='Memberships'?<View style={s.redeemContent} onLayout={event=>{redeemY.current=event.nativeEvent.layout.y;}}>
+     <Text accessibilityRole="header" style={s.redeemTitle}>{a('Redeem code')}</Text>
+     <Text style={s.redeemDescription}>{a('Enter a promotional code from an official VELDRYN announcement or event.')}</Text>
+     <View style={[s.redeemRow,stackRedeem&&s.redeemStack]}>
+      <TextInput accessibilityLabel={a('Redeem code')} autoCapitalize="characters" autoCorrect={false} maxLength={64} value={code}
+       editable={!redeeming} onFocus={()=>{redeemFocused.current=true;keepRedeemVisible();}} onBlur={()=>{redeemFocused.current=false;}} onSubmitEditing={()=>void redeem()} returnKeyType="done"
+       onChangeText={value=>{setCode(value.replace(/\s/g,''));setStatus('')}}
+       placeholder={recentScreenText(state.settings.language,'Enter code')} placeholderTextColor={C.muted} style={[s.codeInput,stackRedeem&&s.codeInputStack]}/>
+      <GameButton compact style={s.redeemButton} loading={redeeming} title={redeeming?a('Checking…'):a('Redeem')} disabled={!code.trim()||redeeming||!onRedeemCode} onPress={()=>void redeem()}/>
+     </View>
+     {!onRedeemCode?<Text style={s.redeemStatus}>{a('Code redemption will be available when Live-Ops redemption is enabled.')}</Text>:null}
+     {status?<Text accessibilityLiveRegion="polite" style={[s.redeemStatus,{color:gameplayAccentV2(C,'events')}]}>{status}</Text>:null}
+    </View>:null}
     <View style={section==='Memberships'?s.visible:s.hidden}>
      <GooglePlayCommercePanel state={state} onChange={onChange} online={online} onRefreshCommerce={onRefreshCommerce} onCosmeticCommerceReady={setCosmeticCommerce}/>
-     <DisclosureV2 title={a('Redeem code')} expanded={showPromoCode} onToggle={()=>setShowPromoCode(value=>!value)}>
-      <View style={s.redeemContent}>
-       <Text style={s.redeemDescription}>{a('Enter a promotional code from an official VELDRYN announcement or event.')}</Text>
-       <View style={[s.redeemRow,stackRedeem&&s.redeemStack]}>
-        <TextInput accessibilityLabel={a('Redeem code')} autoCapitalize="characters" autoCorrect={false} maxLength={64} value={code}
-         onFocus={keepRedeemVisible} onSubmitEditing={()=>void redeem()} returnKeyType="done"
-         onChangeText={value=>{setCode(value.replace(/\s/g,''));setStatus('')}}
-         placeholder={recentScreenText(state.settings.language,'Enter code')} placeholderTextColor={C.muted} style={[s.codeInput,stackRedeem&&s.codeInputStack]}/>
-        <GameButton compact loading={redeeming} title={redeeming?a('Checking…'):a('Redeem')} disabled={!code.trim()||redeeming||!onRedeemCode} onPress={()=>void redeem()}/>
-       </View>
-       {!onRedeemCode?<Text style={s.redeemStatus}>{a('Code redemption will be available when Live-Ops redemption is enabled.')}</Text>:null}
-       {status?<Text accessibilityLiveRegion="polite" style={[s.redeemStatus,{color:gameplayAccentV2(C,'events')}]}>{status}</Text>:null}
-      </View>
-     </DisclosureV2>
     </View>
+    <Text style={s.heroFooter}>{recentScreenText(state.settings.language,'No paid premium currency · no paid PvP power')}</Text>
     {STORE_COSMETICS_VISIBLE&&section==='Cosmetics'?<StoreCosmeticsCatalog state={state} priceOf={cosmeticCommerce?.priceOf} onBuy={cosmeticCommerce?.buy} buying={cosmeticCommerce?.buying}/>:null}
    </ScrollView>
   </KeyboardAvoidingView>
@@ -108,21 +106,21 @@ export function StoreScreen({state,onChange,online=false,onRefreshCommerce,onRed
 }
 function styles(C:ThemeColors){return StyleSheet.create({
  screen:{flex:1},
- root:{padding:spacing.md,gap:12,paddingBottom:110},
+ root:{padding:spacing.md,gap:8,paddingBottom:110},
  visible:{gap:12},hidden:{display:'none'},
- hero:{gap:8,paddingBottom:12,borderBottomWidth:1,borderBottomColor:C.line},
- heroAccent:{opacity:.5},
+ title:{...typography.title,color:C.text},
  heroFooter:{...typography.caption,fontWeight:'700',color:C.good},
- redeemContent:{gap:8,paddingTop:9,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line},
+ redeemContent:{gap:5,padding:8,borderWidth:1,borderColor:C.lineStrong,borderRadius:10,backgroundColor:C.panel},
+ redeemTitle:{...typography.bodyStrong,color:C.text},redeemButton:{minHeight:48},
  redeemDescription:{...typography.caption,color:C.muted,lineHeight:18},
  redeemRow:{flexDirection:'row',alignItems:'center',gap:8},
  redeemStack:{flexDirection:'column',alignItems:'stretch'},codeInputStack:{flex:0,width:'100%'},
- codeInput:{flex:1,minWidth:0,minHeight:44,borderWidth:1,borderColor:C.line,borderRadius:10,paddingHorizontal:12,fontSize:15,fontWeight:'700',color:C.text,backgroundColor:C.inputBg},
+ codeInput:{flex:1,minWidth:0,minHeight:48,borderWidth:1,borderColor:C.line,borderRadius:10,paddingHorizontal:12,fontSize:15,fontWeight:'700',color:C.text,backgroundColor:C.inputBg},
  redeemStatus:{...typography.caption,color:C.muted,lineHeight:17},
- receiptBody:{gap:14,paddingTop:6},
+ receiptBody:{gap:10,paddingTop:4},
  receiptMessage:{...typography.body,color:C.muted,lineHeight:21},
  rewardList:{gap:8},
- rewardRow:{minHeight:62,flexDirection:'row',alignItems:'center',gap:12,padding:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel2},
+ rewardRow:{minHeight:56,flexDirection:'row',alignItems:'center',gap:12,padding:10,borderWidth:1,borderColor:C.line,borderRadius:12,backgroundColor:C.panel2},
  rewardIconShell:{width:42,height:42,alignItems:'center',justifyContent:'center',borderRadius:10,backgroundColor:C.inputBg,borderWidth:StyleSheet.hairlineWidth,borderColor:C.lineStrong},
  rewardIcon:{width:36,height:36},
  rewardLabel:{...typography.body,flex:1,minWidth:0,color:C.text,fontWeight:'800'},

@@ -164,6 +164,7 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
         "category": "Server & Performance",
         "entries": [
           "Less waiting for scouting, events and social badges, with fewer requests in the background.",
+          "Optimized oversized co-op role badge artwork for its in-game display size, keeping the original masters and reducing the shipped visual footprint.",
           "Collecting a long hunt with a goal takes less work on the server.",
           "Long hunts, next-action goal checks and equipment selection are more efficient while keeping deterministic rewards and existing settlement boundaries.",
           "Reduced repeated background requests and redundant receipt state reloads; compatible clients use more compact conflict responses and retain exact retry behavior.",

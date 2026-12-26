@@ -23,7 +23,7 @@ import {loadOnlineGuildTokenShop} from '../online/guild-token-shop';
 import {radii,spacing,typography,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
 
-export function OnlineGuildCustomizationPanel({onDirtyChange,onAppearanceSaved}:{onDirtyChange?:(dirty:boolean)=>void;onAppearanceSaved?:()=>void}={}){
+export function OnlineGuildCustomizationPanel({onDirtyChange,onAppearanceSaved,onSavingChange}:{onDirtyChange?:(dirty:boolean)=>void;onAppearanceSaved?:()=>void;onSavingChange?:(saving:boolean)=>void}={}){
  const language=useGameLanguage();
  const st=useSocialText();
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -51,6 +51,8 @@ export function OnlineGuildCustomizationPanel({onDirtyChange,onAppearanceSaved}:
 
  useEffect(()=>{onDirtyChange?.(appearanceDirty||tagDirty);},[appearanceDirty,tagDirty,onDirtyChange]);
  useEffect(()=>()=>onDirtyChange?.(false),[onDirtyChange]);
+ useEffect(()=>{onSavingChange?.(busy&&loaded)},[busy,loaded,onSavingChange]);
+ useEffect(()=>()=>onSavingChange?.(false),[onSavingChange]);
  if(!loaded)return <Panel><SectionHeadingV2 domain="social">{st("Guild customization")}</SectionHeadingV2>{busy?<LoadingState compact/>:<GameButton title={st('Retry')} tone="secondary" onPress={load}/>}</Panel>;
  if(!guild)return <Panel><SectionHeadingV2 domain="social">{st("Guild customization")}</SectionHeadingV2><Text style={s.help}>{st("Join or create a guild before choosing guild visuals.")}</Text></Panel>;
  const colorLocked=!colorEditingAllowed;

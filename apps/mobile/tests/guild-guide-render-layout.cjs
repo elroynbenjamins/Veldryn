@@ -13,6 +13,7 @@ const deps={
  'react-native-safe-area-context':{useSafeAreaInsets:()=>({top:24,bottom:16,left:0,right:0})},
  'react-native':{Modal:'Modal',Pressable:'Pressable',ScrollView:'ScrollView',StyleSheet:{create:x=>x,absoluteFill:{},hairlineWidth:1},Text:'Text',View:'View'},
  '../i18n/guild-detailed-guide-locales':{localizedGuildDetailedGuide:(_language,id)=>guides[id]},
+ '../i18n/guild-navigation-ui':{guildNavigationText:(_language,label)=>label},
  '../i18n/guild-guide-library':{guildGuideLibraryText:(_language,label)=>label,guildGuideSectionTitle:(_language,_id,title)=>title},
  '../i18n/GameLanguageProvider':{useGameLanguage:()=>'nl'},
  '../theme/ThemeContext':{useGameTheme:()=>C},

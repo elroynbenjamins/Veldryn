@@ -12,8 +12,9 @@ function load(role){
 }
 (async()=>{
  for(const role of ['leader','officer','member']){
-  let renderer,pending=null;const receivePending=count=>{pending=count};await act(async()=>{renderer=create(React.createElement(load(role),{onPendingRequestsChange:receivePending}))});
+  let renderer,pending=null;const receivePending=count=>{pending=count};await act(async()=>{renderer=create(React.createElement(load(role),{onPendingRequestsChange:receivePending,compactNavigation:true}))});
   assert.equal(pending,role==='member'?null:1,'pending count comes only from authorized loaded applications');
+  assert.equal(renderer.root.findByType('TabsV2').props.options.find(row=>row.id==='Requests').label,'Requests','compact view does not repeat the leadership shortcut pending count');
   const buttons=()=>renderer.root.findAllByType('GameButton');
   assert.ok(!buttons().some(button=>/Leave Guild|Disband Guild/.test(button.props.title)),'destructive controls are absent from member browsing');
   assert.equal(renderer.root.findAllByType('CompactPlayerIdentity').length,2);

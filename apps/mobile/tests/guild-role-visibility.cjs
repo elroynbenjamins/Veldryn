@@ -134,6 +134,7 @@ async function checkAppearance(){
     await act(async()=>renderer.root.findByType('Appearance').props.onDirtyChange(true));
     await act(async()=>nav().props.onChange('Home'));assert.equal(nav().props.value,'Appearance','dirty draft remains until confirmation');
     assert.equal(lastAlert[0],'Discard unsaved guild changes?');
+    assert.equal(lastAlert[2][0].style,'cancel');assert.equal(nav().props.value,'Appearance','cancel leaves the draft in place');
     await act(async()=>lastAlert[2][1].onPress());assert.equal(nav().props.value,'Home','confirmed discard leaves appearance');
    }
    await act(async()=>nav().props.onChange('Roster'));

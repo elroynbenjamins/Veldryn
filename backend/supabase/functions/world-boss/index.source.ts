@@ -10,12 +10,14 @@
  *       {"mode":"all"}  or  {"mode":"accounts","accounts":["<uuid>",...]}
  *     A tester list may carry "testing":{"unlimitedAttempts":true}: no limit of three attempts until the release.
  * Without the row the function answers 404 `feature_disabled` to everyone.
+ * An allowed account then passes the same app-version and maintenance gate as gameplay and co-op.
  * Secret `WORLD_BOSS_CHEST_SECRET` (64 hex characters) decides chest rolls and
  * must never change while an event is open.
  */
 import postgres from 'npm:postgres@3.4.3';
 import type {WorldBossPgV110,WorldBossSqlV110} from '../../../src/server/combat/v2/world-boss-store-pg-v110';
 import {createWorldBossLiveRuntimeV112} from '../../../online/world-boss-runtime-live-v112';
+import {releasePolicyLoader,withReleaseGate} from '../../../online/release-gate';
 import {LIVE_MODE_GATE_KEYS_V1,TESTER_GATE_SQL_V1,parseTesterGateV1,testerGateAllowsV1,testerGateTestingV1,type TesterGateV1} from '../../../online/tester-gate-v1';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[89ab0-9a-f]{12}$/i;
@@ -47,6 +49,7 @@ const pg:WorldBossPgV110|null=client?{...sqlOn(client as unknown as Conn),
   }finally{conn.release();}
  }}:null;
 const runtime=pg&&chestSecret?createWorldBossLiveRuntimeV112({pg,chestSecret}):null;
+const releasePolicies=releasePolicyLoader(url,anonKey);
 
 deno.serve(async(req)=>{
  if(!flag())return reject(404,'feature_disabled');
@@ -68,7 +71,13 @@ deno.serve(async(req)=>{
   accountId=identity.id.toLowerCase();
  }catch{return reject(503,'world_boss_unavailable');}
  // A tester-only release answers everyone else exactly as if the feature did not exist.
- if(!testerGateAllowsV1(gate,accountId))return reject(404,'feature_disabled');
+ const allowed=gate;
+ if(!testerGateAllowsV1(allowed,accountId))return reject(404,'feature_disabled');
+ return withReleaseGate(request=>runCommand(request,allowed,accountId),releasePolicies)(req);
+});
+
+async function runCommand(req:Request,gate:TesterGateV1,accountId:string):Promise<Response>{
+ if(!runtime)return reject(503,'world_boss_not_configured');
  if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return reject(415,'invalid_content_type');
  let body:unknown;
  try{
@@ -84,4 +93,4 @@ deno.serve(async(req)=>{
   console.error('world_boss_command_failed',error instanceof Error?error.message:'unknown');
   return reject(503,'world_boss_unavailable');
  }
-});
+}

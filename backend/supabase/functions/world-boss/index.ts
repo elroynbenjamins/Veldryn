@@ -62075,6 +62075,26 @@ var CHRONICLE_SNAPSHOT_KEYS = ["charactersOwned", "highestCombatLevel", "petsOwn
 var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "recordedActiveDays", "longestActiveStreak", "charactersCreated", "craftingActions", "scoutingClaims", "explorationRoutesCompleted", "explorationSurveysCompleted", "companionMissionsCompleted", "companionTrainingCompleted", "dungeonCompletions", ...CHRONICLE_DURATION_KEYS, ...CHRONICLE_SNAPSHOT_KEYS]);
 var snapshotKeys = new Set(CHRONICLE_SNAPSHOT_KEYS);
 
+// ../apps/mobile/src/core/app-release-policy.ts
+function compareVersions(a, b) {
+  const parts = (s) => s.trim().split(".").map((part) => Number.parseInt(part.replace(/\D.*$/, ""), 10) || 0);
+  const left = parts(a), right = parts(b);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference) return difference > 0 ? 1 : -1;
+  }
+  return 0;
+}
+function requiredAppVersion(policy2, now = Date.now()) {
+  return policy2.forceAfterMs !== void 0 && now >= policy2.forceAfterMs && compareVersions(policy2.latestVersion, policy2.minimumVersion) > 0 ? policy2.latestVersion : policy2.minimumVersion;
+}
+function appPolicyFromRow(data) {
+  if (![data.latest_version, data.minimum_version].every((value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value))) throw new Error("invalid_release_policy");
+  const forceAfterMs = data.force_after ? Date.parse(String(data.force_after)) : void 0;
+  if (forceAfterMs !== void 0 && !Number.isFinite(forceAfterMs)) throw new Error("invalid_release_policy");
+  return { latestVersion: String(data.latest_version), minimumVersion: String(data.minimum_version), forceAfterMs, title: String(data.title ?? data.update_title ?? "VELDRYN has been updated"), message: String(data.message ?? data.update_message ?? "This version is no longer supported. Update to continue your adventure."), maintenanceMode: data.maintenance_mode === true, maintenanceMessage: String(data.maintenance_message ?? "VELDRYN is temporarily unavailable while maintenance is completed.") };
+}
+
 // online/gameplay-tree-authority-v2.ts
 init_progression();
 
@@ -65197,8 +65217,8 @@ var worldBossSuppliesPortV112 = async ({ sql, eventId, accountId, track }) => {
   const loaded = await loadWorldBossSaveV112(sql, accountId, true);
   await writeWorldBossSaveV112(sql, accountId, loaded, spendWorldBossSuppliesV112(loaded.state, ev.rows[0].boss_id, track), { eventId, what: "supplies" });
   const counted = await sql.query("update world_boss_v110.events set camp_bundles=jsonb_set(camp_bundles,array[$2::text],to_jsonb(coalesce((camp_bundles->>$2)::int,0)+1)) where event_id=$1 returning camp_bundles,camp_goals", [eventId, track]);
-  const json2 = (v) => typeof v === "string" ? JSON.parse(v) : v;
-  const bundles = json2(counted.rows[0].camp_bundles), goals = json2(counted.rows[0].camp_goals);
+  const json3 = (v) => typeof v === "string" ? JSON.parse(v) : v;
+  const bundles = json3(counted.rows[0].camp_bundles), goals = json3(counted.rows[0].camp_goals);
   if (!Number.isSafeInteger(goals?.tier1At) || !Number.isSafeInteger(goals?.tier2At) || goals.tier1At < 1 || goals.tier2At <= goals.tier1At) return fail17("invalid_camp_goals");
   const levels = Object.fromEntries(TRACKS2.map((t) => [t, campLevel(bundles[t] ?? 0, goals)]));
   await sql.query("update world_boss_v110.events set camp_levels=$2::text::jsonb where event_id=$1", [eventId, JSON.stringify(levels)]);
@@ -65315,6 +65335,68 @@ function createWorldBossLiveRuntimeV112(deps) {
   });
 }
 
+// online/release-gate.ts
+var cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization,apikey,content-type,x-client-info,x-app-version,x-app-platform,x-veldryn-snapshot-mode,x-veldryn-snapshot-token", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Cache-Control": "no-store" };
+var json2 = (body, status) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+function withReleaseGate(handler, loadPolicies, now = Date.now) {
+  return async (request2) => {
+    if (request2.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (!request2.headers.get("authorization")?.match(/^Bearer (\S+)$/i)) return json2({ error: "auth_required" }, 401);
+    try {
+      const platform = request2.headers.get("x-app-platform");
+      const policies = await loadPolicies();
+      const rows3 = policies.filter((row) => platform && ["android", "other", "ios"].includes(platform) ? row.platform === platform : row.platform !== "ios");
+      if (!rows3.length || platform === "ios" && rows3.length !== 1) throw new Error("release_policy_unavailable");
+      const version = request2.headers.get("x-app-version") ?? "0.1.0";
+      for (const row of rows3) {
+        const policy2 = appPolicyFromRow(row);
+        if (policy2.maintenanceMode) return json2({ error: "app_maintenance", policy: row }, 503);
+        if (!/^\d+\.\d+\.\d+$/.test(version) || compareVersions(version, requiredAppVersion(policy2, now())) < 0) return json2({ error: "app_update_required", policy: row }, 426);
+      }
+    } catch {
+      return json2({ error: "release_policy_unavailable" }, 503);
+    }
+    const response = await handler(request2);
+    const headers = new Headers(response.headers);
+    Object.entries(cors).forEach(([key3, value]) => headers.set(key3, value));
+    return new Response(response.body, { status: response.status, headers });
+  };
+}
+var RELEASE_POLICY_TTL_MS = 3e4;
+function releasePolicyLoader(url2, publicKey, now = Date.now, ttlMs = RELEASE_POLICY_TTL_MS) {
+  let pending, good;
+  const load = async () => {
+    const at = now(), controller = new AbortController(), timer = setTimeout(() => controller.abort(), 5e3);
+    try {
+      const response = await fetch(`${url2}/rest/v1/app_release_policy?select=*`, { headers: { apikey: publicKey }, signal: controller.signal });
+      if (!response.ok) throw new Error("release_policy_unavailable");
+      const rows3 = await response.json();
+      if (!Array.isArray(rows3)) throw new Error("release_policy_unavailable");
+      if (usablePolicies(rows3)) good = { rows: rows3, at };
+      return rows3;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  return () => {
+    const age = good ? now() - good.at : Infinity;
+    if (good && age >= 0 && age < ttlMs) return Promise.resolve(good.rows);
+    if (!pending) pending = load().finally(() => {
+      pending = void 0;
+    });
+    return pending;
+  };
+}
+function usablePolicies(rows3) {
+  if (!rows3.length) return false;
+  try {
+    for (const row of rows3) appPolicyFromRow(row);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // online/tester-gate-v1.ts
 var LIVE_MODE_GATE_KEYS_V1 = {
   world_boss: "feature.world_boss.live",
@@ -65392,6 +65474,7 @@ var pg = client ? {
   }
 } : null;
 var runtime = pg && chestSecret ? createWorldBossLiveRuntimeV112({ pg, chestSecret }) : null;
+var releasePolicies = releasePolicyLoader(url, anonKey);
 deno.serve(async (req2) => {
   if (!flag()) return reject2(404, "feature_disabled");
   if (req2.method !== "POST") return reject2(405, "method_not_allowed");
@@ -65418,7 +65501,12 @@ deno.serve(async (req2) => {
   } catch {
     return reject2(503, "world_boss_unavailable");
   }
-  if (!testerGateAllowsV1(gate, accountId)) return reject2(404, "feature_disabled");
+  const allowed3 = gate;
+  if (!testerGateAllowsV1(allowed3, accountId)) return reject2(404, "feature_disabled");
+  return withReleaseGate((request2) => runCommand(request2, allowed3, accountId), releasePolicies)(req2);
+});
+async function runCommand(req2, gate, accountId) {
+  if (!runtime) return reject2(503, "world_boss_not_configured");
   if (!req2.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return reject2(415, "invalid_content_type");
   let body;
   try {
@@ -65435,4 +65523,4 @@ deno.serve(async (req2) => {
     console.error("world_boss_command_failed", error instanceof Error ? error.message : "unknown");
     return reject2(503, "world_boss_unavailable");
   }
-});
+}

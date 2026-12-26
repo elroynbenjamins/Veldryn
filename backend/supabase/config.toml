@@ -484,3 +484,11 @@ enabled = true
 # Scheduler-only. The handler requires the x-veldryn-worker-secret header.
 verify_jwt = false
 entrypoint = "./functions/apple-notification-worker/index.ts"
+
+# Dedicated production Party formation candidate: deliberately not enabled or
+# included in standard deploy workflows. Explicit owner-approved release only;
+# its handler pins the production project, verifies Auth and release policy.
+[functions.party-formation]
+enabled = false
+verify_jwt = false
+entrypoint = "./functions/party-formation/index.ts"

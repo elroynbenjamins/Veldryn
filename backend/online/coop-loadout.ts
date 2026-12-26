@@ -28,6 +28,7 @@ import type {LoadoutSkillsV2} from '../src/server/combat/skill-selection-contrac
 import {compileServerSkillBuildV2} from '../src/server/combat/v2/skill-effects';
 import {readEncounterTreeV2,encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {GameplayError} from './gameplay';
+import {assertPartyEventMitigationStatsV1,type PartyEventMitigationPolicyV1} from '../src/server/party/party-event-mitigation-v1';
 
 export const ONLINE_COOP_BALANCE_VERSION='online-coop-loadout-v1';
 export function onlineCoopConsumablePolicy(tier:number){return dungeonConsumablePolicy(tier);}
@@ -46,7 +47,7 @@ function referenceStats(classId:ClassId){
 
 /** Only call with a state loaded from online_game_states by the trusted server.
  * HTTP callers supply a selection/revision, never this state or its stats. */
-export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2,selectedSkills?:LoadoutSkillsV2,effectFamilies?:readonly string[]):AuthoritativeLoadoutRecord{
+export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version:number,confirmedTree?:ConfirmedTreeEffectsV2,selectedSkills?:LoadoutSkillsV2,effectFamilies?:readonly string[],partyMitigationPolicy?:PartyEventMitigationPolicyV1):AuthoritativeLoadoutRecord{
  const character=state.character?rebaseCombatCharacter(state.character):null;if(!character)throw new Error('character_required');
  if(!Number.isSafeInteger(version)||version<1)throw new Error('invalid_game_version');
  if(confirmedTree&&Object.values(confirmedTree).some(value=>value!==0))assertEquippedCopyCustody(state);
@@ -55,6 +56,8 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  // Empty allocations keep the legacy calibration and publication hash exact.
  const treeEffects=confirmedTree&&Object.values(confirmedTree).some(value=>value!==0)?confirmedTree:undefined;
  const kit=launchPlayer(definition.name,25),reference=referenceStats(character.classId),actual=effectiveStats(state,treeEffects),combatScalingLevel=legacyCharacterLevelFromXp(character.xp),levelScale=combatScalingLevel/25;
+ const partyEventMitigation=partyMitigationPolicy===undefined?undefined:{policy:partyMitigationPolicy,ward:Math.min(1,actual.ward),penetration:Math.min(1,actual.penetration)};
+ if(partyEventMitigation)assertPartyEventMitigationStatsV1(partyEventMitigation);
  const bonus=activeEquipmentBuildStats(state),tree=projectConfirmedTreeEffectsV2(confirmedTree);
  const permanentDamageReduction=Math.max(0,1-characterPermanentMultipliers(state).incomingDamageMultiplier);
  // Ability Power is a marginal tree contribution, not a second application
@@ -95,7 +98,7 @@ export function deriveOnlineCoopLoadout(accountId:string,state:GameState,version
  if(companionId&&!combatCompanion)throw new Error('missing_companion_progress');
  const rating=combatPowerRating(state,treeEffects);
  const record:AuthoritativeLoadoutRecord={accountId,characterId:character.id,classId:character.classId,loadoutId:'current',revision:version,characterLevel:character.level,combatPower:rating.total,...(rating.unadjustedTotal!==rating.total?{unadjustedCombatPower:rating.unadjustedTotal}:{}),combatScalingLevel,
-  dungeonUnlocked:true,legalEquipment,capabilities,abilities:structuredClone(kit.abilities),stats:{
+  dungeonUnlocked:true,legalEquipment,capabilities,...(partyEventMitigation?{partyEventMitigation}:{}),abilities:structuredClone(kit.abilities),stats:{
    characterId:character.id,classId:character.classId,displayName:character.name,bodyPresentation:character.bodyPresentation??'male',level:character.level,
    ...(combatCompanion?{combatCompanion:structuredClone(combatCompanion)}:{}),
    maxHp:kit.stats.maxHp*actual.hp/reference.hp*levelScale,
@@ -158,7 +161,7 @@ export function coopSavedSkillCompilerAvailableV2():boolean{
 export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string,args:Record<string,unknown>)=>Promise<T>;statTreeAuthorityFromMs?:number;coopSkillTreeAuthorityFromMs?:number;coopKeystoneAuthorityFromMs?:number},accountId:string,state:GameState,version:number,serverNow:number,
  /** The activity whose assigned build the character brings. Every dungeon entry point uses the default; a caller
   * that is not a dungeon passes null and the character comes as it stands. */
- activity:ActivityLoadoutCategory|null='dungeon'){
+ activity:ActivityLoadoutCategory|null='dungeon',partyMitigationPolicy?:PartyEventMitigationPolicyV1){
  const treeActive=encounterTreeAuthorityActiveV2(services,serverNow);
  const skillsActive=encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.coopSkillTreeAuthorityFromMs},serverNow);
  if(skillsActive&&!treeActive)throw Error('coop_choice_skills_requires_tree_authority');
@@ -171,7 +174,7 @@ export async function deriveOnlineCoopSavedLoadout(services:{rpc:<T>(name:string
  // Queue, ready check, rematch and the published echo all come through here, so they agree on the same build.
  const fighting=activity?activityBuildStateV1(state,activity).state:state;
  return deriveOnlineCoopLoadout(accountId,fighting,version,tree?.effects,skillsActive?tree?.skills:undefined,
-  keystonesActive?tree?.effectFamilies:undefined);
+  keystonesActive?tree?.effectFamilies:undefined,partyMitigationPolicy);
 }
 export function onlineCoopLoadoutHash(record:AuthoritativeLoadoutRecord):string{
  const canonical=(value:unknown):string=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':value!==null&&typeof value==='object'?'{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonical((value as Record<string,unknown>)[key])).join(',')+'}':JSON.stringify(value);

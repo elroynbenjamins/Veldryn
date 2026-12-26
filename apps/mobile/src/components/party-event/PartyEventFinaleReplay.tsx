@@ -3,7 +3,7 @@ import {countText} from '../../i18n/context-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,StyleSheet,Text,View} from 'react-native';
 import {
- PARTY_EVENT_FINALE_TIERS,partyEventClock,partyFinaleReplayTiers,partyFinaleScript,partyEventCanonicalClassId,partyEventReplayFormation,partyEventFormationReplay,type PartyEventInstance,type PartyFinaleReplayBeat,type PartyFinaleReplayTier,
+ PARTY_EVENT_FINALE_TIERS,partyEventClock,partyFinaleReplayTiers,partyFinaleScript,partyEventCanonicalClassId,partyEventReplayDisplayName,partyEventReplayFormation,partyEventFormationReplay,type PartyEventInstance,type PartyFinaleReplayBeat,type PartyFinaleReplayTier,
 } from '../../core/party-events-live';
 import {PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY,partyEventBossMoveName} from '../../content/party-event-content';
 import {partyEventBossPortraitArt,partyEventFamilyTint,PARTY_EVENT_BANNER_INK as INK} from '../../theme/party-event-art';
@@ -63,7 +63,7 @@ function LegacyPartyEventFinaleReplay({event,visible,onClose,gl,n,encounter}:Rep
  const C=useGameTheme(),r=useMemo(()=>styles(C),[C]),motion=useMotionEnabled(false,visible);
  const fights=useMemo(()=>partyFinaleReplayTiers(encounter?[encounter.replay as PartyFinaleReplayTier]:event.finale?.replay),[encounter,event.finale?.replay]);
  const script=useMemo(()=>partyFinaleScript(fights),[fights]);
- const names=useMemo(()=>new Map(event.members.map(member=>[member.accountId,member.name] as const)),[event.members]);
+ const names=useMemo(()=>new Map(event.members.map(member=>[member.accountId,partyEventReplayDisplayName(event,member.accountId,!!encounter)??member.name] as const)),[event,encounter]);
  const roles=useMemo(()=>new Map((event.finale?.contributions??[]).map(row=>[row.accountId,row.role] as const)),[event.finale?.contributions]);
  const boss=encounter?.enemy?gl(encounter.enemy):capital(gl(PARTY_EVENT_FAMILY_COPY[event.family].boss)),art=encounter?undefined:partyEventBossPortraitArt(event.family),tint=partyEventFamilyTint(event.family);
  const [at,setAt]=useState(0),[paused,setPaused]=useState(false),[stageWidth,setStageWidth]=useState(0);

@@ -8,6 +8,7 @@ set local veldryn.monday_party_attestation='NOT_VERIFIED';
 do $launch$
 declare
  g public.ops_remote_config%rowtype; t private.party_event_testing_v1%rowtype; p public.parties%rowtype;
+ v_party_ids uuid[]; v_roster_count integer; v_distinct_count integer;
  v_monday timestamptz:='2026-12-28T00:00:00Z';v_now timestamptz:=now();
  v_enabled boolean;v_mitigation boolean;
 begin
@@ -19,16 +20,30 @@ begin
  if not found or g.enabled is distinct from true or g.exposure<>'server_only' or g.value_type<>'json' or g.rollout_percent<>100
    or g.active_from is not null or g.active_until is not null or g.current_value->>'mode' is distinct from 'accounts'
    or jsonb_typeof(g.current_value->'accounts') is distinct from 'array' or g.current_value#>'{testing,refundable}' is distinct from 'true'::jsonb then raise exception 'PARTY_SELECTED_POLICY_CHANGED';end if;
- if jsonb_array_length(g.current_value->'accounts')<>4 or (select count(*) from private.live_mode_testers_v1 where mode='party_events' and settled_at is null)<>4
+ if jsonb_array_length(g.current_value->'accounts')<>6 or (select count(*) from private.live_mode_testers_v1 where mode='party_events' and settled_at is null)<>6
    or exists(select 1 from private.live_mode_testers_v1 l where l.mode='party_events' and l.settled_at is null and not (g.current_value->'accounts' ? l.account_id::text)) then raise exception 'PARTY_SELECTED_COHORT_CHANGED';end if;
  -- Same tester serialization as both start lanes. No party action is made.
  perform private.party_event_one_at_a_time_v1();
- if (select count(*) from public.parties where short_name='FROST' and status='active')<>1 then raise exception 'PARTY_FROST_CHANGED';end if;
- select * into p from public.parties where short_name='FROST' and status='active' for update;
- if not (g.current_value->'accounts' ? p.leader_account_id::text) or (select count(*) from public.party_members where party_id=p.id and left_at is null)<>4
+ -- Both current approved parties must be exact, disjoint and complete.
+ -- Lock the parent rows in stable ID order, as ordinary join/leave writers do.
+ select array_agg(x.id order by x.id) into v_party_ids from (
+  select id from public.parties where short_name in ('FROST','PUSH') and status='active' order by id for update
+ ) x;
+ if coalesce(cardinality(v_party_ids),0)<>2
+   or (select count(*) from public.parties where id=any(v_party_ids) and short_name='FROST')<>1
+   or (select count(*) from public.parties where id=any(v_party_ids) and short_name='PUSH')<>1
+ then raise exception 'PARTY_SELECTED_PARTIES_CHANGED';end if;
+ for p in select * from public.parties where id=any(v_party_ids) order by id loop
+  if not (g.current_value->'accounts' ? p.leader_account_id::text)
+   or (select count(*) from public.party_members where party_id=p.id and left_at is null)<>(case p.short_name when 'FROST' then 4 when 'PUSH' then 2 end)
    or exists(select 1 from public.party_members m where m.party_id=p.id and m.left_at is null and (not (g.current_value->'accounts' ? m.account_id::text) or not exists(select 1 from public.online_game_states s where s.account_id=m.account_id)))
    or not exists(select 1 from public.party_members m where m.party_id=p.id and m.account_id=p.leader_account_id and m.left_at is null)
- then raise exception 'PARTY_FROST_ROSTER_CHANGED';end if;
+  then raise exception 'PARTY_SELECTED_ROSTER_CHANGED';end if;
+ end loop;
+ select count(*),count(distinct account_id) into v_roster_count,v_distinct_count from public.party_members
+ where party_id=any(v_party_ids) and left_at is null;
+ if v_roster_count<>6 or v_distinct_count<>6 then raise exception 'PARTY_SELECTED_ROSTER_OVERLAP';end if;
+ if v_now<v_monday then raise exception 'PARTY_MONDAY_ADMISSION_OUTSIDE_DAY';end if;
  select * into t from private.party_event_testing_v1 where id=1 for update;
  if not found or not exists(select 1 from private.party_weekly_event_gate_v2 where id=1) or not exists(select 1 from private.party_event_leaderboard_gate_v2 where id=1) or not exists(select 1 from public.party_sigil_shop_settings_v1 where singleton) then raise exception 'PARTY_GATE_SINGLETON_MISSING';end if;
  select enabled,mitigation_enabled into v_enabled,v_mitigation from private.party_event_formation_settings_v1 where singleton for update;
@@ -41,13 +56,14 @@ begin
  end if;
  if v_now<v_monday or v_now>=v_monday+interval '1 day' then raise exception 'PARTY_MONDAY_ADMISSION_OUTSIDE_DAY';end if;
  if coalesce(v_enabled,false) or coalesce(v_mitigation,false) or exists(select 1 from private.party_weekly_event_instances_v2)
+   or exists(select 1 from private.party_event_test_payouts_v1)
    or exists(select 1 from private.live_mode_test_ledger_v1 where mode='party_events' and settlement_id is null)
    or exists(select 1 from private.party_weekly_event_gate_v2 where id=1 and enabled)
  then raise exception 'PARTY_FIRST_EVENT_HISTORY_OR_GATE_PRESENT';end if;
  if g.current_value#>'{testing,unlimitedAttempts}' not in ('true'::jsonb,'false'::jsonb) or g.current_value#>'{testing,unlimitedAttempts}' is null then raise exception 'PARTY_TEST_ATTEMPT_POLICY_CHANGED';end if;
  update public.ops_remote_config set current_value=jsonb_set(g.current_value,'{testing,unlimitedAttempts}','false'::jsonb),updated_at=now() where config_key=g.config_key;
  -- Normal speed, one paid refundable test run/week, real seven-day timer from
- -- the selected leader's authenticated start. The 14-day access window allows
+ -- each selected leader's authenticated start. The 14-day access window allows
  -- completion and a claim/drain buffer; never leave an active B to expire.
  perform private.party_event_testing_start_v1(14,1,1);
  insert into private.party_event_formation_settings_v1(singleton,enabled,mitigation_enabled) values(true,true,true)

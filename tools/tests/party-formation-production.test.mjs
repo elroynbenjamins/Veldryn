@@ -16,7 +16,7 @@ const original=await hashes();
 const account='00000001-1111-4111-8111-111111111111',eventId='00000002-1111-4111-8111-111111111111';
 let handler,trace=[],selected=true,legacy=false,readyEvent=true,auth=true,dbEnabled=true;
 const mockJson=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});
-const current=()=>({released:selected,serverNow:'2026-12-26T14:00:00Z',party:{partyId:'p',isLeader:true,memberCount:2},event:selected&&readyEvent?{eventId,status:'completed',enrolled:true,members:[],endsAt:'2026-12-25T00:00:00Z',finaleDue:false,path:null}:null});
+const current=()=>({released:selected,serverNow:'2026-12-26T14:00:00Z',rankingsReleased:false,sigils:0,cadence:{active:true,eventStart:null,eventEnd:null,nextEventStart:null,family:'broken_caravan'},party:{partyId:'p',isLeader:true,memberCount:2},event:selected&&readyEvent?{eventId,status:'completed',enrolled:true,members:[],endsAt:'2026-12-25T00:00:00Z',finaleDue:false,path:null}:null});
 function env(origin,enabled,from='1'){
  handler=undefined;const values={SUPABASE_URL:origin,SUPABASE_SERVICE_ROLE_KEY:'fake-prod-service',SUPABASE_ANON_KEY:'fake-prod-anon',PARTY_FORMATION_AUTHORITY_V1:enabled?'true':'false',PARTY_FORMATION_TREE_ACTIVE_FROM_MS:from,COOP_STAT_TREE_AUTHORITY:'true',COOP_SKILL_TREE_AUTHORITY:'true',PARTY_EVENT_FORMATION_AUTHORITY:'true'};
  globalThis.Deno={env:{get:k=>values[k]},serve:callback=>{assert.equal(handler,undefined);handler=callback;}};
@@ -40,7 +40,7 @@ try{
  env('https://iqfmmpvwanvvmxcftfxw.supabase.co',true);await assert.rejects(load('staging'),/production_origin_required/);assert.equal(handler,undefined);
  env(productionOrigin,true,'0');await assert.rejects(load('invalid-config'),/authority_configuration/);
  env(productionOrigin,false);await load('disabled');
- const request=(suffix,method='GET',body,token='valid-fixture',version='2.0.7')=>new Request(productionOrigin+'/functions/v1/party-formation/v1/'+suffix,{method,headers:{...(token?{authorization:'Bearer '+token}:{}),'x-app-version':version,'x-app-platform':'android','x-party-formation-authority':'true'},...(body?{body:JSON.stringify(body)}:{})});
+ const request=(suffix,method='GET',body,token='valid-fixture',version='2.0.7')=>new Request(productionOrigin+'/functions/v1/party-formation/v1/'+suffix,{method,headers:{...(token?{authorization:'Bearer '+token}:{}),'x-app-version':version,'x-app-platform':'android'},...(body?{body:JSON.stringify(body)}:{})});
  const disabled=await handler(request('capability'));assert.equal(disabled.status,200);assert.equal((await disabled.json()).ready,false);assert.ok(!trace.some(x=>x.includes('/rpc/')));
  env(productionOrigin,true);await load('enabled');const before=trace.length;
  assert.equal((await handler(new Request('https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/party-formation/v1/capability',{headers:{authorization:'Bearer valid-fixture'}}))).status,404);
@@ -51,6 +51,9 @@ try{
  auth=false;assert.equal((await handler(request('capability'))).status,401);auth=true;
  selected=false;let r=await handler(request('capability'));assert.equal((await r.json()).available,false);selected=true;
  r=await handler(request('capability'));assert.deepEqual(await r.json(),{version:'party-formation-route-v1',available:true,eventId,ready:true,testControls:false});
+ readyEvent=false;trace=[];r=await handler(request('capability'));const lobby=await r.json();assert.equal(lobby.available,true);assert.equal(lobby.eventId,null);assert.equal(lobby.lobby.released,true);assert.equal(lobby.lobby.event,null);assert.equal(lobby.lobby.formationAvailable,true);assert.equal(lobby.lobby.formationTestControlsAvailable,false);assert.deepEqual(trace.filter(p=>p.includes('/rpc/')).map(p=>p.split('/').at(-1)),['party_event_status_server_v1','party_event_formation_status_server_v1'],'selected lobby uses only two scoped reads');
+ selected=false;trace=[];const forged=request('capability');forged.headers.set('x-party-formation-authority','true');r=await handler(forged);assert.equal((await r.json()).lobby,undefined);assert.deepEqual(trace.filter(p=>p.includes('/rpc/')).map(p=>p.split('/').at(-1)),['party_event_status_server_v1']);assert.equal((await handler(request('start','POST',{difficulty:'standard',formationVersion:'party-event-formation-v1'}))).status,400);
+ selected=true;readyEvent=true;legacy=true;r=await handler(request('capability'));assert.equal((await r.json()).lobby,undefined,'legacy event cannot become a B lobby');legacy=false;
  dbEnabled=false;r=await handler(request('capability'));const drain=await r.json();assert.equal(drain.available,false);assert.equal(drain.eventId,eventId,'existing B still routes while new starts paused');
  assert.equal((await handler(request('start','POST',{difficulty:'standard',formationVersion:'party-event-formation-v1'}))).status,400);dbEnabled=true;
  r=await handler(request('status?eventId='+eventId));assert.equal(r.status,200);const status=await r.json();assert.equal(status.event.strategy.intel.unknownCount,2);assert.equal(status.formationTestControlsAvailable,false);

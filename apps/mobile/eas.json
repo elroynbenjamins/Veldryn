@@ -61,7 +61,11 @@
       },
       "environment": "production",
       "android": {
-        "image": "latest"
+        "image": "latest",
+        "env": {
+          "EXPO_NO_DOTENV": "1",
+          "EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1": "true"
+        }
       },
       "ios": {
         "image": "latest"
@@ -129,7 +133,8 @@
       "extends": "production",
       "distribution": "internal",
       "android": {
-        "buildType": "apk"
+        "buildType": "apk",
+        "env": {"EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1": "false"}
       },
       "env": {
         "EXPO_NO_DOTENV": "1",

@@ -7,7 +7,8 @@ assert.equal(partyFormationProductionBaseV1(prod,true),'https://nyjwigipamnvpdvp
 assert.equal(partyFormationProductionBaseV1(prod,false),undefined);
 assert.equal(partyFormationProductionBaseV1('https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/coop',true),undefined);
 assert.equal(partyFormationProductionBaseV1('https://wrong.test/functions/v1/coop',true),undefined);
-const cap=(eventId:string|null,available=true)=>({version:'party-formation-route-v1',ready:true,available,eventId,testControls:true});
+const lobby={released:true,rankingsReleased:false,serverNow:'2026-12-28T00:00:00Z',sigils:0,cadence:{active:true,eventStart:null,eventEnd:null,nextEventStart:null,family:'broken_caravan'},party:{partyId:'p',isLeader:true,memberCount:2},event:null,formationAvailable:true,formationTestControlsAvailable:false};
+const cap=(eventId:string|null,available=true)=>({version:'party-formation-route-v1',ready:true,available,eventId,testControls:true,...(!eventId&&available?{lobby}:{})});
 const legacy={released:true,event:null,formationAvailable:false};
 const event={eventId:id,strategy:{version:'party-event-formation-v1'}};
 const formation={released:true,event,formationAvailable:true};
@@ -19,8 +20,8 @@ async function main(){
  async function rejects(work:()=>Promise<unknown>){let failed=false;try{await work();}catch{failed=true;}assert.ok(failed);}
  await old.status();assert.deepEqual(calls,['L GET /coop/party-event']);reset();
  legacyResult={...legacy,formationAvailable:true};assert.equal((await old.status()).formationAvailable,true,'pre-existing private staging transport unchanged');legacyResult=legacy;reset();
- assert.equal((await route.status()).formationAvailable,true);assert.deepEqual(calls,['B GET /v1/capability','L GET /coop/party-event']);reset();
- await route.action('start',{difficulty:'standard'});assert.deepEqual(calls,['L POST /coop/party-event/start']);reset();
+ assert.equal((await route.status()).formationAvailable,true);assert.deepEqual(calls,['B GET /v1/capability'],'explicit B lobby is dedicated only');reset();
+ await rejects(()=>route.action('start',{difficulty:'standard'}));assert.deepEqual(calls,[],'new client cannot start legacy');reset();await old.action('start',{difficulty:'standard'});assert.deepEqual(calls,['L POST /coop/party-event/start']);reset();
  await route.action('start',{difficulty:'standard',formationVersion:'party-event-formation-v1'});assert.deepEqual(calls,['B GET /v1/capability','B POST /v1/start']);reset();
  fail=true;await rejects(()=>route.action('start',{difficulty:'standard',formationVersion:'party-event-formation-v1'}));assert.deepEqual(calls,['B GET /v1/capability','B POST /v1/start']);fail=false;reset();
  response=cap(id,false);assert.equal((await route.status()).event?.eventId,id,'drain on dedicated even when new starts paused');assert.deepEqual(calls,['B GET /v1/capability',`B GET /v1/status?eventId=${id}`]);reset();
@@ -30,9 +31,15 @@ async function main(){
  fail=true;await rejects(()=>route.action('test',{eventId:id,action:'next_day'}));assert.deepEqual(calls,['B GET /v1/capability',`B POST /v1/test?eventId=${id}`]);reset();
  await rejects(()=>route.action('test',{eventId:id,action:'next_day'}));assert.deepEqual(calls,[],'no blind retry after uncertain tester mutation');
  fail=false;await route.status();reset();await route.action('test',{eventId:id,action:'next_day'});assert.deepEqual(calls,['B GET /v1/capability',`B POST /v1/test?eventId=${id}`]);reset();
- response=null;await route.status();assert.deepEqual(calls,['B GET /v1/capability','L GET /coop/party-event']);reset();
+ response=null;assert.equal((await route.status()).released,false);assert.deepEqual(calls,['B GET /v1/capability'],'missing endpoint hides B, no legacy poll');reset();
+ response=cap(null,false);assert.equal((await route.status()).released,false);assert.deepEqual(calls,['B GET /v1/capability'],'nonselected disabled capability never falls back');reset();
+ response={version:'party-formation-route-v1',ready:true,available:true,eventId:null};assert.equal((await route.status()).released,false,'older dedicated capability cannot expose a legacy lobby');assert.deepEqual(calls,['B GET /v1/capability']);reset();
+ await rejects(()=>route.action('loadout',{}));assert.deepEqual(calls,['B GET /v1/capability'],'no legacy mutation fallback');reset();
  await rejects(()=>route.action('start',{formationVersion:'party-event-formation-v1'}));assert.deepEqual(calls,['B GET /v1/capability']);reset();
- response={version:'forged',available:true,eventId:id};await rejects(()=>route.status());assert.deepEqual(calls,['B GET /v1/capability']);
- console.log('PASS Party formation production peer only, capability routing, legacy/staging unchanged, scoped writes once, no fallback on uncertain receipt, tester read-before-retry');
+ response={version:'forged',available:true,eventId:id};assert.equal((await route.status()).released,false);assert.deepEqual(calls,['B GET /v1/capability']);reset();
+ const unavailableRoute=new PartyFormationTransportV1({...transport,dedicated:async()=>{calls.push('B unavailable');throw Error('wrong configured URL');}},true);
+ assert.equal((await unavailableRoute.status()).released,false);assert.deepEqual(calls,['B unavailable'],'wrong configured opt-in route is dark with no legacy fallback');reset();
+ await rejects(()=>unavailableRoute.action('start',{formationVersion:'party-event-formation-v1'}));assert.deepEqual(calls,['B unavailable']);
+ console.log('PASS Party formation production peer only, capability routing, legacy/staging unchanged, dedicated-only authorized lobby, no fallback on missing/denied/old route, scoped writes once, no fallback on uncertain receipt, tester read-before-retry');
 }
 void main().catch(error=>{console.error(error);throw error;});

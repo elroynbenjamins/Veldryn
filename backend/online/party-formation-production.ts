@@ -38,9 +38,14 @@ export function partyFormationProductionHandler(services:GameplayServices,enable
   if(status.released!==true)return {version:PARTY_FORMATION_ROUTE_VERSION,available:false,eventId:null};
   const source=await formation(accountId,event&&typeof event.eventId==='string'?event.eventId:null);
   const party=status.party as Row|null;
-  return {version:PARTY_FORMATION_ROUTE_VERSION,available:capable()&&source.formationAvailable===true&&!!party&&Number(party.memberCount)>=2&&Number(party.memberCount)<=4,
-   eventId:source.strategy?.version===PARTY_EVENT_FORMATION_VERSION&&event?String(event.eventId):null,
-   ready:capable(),testControls:testControlsEnabled};
+  const ready=capable(),available=ready&&source.formationAvailable===true&&!!party&&Number(party.memberCount)>=2&&Number(party.memberCount)<=4;
+  const eventId=source.strategy?.version===PARTY_EVENT_FORMATION_VERSION&&event?String(event.eventId):null;
+  // A new B lobby uses only the existing read-only, scoped SQL status. Never
+  // invoke canonical status/legacy simulation just because capability is absent.
+  // Existing immutable B events retain their dedicated status during a drain.
+  const lobby=available&&!event?{released:true,rankingsReleased:status.rankingsReleased===true,serverNow:status.serverNow,sigils:status.sigils,
+   cadence:status.cadence,party:status.party,test:status.test??null,event:null,formationAvailable:true,formationTestControlsAvailable:testControlsEnabled}:undefined;
+  return {version:PARTY_FORMATION_ROUTE_VERSION,available,eventId,ready,testControls:testControlsEnabled,...(lobby?{lobby}:{})};
  }
  async function assertScope(accountId:string,eventId:string,status?:Row){
   const current=status??await rawStatus(accountId),event=activeEvent(current);

@@ -65463,13 +65463,21 @@ function partyFormationProductionHandler(services, enabled2, testControlsEnabled
     if (status.released !== true) return { version: PARTY_FORMATION_ROUTE_VERSION, available: false, eventId: null };
     const source = await formation(accountId, event && typeof event.eventId === "string" ? event.eventId : null);
     const party = status.party;
-    return {
-      version: PARTY_FORMATION_ROUTE_VERSION,
-      available: capable() && source.formationAvailable === true && !!party && Number(party.memberCount) >= 2 && Number(party.memberCount) <= 4,
-      eventId: source.strategy?.version === PARTY_EVENT_FORMATION_VERSION && event ? String(event.eventId) : null,
-      ready: capable(),
-      testControls: testControlsEnabled
-    };
+    const ready2 = capable(), available = ready2 && source.formationAvailable === true && !!party && Number(party.memberCount) >= 2 && Number(party.memberCount) <= 4;
+    const eventId = source.strategy?.version === PARTY_EVENT_FORMATION_VERSION && event ? String(event.eventId) : null;
+    const lobby = available && !event ? {
+      released: true,
+      rankingsReleased: status.rankingsReleased === true,
+      serverNow: status.serverNow,
+      sigils: status.sigils,
+      cadence: status.cadence,
+      party: status.party,
+      test: status.test ?? null,
+      event: null,
+      formationAvailable: true,
+      formationTestControlsAvailable: testControlsEnabled
+    } : void 0;
+    return { version: PARTY_FORMATION_ROUTE_VERSION, available, eventId, ready: ready2, testControls: testControlsEnabled, ...lobby ? { lobby } : {} };
   }
   async function assertScope(accountId, eventId, status) {
     const current = status ?? await rawStatus(accountId), event = activeEvent(current);

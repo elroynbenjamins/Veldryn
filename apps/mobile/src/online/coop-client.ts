@@ -25,6 +25,8 @@ const isDevelopment=typeof __DEV__==='undefined'||__DEV__;
 const productionApiBase=supabasePublicEndpoint?`${supabasePublicEndpoint.replace(/\/$/,'')}/functions/v1/coop`:undefined;
 const apiBase=(process.env.EXPO_PUBLIC_COOP_API_URL??(!isDevelopment?productionApiBase:undefined))?.replace(/\/$/,'');
 const formationBase=partyFormationProductionBaseV1(apiBase,process.env.EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1==='true');
+// The opt-in is the fail-closed routing policy, not proof the URL is correct.
+export const partyFormationRouteEnabled=process.env.EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1==='true';
 export const coopRogueliteEnabled=process.env.EXPO_PUBLIC_COOP_ROGUELITE_V1===undefined?!isDevelopment:process.env.EXPO_PUBLIC_COOP_ROGUELITE_V1==='true';
 export const coopOnlineConfigured=Boolean(coopRogueliteEnabled&&apiBase&&supabase);
 // Production has a deployed Live backend. An explicit false still provides an
@@ -72,7 +74,7 @@ const partyFormationTransport=new PartyFormationTransportV1({
   if(!formationBase)throw Error('party_event_formation_unavailable');
   return request<T|null>(path,method,body,account,formationBase,path==='/v1/capability');
  },
-},Boolean(formationBase));
+},partyFormationRouteEnabled);
 const journals=new Map<string,CoopCommandJournal>();
 async function journal(){
  const accountId=(await supabase?.auth.getSession())?.data.session?.user.id;if(!accountId)throw new Error('Sign in to use co-op expeditions.');

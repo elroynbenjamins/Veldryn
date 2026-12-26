@@ -15,14 +15,17 @@ INSERT INTO public.app_release_notes
  (platform,version,title,highlights,published_at,is_published,updated_at)
 SELECT platform,'2.0.7','Frostmarch & Leaderboards',
  $notes$[
-  "Frostmarch dungeon: challenge the Bellbeast and the Cantor across three tiers after reaching level 45 and defeating the Sand Tyrant.",
-  "Leaderboards open at level 10: 26 boards cover accounts, professions, dungeons and guilds.",
-  "Event candy is permanent and has its own account-wide Inventory tab. Unused candy no longer converts into Companion Essence.",
-  "Restricted tests: World Bosses, Party Events and the Player Market are available only to selected eligible accounts and parties; public access remains closed.",
-  "Companions can assist while Scouting. Reports show all rewards, and the Class Codex explains each class's skills and builds.",
-  "The Forge brings all equipment together, with slot filters and accurate previews. Reroll gems and keep the better result.",
-  "Indonesian, Brazilian Portuguese and Simplified Chinese arrive, plus French, Indonesian and World chat channels.",
-  "Economy and crafting rebalanced, bank potions supported, and purchases, quests and reward claims made more reliable.",
+  "Challenge the level-45 Sand Tyrant, unlock the Frostmarch dungeon and explore 26 leaderboards.",
+  "Combat passives now progress through one visible level 1–60 skill, with earned legacy effects protected and an expanded Class Codex.",
+  "Eligible healing and shielding companions can actively assist in normal hunts; equipped companions can still go Scouting.",
+  "Unified full-height equipment inspection and Compare & Swap, clearer Forge requirements, improved gem rerolls and bank potion support.",
+  "Sunscar and later Herbalism cycles are twice as fast, yielding twice as many ordinary materials with essentially unchanged XP per hour.",
+  "Redesigned Guild hub, progression, activities, Raid and leadership appearance, including direct skill and construction donations.",
+  "Hours-based Activity Queue with a compact Home timeline and eligible unlocked-region gathering and optional auto-travel.",
+  "Compact Settings and character creation preferences, refreshed Profile customization and streamlined Store with direct code redemption.",
+  "Permanent event candy has a shared Inventory tab. Unused candy is preserved and can be used after festivals.",
+  "World Bosses, Party Events and Player Market remain restricted tests for selected eligible accounts and parties; public access remains closed.",
+  "Expanded language and chat options, clearer scouting reports, gathering and crafting balance, and more reliable purchases, claims and activity recovery.",
   {
     "kind": "detailed-patch-notes-v1",
     "sections": [
@@ -49,9 +52,12 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
         "category": "Combat & Skills",
         "entries": [
           "Hunt forecasts compare every monster fairly: enemies that die in one hit now show the same kills per hour when they are equally fast to find.",
-          "The Frost Wyrm is balanced around gear you can craft in the Forge.",
+          "Frost Wyrm balance work uses craftable Forge equipment; this does not unlock unreleased regions or raise the combat level cap.",
           "Heals from talents, gems and lifesteal show under their own name in the story boss log.",
-          "Fixed a wrong value that gave one Shadowblade specialization far too much evasion."
+          "Fixed a wrong value that gave one Shadowblade specialization far too much evasion.",
+          "One visible Combat skill and passive progression for each class from level 1 to 60 replaces hidden dual-discipline levels. Class Codex displays the actual passive effects and their progression.",
+          "Existing earned class passive benefits are protected by a legacy floor; saved XP is preserved. Already-started hunts settle under their original snapshot while new activities use the unified rules.",
+          "Eligible restorative companions can trigger a bounded heal or shield on real incoming hits during ordinary hunts. Their actual healing and shielding are shown in combat feedback; passive recovery and food rules remain separate."
         ]
       },
       {
@@ -66,63 +72,91 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
           "Verdant Binding Resin no longer needs Moss Fiber. The bulk recipe is gone; a batch you already started still finishes.",
           "Equipment recipes use twice as much Wisp Polish.",
           "Three new Alchemy recipes turn spare Asterfall essences into Sunscar Botanical Essence, a Tempering Core or Gem Dust.",
-          "Crafting and gathering now earn Muster points for every activity you collect, so you can reach Rally Marks without combat."
+          "Crafting and gathering now earn Muster points for every activity you collect, so you can reach Rally Marks without combat.",
+          "Sunscar and later Herbalism nodes, including equipment fibres, take half as long per harvest and give roughly half the XP per action. XP/hour stays within 0.4% of the previous rate before bonuses; ordinary materials/hour double and per-completion rare rolls happen more often. Restart an existing harvest to use the new pace.",
+          "The Workshop material summary, readiness, costs and crafting button now use the same charged recipe and available storage as the Forge. T5 capstone costs display correctly (for example 14 Salt-Tempered Plates, rather than the unscaled 7).",
+          "Reserved crafting materials are returned safely to the entitled original storage owner when applicable. Bulk favorites do not needlessly settle activities; item-lock changes still follow the existing safety checks."
         ]
       },
       {
         "category": "Equipment & Companions",
         "entries": [
-          "You can see how a craft's stats rolled: every bonus shows how close it came to the best possible roll.",
+          "Unified item inspections show actual base stats, quality, rarity, rolled bonuses, innate traits, enhancements, sockets, set progress and sources.",
           "Gems show their name, grade and rolled bonus. A reroll uses one identical gem and keeps the higher roll, up to 120%.",
           "New Gem Merge section in the Enchanting Refinery: choose an amount and see the cost and chance of success first.",
           "Effect gems explain in plain words what wearing two or three of them unlocks.",
           "A companion that is out Scouting can be equipped and assists you right away.",
           "The suggested companion or team for a trip is now the fastest one you own for that zone.",
           "Companion missions and contracts can require a role or an affinity. Longer missions ask for more; the short starter mission stays open to everyone.",
-          "Companion trips that were running at the update ended early, once, with their full rewards.",
+          "Existing unclaimed companion trips are eligible for a one-time full-reward settlement on the rollout path; later trips use the usual rules.",
           "Every weapon is one-handed now, so all classes can use an off-hand, and dungeons can drop off-hands for every class.",
           "Workshop weapon previews show the stats you really get.",
           "Potions and tonics work straight from your bank when your bag has none.",
-          "Owners of a Premium set can wear its name color without VIP+ or Supporter."
+          "Owners of a Premium set can wear its name color without VIP+ or Supporter.",
+          "Compare & Swap is now consistent across Character equipment, Inventory and Gear Pouch, with exact owned-copy selection and accessible side-by-side or stacked layout.",
+          "The full-height equipment detail sheet uses a compact consistent hierarchy, clear current-versus-new stats, expandable bonus details and contextual equip, transfer or disposal actions.",
+          "Equipment comparisons keep real rolled ranges and exact stats without the separate six-lane rarity-roll chart."
         ]
       },
       {
         "category": "Content & Events",
         "entries": [
-          "Frostmarch opens at character level 45 after you defeat the Sand Tyrant, the chapter boss of Sunscar. Tier I is tuned so every combination of classes can clear it.",
-          "The Sand Tyrant fight has its own sandstorm replay.",
+          "The Frostmarch dungeon unlocks at combat level 45 after defeating the Sand Tyrant. Tier I is tuned so every combination of classes can clear it.",
+          "The Sand Tyrant is a normal level-45 Sunscar regional boss, with its own sandstorm battle replay. Defeat the Fallen Knight and scout through Mirage Basin to reach Tyrant's Crown.",
           "Leaderboards: 8 account boards, 12 profession boards, 3 dungeon boards and 3 guild boards. Dungeon boards let you choose the dungeon and tier.",
           "Event candy is permanent. Unused candy no longer turns into Companion Essence, and you can use it with or without a festival running.",
           "Candy has its own tab in the inventory, shared by all your characters. Candy of the running festival is spent first.",
           "The leader of a guild can be replaced after 10 days without activity instead of 21.",
           "World Bosses, Party Events and the Player Market are available only in limited tests for selected eligible accounts and parties. Public access remains closed.",
-          "Party Event equipment and its four gear chests are not enabled for this update."
+          "Party Event equipment and its four gear chests are not enabled for this update.",
+          "Frostfall normal earnings were extended by one day through December 28 at 00:00 UTC; the December 29 claim deadline and scheduled New Year handover remain unchanged. The separate Winter Hearth guild and double-currency promotion retain their original cutoff.",
+          "Limited World Boss testing: two or three of your unlocked characters may fight, each with a distinct owned companion and one optional tonic. Tonics can come from the selected characters' bags or shared Bank. Ordinary activities and companion Scouting may continue during the event fight.",
+          "Limited World Boss testing: class-colored lineup, tank in front with other fighters behind, clear skill and impact effects, per-character damage, damage taken, effective healing and shielding. Recorded active companion contribution is shown separately in the end summary, included in the owner's totals.",
+          "Limited World Boss testing: Battle, War Camp, Rewards, Rankings and a collection-only Shop. Rankings show the top 25, social names, name styles and guild tags rather than previous party details. Chat is available only in Rankings when enabled; the activity bar stays hidden.",
+          "Limited Player Market testing starts with resources and equipment. Equipment uses compact Slot, Tier, Class and Sort dialogs with a three-by-three class-icon selection; sort by highest/lowest price, rarity, newest or oldest. Resource availability and owned filters, price context, trade expiry and claims are clearer.",
+          "A reviewed optional Market policy supports 5% buyer and 5% seller fees with explicit quote breakdowns and receipt protection. It remains disabled until its separately approved activation conditions are met; this is not a public Market release.",
+          "Additional receipt-based dungeon and Exploration achievement medals are prepared behind a separate inactive server gate. Existing earned achievements, historical rewards and player records are retained."
         ]
       },
       {
         "category": "UI & Quality of Life",
         "entries": [
-          "All texts are translated in German, Spanish, Dutch, Italian, French, Russian, Turkish, Indonesian and Brazilian Portuguese. Simplified Chinese was added.",
-          "New Class Codex under Account: base stats, what drives each class's damage, specializations, skills, weapons and suggested builds for all nine classes.",
+          "Expanded localization coverage across German, Spanish, Dutch, Italian, French, Russian, Turkish, Indonesian, Brazilian Portuguese and Simplified Chinese.",
+          "Class Codex under Account covers all nine classes, base stats, specializations, active skills, weapons, suggested builds and the new visible passive progression.",
           "Home shows a reminder when a scouting report is ready to collect.",
           "Collecting a scouting report opens an overview with every item, currency and XP you received.",
           "The Prepare step before a dungeon is gone. Role slots filter your allies by Tank, Damage or Support.",
           "The scouting guide names the place your companion explores, and the World screen tells you when a new route is within reach.",
           "Chat: French, Indonesian and World channels, and 25 → 40 recent messages in world and party chat.",
           "The Raid leaderboard shows each member's share as a bar next to the damage.",
-          "Profile editor: Preview and Collapse sit together at the top.",
+          "Profile customization now uses a compact category dashboard with identity preview, focused editors, original name-color examples and earned showcase selection.",
           "Petal Waltz and Thunder Pulse from the Sakura and Stormforged Luxe sets can be chosen as effects on other scenes.",
           "Gear on a profile shows its tier, quality, base stats and set bonuses.",
-          "Guild Focus has a progress ring, and guild discovery shows your invitations and applications first.",
+          "The Guild Hub shows the real guild identity, level and XP bar, current priorities, notices, event shortcut and progress. Guild discovery prioritizes invitations and applications.",
           "Dungeon chests can be bought one at a time or all at once.",
-          "Many screens fit small phones better, and guild names are readable in the light theme."
+          "Many screens fit small phones better, and guild names are readable in the light theme.",
+          "Guild navigation is now Hub, Progression, Activities, Raid and Members. The level bar stays above the tabs, dedicated Raid navigation is retained, and Guild Chat is accessible from Members.",
+          "Guild Skills and Construction present grouped upgrades, clear material needs and direct donation actions from their detail views. Permissions, shared-resource confirmation and explicit allocation rules are preserved.",
+          "Guild Activities put Muster and Rally progress first, current projects and contributions before voting, and more compact seasonal events and raid reward claims. The project daily effort guide reflects the actual 3,500 base effort/account/project limit.",
+          "Guild leadership Appearance has a live draft preview with focused banner, background, border, color, motto and tag editors. Tag changes remain a separate permanent confirmation; Guild Shop is unchanged.",
+          "Character creation Step 2 now offers compact music, sound effects, reduced motion and haptic feedback switches beneath Themes.",
+          "Settings is a compact category dashboard with quick preferences, focused Gameplay, Chat, Display, Audio, Language, Account, Security, Privacy and Help sections.",
+          "Activity Queue supports new gathering and hunting jobs by hours (2, 4, 6 or custom) rather than new quantity or level targets. Existing saved goals remain executable; direct crafting and Faith practice are unchanged.",
+          "Queue gathering spots combine all four gathering skills. Standard accounts see the current region, while eligible VIP, VIP+ and active Supporter accounts see unlocked regions with the actual Auto-travel setting; manual travel remains required when off.",
+          "Home Activity Queue shows the current handoff, waiting jobs, durations and blockers in one compact section, with a direct route to manage the queue.",
+          "Profile showcases remove settlement-batching and maximum-AFK-style records from public pin selection. Private history and already-earned rewards remain intact.",
+          "Store has direct Redeem Code access at the top, keyboard-safe input and reward receipts, compact membership rows and an expandable benefits comparison underneath Supporter.",
+          "Membership details use centered value-first tiles with actual prices, plans and benefits, including permanent VIP+ custom RGB/HEX names, active Supporter animated gradients, eligible queue travel and additional Forge capacity where applicable."
         ]
       },
       {
         "category": "Server & Performance",
         "entries": [
           "Less waiting for scouting, events and social badges, with fewer requests in the background.",
-          "Collecting a long hunt with a goal takes less work on the server."
+          "Collecting a long hunt with a goal takes less work on the server.",
+          "Long hunts, next-action goal checks and equipment selection are more efficient while keeping deterministic rewards and existing settlement boundaries.",
+          "Reduced repeated background requests and redundant receipt state reloads; compatible clients use more compact conflict responses and retain exact retry behavior.",
+          "Improved bulk item preference handling, bounded item stacking, Forge forecasts and exact equipment-copy selection without changing existing ownership and safety rules."
         ]
       },
       {
@@ -145,7 +179,10 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
           "Fixed claiming rare daily quest rewards where the game still showed older reward choices.",
           "Fixed Claim all timing out when a player had many Dungeon Help rewards.",
           "Fixed the Forge entry missing from the Skills hub for older characters.",
-          "Fixed the Account Store button wrapping incorrectly on small phones."
+          "Fixed the Account Store button wrapping incorrectly on small phones.",
+          "Fixed incorrect Workshop readiness when displayed material requirements did not match actual scaled Forge costs.",
+          "Historical World Boss Shop purchases keep their exact receipt replay and refund protection even though new utility purchases are unavailable.",
+          "Fixed lingering chat overlays on immersive event and patch-note screens. World Boss chat is confined to Rankings."
         ]
       }
     ]
@@ -164,8 +201,8 @@ BEGIN
    AND is_published=false AND published_at='2099-01-01T00:00:00Z'::timestamptz
    AND title='Frostmarch & Leaderboards'
    AND jsonb_typeof(highlights)='array'
-   AND jsonb_array_length(highlights)=9
-   AND highlights->8->>'kind'='detailed-patch-notes-v1') <> 1
+   AND jsonb_array_length(highlights)=12
+   AND highlights->11->>'kind'='detailed-patch-notes-v1') <> 1
  THEN RAISE EXCEPTION 'Android 2.0.7 unpublished release-note verification failed'; END IF;
 END $verify$;
 COMMIT;

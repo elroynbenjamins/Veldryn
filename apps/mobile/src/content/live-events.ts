@@ -92,6 +92,27 @@ export const LIVE_EVENT_CATALOG:LiveEventDef[]=[VEILBREAK_EVENT,FROSTFALL_EVENT]
 
 export function annualEventSeriesId(id:string){const match=id.match(/^(EVT_ANNUAL_\d{3})_(\d{4})$/);return match?.[1];}
 
+/** Additional folklore drops and repeat caches existed on these exact released
+ * runs. Keep their earned rewards and claim grace intact, but never inherit
+ * this economy from a reusable annual template. New runs are opt-in only. */
+const ADDITIONAL_REWARD_LEGACY_RUN_IDS:ReadonlySet<string>=new Set(['EVT_ANNUAL_010_2026','EVT_ANNUAL_012_2026']);
+export function eventAdditionalRewardsEnabled(eventId:string):boolean{
+ return ADDITIONAL_REWARD_LEGACY_RUN_IDS.has(eventId);
+}
+
+/** Runtime and planning views share the same default-off projection. Original
+ * authored definitions remain intact for archive/owned cosmetics and history. */
+export function eventDefinitionForRun(definition:LiveEventDef,id=definition.id):LiveEventDef{
+ if(eventAdditionalRewardsEnabled(id))return definition.id===id?definition:{...definition,id};
+ // These two authored signatures explicitly advertised the retired rare-drop
+ // chase. Reuse their existing localized summary and keep normal activities.
+ const signature=definition.visualKey==='veilbreak'||definition.visualKey==='starfall'
+  ?{...definition.signature,description:definition.summary,highlights:definition.signature.highlights.filter(row=>row!=='Gloam-touched discovery chase'&&row!=='Astral discovery hunting')}
+  :definition.signature;
+ return {...definition,id,signature,discoveries:[]};
+}
+
+
 /**
  * Resolve a seasonal runtime ID against the production event template catalog.
  * Runtime IDs stay year-specific so progress, balances, claims and purchase limits
@@ -100,9 +121,9 @@ export function annualEventSeriesId(id:string){const match=id.match(/^(EVT_ANNUA
  */
 export function liveEventDef(id:string){
   const exact=LIVE_EVENT_CATALOG.find(event=>event.id===id);
-  if(exact)return exact;
+  if(exact)return eventDefinitionForRun(exact,id);
   const series=annualEventSeriesId(id);
   if(!series)return undefined;
   const template=LIVE_EVENT_CATALOG.find(event=>annualEventSeriesId(event.id)===series);
-  return template?{...template,id}:undefined;
+  return template?eventDefinitionForRun(template,id):undefined;
 }

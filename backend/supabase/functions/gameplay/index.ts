@@ -50726,13 +50726,22 @@ function annualEventSeriesId(id2) {
   const match = id2.match(/^(EVT_ANNUAL_\d{3})_(\d{4})$/);
   return match?.[1];
 }
+var ADDITIONAL_REWARD_LEGACY_RUN_IDS = /* @__PURE__ */ new Set(["EVT_ANNUAL_010_2026", "EVT_ANNUAL_012_2026"]);
+function eventAdditionalRewardsEnabled(eventId) {
+  return ADDITIONAL_REWARD_LEGACY_RUN_IDS.has(eventId);
+}
+function eventDefinitionForRun(definition, id2 = definition.id) {
+  if (eventAdditionalRewardsEnabled(id2)) return definition.id === id2 ? definition : { ...definition, id: id2 };
+  const signature = definition.visualKey === "veilbreak" || definition.visualKey === "starfall" ? { ...definition.signature, description: definition.summary, highlights: definition.signature.highlights.filter((row) => row !== "Gloam-touched discovery chase" && row !== "Astral discovery hunting") } : definition.signature;
+  return { ...definition, id: id2, signature, discoveries: [] };
+}
 function liveEventDef(id2) {
   const exact2 = LIVE_EVENT_CATALOG.find((event) => event.id === id2);
-  if (exact2) return exact2;
+  if (exact2) return eventDefinitionForRun(exact2, id2);
   const series = annualEventSeriesId(id2);
   if (!series) return void 0;
   const template = LIVE_EVENT_CATALOG.find((event) => annualEventSeriesId(event.id) === series);
-  return template ? { ...template, id: id2 } : void 0;
+  return template ? eventDefinitionForRun(template, id2) : void 0;
 }
 
 // ../apps/mobile/src/content/guild-companions-v1.ts
@@ -57102,13 +57111,16 @@ function applyEventDrops(state, drops) {
   return { ...state, account: { ...state.account, eventProgressById: Object.fromEntries(Object.entries(progress).slice(-12)), eventCurrencyBalanceById: Object.fromEntries(Object.entries(currency).slice(-12)), eventActivityById: Object.fromEntries(Object.entries(activity).slice(-12)), eventPeriodActivityById: Object.fromEntries(Object.entries(periods3).slice(-90)) } };
 }
 function applyEventDiscoveries(state, finds) {
-  if (!finds.length) return state;
-  const counts = { ...state.account.eventDiscoveryCounts ?? {} };
+  let counts;
   for (const find of finds) {
+    if (!eventAdditionalRewardsEnabled(find.eventId)) continue;
     const discovery = liveEventDef(find.eventId)?.discoveries.find((entry2) => entry2.id === find.discoveryId), key2 = `${find.eventId}:${find.discoveryId}`;
-    if (discovery) counts[key2] = Math.min(discovery.required, (counts[key2] ?? 0) + Math.max(0, Math.floor(find.quantity)));
+    if (discovery) {
+      counts ??= { ...state.account.eventDiscoveryCounts ?? {} };
+      counts[key2] = Math.min(discovery.required, (counts[key2] ?? 0) + Math.max(0, Math.floor(find.quantity)));
+    }
   }
-  return { ...state, account: { ...state.account, eventDiscoveryCounts: Object.fromEntries(Object.entries(counts).slice(-120)) } };
+  return counts ? { ...state, account: { ...state.account, eventDiscoveryCounts: Object.fromEntries(Object.entries(counts).slice(-120)) } } : state;
 }
 function eventDiscoveryBoard(state, nowMs = Date.now()) {
   const event = claimableLiveEvent(state, nowMs);
@@ -57204,14 +57216,16 @@ function claimAllEventMilestones(state, nowMs = Date.now()) {
 }
 function availableEventRepeatCaches(state, eventId) {
   const event = liveEventDef(eventId);
-  if (!event) return 0;
+  if (!event || !eventAdditionalRewardsEnabled(eventId)) return 0;
   const earned = Math.floor(Math.max(0, eventProgress(state, eventId) - event.maxProgress) / 1e3), claimed = state.account.eventRepeatCacheClaimsById?.[eventId] ?? 0;
   return Math.max(0, earned - claimed);
 }
 function claimEventRepeatCache(state, nowMs = Date.now()) {
   const event = claimableLiveEvent(state, nowMs);
   if (!event) throw new Error("Event rewards are no longer available.");
-  const id2 = event.definition.id, available = availableEventRepeatCaches(state, id2);
+  const id2 = event.definition.id;
+  if (!eventAdditionalRewardsEnabled(id2)) throw new Error("Bonus event caches are unavailable for this event.");
+  const available = availableEventRepeatCaches(state, id2);
   if (!available) throw new Error("Earn 1,000 reputation beyond the final milestone first.");
   return { ...state, account: { ...state.account, eventPrestigeBalanceById: { ...state.account.eventPrestigeBalanceById ?? {}, [id2]: eventPrestigeBalance(state, id2) + available }, eventRepeatCacheClaimsById: { ...state.account.eventRepeatCacheClaimsById ?? {}, [id2]: (state.account.eventRepeatCacheClaimsById?.[id2] ?? 0) + available } } };
 }

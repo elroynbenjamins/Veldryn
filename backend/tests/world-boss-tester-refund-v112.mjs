@@ -12,6 +12,7 @@ import {createRequire} from 'node:module';
 import {PGlite} from '@electric-sql/pglite';
 const require=createRequire(import.meta.url),built='../dist/online/backend/',game=path=>require('../dist/online/apps/mobile/src/'+path+'.js');
 const {createWorldBossLiveRuntimeV112}=require(built+'online/world-boss-runtime-live-v112.js');
+const {buyWorldSigilItemV109}=require(built+'src/server/combat/v2/world-boss-service-v109.js');
 const {wbAccountState}=require(built+'online/tests/world-boss-fixtures-v112.js');
 const {openWorldBossChestV108}=require(built+'src/server/combat/v2/world-boss-chest-opening-v108.js');
 const {WORLD_SIGIL_UTILITY_SHELF_V108,WORLD_SIGIL_COLLECTIBLES_V108}=require(built+'src/server/combat/v2/world-boss-sigil-shop-v108.js');
@@ -102,8 +103,21 @@ try{
   await db.query("update world_boss_v110.wallets set balance=10000,doc=jsonb_set(doc,'{balance}','10000') where account_id=$1",[A]);
   for(const item of [...WORLD_SIGIL_UTILITY_SHELF_V108,...WORLD_SIGIL_COLLECTIBLES_V108.filter(i=>i.bossId===bossId)])for(let n=0;n<(item.perEventLimit??1);n++){
    const option=item.options?item.options[(round+n)%item.options.length].optionId:null;
-   const bought=await ok({action:'buy',eventId,requestId:'refund-buy-'+(++buys),itemId:item.itemId,...(option?{optionId:option}:{})});
+   const purchase={eventId,requestId:'refund-buy-'+(++buys),itemId:item.itemId,...(option?{optionId:option}:{})};
+   // Seed real pre-V115 utility receipts and pending grants by invoking the historical service
+   // policy, on this disposable DB only. Collection purchases still use the shipped runtime.
+   const legacy=item.shelf==='utility'?await buyWorldSigilItemV109({...runtime.ports,collectionOnlyShop:false},{accountId:A,...purchase}):null;
+   if(legacy)assert.equal(legacy.repeated,false);
+   const bought=await ok({action:'buy',...purchase});
    assert.equal(bought.delivered,true,item.itemId+' reaches the save');
+   if(legacy){
+    assert.equal(bought.repeated,true);assert.deepEqual(bought.receipt,JSON.parse(JSON.stringify(legacy.receipt)));assert.equal(bought.balance,legacy.balance);
+    const delivered=await saveOf(A);
+    assert.equal((await ok({action:'buy',...purchase})).repeated,true);
+    assert.deepEqual(await saveOf(A),delivered,'legacy receipt delivery is exactly once');
+    assert.deepEqual(await runtime.handle(tester,{action:'buy',...purchase,requestId:purchase.requestId+'-new'}),{ok:false,code:'world_sigil_shop_v108_closed'});
+    assert.deepEqual(await saveOf(A),delivered,'new utility purchase does not modify save');
+   }else assert.equal(bought.repeated,false);
   }
   // A chest piece of this boss, delivered the way a chest delivers it.
   let piece=null;

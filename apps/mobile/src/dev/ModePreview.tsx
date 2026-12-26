@@ -4,7 +4,8 @@
  */
 import {useMemo} from 'react';
 import {StyleSheet,Text,View} from 'react-native';
-import type {FeatureHubPreviewRoute} from '../core/feature-hub-routes';
+import {TRAINING_GROUNDS_PREVIEW_ENABLED,type FeatureHubPreviewRoute} from '../core/feature-hub-routes';
+import {TrainingGroundsScreen} from '../screens/TrainingGroundsScreen';
 import type {GameState} from '../core/types';
 import type {MarketMaterial} from '../online/market';
 import {ScreenHeadingV2} from '../components/GameUiV2';
@@ -16,7 +17,7 @@ import PartyEventLiveReview from './PartyEventLiveReview';
 import {sampleApi} from './WorldBossScreenReview';
 import marketFixture from './market-review-fixture.json';
 
-const TITLES:Record<FeatureHubPreviewRoute,string>={WorldBossPreview:'World Bosses',PartyEventPreview:'Party Events',PlayerMarketPreview:'Player Market'};
+const TITLES:Record<Exclude<FeatureHubPreviewRoute,'TrainingGroundsPreview'>,string>={WorldBossPreview:'World Bosses',PartyEventPreview:'Party Events',PlayerMarketPreview:'Player Market'};
 const ids=marketFixture.status.tradableItemIds;
 const lowest=(itemId:string)=>4+ids.indexOf(itemId)*3;
 
@@ -39,6 +40,7 @@ export const sampleMarket={
 
 export default function ModePreview({route,state,reduceMotion,onClose}:{route:FeatureHubPreviewRoute;state:GameState;reduceMotion:boolean;onClose:()=>void}){
  const C=useGameTheme(),api=useMemo(sampleApi,[]);
+ if(route==='TrainingGroundsPreview')return TRAINING_GROUNDS_PREVIEW_ENABLED?<TrainingGroundsScreen key={state.character?.id} state={state} onClose={onClose}/>:null;
  return <View style={s.fill}>
   <View style={s.head}>
    <ScreenHeadingV2 domain="social" title={TITLES[route]} onBack={onClose} backLabel="Account"/>

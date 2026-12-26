@@ -5376,4 +5376,7 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Toprak Deri",
  "Thundermark":"Gök Gürültüsü İşareti",
  "Critical Chance":"Kritik şansı",
+ "Refresh Party Event status before trying another test action.":"Başka bir test işlemi denemeden önce grup etkinliği durumunu yenile.",
+ "Party formation status changed. Refresh it.":"Grup dizilimi durumu değişti. Yenile.",
+ "Could not confirm Party formation action.":"Grup dizilimi işlemi doğrulanamadı.",
 };

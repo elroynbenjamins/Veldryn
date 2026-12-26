@@ -25,6 +25,7 @@ import type {ChoiceLoadoutRepositoryV2,LoadoutViewV2,LoadoutSlotV2,LoadoutAction
 import {CHOICE_LOADOUT_SLOT_COUNT,loadoutActivationBlockerV2,statTreeActivityMessageV2} from '../core/choice-loadout-repository-v2';
 import {confirmedTreeDisplayTotalsV2} from '../core/stat-tree-display-v2';
 import {CONSTELLATION_POLICY_VERSION_V2,statTreeV2,statTreeSanitizeV2} from '../core/stat-tree-concept-v2';
+import {StatTreeLimitsV2} from '../components/StatTreeLimitsV2';
 import {StatTreeBoardV2} from '../components/StatTreeBoardV2';
 import {useLiveHuntProjection} from '../components/useLiveHuntProjection';
 import {skillsV2PreviewFor} from '../content/skills-v2-preview';
@@ -215,7 +216,7 @@ export function StatTreeScreen({
   <View style={s.section}>
    {scopedTree&&inlineBoard
    ?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError||activityBlocked}
-      confirmedTotals={confirmedTotals} pointsTotal={scopedTree.pointsTotal} onChange={changeConstellation}/>
+      confirmedTotals={confirmedTotals} confirmedEffects={repoTree?.effects} pointsTotal={scopedTree.pointsTotal} onChange={changeConstellation}/>
    :scopedTree?<Panel style={s.panel}>
     {/* The saved tree is real but this build cannot draw it: its node set does
         not match the one shipped here. Show what the character actually has
@@ -224,8 +225,9 @@ export function StatTreeScreen({
     <View style={s.between}><Text style={s.sectionLabel}>{t('STAT TREE')}</Text><Text style={s.pointCount}>{t('{available} available / {earned} earned',{available:scopedTree.pointsAvailable,earned:scopedTree.pointsTotal})}</Text></View>
     {scopedTree.effects.length?confirmedTreeDisplayTotalsV2(scopedTree.effects).map(effect=><View key={effect.stat} style={s.between}><Text style={s.mutedSmall}>{t(effect.label)}</Text><Text style={s.statValue}>{contentText(language,effect.value)}</Text></View>)
       :<Text style={s.mutedSmall}>{t('No stat nodes allocated yet.')}</Text>}
+    {scopedTree.version===CONSTELLATION_POLICY_VERSION_V2&&scopedTree.nodes.length===localStatTree.nodes.length&&new Set(scopedTree.nodes.map(n=>n.id)).size===localStatTree.nodes.length&&scopedTree.nodes.every(n=>localStatTree.byId.has(n.id))?<StatTreeLimitsV2 tree={localStatTree} taken={[]} confirmed confirmedEffects={scopedTree.effects}/>:null}
     <Text accessibilityRole="alert" style={s.helper}>{t('Your saved stat tree uses a newer layout than this version of the game can show. Your bonuses above are active. Update the app to spend points here.')}</Text>
-   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError||activityBlocked} confirmedTotals={confirmedTotals} onChange={changeConstellation}/>
+   </Panel>:matching&&selfLoad?<StatTreeBoardV2 classId={classId} level={level} taken={repoPicked} blocked={repoBusy||!!repoError||activityBlocked} confirmedTotals={confirmedTotals} confirmedEffects={repoTree?.effects} onChange={changeConstellation}/>
    :<StatTreeBoardV2 classId={classId} level={level} taken={statTaken} blocked={activityBlocked} onChange={changeStats}/>}
   </View>
  </ScrollView></>;

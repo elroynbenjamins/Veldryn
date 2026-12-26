@@ -5204,4 +5204,7 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Aardehuid",
  "Thundermark":"Dondermerk",
  "Critical Chance":"Kritieke kans",
+ "Refresh Party Event status before trying another test action.":"Vernieuw de status van het groepsevenement voordat je nog een testactie probeert.",
+ "Party formation status changed. Refresh it.":"De status van de groepsopstelling is gewijzigd. Vernieuw deze.",
+ "Could not confirm Party formation action.":"De actie voor de groepsopstelling kon niet worden bevestigd.",
 };

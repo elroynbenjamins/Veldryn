@@ -19,6 +19,7 @@ const mocks={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react
  '../online/party-social':{partySocialRepository:{},ownRecruitmentPosts:async()=>[],partyRankings:async()=>{legacyCalls++;return []},activePartyEvent:async()=>{legacyCalls++;return null},partyCommandKey:()=> 'test',recruitmentMatchAlerts:async()=>[]},
  '../online/social':{myGuild:async()=>null,socialInvitations:async()=>({party:[],guild:[],serverTime:''}),socialOutgoingInvitations:async()=>({party:[],guild:[],serverTime:''})},
  '../core/party-social':{EMPTY_RECRUITMENT_FILTERS:{},partyContractClaimableRewardIds:()=>[],shouldShowPartyChat:()=>true,recruitmentPostExpired:()=>false,normalizedPartyPreferences:()=>({}),partyActivityLabel:x=>x},
+ '../i18n/party-invitations-ui':load('src/i18n/party-invitations-ui.ts',()=>({})),
  '../theme/theme':{spacing:{},typography:{}},'../theme/ThemeContext':{useGameTheme:()=>({})},'../core/feature-unlocks':{PARTY_UNLOCK_LEVEL:10},
 };
 const resolve=id=>mocks[id]??(id.startsWith('../components/')?componentModule(id):require(id));

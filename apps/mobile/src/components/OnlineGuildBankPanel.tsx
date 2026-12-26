@@ -207,7 +207,7 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,onRefreshInv
  return <View style={s.root}>
   <View style={s.headingRow}><View style={s.flex}><ScreenTitleV2 title={ui("Guild Bank")} domain="social"/></View>
    <Pressable accessibilityRole="button" accessibilityLabel={ui('How Guild funding works')} onPress={()=>setInfoOpen(true)} style={s.infoButton}><Text style={s.infoText}>i</Text></Pressable></View>
-  {snapshot.bank===null?<View style={s.banner}><Text accessibilityRole="alert" style={s.bannerText}>{ui('Bank balances are unavailable. Donations are paused until a refresh succeeds.')}</Text><GameButton compact tone="secondary" title={ui("Retry")} disabled={busy} onPress={()=>void onReload()}/></View>:null}
+  {snapshot.bank===null?<View style={s.banner}><Text accessibilityRole="alert" style={s.bannerText}>{ui('Bank balances are unavailable. Donations are paused until a refresh succeeds.')}</Text><GameButton compact tone="secondary" title={ui("Retry")} disabled={busy} onPress={()=>onReload()}/></View>:null}
   {skillLoading?<Text style={s.meta}>{ui('Checking released Guild Skill requirements…')}</Text>:null}
   {skillError?<View style={s.actions}><Text accessibilityRole="alert" style={[s.warning,s.flex]}>{ui('Guild Skill requirements could not load. Construction deposits remain available.')}</Text><GameButton compact tone="secondary" title={ui("Retry")} onPress={()=>setSkillRefresh(v=>v+1)}/></View>:null}
   {!!error&&!selected?<Text accessibilityRole="alert" style={s.warning}>{error}</Text>:null}
@@ -242,17 +242,17 @@ export function OnlineGuildBankPanel({snapshot,playerState,onReload,onRefreshInv
   </View>:null}
   <GameModalSurface visible={filterOpen} presentation="dialog" surfaceStyle={{maxHeight:windowHeight*.86}} reduceMotion={playerState?.settings.reduceMotion} onClose={()=>setFilterOpen(false)}>
    <GameModalHeader domain="social" title={ui('Material filter')} onClose={()=>setFilterOpen(false)}/>
-   <ScrollView contentContainerStyle={s.modalBody}>{filters.map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{selected:filter===option.id}} onPress={()=>{setFilter(option.id);setFilterOpen(false)}} style={[s.filterRow,filter===option.id&&s.selectedFilter]}><Text style={s.name}>{option.label}</Text><Text style={s.help}>{snapshot.bank?option.items.length.toLocaleString(language):'—'}</Text></Pressable>)}</ScrollView>
+   <ScrollView contentContainerStyle={s.modalBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{filters.map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{selected:filter===option.id}} onPress={()=>{setFilter(option.id);setFilterOpen(false)}} style={[s.filterRow,filter===option.id&&s.selectedFilter]}><Text style={s.name}>{option.label}</Text><Text style={s.help}>{snapshot.bank?option.items.length.toLocaleString(language):'—'}</Text></Pressable>)}</ScrollView>
   </GameModalSurface>
   <GameModalSurface visible={infoOpen} presentation="dialog" reduceMotion={playerState?.settings.reduceMotion} onClose={()=>setInfoOpen(false)}>
    <GameModalHeader domain="social" title={ui('How Guild funding works')} onClose={()=>setInfoOpen(false)}/>
-   <ScrollView contentContainerStyle={s.modalBody}><Text style={s.help}>{ui('Only materials required by published Construction or released Guild Skills can be deposited. Donations cannot be withdrawn.')}</Text>
+   <ScrollView contentContainerStyle={s.modalBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}><Text style={s.help}>{ui('Only materials required by published Construction or released Guild Skills can be deposited. Donations cannot be withdrawn.')}</Text>
     <Text style={s.help}>{ui('Construction and released Guild Skills draw from the same Bank. Donate supplies first; spending is done in the relevant Guild screen.')}</Text>
     {onOpenConstruction?<GameButton tone="secondary" title={ui('Open Construction')} onPress={()=>{setInfoOpen(false);onOpenConstruction()}}/>:null}</ScrollView>
   </GameModalSurface>
   <GameModalSurface visible={!!selected} presentation="dialog" reduceMotion={playerState?.settings.reduceMotion} surfaceStyle={{maxHeight:windowHeight*.86}} dismissOnBackdrop={!busy} onClose={close}>
    <GameModalHeader domain="social" title={selected?resourceTitle(selected):ui('Guild Bank')} closeDisabled={busy} onClose={close}/>
-   {selected?<ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.modalBody}>
+   {selected?<ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={s.modalBody} showsHorizontalScrollIndicator={false}>
     <View style={s.modalSummary}>{art(selected,48)}<View style={s.flex}><Text style={s.name}>{resourceTitle(selected)}</Text><Text style={s.help}>{ui('Can donate')}: {maxAmount.toLocaleString(language)}</Text></View></View>
     {!!error?<Text accessibilityRole="alert" style={s.warning}>{error}</Text>:null}
     {pending||!receiptChecked?<><Text style={s.warning}>{ui('Deposit needs confirmation')}</Text><GameButton tone="secondary" title={ui('Back')} disabled={busy} onPress={close}/></>:<>

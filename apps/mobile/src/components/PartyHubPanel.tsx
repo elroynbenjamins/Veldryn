@@ -235,7 +235,7 @@ export function PartyHubPanel(props: PartyHubPanelProps){
   </GameModalSurface>
   <GameModalSurface visible={!!focusedMember&&inParty} presentation="dialog" onClose={()=>setSelectedMember(null)}>
    <GameModalHeader domain="social" title={st('Party member')} onClose={()=>setSelectedMember(null)}/>
-   {focusedMember?<ScrollView contentContainerStyle={s.modalBody}>
+   {focusedMember?<ScrollView contentContainerStyle={s.modalBody} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <CompactPlayerIdentity accountId={focusedMember.accountId} badges={focusedMember.playerBadges} name={focusedMember.socialName??focusedMember.characterName} className={focusedMember.className} partyRole={socialLabel(language,focusedMember.role)} classEmblem/>
      {props.onOpenMemberProfile?<GameButton tone="secondary" title={st('Player profile')} onPress={()=>{setSelectedMember(null);props.onOpenMemberProfile?.(focusedMember)}}/>:null}
      <View style={s.divider}/>

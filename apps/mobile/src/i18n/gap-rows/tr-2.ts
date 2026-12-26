@@ -1,6 +1,10 @@
 /** English source text to translation, read after gap-rows/tr.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Merkez",
+ "No Guild Skill points remaining.":"Lonca beceri puanı kalmadı.",
+ "Choose a Guild activity to learn more.":"Daha fazla bilgi için bir lonca etkinliği seç.",
+ "Use Members to return here.":"Buraya dönmek için Üyeler bölümünü kullan.",
  "A tonic is already prepared for this dungeon.":"Bu zindan için zaten bir tonik hazırlandı.",
  "Accept this contract first.":"Önce bu sözleşmeyi kabul et.",
  "Active Supporter is required.":"Etkin Destekçi üyeliği gerekli.",
@@ -1736,6 +1740,7 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract reward was already claimed.":"Bu sözleşmenin ödülü zaten alındı.",
  "The account has reached its character claim limit for this objective.":"Hesap, bu hedef için karakter ödül sınırına ulaştı.",
  "Complete the contract before claiming its cache.":"Sandığını almadan önce sözleşmeyi tamamla.",
+ "Combat skill is at maximum level.":"Savaş becerisi en yüksek seviyeye ulaştı.",
  "Both class skills are at maximum level.":"Her iki sınıf becerisi de en yüksek seviyede.",
  "Not gear":"Ekipman değil",
  "This gear belongs to another class":"Bu ekipman başka bir sınıfa ait",
@@ -5371,4 +5376,11 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Toprak Deri",
  "Thundermark":"Gök Gürültüsü İşareti",
  "Critical Chance":"Kritik şansı",
+ "Refresh Party Event status before trying another test action.":"Başka bir test işlemi denemeden önce grup etkinliği durumunu yenile.",
+ "Party formation status changed. Refresh it.":"Grup dizilimi durumu değişti. Yenile.",
+ "Could not confirm Party formation action.":"Grup dizilimi işlemi doğrulanamadı.",
+ "{rate} avg. per eligible recipe":"Uygun tarif başına ort. {rate}",
+ "{rate}% chance per eligible recipe":"Uygun tarif başına %{rate} şans",
+ "Bonus event caches are unavailable for this event.":"Bu etkinlikte bonus sandıklar kullanılamıyor.",
+ "Open spots only":"Yalnızca boş yeri olanlar",
 };

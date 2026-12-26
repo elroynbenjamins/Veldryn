@@ -28,7 +28,7 @@ import {applyWorldBossStartingHpReviewV2,createWorldBossGuardRuntimeReviewV2,der
  type WorldBossReviewTactic} from './world-boss-preparation-review';
 import {reviewWorldBossProtectionV2,type ProtectionTraceV2} from './world-boss-protection-review';
 import type {WorldBossFightResultV108} from './world-boss-season-v108';
-import type {WorldBossFightRequestV109,WorldBossFrozenRosterV109,WorldBossPortsV109} from './world-boss-service-v109';
+import {worldBossPersonalKeyV113,type WorldBossFightRequestV109,type WorldBossFrozenRosterV109,type WorldBossPortsV109,type WorldBossPersonalFrozenV113,type WorldBossPersonalSetupV113} from './world-boss-service-v109';
 
 export const WORLD_BOSS_FIGHT_VERSION_V112='wb_fight_v112' as const;
 export const WORLD_BOSS_FIGHTER_SCHEMA_V112='wb_fighter_v112' as const;
@@ -58,6 +58,7 @@ export interface WorldBossFightInputV112{
  readonly fighters:readonly WorldBossFighterV112[];
  /** One tonic for the whole party, already paid for; null fights without. */
  readonly tonicItemId?:string|null;
+ readonly personalSetup?:WorldBossPersonalFrozenV113;
  readonly seed:string;readonly eventId:string;
  readonly tactic?:WorldBossReviewTactic;
  readonly camp?:WorldBossWarCampLevelsV11;
@@ -90,8 +91,8 @@ export function fightWorldBossV112(input:WorldBossFightInputV112){
  if(typeof input.seed!=='string'||input.seed.length<1||input.seed.length>256)fail('invalid_seed');
  const size=fighters.length;
  const boss=buildWorldBossAuthoredReviewV2(worldBossLocalProfileV108(bossId,phase,size,input.pressure??1)).definition;
- // One tonic, every fighter: the party drinks together.
- const players=fighters.map(f=>frozenAlchemyPotionCombatant(structuredClone(f.actor),tonicItemId??undefined));
+ // V112 applies its legacy shared tonic. V113 applies only the fighter's frozen personal tonic, including subset floors.
+ const players=fighters.map(f=>frozenAlchemyPotionCombatant(structuredClone(f.actor),input.personalSetup?input.personalSetup.fighters.find(m=>m.characterId===f.characterId)?.tonicItemId??undefined:tonicItemId??undefined));
  const camp=makeWorldBossWarCampSnapshotV11({eventId,revision:1,levels:input.camp??{fortifications:0,fieldProvisions:0,siegecraft:0}});
  const guardMax=input.guardMax??worldBossGuardMaxV108(bossId,size);
  const preparation=deriveWorldBossPreparationReviewV2({eventId,bossId,phase,tactic:input.tactic??'steady_assault',camp,guardMax},{eventId,bossId,phase});
@@ -107,7 +108,7 @@ export function fightWorldBossV112(input:WorldBossFightInputV112){
  const localBossHpLoss=Math.max(0,hpBefore-combat.enemies[0].hp);
  const lastDown=combat.events.filter(e=>e.type==='down'||e.type==='death').map(e=>e.atMs);
  const wiped=combat.players.every(p=>!p.alive);
- return {combat,guardReview:guard.read(),protection,guardMax,tonicItemId,
+ return {combat,guardReview:guard.read(),protection,guardMax,tonicItemId,personalSetup:input.personalSetup,
   roles:fighters.map(f=>f.role),
   localBossHpLoss,
   durationMs:combat.durationMs,
@@ -124,12 +125,12 @@ export const WORLD_BOSS_REPLAY_ROUND_MS_V112=6_000 as const;
 export interface WorldBossReplayEventV112{round:number;type:string;abilityId:string;actorId?:string;targetId?:string;amount?:number;absorbed?:number;detail?:string;}
 export interface WorldBossReplayV112{
  bossId:string;phase:'armored'|'exposed'|'enraged';
- /** The one tonic the whole party fought under. */
+ /** Legacy shared tonic. New replays carry the personal tonic on each member. */
  tonicItemId:string|null;
- party:{characterId:string;name:string;classId:string;level:number;maxHp:number;companionId:string|null}[];
+ party:{characterId:string;name:string;classId:string;level:number;maxHp:number;companionId:string|null;tonicItemId?:string|null}[];
  events:WorldBossReplayEventV112[];
  ledger:{characterId:string;role:string;bossHpDamage:number;effectiveHealing:number;shieldConsumed:number;tankProtection:number;
-  cleansePrevented:number;interrupts:number;companionAssists:number;survived:boolean}[];
+  cleansePrevented:number;interrupts:number;companionAssists:number;survived:boolean;damageDone?:number;damageTaken?:number;shieldGranted?:number;companionContribution?:{damage:number;healing:number;shieldGranted:number}}[];
 }
 const round2=(n:number)=>Math.round(n);
 const isAssist=(id:string|undefined)=>typeof id==='string'&&id.endsWith(':assist');
@@ -170,6 +171,10 @@ export function exportWorldBossReplayV112(fight:WorldBossFightV112,fighters:read
  }
  const broken=fight.guardReview.trace.filter(t=>t.broken);
  const assists=new Map<string,number>(),assistMoments=new Set<string>();
+ // Only exact owned assist ability events have individual companion provenance. Do not assign pooled
+ // shield absorption, generic COMPANION_REFLECT, or passive multipliers to a companion.
+ const companionAbilities=new Map(fighters.filter(f=>f.companionId).map(f=>[f.characterId,new Set(f.actor.abilities.filter(a=>a.id===f.characterId+':'+f.companionId+':assist').map(a=>a.id))]));
+ const contribution=new Map([...companionAbilities.keys()].map(id=>[id,{damage:0,healing:0,shieldGranted:0}]));
  let nextBreak=0;
  for(const e of combat.events){
   while(nextBreak<broken.length&&broken[nextBreak].atMs<=e.atMs){
@@ -180,6 +185,12 @@ export function exportWorldBossReplayV112(fight:WorldBossFightV112,fighters:read
   const fromBoss=e.actorId===bossActor,name=ability(e.abilityId),companion=isAssist(e.abilityId);
   // A companion's assist is its own beat, so the screen can show who helped.
   const lane=companion?'|companion':'';
+  const recorded=e.actorId&&e.abilityId&&companionAbilities.get(e.actorId)?.has(e.abilityId)?contribution.get(e.actorId):undefined;
+  if(recorded&&typeof e.amount==='number'&&Number.isFinite(e.amount)&&e.amount>0){
+   if(e.type==='damage'||e.type==='dot_tick')recorded.damage+=e.amount;
+   if(e.type==='heal'||e.type==='hot_tick')recorded.healing+=e.amount;
+   if(e.type==='shield')recorded.shieldGranted+=e.amount;
+  }
   // An assist is instant: its effects share one moment, and that moment counts once.
   if(companion&&e.actorId&&!assistMoments.has(e.actorId+'|'+e.atMs)){assistMoments.add(e.actorId+'|'+e.atMs);assists.set(e.actorId,(assists.get(e.actorId)??0)+1);}
   if(e.type==='cast_start'&&fromBoss&&e.abilityId!=='BASIC'){
@@ -190,10 +201,10 @@ export function exportWorldBossReplayV112(fight:WorldBossFightV112,fighters:read
   else if(e.type==='status_apply'&&fromBoss&&e.statusKind!=='buff'){
    const k=e.abilityId+'|'+e.targetId;
    if(!statusSeen.has(k)){statusSeen.add(k);single(e,'status_apply',name,{amount:0});}
-  }else if(e.type==='damage'&&!fromBoss)add('hit|'+e.actorId+lane,e,companion?'companion_strike':'strike',name,e.amount??0,0,e.critical?'crit':undefined);
-  else if(e.type==='miss'&&!fromBoss)add('miss|'+e.actorId,e,'miss',name,0);
-  else if((e.type==='heal'||e.type==='hot_tick')&&!fromBoss)add('heal|'+e.actorId+'|'+e.targetId+lane,e,companion?'companion_heal':'heal',name,e.amount??0);
-  else if(e.type==='shield'&&!fromBoss)add('shield|'+e.actorId+lane,e,companion?'companion_shield':'shield',name,e.amount??0);
+  }else if((e.type==='damage'||e.type==='dot_tick')&&!fromBoss)add('hit|'+e.actorId+'|'+e.targetId+'|'+e.abilityId+lane,e,companion?'companion_strike':'strike',name,e.amount??0,0,e.critical?'crit':undefined);
+  else if(e.type==='miss'&&!fromBoss)add('miss|'+e.actorId+'|'+e.targetId+'|'+e.abilityId,e,'miss',name,0);
+  else if((e.type==='heal'||e.type==='hot_tick')&&!fromBoss)add('heal|'+e.actorId+'|'+e.targetId+'|'+e.abilityId+lane,e,companion?'companion_heal':'heal',name,e.amount??0);
+  else if(e.type==='shield'&&!fromBoss)add('shield|'+e.actorId+'|'+e.targetId+'|'+e.abilityId+lane,e,companion?'companion_shield':'shield',name,e.amount??0);
   else if(e.type==='interrupt'&&!fromBoss)single(e,'interrupt',name,{detail:ability(e.interruptedAbilityId)});
   else if(e.type==='down'||e.type==='death')rows.push({round:roundOf(e.atMs),type:'down',abilityId:name,targetId:actor(e.targetId),order:rows.length});
  }
@@ -211,12 +222,12 @@ export function exportWorldBossReplayV112(fight:WorldBossFightV112,fighters:read
  const interrupts=(id:string)=>combat.events.filter(e=>e.type==='interrupt'&&e.actorId===id).length;
  return {bossId,phase,tonicItemId:fight.tonicItemId,
   party:combat.players.map((p,i)=>({characterId:heroId.get(p.definition.id)!,name:fighters[i].name,classId:fighters[i].classId,
-   level:fighters[i].level,maxHp:round2(p.definition.stats.maxHp),companionId:fighters[i].companionId})),
+   level:fighters[i].level,maxHp:round2(p.definition.stats.maxHp),companionId:fighters[i].companionId,...(fight.personalSetup?{tonicItemId:fight.personalSetup.fighters.find(m=>m.characterId===p.definition.id)?.tonicItemId??null}:{})})),
   events,
-  ledger:fight.perCharacter.map(p=>({characterId:heroId.get(p.actorId)!,role:p.role,bossHpDamage:round2(fight.localBossHpLoss*p.damageDone/totalDamage),
+  ledger:fight.perCharacter.map(p=>({characterId:heroId.get(p.actorId)!,role:p.role,damageDone:round2(p.damageDone),damageTaken:round2(p.damageTaken),shieldGranted:round2(protection.get(p.actorId)?.shieldGranted??0),bossHpDamage:round2(fight.localBossHpLoss*p.damageDone/totalDamage),
    effectiveHealing:round2(p.healingDone),shieldConsumed:round2(protection.get(p.actorId)?.shieldConsumed??0),
    tankProtection:p.role==='tank'?round2(p.damageTaken):0,cleansePrevented:0,interrupts:interrupts(p.actorId),
-   companionAssists:assists.get(p.actorId)??0,survived:p.alive}))};
+   companionAssists:assists.get(p.actorId)??0,...(contribution.has(p.actorId)?{companionContribution:{damage:round2(contribution.get(p.actorId)!.damage),healing:round2(contribution.get(p.actorId)!.healing),shieldGranted:round2(contribution.get(p.actorId)!.shieldGranted)}}:{}),survived:p.alive}))};
 }
 
 /**
@@ -248,10 +259,11 @@ export function playWorldBossAttemptV112(input:WorldBossFightInputV112):{fight:W
 export interface WorldBossFrozenPartyV112{
  readonly fighters:readonly WorldBossFighterV112[];
  readonly tonicItemId:string|null;
+ readonly personalSetup?:WorldBossPersonalFrozenV113;
 }
 /** Identifies exactly these characters, builds, companions and tonic of this account. */
 export const worldBossPartyDigestV112=(accountId:string,party:WorldBossFrozenPartyV112)=>
- enemyV2SnapshotDigest({schema:WORLD_BOSS_FIGHTER_SCHEMA_V112,accountId,fighters:party.fighters,tonicItemId:party.tonicItemId});
+ enemyV2SnapshotDigest({schema:WORLD_BOSS_FIGHTER_SCHEMA_V112,accountId,fighters:party.fighters,tonicItemId:party.tonicItemId,...(party.personalSetup?{personalSetup:party.personalSetup}:{})});
 
 /**
  * Where an account's fighting characters come from. The implementation owns
@@ -262,7 +274,7 @@ export const worldBossPartyDigestV112=(accountId:string,party:WorldBossFrozenPar
  */
 export interface WorldBossRosterSourceV112{
  /** Verify, compile and persist the current builds; the digest identifies exactly this party. */
- freeze(input:{accountId:string;eventId:string;characterIds:readonly string[];tonicItemId:string|null}):Promise<{digest:string;party:WorldBossFrozenPartyV112}>;
+ freeze(input:{accountId:string;eventId:string;characterIds:readonly string[];tonicItemId:string|null;personalSetup?:WorldBossPersonalSetupV113}):Promise<{digest:string;party:WorldBossFrozenPartyV112}>;
  /** The party exactly as frozen under `digest`. */
  thaw(input:{accountId:string;digest:string}):Promise<WorldBossFrozenPartyV112>;
 }
@@ -275,14 +287,14 @@ export function worldBossCombatPortsV112(source:WorldBossRosterSourceV112):Pick<
    if(!frozen||!/^[a-f0-9]{64}$/.test(frozen.digest)||!frozen.party||ids(frozen.party.fighters).join(',')!==input.characterIds.join(',')||
     frozen.party.tonicItemId!==input.tonicItemId)fail('invalid_frozen_roster');
    assertWorldBossFightersV112(frozen.party.fighters);
-   return {characterIds:[...input.characterIds],roles:frozen.party.fighters.map(f=>f.role),digest:frozen.digest,tonicItemId:input.tonicItemId,
+   return {characterIds:[...input.characterIds],roles:frozen.party.fighters.map(f=>f.role),digest:frozen.digest,tonicItemId:input.tonicItemId,...(frozen.party.personalSetup?{personalSetup:frozen.party.personalSetup}:{}),
     party:frozen.party.fighters.map(f=>({classId:f.classId,level:f.level}))};
   },
   async fight(request:WorldBossFightRequestV109){
    const party=await source.thaw({accountId:request.accountId,digest:request.roster.digest});
    if(!party||ids(party.fighters).join(',')!==request.roster.characterIds.join(',')||
-    party.fighters.map(f=>f.role).join(',')!==request.roster.roles.join(',')||party.tonicItemId!==request.roster.tonicItemId)fail('frozen_roster_changed');
-   const played=playWorldBossAttemptV112({bossId:request.bossId,phase:request.phase,fighters:party.fighters,tonicItemId:party.tonicItemId,
+    party.fighters.map(f=>f.role).join(',')!==request.roster.roles.join(',')||party.tonicItemId!==request.roster.tonicItemId||worldBossPersonalKeyV113(party.personalSetup)!==worldBossPersonalKeyV113(request.roster.personalSetup)||party.personalSetup?.saveRevision!==request.roster.personalSetup?.saveRevision)fail('frozen_roster_changed');
+   const played=playWorldBossAttemptV112({bossId:request.bossId,phase:request.phase,fighters:party.fighters,tonicItemId:party.tonicItemId,personalSetup:party.personalSetup,
     seed:request.seed,eventId:request.eventId,camp:request.campLevels});
    return {result:played.result,replay:played.replay};
   },

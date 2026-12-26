@@ -8,7 +8,9 @@ export const monsterPortraits:Record<MonsterDef['id'],ImageSourcePropType>={
  FALLEN_SENTINEL:require('../../assets/monsters/fallen_sentinel.webp'),OATHGLASS_REVENANT:require('../../assets/monsters/oathglass_revenant.webp'),FALLEN_KNIGHT:require('../../assets/monsters/fallen_knight.webp'),
  SUNSCAR_SCORPION:require('../../assets/monsters/sunscar_scorpion.png'),DUNE_ORACLE:require('../../assets/monsters/dune_oracle.png'),GLASSBOUND_SENTINEL:require('../../assets/monsters/glassbound_sentinel.png'),
  DUSTVEIL_RUNNER:require('../../assets/monsters/dustveil_runner.webp'),SANDPLATE_JUGGERNAUT:require('../../assets/monsters/sandplate_juggernaut.webp'),PRISM_HEXER:require('../../assets/monsters/prism_hexer.webp'),CROWN_EXECUTIONER:require('../../assets/monsters/crown_executioner.webp'),RIME_BERSERKER:require('../../assets/monsters/rime_berserker.webp'),FROSTNEEDLE_BROOD:require('../../assets/monsters/frostneedle_brood.webp'),CHOIR_DEFILER:require('../../assets/monsters/choir_defiler.webp'),STORMGLASS_COLOSSUS:require('../../assets/monsters/stormglass_colossus.webp'),
+ SAFFRON_MARAUDER:require('../../assets/monsters/saffron_marauder.webp'),GLASS_DUNE_STRIDER:require('../../assets/monsters/glass_dune_strider.webp'),MIRAGE_SHADE:require('../../assets/monsters/mirage_shade.webp'),OBSERVATORY_KEEPER:require('../../assets/monsters/observatory_keeper.webp'),ROYAL_SANDGUARD:require('../../assets/monsters/royal_sandguard.webp'),
  FROSTWOLF:require('../../assets/monsters/frostwolf.webp'),BELLWRAITH:require('../../assets/monsters/bellwraith.webp'),CHOIR_HUNTER:require('../../assets/monsters/choir_hunter.webp'),
+ ICEBOUND_RAIDER:require('../../assets/monsters/icebound_raider.webp'),SNOW_TREANT:require('../../assets/monsters/snow_treant.webp'),RIME_STALKER:require('../../assets/monsters/rime_stalker.webp'),LAKEBOUND_SPECTER:require('../../assets/monsters/lakebound_specter.webp'),WYRMSPINE_GUARDIAN:require('../../assets/monsters/wyrmspine_guardian.webp'),
  BLACKGLASS_MIRELING:require('../../assets/monsters/blackglass_mireling.webp'),CINDER_TITAN:require('../../assets/monsters/cinder_titan.webp'),ASHEN_REVENANT:require('../../assets/monsters/ashen_revenant.webp'),
 };
 
@@ -36,20 +38,8 @@ export const regionalMonsterPortraitCells:Readonly<Record<string,{column:number;
  FROSTWOLF:{column:0,row:1},BELLWRAITH:{column:1,row:1},CHOIR_HUNTER:{column:2,row:1},
  BLACKGLASS_MIRELING:{column:0,row:2},CINDER_TITAN:{column:1,row:2},ASHEN_REVENANT:{column:2,row:2},
 };
-/** Reuse established monster silhouettes instead of shipping new image MB.
- * Each alias depicts the same creature family (shade, skitter, wolf, knight, treant). */
-const REGIONAL_AREA_ART_ALIASES:Readonly<Record<string,string>>={
- SAFFRON_MARAUDER:'OATHBOUND_SQUIRE',
- GLASS_DUNE_STRIDER:'CAVE_SKITTER',
- MIRAGE_SHADE:'BANNER_SHADE',
- OBSERVATORY_KEEPER:'GLASSBOUND_SENTINEL',
- ROYAL_SANDGUARD:'FALLEN_SENTINEL',
- ICEBOUND_RAIDER:'OATHBOUND_SQUIRE',
- SNOW_TREANT:'ANCIENT_TREANT',
- RIME_STALKER:'FROSTWOLF',
- LAKEBOUND_SPECTER:'BELLWRAITH',
- WYRMSPINE_GUARDIAN:'CHOIR_HUNTER',
-};
-export function regionalMonsterPortraitCell(monsterId:string){return regionalMonsterPortraitCells[REGIONAL_AREA_ART_ALIASES[monsterId]??monsterId];}
-export function monsterPortraitSource(monsterId:string){return monsterPortraits[REGIONAL_AREA_ART_ALIASES[monsterId]??monsterId];}
+/** Every authored overworld encounter now has its own existing 256px portrait.
+ * Keep the legacy atlas lookup for its actual cells and unknown-ID fallback. */
+export function regionalMonsterPortraitCell(monsterId:string){return regionalMonsterPortraitCells[monsterId];}
+export function monsterPortraitSource(monsterId:string){return monsterPortraits[monsterId];}
 export function hasMonsterPortrait(monsterId:string){return !!monsterPortraitSource(monsterId)||!!regionalMonsterPortraitCell(monsterId)||!!newRegionalMonsterPortraitCell(monsterId);}

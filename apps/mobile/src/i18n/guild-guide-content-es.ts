@@ -159,7 +159,7 @@ export const guildGuideEs:GuildGuideLocaleTable = {
       ],
       [
         "Cómo se contabiliza tu esfuerzo",
-        "Combate, recolección, fabricación y donaciones aptas cuentan si coinciden con el proyecto activo. Donde proceda, combate y recolección dan 20 puntos de esfuerzo por minuto, y fabricar aporta 5 por objeto. Algunos proyectos limitan el esfuerzo a 2400 al día y la aportación individual al 50 % del objetivo si hay al menos dos miembros. Puede requerirse más de un participante."
+        "Combate, recolección, fabricación y donaciones aptas cuentan si coinciden con el proyecto activo. Donde proceda, combate y recolección dan 20 puntos de esfuerzo por minuto, y fabricar aporta 5 por objeto. Algunos proyectos limitan el esfuerzo a 3500 al día y la aportación individual al 50 % del objetivo si hay al menos dos miembros. Puede requerirse más de un participante."
       ],
       [
         "Recompensas personales y del gremio",

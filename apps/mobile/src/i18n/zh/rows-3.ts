@@ -1248,6 +1248,7 @@ export const ZH_ROWS_3:Readonly<Record<string,string>>={
  "This contract has expired.":"该委托已过期。",
  "This contract reward was already claimed.":"该委托奖励已被领取。",
  "The account has reached its character claim limit for this objective.":"该账号已达到此目标的角色领取上限。",
+ "Combat skill is at maximum level.":"战斗技能已达到最高等级。",
  "Both class skills are at maximum level.":"两个职业技能均已达最高等级。",
  "Not gear":"不是装备",
  "This gear belongs to another class":"该装备属于其他职业",

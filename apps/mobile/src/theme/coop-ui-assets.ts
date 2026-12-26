@@ -21,9 +21,11 @@ export const coopUiAssets:Record<CoopUiAssetId,ImageSourcePropType>={
   node_echo:require('../../assets/coop-ui/node_tiles/node_echo.webp'),
   node_risk:require('../../assets/coop-ui/node_tiles/node_risk.webp'),
   node_boss:require('../../assets/coop-ui/node_tiles/node_boss.webp'),
-  role_tank:require('../../assets/coop-ui/role_tiles/role_tank_v2.webp'),
-  role_damage:require('../../assets/coop-ui/role_tiles/role_damage_v2.webp'),
-  role_support:require('../../assets/coop-ui/role_tiles/role_support_v2.webp'),
+  // Role artwork is rendered at 16–46dp only. These lossless 256px runtime
+  // exports retain >5x display resolution; the original 1254px masters stay in the repository.
+  role_tank:require('../../assets/coop-ui/role_tiles/role_tank_runtime_256.webp'),
+  role_damage:require('../../assets/coop-ui/role_tiles/role_damage_runtime_256.webp'),
+  role_support:require('../../assets/coop-ui/role_tiles/role_support_runtime_256.webp'),
   boon_rooted:require('../../assets/coop-ui/boon_tiles/boon_rooted.webp'),
   boon_growth:require('../../assets/coop-ui/boon_tiles/boon_growth.webp'),
   boon_resilience:require('../../assets/coop-ui/boon_tiles/boon_resilience.webp'),

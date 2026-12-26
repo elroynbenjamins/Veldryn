@@ -1,6 +1,10 @@
 /** English source text to translation, read after gap-rows/ru.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Центр",
+ "No Guild Skill points remaining.":"Очков навыков гильдии больше нет.",
+ "Choose a Guild activity to learn more.":"Выберите событие гильдии, чтобы узнать больше.",
+ "Use Members to return here.":"Чтобы вернуться сюда, откройте «Участники».",
  "A tonic is already prepared for this dungeon.":"Тоник для этого подземелья уже подготовлен.",
  "Accept this contract first.":"Сначала примите этот контракт.",
  "Active Supporter is required.":"Нужен активный статус Supporter.",
@@ -1616,6 +1620,7 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Срок контракта истёк.",
  "This contract reward was already claimed.":"Награда за этот контракт уже получена.",
  "The account has reached its character claim limit for this objective.":"Аккаунт достиг лимита персонажей, получающих награду за эту цель.",
+ "Combat skill is at maximum level.":"Боевой навык достиг максимального уровня.",
  "Both class skills are at maximum level.":"Оба классовых умения уже максимального уровня.",
  "Not gear":"Это не снаряжение",
  "This gear belongs to another class":"Это снаряжение другого класса",
@@ -5043,4 +5048,11 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Земляная кожа",
  "Thundermark":"Метка грома",
  "Critical Chance":"Шанс крит. удара",
+ "Refresh Party Event status before trying another test action.":"Обновите состояние группового события, прежде чем выполнять другое тестовое действие.",
+ "Party formation status changed. Refresh it.":"Состояние построения группы изменилось. Обновите его.",
+ "Could not confirm Party formation action.":"Не удалось подтвердить действие с построением группы.",
+ "{rate} avg. per eligible recipe":"В среднем {rate} за подходящий рецепт",
+ "{rate}% chance per eligible recipe":"Шанс {rate}% за подходящий рецепт",
+ "Bonus event caches are unavailable for this event.":"Бонусные сундуки недоступны для этого события.",
+ "Open spots only":"Только со свободными местами",
 };

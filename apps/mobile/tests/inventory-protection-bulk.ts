@@ -1,5 +1,8 @@
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
-import {createCharacter,newGame} from '../src/core/game';
+import {GATHERING} from '../src/content/skills';
+import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
+import {createCharacter,newGame,startGathering} from '../src/core/game';
+import {craftedGearDispositionCheck,disposeCraftedGearInstance,setCraftedGearInstanceLock,setCraftedGearInstanceLocks} from '../src/core/crafted-gear-ownership';
 import {draftCraftedGearInstance} from '../src/core/crafted-gear-instances';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
 import {bulkSelectionSummary,inventoryBulkSelectionId} from '../src/core/inventory-bulk';
@@ -46,3 +49,32 @@ rejects(()=>applyBulkInventoryProtection(original,Array.from({length:101},()=>fi
 rejects(()=>validateGameCommand({type:'inventory_preference_bulk',args:{ids:[firstId],kind:'seen',enabled:true}}),'Only lock and favorite commands allowed');
 rejects(()=>validateGameCommand({type:'inventory_preference_bulk',args:{ids:[firstId],kind:'lock',enabled:'true'}}),'Enabled must be boolean');
 console.log('PASS: atomic selection-based inventory protection, forged-copy identity, item-wide favorites, disposal safety and strict validation');
+const now=Date.UTC(2026,9,1,12),after=now+3600000;
+const combat=regionalCombatFixture(REGIONAL_COMBAT_FIXTURES[0],'prepared');
+combat.activity={kind:'combat',targetId:REGIONAL_COMBAT_FIXTURES[0].monsterId,startedAtMs:now,lastClaimAtMs:now};
+const gatheringNode=GATHERING.find(row=>row.zoneId==='GREENFIELDS'&&row.skillId==='mining'&&row.unlockLevel===1)!;
+const gather=startGathering({...original,activity:null},gatheringNode.id,now);
+for(const work of [combat,gather]){
+ const active={...work,inventory:{...work.inventory,stacks:[...work.inventory.stacks.filter(s=>s.itemId!=='COPPER_ORE'),ore]}};
+ const single=executeGameCommand(active,{type:'inventory_preference',args:{kind:'favorite',enabled:true,id:'COPPER_ORE'}},after);
+ const bulk=executeGameCommand(active,{type:'inventory_preference_bulk',args:{kind:'favorite',enabled:true,ids:['COPPER_ORE']}},after);
+ check(JSON.stringify(single.state)===JSON.stringify(bulk.state),'Bulk favorite matches single preference with active '+active.activity?.kind);
+ check(bulk.state.activity?.lastClaimAtMs===now&&!bulk.reward,'Bulk favorite does not settle active work');
+}
+console.log('PASS: bulk favorites preserve active combat and gathering settlement cursors');
+
+const sequential=setCraftedGearInstanceLock(setCraftedGearInstanceLock(original,first.id,true),second.id,true);
+const batch=setCraftedGearInstanceLocks(original,[first.id,second.id],true);
+check(JSON.stringify(sequential)===JSON.stringify(batch),'Batch exact locks equal sequential authoritative lock state');
+rejects(()=>setCraftedGearInstanceLocks(original,[first.id,'missing'],true),'Invalid batch leaves all copies unchanged');
+const duplicate={...original,bank:{...original.bank,stacks:[secondStack,firstStack]}};
+rejects(()=>setCraftedGearInstanceLocks(duplicate,[second.id],true),'A distinct copy cannot bypass a global duplicate custody audit');
+const noSpace={...original,inventory:{capacity:2,stacks:[firstStack,ore]}};
+const overflowGold={...original,character:{...original.character!,gold:Number.MAX_SAFE_INTEGER},bank:{...original.bank,gold:Number.MAX_SAFE_INTEGER}};
+for(const state of [original,locked,favorited,legacyLocked,noSpace,overflowGold,duplicate])for(const id of [first.id,second.id,'missing'])for(const method of ['sell','salvage'] as const){
+ let expected='',actual='';
+ try{disposeCraftedGearInstance(state,id,method)}catch(e){expected=(e as Error).message}
+ try{craftedGearDispositionCheck(state)(id,method)}catch(e){actual=(e as Error).message}
+ check(expected===actual,'Indexed eligibility must match actual disposition rejection: '+method+' '+id+' '+actual+' != '+expected);
+}
+console.log('PASS: indexed disposal eligibility and atomic multi-lock preserve existing validation and capacity decisions');

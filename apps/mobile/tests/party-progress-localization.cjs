@@ -64,4 +64,7 @@ const social=fs.readFileSync(path.join(root,'src/screens/SocialScreen.tsx'),'utf
 assert.ok(social.includes("partyContractClaimableRewardIds(social.contracts)")&&social.includes("switchParty('Contracts')"),'Party Overview shows a direct claim-ready entry to Contracts');
 console.log('PASS: Party Weekly/Event/Contract translations and contribution/claim UI integration');
 require('./party-events-localization.cjs');
+// Run separate mounted test process before async act() in the existing panel suite.
+require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'party-event-daily-art.cjs')],{stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'party-profile-frame-straight.cjs')],{stdio:'inherit'});
 require('./party-event-panel-taps.cjs');

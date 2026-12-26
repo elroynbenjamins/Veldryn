@@ -46,8 +46,8 @@ for(const cls of classIds){
   assert.ok(RESOURCE_CAP_V2[RESOURCE_BY_CLASS_V2[cls]]>=3);
   assert.equal(combat.abilities.length,2);
   const spender=combat.abilities.find(x=>x.name===early[cls]);
-  assert.ok(spender,early[cls]+' must remain equippable at L1');
-  assert.equal(spender.combatV2?.spend,1,cls+' must have an early spend loop');
+  assert.ok(spender,early[cls]+' must remain equippable at L25');
+  assert.equal(spender.combatV2?.spend,1,cls+' must retain its authored resource spender');
   assert.ok((spender.combatV2?.bonusPerStack??0)>0);
   const style=styles.find(x=>spec.id===specializationIdV2(cls,x.name))!;
   assert.ok(style);
@@ -59,7 +59,7 @@ for(const cls of classIds){
   });
   const mine=combat.abilities.find(x=>x.name===style.skill);
   const theirs=other.abilities.find(x=>x.name===style.skill);
-  assert.ok(mine&&theirs,style.name+' identity ability must be available in early loadout');
+  assert.ok(mine&&theirs,style.name+' identity ability must remain available in authored reference loadout');
   assert.notDeepEqual(
     {cooldown:mine!.cooldownMs,effects:mine!.effects},
     {cooldown:theirs!.cooldownMs,effects:theirs!.effects},
@@ -97,4 +97,4 @@ const defensive:AbilityDefinition={...template,effects:[{kind:'damage',coeff:1}]
 const effect=applySpecializationStyleV2('KNIFE_DANCER',
  specializationIdV2('KNIFE_DANCER',shadow.name),shadow.skill,defensive);
 assert.ok(effect.effects.some(e=>e.kind==='buff'&&e.tag==='evasion'&&e.target==='self'));
-console.log('PASS: 18 spec skill identities, all nine L1 resource spenders, safe style transforms and class gating');
+console.log('PASS: 18 spec skill identities, all nine authored resource spenders, safe style transforms and class gating');

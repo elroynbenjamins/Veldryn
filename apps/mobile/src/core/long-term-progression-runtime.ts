@@ -1,9 +1,10 @@
+import {combinedClassCombatSkillProgress} from './class-skills';
 import {profileIconCollection} from './profile-icons';
 import type {GameState,RewardBundle} from './types';
 import {grantProfessionMastery,professionMasteryRank,type ProfessionMasteryRecord} from './profession-mastery-v40';
 import {DEFAULT_WEEKLY_ORDER_POLICY,applyWeeklyOrderProgress,claimWeeklyCompletion,claimWeeklyOrder,generateWeeklyOrders,weeklyOrderWindow,type WeeklyOrdersState} from './weekly-orders-v41';
 import {weeklyOrderCandidatesFromCurrentContent} from './launch-readiness-v47';
-import {weeklyOrderIdleRuleId} from './weekly-order-integrations-v41';
+import {pruneCompletedWeeklyOrderStopRules} from './weekly-order-stop-rules';
 import {applyCrossSkillSnapshot,newCrossSkillState,type CrossSkillState} from './cross-skill-discoveries-v45';
 import {applyCollectionSetSnapshot,collectionMemberKey,newCollectionSetState,type CollectionOwnershipSnapshot,type CollectionSetState} from './collection-sets-v45';
 import {applyRareDiscoverySettlement,newRareDiscoveryState,type RareDiscoveryState,type RareDiscoverySource} from './rare-idle-discoveries-v46';
@@ -20,6 +21,7 @@ import {random01} from './rng';
 import {applyLocalBalanceSnapshot} from './balance-telemetry';
 import {recordSeasonalActivity,recordSeasonalCraftProfession} from './seasonal-quests';
 import {explorationRoute} from '../content/exploration';
+import {accountExplorationProgress} from './account-exploration-progress';
 
 export interface TrustedProgressionActivity{kind:'combat'|'gathering'|'crafting'|'boss';contentId:string;units:number;startedAtMs?:number;weeklyEligible?:boolean;skillId?:string}
 export interface TrustedProgressionOptions{accountId:string;eventId:string}
@@ -80,7 +82,7 @@ function cleanWeeklyOrderCharacter(character:NonNullable<GameState['character']>
    if(!keep)removedConditions++;return keep;
   });
   const generatedContractRule=rule.id.startsWith('contract:');
-  if(generatedContractRule&&!conditions.some(condition=>condition.kind==='weekly_order_progress')){removedRules++;return [];}
+  if(generatedContractRule&&!conditions.length){removedRules++;return [];}
   return [{...rule,conditions}];
  });
  const activeIdleRuleIdV40=idleRulesV40.some(rule=>rule.id===character.activeIdleRuleIdV40)?character.activeIdleRuleIdV40:undefined;
@@ -89,7 +91,10 @@ function cleanWeeklyOrderCharacter(character:NonNullable<GameState['character']>
 /** Remove only expired Weekly Order projections when the Monday UTC board rolls over. Pending rewards are intentionally preserved. */
 export function reconcileWeeklyOrderRollover(input:GameState,nowMs=Date.now()):WeeklyOrderRolloverCleanup{
  const board=weeklyOrderBoardForState(input,nowMs),previousWeekKey=input.account.weeklyOrders?.weekKey;
- if(previousWeekKey===board.weekKey)return {state:input,changed:false,previousWeekKey,weekKey:board.weekKey,removedGoals:0,removedRules:0,removedConditions:0};
+ if(previousWeekKey===board.weekKey){
+  const cleaned=pruneCompletedWeeklyOrderStopRules(input);
+  return {...cleaned,previousWeekKey,weekKey:board.weekKey,removedGoals:0};
+ }
  const activeOrderIds=new Set(board.orders.map(order=>order.id));
  let removedGoals=0,removedRules=0,removedConditions=0;
  const active=input.character?cleanWeeklyOrderCharacter(input.character,activeOrderIds):undefined;
@@ -136,8 +141,8 @@ export function collectionOwnershipSnapshotFromGameState(state:GameState):Collec
  return {ownedKeys:Object.fromEntries([...keys].map(key=>[key,true]))};
 }
 function combinedAccountSkillLevels(state:GameState){
- const active=state.skills.reduce((sum,row)=>sum+row.level,0)+(state.character?.classSkills??[]).reduce((sum,row)=>sum+row.level,0);
- return active+(state.otherCharacters??[]).reduce((sum,row)=>sum+row.skills.reduce((a,b)=>a+b.level,0)+(row.character.classSkills??[]).reduce((a,b)=>a+b.level,0),0);
+ const active=state.skills.reduce((sum,row)=>sum+row.level,0)+(state.character?combinedClassCombatSkillProgress(state.character).level:0);
+ return active+(state.otherCharacters??[]).reduce((sum,row)=>sum+row.skills.reduce((a,b)=>a+b.level,0)+combinedClassCombatSkillProgress(row.character).level,0);
 }
 /** A companion of a closed shop counts only once it is owned, so the collection can be completed without it. */
 function companionCollectionPercent(state:GameState){const ids=state.account.unlockedCombatCompanionIds,total=COMBAT_COMPANIONS.filter(def=>PARTY_SIGIL_COMPANIONS_DISCOVERABLE||!PARTY_EVENT_COMPANION_IDS.has(def.id)||!!ids?.includes(def.id)).length,owned=ids?.length??0;return total?Math.min(100,Math.round(owned/total*100)):100}
@@ -145,6 +150,7 @@ function companionCollectionPercent(state:GameState){const ids=state.account.unl
 export function journalMetrics(state:GameState){
  const metrics={...(state.account.longTermMetrics??{})};
  metrics['account.combined_skill_levels']=combinedAccountSkillLevels(state);
+ metrics['boss.fallen_knight_defeated']=(state.defeatedBossIds.includes('FALLEN_KNIGHT')||(state.otherCharacters??[]).some(row=>row.defeatedBossIds?.includes('FALLEN_KNIGHT')))?1:0;
  metrics['bestiary.completion_percent']=bestiaryProjection(state).completionPercent;
  metrics['companions.collection_percent']=companionCollectionPercent(state);
  metrics['profession.mastered_actions']=Object.values(state.account.professionMasteryByAction??{}).filter(row=>professionMasteryRank(row.points)>=50).length;
@@ -175,7 +181,10 @@ export function applyTrustedLongTermProgression(input:GameState,events:TrustedPr
  const weekly=ensureWeeklyOrders(state,options.accountId,nowMs),weeklyCompleted:string[]=[],pending=[...(state.account.weeklyOrderPendingRewards??[])],pendingKeys=new Set(pending.map(row=>row.claimKey));
  const wasComplete=new Set(weekly.orders.filter(row=>row.progress>=row.target).map(row=>row.id));
  for(const event of events){const units=integerUnits(event.units);if(!units)continue;
-  state=recordSeasonalActivity(state,event.kind==='gathering'&&explorationRoute(event.contentId)?'exploration':event.kind,units,nowMs);
+  const legacyExploration=event.kind==='gathering'&&!!explorationRoute(event.contentId);
+  // Migrated Exploration credits only canonical Scouting report settlements.
+  // Never count retired route ticks as either missions or Gathering Runs.
+  if(!legacyExploration||!accountExplorationProgress(state))state=recordSeasonalActivity(state,legacyExploration?'exploration':event.kind,units,nowMs);
   if(event.kind==='crafting')state=recordSeasonalCraftProfession(state,event.contentId,units,nowMs,event.skillId);
   if(event.kind==='combat'||event.kind==='boss')metrics['combat.total_kills']=(metrics['combat.total_kills']??0)+units;
   if(event.kind==='gathering'||event.kind==='crafting'){metrics['profession.actions_completed']=(metrics['profession.actions_completed']??0)+units;mastery[event.contentId]=grantProfessionMastery(mastery[event.contentId] as ProfessionMasteryRecord|undefined,event.contentId,units,nowMs)}
@@ -187,15 +196,9 @@ export function applyTrustedLongTermProgression(input:GameState,events:TrustedPr
  for(const order of weekly.orders){if(order.progress>=order.target&&!wasComplete.has(order.id)){weeklyCompleted.push(order.id);metrics['weekly_orders.completed']=(metrics['weekly_orders.completed']??0)+1}if(order.progress>=order.target&&!order.claimed){const claim=claimWeeklyOrder(weekly,order.id);if(!pendingKeys.has(claim.claimKey)){pending.push({claimKey:claim.claimKey,rewardRef:claim.reward.rewardRef,label:claim.reward.label,weekKey:claim.weekKey,orderId:claim.orderId});pendingKeys.add(claim.claimKey)}}}
  if(weekly.orders.length&&weekly.orders.every(row=>row.progress>=row.target)&&!weekly.completionClaimed){const claim=claimWeeklyCompletion(weekly);if(!pendingKeys.has(claim.claimKey)){pending.push({claimKey:claim.claimKey,rewardRef:claim.reward.rewardRef,label:claim.reward.label,weekKey:claim.weekKey});pendingKeys.add(claim.claimKey)}}
  state={...state,account:{...state.account,weeklyOrders:weekly,weeklyOrderPendingRewards:pending.slice(-100),longTermMetrics:metrics,professionMasteryByAction:mastery}};
- // Remove idle rules for completed weekly orders so they stop blocking new activities.
- if(state.character){
-  const completedRuleIds=new Set(weekly.orders.filter(o=>o.progress>=o.target).map(o=>weeklyOrderIdleRuleId(o)));
-  if(completedRuleIds.size&&(state.character.idleRulesV40??[]).some(rule=>completedRuleIds.has(rule.id))){
-   const idleRulesV40=(state.character.idleRulesV40??[]).filter(rule=>!completedRuleIds.has(rule.id));
-   const activeIdleRuleIdV40=idleRulesV40.some(rule=>rule.id===state.character!.activeIdleRuleIdV40)?state.character.activeIdleRuleIdV40:undefined;
-   state={...state,character:{...state.character,idleRulesV40,activeIdleRuleIdV40}};
-  }
- }
+ // The board is account-wide: a different character may have completed
+ // this order while another was idle or actively using its stop rule.
+ state=pruneCompletedWeeklyOrderStopRules(state,options.accountId).state;
 
  const cross=ensureCrossSkill(state,options.accountId),crossResult=state.character?applyCrossSkillSnapshot(cross,state.character.id,{skillLevels:Object.fromEntries(state.skills.map(row=>[row.skillId,row.level]))},nowMs):{newlyUnlockedDiscoveryIds:[],grants:[]};
  const knowledge=unique([...(state.account.unlockedKnowledgeIds??[]),...crossResult.grants.map(row=>row.reward.ref)]);

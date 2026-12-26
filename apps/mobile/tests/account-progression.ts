@@ -2,7 +2,7 @@ import {CLASSES} from '../src/content/classes';
 import {EQUIPMENT_SETS} from '../src/content/equipment-sets';
 import {createCharacter,newGame} from '../src/core/game';
 import {createAccountCharacter,switchAccountCharacter} from '../src/core/account-actions';
-import {accountCharacters,occupiedCharacterRoles,MAX_NEW_ACCOUNT_CHARACTERS,accountSkillLevel,characterCreationError,characterSkillTotal,projectCharacter,recordAccountProgress,unlockedCharacterSlots,CHARACTER_SLOT_THRESHOLDS} from '../src/core/account-roster';
+import {accountCharacters,occupiedCharacterRoles,MAX_NEW_ACCOUNT_CHARACTERS,accountSkillLevel,characterCreationError,characterSkillTotal,projectCharacter,recordAccountProgress,readyCharacterSlot,unlockedCharacterSlots,CHARACTER_SLOT_THRESHOLDS} from '../src/core/account-roster';
 import {accountExplorationTotalXpAtLevel,totalXpAtLevel} from '../src/core/progression';
 import {combinedClassCombatSkillProgress} from '../src/core/class-skills';
 import {combatTotalXpForLevelV2} from '../src/core/combat-xp-curve-v2';
@@ -102,3 +102,5 @@ test('Combat contributes one visible level, not two legacy discipline levels',()
  equal(combinedClassCombatSkillProgress(character).level,30,'visible combat level');
  equal(accountSkillLevel({...s,character}),baseline+29,'single visible combat contribution');
 });
+
+test('persistent slot notices track exact creation eligibility',()=>{equal(readyCharacterSlot(newGame(0)),undefined,'no character');equal(readyCharacterSlot(atAccountLevel(first(),249,[50,50,50,50,41])),undefined,'249');equal(readyCharacterSlot(eligible()),2,'250');equal(readyCharacterSlot(atAccountLevel(second(),649,thirdSlotLevels)),undefined,'649');const ready=atAccountLevel(second(),650,thirdSlotLevels);equal(readyCharacterSlot(ready),3,'650');equal(readyCharacterSlot(switchAccountCharacter(ready,'LOCAL_CHAR_1',1000)),3,'account-wide');equal(readyCharacterSlot(createAccountCharacter(ready,'HEXWEAVER','Third','male',1000)),undefined,'full');});

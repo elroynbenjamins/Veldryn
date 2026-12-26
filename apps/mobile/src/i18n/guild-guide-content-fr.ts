@@ -159,7 +159,7 @@ export const guildGuideFr:GuildGuideLocaleTable = {
       ],
       [
         "Comment compter votre effort",
-        "Combat, récolte, fabrication et dons éligibles comptent s’ils correspondent au projet actif. Selon le projet, combat et récolte donnent 20 efforts par minute et fabrication 5 par objet. Certains projets limitent à 2 400 efforts par jour et à 50 % de l’objectif pour un membre dans une guilde d’au moins deux personnes. Plusieurs contributeurs peuvent être nécessaires."
+        "Combat, récolte, fabrication et dons éligibles comptent s’ils correspondent au projet actif. Selon le projet, combat et récolte donnent 20 efforts par minute et fabrication 5 par objet. Certains projets limitent à 3 500 efforts par jour et à 50 % de l’objectif pour un membre dans une guilde d’au moins deux personnes. Plusieurs contributeurs peuvent être nécessaires."
       ],
       [
         "Récompenses personnelles et communes",

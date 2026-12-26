@@ -1,6 +1,10 @@
 /** English source text to translation, read after gap-rows/de.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Raid":"Raid", // Established guild tab label is intentionally unchanged.
+ "Hub":"Zentrale",
+ "Choose a Guild activity to learn more.":"Wähle eine Gildenaktivität, um mehr zu erfahren.",
+ "Use Members to return here.":"Über Mitglieder gelangst du hierher zurück.",
  "A tonic is already prepared for this dungeon.":"Für diesen Dungeon ist bereits ein Tonikum vorbereitet.",
  "Accept this contract first.":"Nimm diesen Auftrag zuerst an.",
  "Active Supporter is required.":"Ein aktiver Unterstützer-Status ist erforderlich.",
@@ -1530,6 +1534,7 @@ export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Dieser Auftrag ist abgelaufen.",
  "This contract reward was already claimed.":"Die Belohnung dieses Auftrags wurde bereits abgeholt.",
  "The account has reached its character claim limit for this objective.":"Das Konto hat das Charakterlimit zum Abholen dieses Ziels erreicht.",
+ "Combat skill is at maximum level.":"Die Kampffertigkeit hat die Höchststufe erreicht.",
  "Both class skills are at maximum level.":"Beide Klassenfertigkeiten haben die Höchststufe erreicht.",
  "Not gear":"Keine Ausrüstung",
  "This gear belongs to another class":"Diese Ausrüstung gehört zu einer anderen Klasse",
@@ -4895,4 +4900,11 @@ export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Erdhaut",
  "Thundermark":"Donnermal",
  "Critical Chance":"Kritische Chance",
+ "Refresh Party Event status before trying another test action.":"Aktualisiere den Status des Gruppenereignisses, bevor du eine weitere Testaktion versuchst.",
+ "Party formation status changed. Refresh it.":"Der Status der Gruppenaufstellung hat sich geändert. Aktualisiere ihn.",
+ "Could not confirm Party formation action.":"Die Aktion für die Gruppenaufstellung konnte nicht bestätigt werden.",
+ "{rate} avg. per eligible recipe":"Ø {rate} pro gültigem Rezept",
+ "{rate}% chance per eligible recipe":"{rate}% Chance pro gültigem Rezept",
+ "Bonus event caches are unavailable for this event.":"Bonus-Eventtruhen sind für dieses Event nicht verfügbar.",
+ "Expedition":"Expedition",
 };

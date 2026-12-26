@@ -8,7 +8,7 @@ export const GUILD_DETAILED_GUIDES:Readonly<Record<string,GuildDetailedGuide>>={
   topics:[
    {id:'notice',title:'Notice Board and Guild identity',body:'Guild Home shows your Guild identity, current level, membership and Notice Board. Read the notice for the latest plans, then open Chat or Members to coordinate with guildmates. Leaders and Officers can maintain Guild notices and manage recruitment.'},
    {id:'daily',title:'Useful things to check each day',body:'Your daily Muster status, available Guild Tokens and claimable weekly or event rewards are on Guild Home. Ordinary combat and skilling can help shared objectives, even when other members are offline. Open Activities for the full breakdown.'},
-   {id:'tour',title:'Replay and explore the guides',body:'The five-stop Guild tour introduces Home, Muster, Projects, Raid Gate and Hall. You can pause, resume or replay it on Guild Home. The Guide Library has deeper help on every system, without requiring donations, battles or purchases.'},
+   {id:'tour',title:'Replay and explore the guides',body:'The five-stop Guild tour introduces Hub, Muster, Projects, Raid and Progression. Pause, resume or replay from Hub; the Guide Library has deeper help without requiring donations, battles or purchases.'},
   ],
  },
  'Chat':{
@@ -78,7 +78,7 @@ export const GUILD_DETAILED_GUIDES:Readonly<Record<string,GuildDetailedGuide>>={
   title:'Guild Projects',body:'Complete shared weekly projects, qualify for rewards and vote on the next Guild challenge.',
   topics:[
    {id:'weekly',title:'Weekly projects and voting',body:"The standard project starts each Monday. At Guild Level 3, Guild's Choice voting opens on Thursday. Each member can vote once on a rotating project with its own difficulty and focus. If nobody votes, the Medium option is selected automatically."},
-   {id:'effort',title:'How your contributions count',body:'Combat, gathering, crafting and eligible supply donations contribute when they match the active project. Where applicable, combat and gathering award 20 effort per minute and crafting awards 5 effort per item. Weekly effort projects can cap activity at 2,400 effort per day and limit one member to 50% of the target in Guilds of two or more. Some projects require several qualifying contributors.'},
+   {id:'effort',title:'How your contributions count',body:'Combat, gathering, crafting and eligible supply donations contribute when they match the active project. Where applicable, combat and gathering award 20 effort per minute and crafting awards 5 effort per item. Weekly effort projects can cap activity at 3,500 effort per day and limit one member to 50% of the target in Guilds of two or more. Some projects require several qualifying contributors.'},
    {id:'rewards',title:'Personal and Guild rewards',body:'Shared project completion is different from personal reward eligibility. Check your own effort target (often 300 effort), contribute before the weekly reset, and claim eligible completion rewards within seven days. Guild rewards can include XP, Hall Progress and Guild Bank Gold; the individual reward depends on the project.'},
   ],
  },

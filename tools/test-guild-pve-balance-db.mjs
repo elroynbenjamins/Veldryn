@@ -31,14 +31,27 @@ try{
  assert.equal(board[0].maxHp,75000);assert.equal(board[0].personalCap,30000);assert.equal(board[0].rosterSize,5);assert.equal(board[0].eligible,true);
  await commit(1);assert.equal(await scalar('select damage from guild_pve_encounters_v1 where id=$1',[weekly]),0,'Missing combat intervals never create progress');
  const now=Number(await scalar('select extract(epoch from now())*1000'));
- const day=Date.parse(new Date(now).toISOString().slice(0,10)+'T00:00:00Z');
+ // Use a completed earned day: the real RPC clips effort at the claim time,
+ // so a two-hour interval from today's midnight is not valid before 02:00.
+ const today=Date.parse(new Date(now).toISOString().slice(0,10)+'T00:00:00Z');
+ const day=today-86400000;
+ // The test also exercises attribution across the previous UTC midnight. On
+ // Mondays the generated weekly roster starts too late for that fixture;
+ // explicitly extend only this fixture's bounds (never production SQL).
+ await db.query('update guild_pve_encounters_v1 set starts_at=least(starts_at,to_timestamp($2/1000.0)) where id=$1',[weekly,day-86400000]);
+ await db.query('update guild_pve_roster_v2 set eligible_since=least(eligible_since,to_timestamp($2/1000.0)) where encounter_id=$1',[weekly,day-86400000]);
  const effort=(start,end)=>JSON.stringify([{kind:'combat',units:1,combatEffort:{startsAtMs:start,endsAtMs:end}}]);
  const credit=async(start,end,account=uid,guild=gid)=>scalar('select credit_guild_pve_effort_v2($1,$2,$3,now())',[account,guild,effort(start,end)]);
  // Two hours of successful time earns at most one UTC day's 6,000 damage.
  await credit(day,day+7200000);
- board=await scalar('select guild_pve_board_v1()');assert.equal(board[0].damage,6000);assert.equal(board[0].dailyUsed,6000);
+ board=await scalar('select guild_pve_board_v1()');assert.equal(board[0].damage,6000);assert.equal(board[0].dailyUsed,0,'Yesterday’s effort must not consume today’s quota');
+ assert.equal(Number(await scalar('select credited_ms from guild_pve_daily_v2 where scope_key=(select scope_key from guild_pve_encounters_v1 where id=$1) and earned_day=$2::date',[weekly,new Date(day).toISOString().slice(0,10)])),1800000);
  // UTC-boundary attribution: a later claim uses the earlier earned day's allowance.
  await credit(day-3600000,day);board=await scalar('select guild_pve_board_v1()');assert.equal(board[0].damage,12000);
+ // The RPC still clips unearned future time, independent of the actual
+ // time of day on the CI worker. Exercise an explicit five-minute claim.
+ await scalar('select credit_guild_pve_effort_v2($1,$2,$3,to_timestamp($4/1000.0))',[uid,gid,effort(today,today+7200000),today+300000]);
+ board=await scalar('select guild_pve_board_v1()');assert.equal(board[0].damage,13000);assert.equal(board[0].dailyUsed,1000);
  // Freeze size and roster; later members cannot join a completed encounter for rewards.
  const newcomer='00000000-0000-0000-0000-000000000102';
  await db.query('insert into auth.users values($1)',[newcomer]);await db.query('insert into guild_members(account_id,guild_id) values($1,$2)',[newcomer,gid]);
@@ -70,8 +83,8 @@ try{
  await db.exec('delete from guild_pve_daily_v2');await db.query('delete from guild_pve_members_v1 where encounter_id=$1',[weekly]);
  await credit(day,day+150);await credit(day+150,day+300);
  assert.equal(await scalar('select damage from guild_pve_members_v1 where encounter_id=$1',[weekly]),1);
- // Six distinct earned days cannot bypass the encounter cap.
- await scalar("select create_guild_pve_encounter_v2($1,'cap-test','weekly','Cap',now()-interval '7 days',now()+interval '1 day',now()+interval '8 days')",[gid]);
+ // Seven distinct earned days cannot bypass the encounter cap.
+ await scalar("select create_guild_pve_encounter_v2($1,'cap-test','weekly','Cap',to_timestamp($2/1000.0),to_timestamp($3/1000.0),now()+interval '8 days')",[gid,day-7*86400000,day+86400000]);
  // 8-day helper fixture scales the personal cap to ceil(30000*8/7).
  for(let d=1;d<=7;d++)await credit(day-d*86400000,day-d*86400000+4*3600000);
  assert.equal(await scalar("select m.damage=e.personal_cap from guild_pve_members_v1 m join guild_pve_encounters_v1 e on e.id=m.encounter_id where e.scope_key='cap-test' and m.account_id=$1",[uid]),true);

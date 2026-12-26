@@ -11,8 +11,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "apps/mobile/assets/equipment-v2/weapons"
 REGISTRY = ROOT / "apps/mobile/src/theme/equipment-v2-weapon-art.generated.ts"
-EXPECTED_IDENTITIES = 240
-EXPECTED_FILES = 239
+EXPECTED_IDENTITIES = 265
+EXPECTED_FILES = 264
 
 
 class ChatWeaponArtContract(unittest.TestCase):

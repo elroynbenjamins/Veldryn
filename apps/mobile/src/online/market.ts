@@ -31,6 +31,7 @@ export interface MarketStatus{
  openOrders?:number;
  /** Buy orders can be placed. Absent on a server older than V26. */
  ordersEnabled?:boolean;
+ tradeTaxVersion?:number;buyerFeeBasisPoints?:number;sellerFeeBasisPoints?:number;
  maxOpenOrders?:number;
  /** The emergency stop is on: nothing moves and nothing is lost. */
  paused?:boolean;
@@ -53,6 +54,7 @@ export interface MarketPriceGuide{
  tick?:number;
  minimumLot?:number;
  feeBasisPoints?:number;
+ taxVersion?:number;buyerFeeBasisPoints?:number;sellerFeeBasisPoints?:number;
 }
 export interface MarketDepthRow{
  itemId:string;
@@ -131,7 +133,7 @@ function client(){
 
 async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{
  const {data,error}=await client().rpc(name,args);
- if(error)throw new Error(error.message);
+ if(error)throw Object.assign(new Error(error.message),{code:error.code});
  return data as T;
 }
 
@@ -250,6 +252,33 @@ export async function buyMarketUnits(input:{itemId:string;units:number;totalGold
  * enhancement rank. It does not price the stat roll, the weapon bonus rolls
  * or the socketed gems -- nothing does. Those three are carried here because
  * the buyer is what judges them, so the screen must show them. */
+export interface MarketTradeQuote{
+ taxVersion:27;quoteHash:string;grossGold:number;buyerFeeGold:number;sellerFeeGold:number;buyerTotalGold:number;sellerNetGold:number;
+ units?:number;requested?:number;short?:boolean;capped?:boolean;quantity?:number;unitGold?:number;offerId?:string;itemId?:string;
+}
+function validMarketTradeQuote(value:unknown):value is MarketTradeQuote{
+ if(!value||typeof value!=='object')return false;
+ const q=value as MarketTradeQuote;
+ return q.taxVersion===27&&typeof q.quoteHash==='string'&&/^[a-f0-9]{64}$/.test(q.quoteHash)&&[q.grossGold,q.buyerFeeGold,q.sellerFeeGold,q.buyerTotalGold,q.sellerNetGold].every(x=>Number.isSafeInteger(x)&&x>=0)&&q.grossGold>0&&q.buyerTotalGold===q.grossGold+q.buyerFeeGold&&q.sellerNetGold===q.grossGold-q.sellerFeeGold;
+}
+export async function quoteMarketUnitsV27(input:{itemId:string;units:number;maxUnitGold?:number}):Promise<MarketTradeQuote>{
+ const q=await rpc<unknown>('market_quote_units_v27',{p_item_id:input.itemId,p_quantity:input.units,p_max_unit_price:input.maxUnitGold||null});
+ if(!validMarketTradeQuote(q)||q.units!==input.units||q.requested!==input.units||q.short!==false)throw new Error('market_fill_price_changed');
+ return q;
+}
+export async function buyMarketUnitsV27(input:{itemId:string;units:number;maxUnitGold?:number;quote:MarketTradeQuote}):Promise<MarketFillResult>{
+ if(!validMarketTradeQuote(input.quote)||input.quote.units!==input.units||input.quote.requested!==input.units||input.quote.short!==false)throw new Error('market_fill_price_changed');
+ return act<MarketFillResult>('taxfill','market_buy_units_v27',{p_item_id:input.itemId,p_quantity:input.units,p_max_unit_price:input.maxUnitGold||null,p_quote_hash:input.quote.quoteHash});
+}
+export async function quoteMarketGearV27(offerId:string):Promise<MarketTradeQuote>{
+ const q=await rpc<unknown>('market_quote_equipment_v27',{p_offer_id:offerId});
+ if(!validMarketTradeQuote(q)||q.offerId!==offerId||q.quantity!==1)throw new Error('market_fill_price_changed');return q;
+}
+export async function buyMarketGearV27(offerId:string,quote:MarketTradeQuote):Promise<{deliveryId?:string;goldSpent:number}>{
+ if(!validMarketTradeQuote(quote)||quote.offerId!==offerId||quote.quantity!==1)throw new Error('market_fill_price_changed');
+ return act('taxgearbuy','market_buy_equipment_v27',{p_offer_id:offerId,p_quote_hash:quote.quoteHash});
+}
+
 export interface MarketGearListing{
  offerId:string;
  unitGold:number;
@@ -285,7 +314,7 @@ export interface MarketGearPage{
  limit:number;
  offset:number;
 }
-export type MarketGearSort='price_asc'|'price_desc'|'newest';
+export type MarketGearSort='price_asc'|'price_desc'|'rarity_desc'|'newest'|'oldest';
 
 /** What is for sale, narrowed server-side.
  *
@@ -298,11 +327,19 @@ export async function loadMarketGear(input:{
  limit?:number;
  offset?:number;
 }={}):Promise<MarketGearPage>{
- return rpc<MarketGearPage>('market_equipment_browse_v23',{
-  p_item_ids:input.itemIds?.length?[...input.itemIds].slice(0,800):null,
-  p_sort:input.sort??'price_asc',
-  p_limit:input.limit??30,
-  p_offset:input.offset??0});
+ if(input.itemIds!==undefined&&input.itemIds!==null&&!input.itemIds.length)return {entries:[],total:0,limit:input.limit??30,offset:input.offset??0};
+ if(input.itemIds&&input.itemIds.length>800)throw new Error('invalid_market_request');
+ const args={p_item_ids:input.itemIds?[...input.itemIds]:null,
+  p_sort:input.sort??'price_asc',p_limit:input.limit??30,p_offset:input.offset??0};
+ try{return await rpc<MarketGearPage>('market_equipment_browse_v28',args);}
+ catch(error){
+  // A pre-V28 backend can serve only its original three sorts. Never
+  // substitute another sort or broaden an item restriction, and never retry
+  // a gate/access refusal through a different RPC.
+  if((error as {code?:string})?.code==='PGRST202'&&['price_asc','price_desc','newest'].includes(args.p_sort))
+   return rpc<MarketGearPage>('market_equipment_browse_v23',args);
+  throw error;
+ }
 }
 
 /** The corridor for ONE copy: the same band the sale will be checked
@@ -359,6 +396,7 @@ export function marketErrorKey(error:unknown):string{
 }
 
 export const MARKET_ERROR_COPY:Readonly<Record<string,string>>={
+ market_tax_upgrade_required:'Update the app to trade with the current Market fees.',
  auth_required:'Sign in to use the Market.',
  market_disabled:'The Market is closed right now. Your items and Gold are safe.',
  market_unavailable:'The Market did not answer. Check your connection and try again.',

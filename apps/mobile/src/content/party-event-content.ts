@@ -90,8 +90,8 @@ export const PARTY_EVENT_PATH_GUIDE={
  title:'Party path',
  intro:'Each day your party votes on one of three paths. You see the sign, not what is behind it.',
  rows:[
-  ...(['contract','cache','camp','danger','unknown'] as const).map(sign=>({mark:PARTY_EVENT_PATH_SIGN_COPY[sign].mark,title:PARTY_EVENT_PATH_SIGN_COPY[sign].word,text:PARTY_EVENT_PATH_SIGN_COPY[sign].hint})),
-  ...(['contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite'] as const).map(node=>({mark:PARTY_EVENT_PATH_NODE_COPY[node].mark,title:PARTY_EVENT_PATH_NODE_COPY[node].name,text:PARTY_EVENT_PATH_NODE_COPY[node].effect})),
+  ...(['contract','cache','camp','danger','unknown'] as const).map(sign=>({glyph:sign,mark:PARTY_EVENT_PATH_SIGN_COPY[sign].mark,title:PARTY_EVENT_PATH_SIGN_COPY[sign].word,text:PARTY_EVENT_PATH_SIGN_COPY[sign].hint})),
+  ...(['contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite'] as const).map(node=>({glyph:node,mark:PARTY_EVENT_PATH_NODE_COPY[node].mark,title:PARTY_EVENT_PATH_NODE_COPY[node].name,text:PARTY_EVENT_PATH_NODE_COPY[node].effect})),
  ],
  notes:[
   'The most votes win. A tie goes to the party leader.',
@@ -104,8 +104,8 @@ export const PARTY_EVENT_PATH_GUIDE={
 /** The path guide in one story's words: its five signs, then everything a path can hold. */
 export function partyEventPathGuide(family:PartyEventFamily){
  return {...PARTY_EVENT_PATH_GUIDE,rows:[
-  ...(['contract','cache','camp','danger','unknown'] as const).map(sign=>({mark:PARTY_EVENT_PATH_SIGN_COPY[sign].mark,title:partyEventPathSign(family,sign).word,text:PARTY_EVENT_PATH_SIGN_COPY[sign].hint})),
-  ...(['contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite'] as const).map(node=>({mark:PARTY_EVENT_PATH_NODE_COPY[node].mark,
+  ...(['contract','cache','camp','danger','unknown'] as const).map(sign=>({glyph:sign,mark:PARTY_EVENT_PATH_SIGN_COPY[sign].mark,title:partyEventPathSign(family,sign).word,text:PARTY_EVENT_PATH_SIGN_COPY[sign].hint})),
+  ...(['contract','cache','toll','camp','shrine','plunder','ambush','encounter','elite'] as const).map(node=>({glyph:node,mark:PARTY_EVENT_PATH_NODE_COPY[node].mark,
    title:node==='encounter'||node==='elite'?PARTY_EVENT_PATH_NODE_COPY[node].name+': '+partyEventPathNodeName(family,node):PARTY_EVENT_PATH_NODE_COPY[node].name,text:PARTY_EVENT_PATH_NODE_COPY[node].effect})),
  ]};
 }

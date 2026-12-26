@@ -14,6 +14,7 @@ import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-c
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {withoutDeletedProfileCosmetics} from '../../apps/mobile/src/core/deleted-profile-cosmetics';
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
+import {pruneCompletedWeeklyOrderStopRules} from '../../apps/mobile/src/core/weekly-order-stop-rules';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import type {SoloHuntTreeContextV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
@@ -26,12 +27,16 @@ import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
 import {snapshotEarnedLegacySeasonalClaims} from '../../apps/mobile/src/core/legacy-seasonal-claim';
 import {GATHERING,RECIPES} from '../../apps/mobile/src/content/skills';
-import {HERB_NODES} from '../../apps/mobile/src/content/herbalism';
+import {herbalismNodeForActivity} from '../../apps/mobile/src/content/herbalism';
 import {MONSTERS} from '../../apps/mobile/src/content/monsters';
 import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-navigation';
 import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/gem-progression-v1';
 
 export interface GameplayServices{
+ /** Explicit isolated Party Event B candidate only. Default live co-op never sets this. */
+ partyEventFormationAuthority?:boolean;
+ /** Default-off achievement receipt routes; enable only after schema/auth validation. */
+ achievementReceiptsEnabled?:boolean;
  /** Hidden modes this account may see in its menu. Presentation only: each mode's own function checks its gate again. */
  liveModes?:(accountId:string)=>Promise<readonly string[]|null>;
  authenticate(token:string):Promise<string|null>;
@@ -149,7 +154,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   const knownWireToken=compactWire?request.headers.get(COMPACT_WIRE_TOKEN_HEADER_V1):null;
   // Private, explicitly requested read. Never include a Chronicle in normal
   // gameplay snapshots, command receipts, or public calendar responses.
-  const remembranceRead=new URL(request.url).searchParams.get('view');
+  const requestUrl=new URL(request.url);
+  const remembranceRead=requestUrl.searchParams.get('view');
   if(remembranceRead==='remembrance'||remembranceRead==='remembrance-archive'){
    if(request.method!=='GET')return json({error:'method_not_allowed'},405);
    if(!services.remembranceAuthority||!services.remembranceChronicleRepository||adminQa)return json({accountId,view:null});
@@ -214,6 +220,15 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    request.method==='GET'?recordActivity('foreground'):undefined,
    request.method==='GET'&&services.liveModes?services.liveModes(accountId).catch(()=>null):Promise.resolve<readonly string[]|null>([]),
   ]);
+  // Modern clients explicitly opt into a small stale rejection followed by
+  // their ordinary authoritative GET. Legacy clients keep the full snapshot.
+  // Recheck the receipt after loading the revision: another writer could have
+  // committed this same request key between the two RPCs.
+  if(body&&command&&!adminQa&&!internalSupportStopAll&&requestUrl.searchParams.get('conflict')==='lean-v1'&&body.expectedVersion!==loaded.version){
+   const committed=await services.rpc<{response:unknown;requestHash:string}|null>(receiptRpc,{p_account_id:accountId,p_request_id:body.requestId});
+   if(committed){if(committed.requestHash===requestHash){await recordOutcome('replayed');return json(committed.response);}await recordOutcome('conflict');return json({error:'idempotency_key_conflict'},409);}
+   await recordOutcome('conflict');return json({error:'stale_state',version:loaded.version,serverNow:loaded.serverNow,accountId},409);
+  }
   // A stored legacy claim must be frozen using trusted server data BEFORE the
   // old account projection is migrated to the currently active character.
   if(privateGrants&&!Array.isArray(loaded.ultraLuxeCollectionIds))throw new Error('ultra_luxe_grant_projection_missing');
@@ -242,6 +257,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    state=applySettledIronwoodStoryReview(state,accountId,evidence);
   }
   state.account.longTermAccountScopeId=accountId;
+  // Read projections and command bases must agree, even before a reward event.
+  state=pruneCompletedWeeklyOrderStopRules(state,accountId).state;
   // Re-evaluate the starter quest on trusted reads and commands, including returning players.
   if(!adminQa&&loaded.state&&state.character&&loaded.characterId===state.character.id&&accountExplorationProgress(state)&&state.quests.some(q=>q.questId==='QST_003'&&(q.status==='active'||q.status==='locked')))state=refreshQuests(state);
   state.account.guildMember=loaded.guildMember;
@@ -415,7 +432,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   failureStage='contribution_projection';
   const contributions=(adminQa?[]:result.contributions).map(event=>{
    let metric='',units=event.units;
-   if(event.kind==='gathering'){const target=[...GATHERING,...HERB_NODES].find(row=>row.id===event.contentId);if(!target)throw new Error('unknown_gathering');metric='verified_weighted_gather_actions';return {...event,metric,units:units*target.seconds/22,skillId:target.skillId,questUnits:event.units};}
+   if(event.kind==='gathering'){const target=herbalismNodeForActivity(event.contentId,event.herbalismPaceVersion)??GATHERING.find(row=>row.id===event.contentId);if(!target)throw new Error('unknown_gathering');metric='verified_weighted_gather_actions';return {...event,metric,units:units*target.seconds/22,skillId:target.skillId,questUnits:event.units};}
    else if(event.kind==='crafting'){
     metric='verified_weighted_crafts';
     // Timed gem jobs share the Forge lane, but their dynamic recipe ids are not

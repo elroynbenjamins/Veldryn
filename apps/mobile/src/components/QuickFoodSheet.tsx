@@ -7,7 +7,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import type {ActiveActivity,GameState} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
-import {effectiveStats} from '../core/game';
+import {soloHuntEffectiveStats} from '../core/game';
 import {displayStat} from '../core/stat-display';
 import {foodHealingAmount,recoveryAmount} from '../core/inventory-view';
 import {MAX_FOOD_BACKUPS} from '../core/food-queue';
@@ -24,7 +24,7 @@ import {EquipmentActionGlyph} from './EquipmentActionGlyph';
 import {ItemArtwork} from './ItemArtwork';
 import {TutorialBeacon,TutorialHighlightProvider} from './TutorialBeacon';
 import {creationText} from '../i18n/creation';
-export interface FoodTutorialControls{reduceMotion:boolean;primaryConfirmed:boolean;onPrimary:()=>void;onComplete:()=>void;}
+export interface FoodTutorialControls{reduceMotion:boolean;primaryConfirmed:boolean;onPrimary:()=>void;onComplete:()=>void;onSkip?:()=>void;}
 
 const displayHealHp=(value:number)=>displayStat(Math.max(0,Math.round(value)));
 
@@ -44,7 +44,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
  },[state.character?.id]);
  const selectedPotionId=state.character?.equippedHealingPotionId,selectedPotion=selectedPotionId?potionDef(selectedPotionId):undefined;
  const queuedFoodIds=state.character?.foodQueueIds??[];
- const maxHp=useMemo(()=>effectiveStats(state).hp,[state]);
+ const maxHp=useMemo(()=>soloHuntEffectiveStats(state).hp,[state]);
  const hp=state.character?.currentHp??0,canResume=!!hunt&&!state.activity&&hp>1,hpPct=Math.max(0,Math.min(100,Math.round(hp/Math.max(1,maxHp)*100))),equippedFoodId=state.character?.equippedFoodId,equippedStack=equippedFoodId?state.inventory.stacks.find(stack=>stack.itemId===equippedFoodId):undefined,equippedFood=equippedFoodId?itemDef(equippedFoodId):undefined,equippedHeal=equippedFoodId?recoveryAmount(state,equippedFoodId):0,equippedHealLabel=equippedFoodId?displayHealHp(foodHealingAmount(state,equippedFoodId)):'0';
  const availableFood=foods.filter(stack=>stack.itemId!==equippedFoodId&&!queuedFoodIds.includes(stack.itemId));
  const queuedFoodTotal=(equippedFoodId?[equippedFoodId,...queuedFoodIds]:[]).reduce((sum,id)=>sum+(state.inventory.stacks.find(stack=>stack.itemId===id)?.quantity??0),0);
@@ -68,9 +68,10 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
   const count=(id:string)=>foods.find(stack=>stack.itemId===id)?.quantity??0;
   const selectPrimary=async()=>{if(await run({type:'food',args:{id:primaryId}}))tutorial.onPrimary();};
   const addBackup=async()=>{await run({type:'food_queue',args:{ids:[backupId,...queuedFoodIds.filter(id=>id!==backupId)].slice(0,MAX_FOOD_BACKUPS)}});};
+  const skip=()=>{if(!busy){tutorial.onSkip?.();onClose();}};
   const confirmThreshold=async()=>{if(await run({type:'settings',args:{settings:{...state.settings,autoEatThresholdPct:40}}})){tutorial.onComplete();onClose();}};
-  return <GameModalSurface visible onClose={()=>{if(!busy)onClose();}} dismissOnBackdrop={false} reduceMotion={reduceMotion} surfaceStyle={s.surface}>
-   <GameModalHeader domain="inventory" eyebrow={copy('PREPARE FOR COMBAT')} title={gt('Food & potions')} onClose={()=>{if(!busy)onClose();}} closeDisabled={busy}/>
+  return <GameModalSurface visible onClose={skip} dismissOnBackdrop={false} reduceMotion={reduceMotion} surfaceStyle={s.surface}>
+   <GameModalHeader domain="inventory" eyebrow={copy('PREPARE FOR COMBAT')} title={gt('Food & potions')} onClose={skip} closeDisabled={busy}/>
    <View style={[s.queueCard,{borderColor:C.selectionLine,backgroundColor:C.selection,gap:6}]}>
     <View style={s.cardHeading}><Text style={[s.queueTitle,{color:C.accent}]}>{copy('Set up automatic healing')}</Text><Text style={s.queueCount}>{phaseNumber} / 3</Text></View>
     <View accessibilityRole="progressbar" accessibilityLabel={copy('Set up automatic healing')} accessibilityValue={{min:1,max:3,now:phaseNumber}} style={{flexDirection:'row',gap:4}}>{[1,2,3].map(n=><View key={n} style={{flex:1,height:4,borderRadius:2,backgroundColor:n<phaseNumber?C.good:n===phaseNumber?C.accent:C.line}}/>)}</View>
@@ -101,6 +102,7 @@ export function QuickFoodSheet({state,hunt,stopped,onCommand,onClose,onInventory
      <Text style={s.queueHint}>{copy('You can change your food and healing threshold anytime by tapping the HP bar.')}</Text>
     </View>}
    </ScrollView>
+   <GameButton compact tone="secondary" title={copy('Later')} disabled={busy} onPress={skip}/>
    {busy?<Text accessibilityLiveRegion="polite" style={s.queueHint}>{accountText(language,'Saving…')}</Text>:null}
   </GameModalSurface>;
  }

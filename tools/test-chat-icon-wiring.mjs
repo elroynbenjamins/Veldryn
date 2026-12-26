@@ -15,8 +15,8 @@ const glyphRegistry=read('apps/mobile/src/theme/combat-glyph-assets.generated.ts
 const weaponAssets=fs.readdirSync(weaponDir).filter(x=>x.endsWith('.webp')).sort();
 const weaponRequires=[...weaponRegistry.matchAll(/equipment-v2\/weapons\/([A-Z0-9_]+\.webp)'\)/g)].map(x=>x[1]).sort();
 const weaponArtIds=[...weaponRegistry.matchAll(/^  "([A-Z0-9_]+)": require/gm)].map(x=>x[1]);
-assert.equal(weaponAssets.length,239);
-assert.equal(weaponArtIds.length,240);
+assert.equal(weaponAssets.length,264);
+assert.equal(weaponArtIds.length,265);
 assert.deepEqual([...new Set(weaponRequires)].sort(),weaponAssets);
 
 const itemIds=[...weaponRegistry.matchAll(/^  (EQ2_[A-Z0-9_]+): "[A-Z0-9_]+",$/gm)].map(x=>x[1]);
@@ -25,13 +25,14 @@ assert.equal(itemIds.length,236);
 const {ITEMS}=createRequire(import.meta.url)('../apps/mobile/.core-build/apps/mobile/src/content/items.js');
 const catalogIds=new Set(ITEMS.map(item=>item.id));
 assert.deepEqual(itemIds.filter(id=>!catalogIds.has(id)),[]);
-// Five shared off-hands without art of their own borrow the same-tier picture of an off-hand their whole class can use.
-const itemById=new Map(ITEMS.map(item=>[item.id,item])),wears=item=>item.classRestrictions??[item.classRestriction];
-for(const [key,standIn] of Object.entries({BLOOD_TALISMAN:'WAR_CHARM',REINFORCED_QUIVER:'QUIVER',WARD_FOCUS:'ARCANE_FOCUS',SMOKE_BOMB:'THROWING_KNIVES',EARTH_TOTEM:'ARCANE_FOCUS'}))for(const tier of [1,2,3,4,5]){
- const item=itemById.get(`EQ2_OFFHAND_T${tier}_${key}`),shown=itemById.get(`EQ2_OFFHAND_T${tier}_${standIn}`);
- assert(item&&shown,`${key} and ${standIn} exist at tier ${tier}`);assert.equal(item.equipmentTier,shown.equipmentTier);
- assert(wears(item).every(classId=>wears(shown).includes(classId)),`${key} borrows from its own class`);
- assert(weaponRegistry.includes(`  ${item.id}: "${weaponAssets.includes(item.id+'.webp')?item.id:shown.id}",\n`),`${item.id} shows its own art or that of ${shown.id}`);
+// The 60 shared offhand identities must use their own exact item art, not a
+// semantically wrong same-tier stand-in (particularly smoke bomb vs knives).
+const itemById=new Map(ITEMS.map(item=>[item.id,item]));
+const sharedKeys=['WAR_CHARM','SMALL_SHIELD','SMALL_DAGGER','QUIVER','THROWING_KNIVES','ARCANE_FOCUS','SACRED_RELIC','BLOOD_TALISMAN','REINFORCED_QUIVER','WARD_FOCUS','SMOKE_BOMB','EARTH_TOTEM'];
+for(const key of sharedKeys)for(const tier of [1,2,3,4,5]){
+ const id=`EQ2_OFFHAND_T${tier}_${key}`,item=itemById.get(id);
+ assert(item&&item.equipmentTier===tier&&item.slot==='offhand',`${id} is a real offhand at tier ${tier}`);
+ assert(weaponAssets.includes(id+'.webp')&&weaponRegistry.includes(`  ${id}: "${id}",\n`),`${id} has exact dedicated art`);
 }
 // Every shared off-hand has a picture, and every screen that shows gear asks the same renderer for it.
 for(const item of ITEMS)if(/^EQ2_OFFHAND_T\d_/.test(item.id))assert(itemIds.includes(item.id),`${item.id} has a picture`);
@@ -47,6 +48,8 @@ assert.deepEqual(glyphRequires,glyphAssets);
 const equipmentRenderer=read('apps/mobile/src/components/EquipmentArtwork.tsx');
 assert.match(equipmentRenderer,/equipmentV2WeaponArtworkSource\(item\.id\)/);
 assert.match(equipmentRenderer,/resizeMode="contain"/);
+assert.match(read('apps/mobile/src/components/ItemArtwork.tsx'),/equipmentV2WeaponArtworkSource\(itemId\)/);
+assert.match(read('apps/mobile/src/components/EquipmentCraftingV2CataloguePreview.tsx'),/equipmentV2WeaponArtworkSource\(id\)/);
 const combatGlyph=read('apps/mobile/src/components/CombatGlyph.tsx');
 assert.match(combatGlyph,/combatGlyphSource\(kind\)/);
 assert.match(read('apps/mobile/src/components/creation/ClassCombatOverview.tsx'),/<CombatGlyph kind="cooldown"/);
@@ -57,4 +60,4 @@ for(const kind of ['single_target','multi_target','duration','execute','cleanse'
 const syncReference=read('apps/mobile/src/components/ClassSyncReferenceV2.tsx');
 assert.match(syncReference,/lifesteal_strength_pct:'life_steal'/);
 assert.match(syncReference,/execute_damage_pct:'execute'/);
-console.log('Chat icon wiring validated: 240 weapon identities, 239 unique assets, 245 item bindings, 12 combat glyphs.');
+console.log('Chat icon wiring validated: 265 weapon identities, 264 unique assets, 245 item bindings, 12 combat glyphs.');

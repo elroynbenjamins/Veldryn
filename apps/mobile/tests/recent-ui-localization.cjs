@@ -86,7 +86,7 @@ assert.equal(recentScreenText('tr','Region complete'),'Bölge tamamlandı');
 
 // Journal ladder names are generated from nine authored bases and five tiers.
 const journal=load('core/adventurers-journal-v42.ts').JOURNAL_ACHIEVEMENTS_V42;
-assert.equal(journal.length,45,'authored Journal ladder length');
+assert.equal(journal.length,46,'45 legacy ladder entries plus one story first-clear');
 for(const achievement of journal){
  assert.equal(journalAchievementDisplayTitle('en',achievement.title),achievement.title);
  for(const language of ['nl','ru','tr'])assert.notEqual(journalAchievementDisplayTitle(language,achievement.title),achievement.title,language+' Journal title '+achievement.title);

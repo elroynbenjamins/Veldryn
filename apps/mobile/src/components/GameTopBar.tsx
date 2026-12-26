@@ -46,13 +46,15 @@ type Props={
   onRecoverCombat?:()=>void;
   onFoodCommand?:(command:GameCommand)=>Promise<void>;
   foodTutorial?:FoodTutorialControls;
+  foodOpenRequest?:number;
+  onFoodOpenRequestHandled?:()=>void;
   attention?:Partial<Record<QuickNavDestination,NavigationBadge>>;
   online?:boolean;
   showActivityBar?:boolean;
   compactActivityBar?:boolean;
 };
 
-export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,onBack,onChangeDestinations,onOpenActivity,onRecoverCombat,onFoodCommand,foodTutorial,attention={},online=onlineConfigured,showActivityBar=true,compactActivityBar=false}:Props){
+export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,onBack,onChangeDestinations,onOpenActivity,onRecoverCombat,onFoodCommand,foodTutorial,foodOpenRequest=0,onFoodOpenRequestHandled,attention={},online=onlineConfigured,showActivityBar=true,compactActivityBar=false}:Props){
   const language=useGameLanguage();
   const {gt}=useGameplayText();
   const [foodOpen,setFoodOpen]=useState(false),[recoveryHunt,setRecoveryHunt]=useState<ActiveActivity|null>(null);
@@ -64,7 +66,8 @@ export function GameTopBar({state,nowMs,reward,labelForDestination,onNavigate,on
   // The wall clock is only required for passive recovery outside combat.
   const healthClock=state.activity?.kind==='combat'&&combatReward?0:nowMs;
   const healthState=useMemo(()=>liveHealthState(state,healthClock,combatReward),[state,healthClock,combatReward]);
-  function openFood(){if(state.activity)setRecoveryHunt(state.activity.kind==='combat'?state.activity:null);setFoodOpen(true);}
+  function openFood(){setRecoveryHunt(state.activity?.kind==='combat'?state.activity:null);setFoodOpen(true);}
+  useEffect(()=>{if(foodOpenRequest>0&&onFoodCommand){openFood();onFoodOpenRequestHandled?.();}},[foodOpenRequest]); // eslint-disable-line react-hooks/exhaustive-deps
   const tr=(text:string,params?:Record<string,string|number>)=>navigationText(state.settings.language,text,params);
   const C=useGameTheme(),equipmentColors=equipmentTheme(C),styles=useMemo(()=>makeStyles(C),[C]);
   const active=useMemo(()=>normalizeQuickNavDestinations(state.settings.quickNavDestinations),[state.settings.quickNavDestinations]);

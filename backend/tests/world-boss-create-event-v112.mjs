@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {PGlite} from '@electric-sql/pglite';
 const require=createRequire(import.meta.url),built='../dist/online/backend/';
-const {worldBossCreateEventSqlV112:sqlFor}=require(built+'online/world-boss-create-event-v112.js');
+const {worldBossCreateEventSqlV112:sqlFor,worldBossCreateFlexibleEventSqlV116:flexibleSqlFor}=require(built+'online/world-boss-create-event-v112.js');
 const {createWorldBossStorePgV110}=require(built+'src/server/combat/v2/world-boss-store-pg-v110.js');
 const schema=readFileSync(new URL('../supabase/migrations/20261224170100_world_boss_runtime_v110.sql',import.meta.url),'utf8');
 const fresh=async()=>{const db=await PGlite.create();await db.exec('create role service_role;create role authenticated;create role anon;').catch(()=>{});await db.exec(schema);return db;};
@@ -50,4 +50,40 @@ for(const bad of [{...first,eventId:"x';drop schema world_boss_v110 cascade;--"}
  await db.exec(sqlFor({eventId:'NEW',bossId:'sunscar',startsAtMs:now+DAY,endsAtMs:now+4*DAY,shopClosesAtMs:now+9*DAY,worldMaxHp:10}));
  assert.deepEqual((await db.query('select digest from world_boss_v110.rosters')).rows.map(r=>r.digest),[d2]);
 }
+// V116 migration upgrades only future rows, while the shipped store/SQL obey the same DB guard.
+{
+ const db=await fresh(),now=Date.parse('2027-01-18T00:00:00Z');
+ const legacy={eventId:'HISTORICAL',bossId:'frostmarch',startsAtMs:now-5*DAY,endsAtMs:now-DAY,shopClosesAtMs:now,worldMaxHp:100};
+ await db.exec(sqlFor(legacy));
+ const old=(await rows(db))[0];
+ const input={eventId:'FLEX_1',bossId:'hollowroot',startsAtMs:now,endsAtMs:now+14*DAY,shopClosesAtMs:now+14*DAY,worldMaxHp:1500000,seasonId:'ROTATION_1'};
+ await assert.rejects(()=>db.exec(flexibleSqlFor(input)),/WORLD_BOSS_FLEXIBLE_POLICY_MISSING/);await db.exec('rollback');
+ await db.exec("create table public.ops_remote_config(config_key text primary key,enabled boolean,current_value jsonb)");
+ await db.exec(readFileSync(new URL('../supabase/migrations/20261226115540_world_boss_flexible_schedule_v116.sql',import.meta.url),'utf8'));
+ assert.deepEqual((await rows(db))[0],old,'historical window untouched');
+ assert.throws(()=>flexibleSqlFor({...input,endsAtMs:now+7*DAY}),/flexible_window/);
+ assert.throws(()=>flexibleSqlFor({...input,shopClosesAtMs:now+15*DAY}),/flexible_window/);
+ assert.throws(()=>flexibleSqlFor({...input,startsAtMs:now+DAY,endsAtMs:now+15*DAY,shopClosesAtMs:now+15*DAY}),/flexible_window/);
+ const reject=async(value,pattern)=>{await assert.rejects(()=>db.exec(sqlFor(value)),pattern);await db.exec('rollback');};
+ const later=(n,bossId,eventId)=>({...input,eventId,bossId,startsAtMs:now+n*14*DAY,endsAtMs:now+(n+1)*14*DAY,shopClosesAtMs:now+(n+1)*14*DAY});
+ const test={eventId:'test-flex',bossId:'sunscar',startsAtMs:now-7*DAY,endsAtMs:now-7*DAY+3600000,shopClosesAtMs:now-7*DAY+3600000,worldMaxHp:100};
+ await db.query("insert into public.ops_remote_config values('feature.world_boss.live',true,'{\"mode\":\"all\"}')");
+ await reject(test,/MODE_IS_OPEN_TO_EVERYONE/);
+ await db.query("update public.ops_remote_config set current_value='{\"mode\":\"accounts\"}'");
+ await db.exec(sqlFor(test));
+ assert.equal((await db.query("select schedule_policy from world_boss_v110.events where event_id='test-flex'")).rows[0].schedule_policy,'tester_v112');
+ await reject({...input,bossId:'sunscar'},/WORLD_BOSS_FLEXIBLE_FIRST_BOSS/);
+ await db.exec(flexibleSqlFor(input));assert.equal((await db.query("select schedule_policy from world_boss_v110.events where event_id='FLEX_1'")).rows[0].schedule_policy,'flexible_v116');
+ await reject(later(2,'sunscar','FLEX_GAP'),/WORLD_BOSS_FLEXIBLE_ROTATION/);
+ await reject(later(1,'frostmarch','FLEX_WRONG'),/WORLD_BOSS_FLEXIBLE_ROTATION/);
+ await reject({...later(1,'sunscar','FLEX_BAD'),endsAtMs:now+15*DAY},/WORLD_BOSS_FLEXIBLE_WINDOW/);
+ await db.exec(flexibleSqlFor(later(1,'sunscar','FLEX_2')));
+ await db.exec(flexibleSqlFor(later(2,'frostmarch','FLEX_3')));
+ await db.exec(flexibleSqlFor({...later(3,'hollowroot','FLEX_4'),seasonId:'ROTATION_2'}));
+ await assert.rejects(()=>db.query("update world_boss_v110.events set ends_at_ms=ends_at_ms-1 where event_id='FLEX_1'"),/WORLD_BOSS_SCHEDULE_IMMUTABLE/);
+ assert.equal((await db.query('select count(*)::int as n from world_boss_v110.events')).rows[0].n,6);
+ await reject({eventId:'test-after',bossId:'hollowroot',startsAtMs:now+56*DAY,endsAtMs:now+56*DAY+3600000,shopClosesAtMs:now+56*DAY+3600000,worldMaxHp:100},/WORLD_BOSS_FLEXIBLE_ROTATION_STARTED/);
+ await db.close();
+}
+console.log('world-boss flexible V116: PASS (future-only guard, historical window, four adjacent rotations, invalid windows, tester gate)');
 console.log('world-boss-create-event-v112: PASS (8 cases match store.addEvent, invalid input refused, old parties cleared)');

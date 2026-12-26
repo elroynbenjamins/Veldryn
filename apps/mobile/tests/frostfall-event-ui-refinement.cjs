@@ -14,7 +14,7 @@ assert.ok(hearth.includes('winterHearthMarketSource(sceneStage)')&&hearth.includ
 assert.ok(hearth.includes("winterHearthQuickDonation(track,'preset',maxFor(first))")&&hearth.includes("title={gl('Confirm donation')}"));
 assert.ok(!hearth.includes('8 Moss Fiber')&&hearth.includes('recipe.inputs.map')&&hearth.includes('winterHearthValidQuantity'));
 assert.ok(dungeon.includes('!budgetUnknown')&&dungeon.includes('event.endurance.maxNormalRooms/7'));
-assert.ok(dungeon.includes('const practiceOnly=event.prelaunchPractice===true||event.rewardedClearsRemaining===0;')&&dungeon.includes("practiceOnly?st('Practice — no rewards')")&&dungeon.includes("practiceOnly?st('Practice only')"),'practice-only dungeon cards must not advertise paid currency');
+assert.ok(dungeon.includes('const practiceOnly=event.prelaunchPractice===true||event.rewardedClearsRemaining===0;')&&dungeon.includes("event.prelaunchPractice?st('Practice — no rewards')")&&dungeon.includes("eventLimitText(language,'Practice only · no currency payout')")&&dungeon.includes("eventLimitText(language,'Normal reward: {amount} {currency}'"),'practice-only dungeon cards distinguish normal reward from actual zero payout');
 assert.ok(teaser.includes('tile.id===selected&&tile.unlocked'));
 assert.ok(guild.includes('winterHearthAvailable&&eventGuildId')&&app.includes('initialWinterHearth={guildInitialWinterHearth}'));
 assert.ok(ambient.includes('useNativeDriver:true')&&ambient.includes('pointerEvents="none"')&&ambient.includes('loop?.stop()')&&ambient.includes('reduceMotion'));
@@ -31,7 +31,8 @@ assert.ok(catalogue.includes('definition.weeklyObjectives')&&catalogue.includes(
 const hub=read('src/components/GuildEventHub.tsx');
 assert.equal(ts.createSourceFile('GuildEventHub.tsx',hub,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0);
 assert.ok(!catalogue.includes('stageIndex')&&!catalogue.includes('winterHearthMarketSource')&&!privateBranch.includes('section="Overview"/>'));
-assert.ok(guild.includes("setOnlineSection('Events')")&&guild.includes("onlineSection==='Events'?<GuildEventHub"));
+assert.ok(guild.includes("setOnlineSection('Events')")&&guild.includes("onlineSection==='Events'?<View")&&guild.includes('<GuildEventHub key=')&&guild.includes('onOpen={()=>setWinterHearthOpen(true)}'),'the redesigned Events section still mounts the live Guild Event Hub');
+assert.ok(guild.includes("setEventParent('Home');setOnlineSection('Events')")&&guild.includes("eventParent==='Home'?goTo('Home'):goActivityHome()"),'Guild Event entry and back navigation retain their source');
 assert.ok(hub.includes('winterHearthStageFromProgress')&&hub.includes('winterHearthMarketSource(stage)')&&!hub.includes('setStage')&&hub.includes('useEventPreviewAccess'));
 assert.ok(hub.includes('if(!live)return')&&hub.includes('preview?0:')&&!hub.includes('submitWinterHearthDonation'));
 assert.ok(!app.includes('onOpenWinterHearth='));

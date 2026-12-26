@@ -159,7 +159,7 @@ export const guildGuideDe:GuildGuideLocaleTable = {
       ],
       [
         "So zählt dein Beitrag",
-        "Kampf, Sammeln, Herstellung und passende Spenden zählen, wenn sie dem aktiven Projekt entsprechen. Gegebenenfalls bringen Kampf und Sammeln 20 Einsatz pro Minute sowie Herstellung 5 pro Gegenstand. Manche Projekte begrenzen auf 2.400 Einsatz täglich und bei mindestens zwei Mitgliedern auf 50 % pro Person. Einige brauchen mehrere Beitragende."
+        "Kampf, Sammeln, Herstellung und passende Spenden zählen, wenn sie dem aktiven Projekt entsprechen. Gegebenenfalls bringen Kampf und Sammeln 20 Einsatz pro Minute sowie Herstellung 5 pro Gegenstand. Manche Projekte begrenzen auf 3.500 Einsatz täglich und bei mindestens zwei Mitgliedern auf 50 % pro Person. Einige brauchen mehrere Beitragende."
       ],
       [
         "Persönliche und Gildenbelohnungen",

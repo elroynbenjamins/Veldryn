@@ -18,7 +18,7 @@ import {useGameTheme} from '../theme/ThemeContext';
 import {spacing,typography,touchTargetMin,type ThemeColors} from '../theme/theme';
 import {
  buyMarketUnits,cancelMarketOffer,cancelMarketOrder,listMarketResource,placeMarketOrder,sellMarketResource,loadMarketDepth,
- loadMarketMaterial,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,marketRefused,
+ loadMarketMaterial,loadMarketStatus,loadMyMarketOffers,marketErrorMessage,marketRefused,quoteMarketUnitsV27,buyMarketUnitsV27,type MarketTradeQuote,
  MARKET_CLOSED_STATUS,MARKET_ERROR_COPY,
  type MarketDepthPage,type MarketMaterial,
  type MarketSellerOffers,type MarketStatus,
@@ -79,12 +79,12 @@ export function marketFeeGold(gross:number,basisPoints=500):number{
  return Math.ceil(gross*basisPoints/10_000);
 }
 
-export function MarketScreen({state,online,onRefresh,onBack,initialStatus,preview}:{
+export function MarketScreen({state,online,onRefresh,onBack,initialStatus,preview,initialTab='buy',tradesOnly=false,onOpenDeliveries}:{
  state:GameState;online:boolean;onRefresh:()=>Promise<unknown>;
  /** Set when the Market hub opened this counter, so it can go back to it. */
  onBack?:()=>void;
  /** What the hub just learned, so opening the counter does not ask again. */
- initialStatus?:MarketStatus;
+ initialStatus?:MarketStatus;initialTab?:MarketTab;tradesOnly?:boolean;onOpenDeliveries?:()=>void;
  /** Sample board of the development previews: nothing is asked from the server and every action does nothing. */
  preview?:{status:MarketStatus;depth:MarketDepthPage;material?:(itemId:string)=>MarketMaterial};
 }){
@@ -94,10 +94,13 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  const n=(value:number)=>formatLocalizedNumber(language,value);
  const name=(itemId:string)=>localizedItemName(language,itemId);
 
- const [tab,setTab]=useState<MarketTab>('buy');
+ const [tab,setTab]=useState<MarketTab>(initialTab);
  const [status,setStatus]=useState<MarketStatus>(preview?.status??initialStatus??MARKET_CLOSED_STATUS);
  const [ready,setReady]=useState(!!(preview||initialStatus));
  const [search,setSearch]=useState('');
+ const [resourceFilter,setResourceFilter]=useState<'all'|'stock'|'owned'>('all'),[resourceSort,setResourceSort]=useState<'default'|'name'|'price'>('default');
+ const [tradeHistory,setTradeHistory]=useState(false),[tradeLoading,setTradeLoading]=useState(false);
+ const tradeGeneration=useRef(0);
  const [depth,setDepth]=useState<MarketDepthPage>(preview?.depth??EMPTY_DEPTH);
  const [offers,setOffers]=useState<MarketSellerOffers>(EMPTY_OFFERS);
  const [buyingId,setBuyingId]=useState<string|null>(null);
@@ -125,7 +128,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  useEffect(()=>{if(!initialStatus)void refreshStatus();},[online,refreshStatus]);
 
  const loadDepth=useCallback(async()=>{
-  if(preview)return;
+  if(preview||!online)return;
   if(!status.enabled)return;
   const token=++generation.current;
   setLoading(true);
@@ -135,22 +138,28 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
    setDepth(next);setError('');
   }catch(e){if(token===generation.current)setError(marketErrorMessage(e));}
   finally{if(token===generation.current)setLoading(false);}
- },[status.enabled,preview]);
+ },[status.enabled,preview,online]);
 
  // Whoever still has listings after the Market closed can take them back here.
  const mayManage=status.enabled||!!status.openListings||!!status.openOrders;
- const loadSell=useCallback(async(known?:MarketStatus)=>{
-  if(preview)return;
+ const loadSell=useCallback(async(known?:MarketStatus,append=false)=>{
+  if(preview||!online)return;
   if(known?!known.enabled&&!known.openListings&&!known.openOrders:!mayManage){setOffers({...EMPTY_OFFERS});return;}
-  try{setOffers(await loadMyMarketOffers(false,0));setError('');}
-  catch(e){setError(marketErrorMessage(e));}
- },[mayManage,preview]);
+  const token=++tradeGeneration.current;
+  setTradeLoading(true);
+  try{
+   const next=await loadMyMarketOffers(tradeHistory,append?offers.entries.length:0);
+   if(token!==tradeGeneration.current)return;
+   setOffers(current=>append?{...next,entries:[...current.entries,...next.entries.filter(row=>!current.entries.some(existing=>existing.id===row.id))]}:next);setError('');
+  }catch(e){if(token===tradeGeneration.current)setError(marketErrorMessage(e));}
+  finally{if(token===tradeGeneration.current)setTradeLoading(false);}
+ },[mayManage,preview,online,tradeHistory,offers.entries.length]);
 
  useEffect(()=>{
-  if(tab==='buy')void loadDepth();
-  if(tab==='mine'||(ready&&!status.enabled))void loadSell();
-  return()=>{generation.current++;};
- },[tab,status.enabled,ready]);
+  if(tab==='buy'&&!tradesOnly)void loadDepth();
+  if(tab==='mine'||(ready&&!status.enabled)){setOffers(EMPTY_OFFERS);void loadSell();}
+  return()=>{generation.current++;tradeGeneration.current++;};
+ },[tab,status.enabled,ready,tradeHistory,tradesOnly]);
 
  const readMaterial=async(itemId:string)=>preview?.material?preview.material(itemId):loadMarketMaterial(itemId);
  /** Open or close the buy popup of one material. */
@@ -183,26 +192,27 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  const guard=async(action:()=>Promise<void>)=>{
   if(running.current||preview)return;
   running.current=true;setBusy(true);setError('');setNotice('');
-  try{await action();}
+  try{await action();return true;}
   catch(e){
    // It may have gone through all the same: show the Gold and goods there are now.
    if(!marketRefused(e))await Promise.resolve(onRefresh()).catch(()=>undefined);
-   setError(marketErrorMessage(e));
+   setError(marketErrorMessage(e));return marketRefused(e)?false:undefined;
   }
   finally{running.current=false;setBusy(false);}
  };
 
  const term=search.trim().toLocaleLowerCase(language);
- // With buy orders everything that may be traded can be asked for: first what is on sale, then what others want, then the rest.
- const board=status.ordersEnabled&&depth!==EMPTY_DEPTH?[...depth.entries].sort((x,y)=>Number(!x.listings)-Number(!y.listings)).concat(tradable.filter(id=>!depth.entries.some(row=>row.itemId===id))
+ const ownedIds=new Set([...(state.inventory?.stacks??[]),...(state.bank?.stacks??[])].filter(row=>row.quantity>0).map(row=>row.itemId));
+ const board=depth!==EMPTY_DEPTH?[...depth.entries].sort((x,y)=>Number(!x.listings)-Number(!y.listings)).concat(tradable.filter(id=>!depth.entries.some(row=>row.itemId===id))
   .map(itemId=>({itemId,units:0,listings:0,bestUnitGold:null,highUnitGold:null,mineUnits:0,mineListings:0}))):depth.entries;
- const found=term?board.filter(row=>name(row.itemId).toLocaleLowerCase(language).includes(term)):board;
+ const found=board.filter(row=>(!term||name(row.itemId).toLocaleLowerCase(language).includes(term))&&(resourceFilter==='all'||(resourceFilter==='stock'?row.listings>0:ownedIds.has(row.itemId)))).sort((x,y)=>
+  Number(!x.listings)-Number(!y.listings)||(resourceSort==='name'?name(x.itemId).localeCompare(name(y.itemId),language):resourceSort==='price'?(x.bestUnitGold??Infinity)-(y.bestUnitGold??Infinity):0));
  const orders=offers.orders??[];
 
  const unitGold=Number(price.replace(/[^0-9]/g,''))||0;
  const quantity=Number(amount)||0,lot=guide?.minimumLot??1,feeRate=guide?.feeBasisPoints??status.feeBasisPoints;
  // Waiting orders at this price or more take their part at once; the rest is listed.
- const sale=planMarketSale(status.ordersEnabled?guide?.orders??[]:[],quantity,unitGold,feeRate),kept=sale.more?quantity-sale.units:0,rest=quantity-sale.units-kept;
+ const sale=planMarketSale(status.tradeTaxVersion!==27&&status.ordersEnabled?guide?.orders??[]:[],quantity,unitGold,feeRate),kept=sale.more?quantity-sale.units:0,rest=quantity-sale.units-kept;
  const gross=unitGold*rest;
  const fee=marketFeeGold(gross,feeRate);
  const priceInRange=!!guide?.approved&&!!guide.minUnitPrice&&!!guide.maxUnitPrice
@@ -215,7 +225,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
   const input={location:selected.location,characterId:state.character?.id??null,stackIndex:selected.stackIndex,itemId:selected.itemId,quantity,unitGold};
   let done:{sold:number;goldReceived:number;listed:number;kept?:number}={sold:0,goldReceived:0,listed:quantity};
   // Buyers who left meanwhile: show the new book and let the player decide again.
-  try{if(status.ordersEnabled)done=await sellMarketResource({...input,nowGold:sale.gold});else await listMarketResource(input);}
+  try{if(status.tradeTaxVersion!==27&&status.ordersEnabled)done=await sellMarketResource({...input,nowGold:sale.gold});else await listMarketResource(input);}
   catch(e){if(status.ordersEnabled&&marketRefused(e))await loadMarketMaterial(selected.itemId).then(setGuide,()=>undefined);throw e;}
   await onRefresh();await refreshStatus();await choose(null);
   setNotice([done.sold?a('Sold {units} for {gold} Gold.',{units:n(done.sold),gold:n(done.goldReceived)}):'',
@@ -227,10 +237,13 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
   * refused rather than charged, and the popup then shows what is left. After a
   * lost answer it stays as it was: the same purchase sent again brings the first
   * answer, another total would buy a second time. */
- const buyUnits=(plan:MarketPurchasePlan,maxUnitGold:number)=>guard(async()=>{
+ const buyUnits=(plan:MarketPurchasePlan,maxUnitGold:number,quote?:MarketTradeQuote)=>guard(async()=>{
   if(!buyingId||!plan.units)return;
   let bought;
-  try{bought=await buyMarketUnits({itemId:buyingId,units:plan.units,totalGold:plan.totalGold,maxUnitGold});}
+  try{
+   if(status.tradeTaxVersion===27){if(!quote)throw new Error('market_fill_price_changed');bought=await buyMarketUnitsV27({itemId:buyingId,units:plan.units,maxUnitGold,quote});}
+   else{if(quote)throw new Error('market_fill_price_changed');bought=await buyMarketUnits({itemId:buyingId,units:plan.units,totalGold:plan.totalGold,maxUnitGold});}
+  }
   catch(e){if(marketRefused(e))await loadMarketMaterial(buyingId).then(setMaterial,()=>undefined);throw e;}
   await onRefresh();await openMaterial(null);await loadDepth();
   setNotice(a('Bought {units} for {gold} Gold. Collect it in Deliveries.',
@@ -239,7 +252,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
 
  /** Buys what is on sale at this price and orders the rest. */
  const placeOrder=(units:number,unit:number,totalGold:number)=>guard(async()=>{
-  if(!buyingId)return;
+  if(!buyingId||status.tradeTaxVersion===27)return;
   let placed;
   try{placed=await placeMarketOrder({itemId:buyingId,units,unitGold:unit,totalGold});}
   catch(e){if(marketRefused(e))await loadMarketMaterial(buyingId).then(setMaterial,()=>undefined);throw e;}
@@ -263,9 +276,11 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
  });
 
  if(!ready)return <View style={s.root}><LoadingState compact label={a('Opening the Market…')}/></View>;
+ const moreTrades=offers.entries.length<offers.total;
  const listings=<>
-   {orders.length?<Text style={s.label}>{a('Your buy orders')}</Text>:null}
-   {orders.map(order=><View key={order.id} style={s.row}>
+   {mayManage?<View style={s.line}><Pressable accessibilityRole="button" accessibilityState={{selected:!tradeHistory}} disabled={busy||tradeLoading} onPress={()=>setTradeHistory(false)} style={[s.filterChip,!tradeHistory&&s.filterSelected]}><Text style={s.rowMeta}>{a('Active')}</Text></Pressable><Pressable accessibilityRole="button" accessibilityState={{selected:tradeHistory}} disabled={busy||tradeLoading} onPress={()=>setTradeHistory(true)} style={[s.filterChip,tradeHistory&&s.filterSelected]}><Text style={s.rowMeta}>{a('Completed history')}</Text></Pressable></View>:null}
+   {orders.some(order=>tradeHistory?order.status!=='open':order.status==='open')?<Text style={s.label}>{a('Your buy orders')}</Text>:null}
+   {orders.filter(order=>tradeHistory?order.status!=='open':order.status==='open').map(order=><View key={order.id} style={s.row}>
     <ResourceIcon resourceId={order.itemId} size={34}/>
     <View style={s.flex}>
      <Text numberOfLines={2} style={s.rowTitle}>{name(order.itemId)+' ×'+n(order.quantity)}</Text>
@@ -276,7 +291,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
     {order.status==='open'?<SocialActionButton label={a('Cancel')} busy={busy}
      disabled={busy||!online||status.paused} onPress={()=>void cancelOrder(order.id)}/>:null}
    </View>)}
-   {offers.entries.length?<Text style={s.label}>{a('Your listings')}</Text>:null}
+   {offers.entries.length?<Text style={s.label}>{a('Your listings')}</Text>:!tradeLoading?<Text style={s.muted}>{a('No matching trades')}</Text>:null}
    {offers.entries.map(offer=><View key={offer.id} style={s.row}>
     {offer.assetKind==='equipment'?<ItemArtwork itemId={offer.itemId} size={34}/>:<ResourceIcon resourceId={offer.itemId} size={34}/>}
     <View style={s.flex}>
@@ -285,15 +300,20 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
       ?a('Expired · on its way to Deliveries')
       :offer.assetKind==='equipment'?a('{gold} Gold',{gold:n(offer.unitPrice)})
       :a('{unit} Gold each',{unit:n(offer.unitPrice)})}</Text>
+     {offer.assetKind==='resource'&&offer.displayStatus==='active'?<Text style={s.rowMeta}>{a('{units} units remaining',{units:n(offer.quantity)})}</Text>:null}
+     {offer.displayStatus==='active'&&Number.isFinite(Date.parse(offer.expiresAt))?<Text style={s.rowMeta}>{a('Expires {date}',{date:new Date(offer.expiresAt).toLocaleString(language)})}</Text>:null}
     </View>
     {offer.displayStatus==='active'?<SocialActionButton label={a('Cancel')} busy={busy}
      disabled={busy||!online||status.paused} onPress={()=>void cancel(offer.id)}/>:null}
    </View>)}
+   {tradeLoading&&!moreTrades?<LoadingState compact label={a('Loading the Market…')}/>:null}
+   {moreTrades?<SocialActionButton label={a('Load more')} busy={tradeLoading} disabled={busy||tradeLoading} onPress={()=>loadSell(undefined,true)}/>:null}
+   {onOpenDeliveries?<SocialActionButton label={a('Deliveries')} disabled={busy||status.paused} onPress={onOpenDeliveries}/>:null}
   </>;
- if(!status.enabled)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+ if(!status.enabled||tradesOnly)return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
   {onBack?<ScreenHeadingV2 domain="social" title={a('My trades')} onBack={onBack} backLabel={a('Back to the Market')}/>
    :<ScreenTitleV2 title={a('Resources')} domain="social"/>}
-  <Text style={s.muted}>{a(status.unreachable?MARKET_ERROR_COPY.market_unavailable:MARKET_ERROR_COPY.market_disabled)}</Text>
+  {!status.enabled?<Text style={s.muted}>{a(status.unreachable?MARKET_ERROR_COPY.market_unavailable:MARKET_ERROR_COPY.market_disabled)}</Text>:null}
   {!!error?<Text accessibilityRole="alert" style={s.error}>{a(error)}</Text>:null}
   {!!notice?<Text accessibilityRole="alert" style={s.success}>{notice}</Text>:null}
   <View style={s.block}>{listings}</View>
@@ -321,6 +341,8 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
    <TextInput accessibilityLabel={a('Search materials')} placeholder={a('Search materials')}
     placeholderTextColor={C.muted} value={search} onChangeText={setSearch}
     returnKeyType="search" style={s.input}/>
+   <View style={s.line}>{(['all','stock','owned'] as const).map(value=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:resourceFilter===value}} style={[s.filterChip,resourceFilter===value&&s.filterSelected]} onPress={()=>setResourceFilter(value)}><Text style={s.rowMeta}>{a(value==='all'?'All':value==='stock'?'In stock':'Owned')}</Text></Pressable>)}</View>
+   <Pressable accessibilityRole="button" onPress={()=>setResourceSort(resourceSort==='default'?'name':resourceSort==='name'?'price':'default')}><Text style={s.rowMeta}>{a('Sort')}: {a(resourceSort==='name'?'Name':resourceSort==='price'?'Lowest price':'Availability')} ↻</Text></Pressable>
    {found.map(row=><Pressable key={row.itemId} accessibilityRole="button"
      disabled={busy||!online} onPress={()=>void openMaterial(row.itemId)} style={s.row}>
     <ResourceIcon resourceId={row.itemId} size={34}/>
@@ -346,7 +368,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
 
   {buyingId?<MarketBuyPopup key={buyingId} language={language} itemId={buyingId} name={name(buyingId)} material={material}
    gold={state.character?.gold??0} error={error} busy={busy} online={online} reduceMotion={state.settings.reduceMotion}
-   onBuy={buyUnits} ordersEnabled={status.ordersEnabled} orderDays={status.listingDays} onOrder={placeOrder} onInspect={()=>setInspecting(true)} onClose={()=>void openMaterial(null)}
+   onBuy={buyUnits} onQuote={status.tradeTaxVersion===27?(units,maxUnitGold)=>quoteMarketUnitsV27({itemId:buyingId,units,maxUnitGold}):undefined} ordersEnabled={status.tradeTaxVersion!==27&&status.ordersEnabled} orderDays={status.listingDays} onOrder={placeOrder} onInspect={()=>setInspecting(true)} onClose={()=>void openMaterial(null)}
    inspector={<ItemQuickInspect state={state} itemId={inspecting?buyingId:null} onClose={()=>setInspecting(false)}/>}/>:null}
 
   {tab==='mine'?<View style={s.block}>{listings}
@@ -388,6 +410,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
      </View>
      <Text style={priceInRange||!unitGold?s.muted:s.error}>
       {a('Allowed: {min}–{max} Gold each',{min:n(guide.minUnitPrice??0),max:n(guide.maxUnitPrice??0)})}</Text>
+     <View style={s.summary}><Text style={s.summaryLine}>{a('Best asking price')}: {typeof guide.bestUnitGold==='number'?n(guide.bestUnitGold)+' '+a('Gold'):a('Not for sale right now')}</Text><Text style={s.summaryLine}>{a('30-day average')}: {typeof guide.averageUnitGold==='number'?n(guide.averageUnitGold)+' '+a('Gold'):a('No sales yet')}</Text><Text style={s.muted}>{a('Asking prices are not appraisals.')}</Text></View>
      {status.ordersEnabled?<MarketOrderBook most={3} orders={guide.orders??[]} offers={(guide.offers??[]).filter(offer=>!offer.closed)} disabled={busy} format={n}
       labels={{buyers:a('Buyers'),sellers:a('Sellers'),nobody:a('Nobody right now'),level:(units,gold)=>a('{units} at {gold} Gold each',{units,gold})}}
       onBuyPrice={unit=>setPrice(String(unit))} onSellPrice={unit=>setPrice(String(unit))}/>:null}
@@ -395,7 +418,7 @@ export function MarketScreen({state,online,onRefresh,onBack,initialStatus,previe
       {sale.units?<><Text style={s.summaryLine}>{a('{units} sell at once for {gold} Gold',{units:n(sale.units),gold:n(sale.gold)})}</Text>
        {kept?<Text style={s.summaryLine}>{a('One sale serves ten buyers at most. {units} stay with you: sell again for the next.',{units:n(kept)})}</Text>:null}
        {rest?<Text style={s.summaryLine}>{a('{units} are listed at {gold} Gold each',{units:n(rest),gold:n(unitGold)})}</Text>:null}</>
-       :<Text style={s.summaryLine}>{a('Buyer pays {gross} Gold',{gross:n(gross)})}</Text>}
+       :<Text style={s.summaryLine}>{a(status.tradeTaxVersion===27?'Gross sale {gross} Gold':'Buyer pays {gross} Gold',{gross:n(gross)})}</Text>}
       <Text style={s.summaryLine}>{a('Fee {fee} Gold',{fee:n(sale.gold-sale.net+fee)})}</Text>
       <Text style={s.summaryTotal}>{sale.units&&rest?a('You receive {now} Gold now and {later} Gold when the rest sells',{now:n(sale.net),later:n(Math.max(0,gross-fee))})
        :a('You receive {net} Gold',{net:n(sale.net+Math.max(0,gross-fee))})}</Text>
@@ -418,6 +441,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  rowMeta:{...typography.caption,color:C.muted,fontVariant:['tabular-nums']},
  chevron:{...typography.title,color:C.muted},
  line:{flexDirection:'row',alignItems:'center',gap:spacing.sm},
+ filterChip:{minHeight:48,paddingHorizontal:10,justifyContent:'center',borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},filterSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},
  label:{...typography.bodyStrong,color:C.text},
  input:{minHeight:touchTargetMin,borderWidth:1,borderColor:C.line,borderRadius:8,
   paddingHorizontal:spacing.sm,color:C.text,backgroundColor:C.panel2},

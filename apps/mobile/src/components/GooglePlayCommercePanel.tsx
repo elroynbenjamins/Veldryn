@@ -88,7 +88,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>styles(C),[C]),auth=useAuthSession();
-  const {width,fontScale}=useWindowDimensions(),wideActions=width>=(language==='de'?440:390)&&Math.max(fontScale,language==='de'?state.settings.textScale:1)<(language==='de'?1.2:1.35);
+  const {width,fontScale}=useWindowDimensions(),wideActions=width>=(language==='de'?440:390)&&Math.max(fontScale,state.settings.textScale)<(language==='de'?1.2:1.35);
   const accountId=auth.session?.user.is_anonymous?undefined:auth.session?.user.id;
   const viewerRef=useRef(accountId);viewerRef.current=accountId;
   useEffect(()=>{viewerRef.current=accountId;return()=>{viewerRef.current=undefined;};},[accountId]);
@@ -331,7 +331,7 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
     {!!ownershipError&&<Text accessibilityRole="alert" style={s.error}>{accountError(language,ownershipError,'Could not load account benefits. Please try again.')}</Text>}
     {!!error&&<Text accessibilityRole="alert" style={s.error}>{accountError(language,error,'Google Play billing could not complete that request.')}</Text>}
     {!!notice&&<Text accessibilityRole="alert" style={s.success}>{a(notice)}</Text>}
-    <CommerceCatalog language={language} owned={benefits} checking={ownershipChecking} signedIn={signedIn} reduceMotion={state.settings.reduceMotion}
+    <CommerceCatalog language={language} owned={benefits} checking={ownershipChecking} signedIn={signedIn} reduceMotion={state.settings.reduceMotion} textScale={state.settings.textScale}
       ready={!busy&&!refreshing&&!ownershipChecking&&signedIn&&!!context&&context.checkoutAvailable!==false&&connected}
       price={id=>id==='supporter_monthly'?subscriptionPrice(sub,offer):productPrice(byId(id))}
       supporterPlanPrice={plan=>{const o=offerForPlan(sub,plan);return o?.displayPrice||subscriptionPrice(sub,o);}}
@@ -344,10 +344,10 @@ function AndroidGooglePlayCommercePanel({state,onChange,online=false,onRefreshCo
         <Text style={[s.managementSymbol,{color:C.accent}]}>⚙</Text>
       </View>
       <View style={[s.managementButtons,!wideActions&&s.managementStack]}>
-        <View style={s.managementAction}><GameButton compact title={busy?a("Checking purchases…"):a("Restore purchases")} tone="secondary" disabled={busy||refreshing||!signedIn} onPress={()=>restore()}/></View>
-        <View style={s.managementAction}><GameButton compact title={a("Manage Supporter in Google Play")} tone="secondary" disabled={busy||!signedIn} onPress={manageSupporter}/></View>
+        <View style={s.managementAction}><GameButton compact style={s.managementTarget} title={busy?a("Checking purchases…"):a("Restore purchases")} tone="secondary" disabled={busy||refreshing||!signedIn} onPress={()=>restore()}/></View>
+        <View style={s.managementAction}><GameButton compact style={s.managementTarget} title={refreshing?a("Refreshing purchases…"):a("Refresh purchases")} tone="secondary" loading={refreshing} disabled={busy||refreshing||!signedIn} onPress={()=>refresh()}/></View>
       </View>
-      <GameButton compact title={refreshing?a("Refreshing purchases…"):a("Refresh purchases")} tone="secondary" loading={refreshing} disabled={busy||refreshing||!signedIn} onPress={()=>refresh()}/>
+      <GameButton compact style={s.managementTarget} title={a("Manage Supporter in Google Play")} tone="secondary" disabled={busy||!signedIn} onPress={manageSupporter}/>
     </View>
     <Text style={s.foot}>{a("VIP and VIP+ are one-time purchases. Supporter stacks with them while the subscription is active. There are no ads and no paid PvP power.")}</Text>
   </View>;
@@ -361,7 +361,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
   managementHeading:{fontSize:14,lineHeight:20,fontWeight:'800',color:C.text},
   managementSymbol:{fontSize:20,fontWeight:'900'},
   managementButtons:{flexDirection:'row',gap:8},
-  managementAction:{flex:1,minWidth:0},
+  managementAction:{flex:1,minWidth:0},managementTarget:{minHeight:48},
   managementStack:{flexDirection:'column'},
   title:{...typography.title,color:C.text},
   body:{color:C.muted,lineHeight:20,marginTop:spacing.xs},

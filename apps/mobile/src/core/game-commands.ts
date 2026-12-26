@@ -37,6 +37,7 @@ import {ACTIVITY_LOADOUT_FAITH_GROUPS} from './activity-loadout-selection-storag
 import {setArenaSquadSlot} from './arena-squad';
 import {normalizeProgressionGoals} from './progression-goals-v40';
 import {normalizeIdleRuleSets,validateActiveIdleRuleId} from './idle-rules-v40';
+import {pruneCompletedWeeklyOrderStopRules} from './weekly-order-stop-rules';
 import {COMBAT_TACTIC_IDS} from './combat-tactics';
 import {HUNT_GOAL_IDS} from './hunt-goals';
 import {normalizeActivityQueue,activityQueueCrossRegionAllowed,activityQueueCapacity,clearActivityQueue,enqueueActivity,moveQueuedActivity,removeQueuedActivity,normalizeActivityQueueGoal,activityQueueGoalIssue,currentActivityHandoffGoalIssue,currentActivityNeedsQueueHandoff} from './activity-queue';
@@ -69,7 +70,7 @@ import {snapshotEarnedLegacySeasonalClaims} from './legacy-seasonal-claim';
 import {eatMealForBonus,retimeReservedMealCraft} from './meal-buffs';
 
 export interface GameCommand {type:string;args?:Record<string,unknown>}
-export interface VerifiedActivity {kind:'combat'|'gathering'|'crafting'|'boss';contentId:string;units:number;startedAtMs?:number}
+export interface VerifiedActivity {kind:'combat'|'gathering'|'crafting'|'boss';contentId:string;units:number;startedAtMs?:number;/** Server-generated from reserved activity, never a command argument. */herbalismPaceVersion?:2}
 export type ForgeCraftResult=ReturnType<typeof claimEquipmentCraft>['result'];
 export interface GameCommandResult {state:GameState;reward?:RewardBundle;activity:GameState['activity'];message?:string;won?:boolean;storyBossBattle?:FallenKnightBattleResult;upgrade?:ReturnType<typeof attemptEquipmentUpgrade>['result'];forgeResults?:ForgeCraftResult[];contributions:VerifiedActivity[]}
 // Exact tool copies may have 200-character receipt IDs plus the inventory selection prefix.
@@ -240,6 +241,8 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
+ // A zero-event or settlement-free command must still retire known completed stops.
+ state=pruneCompletedWeeklyOrderStopRules(state,options.accountId??state.account.longTermAccountScopeId).state;
  // 2.0.7 rollout: settle every unclaimed expedition once per account before the command runs.
  const rolloutSettle=settleCompanionExpeditionsForRollout(state,now);state=rolloutSettle.state;
  // A claim on an expedition the 2.0.7 rollout already paid out is a no-op, not an error. No reward is paid twice.
@@ -261,13 +264,13 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  // Crafting Speed boost. Alchemy/processing retains priority if concurrently
  // running and uses the same category through its own activity settlement.
  if(state.account.equipmentCraftingQueue?.length)state=advanceForgeSupply(state,now);
- const credit=(source:GameState['activity'],earned:RewardBundle)=>{if(!source||earned.kills<=0)return;if(source.kind==='combat')contributions.push({kind:'combat',contentId:source.targetId,units:earned.kills,startedAtMs:Math.max(source.lastClaimAtMs,now-earned.elapsedSeconds*1000)});else if(['mining','woodcutting','fishing','herbalism'].includes(source.kind))contributions.push({kind:'gathering',contentId:source.targetId,units:earned.kills,startedAtMs:Math.max(source.lastClaimAtMs,now-earned.elapsedSeconds*1000)});};
- const settle=()=>{const source=state.activity,result=game.claimActivity(state,now,undefined,undefined,options.soloTree,options.soloTalents);state=result.state;reward=result.reward;if(result.reward.activityResults){for(const segment of result.reward.activityResults){const {activity,reward:earned}=segment;if(earned.kills>0&&(activity.kind==='combat'||['mining','woodcutting','fishing','herbalism'].includes(activity.kind)))contributions.push({kind:activity.kind==='combat'?'combat':'gathering',contentId:activity.targetId,units:earned.kills,startedAtMs:activity.lastClaimAtMs});}}else credit(source,result.reward);};
+ const credit=(source:GameState['activity'],earned:RewardBundle)=>{if(!source||earned.kills<=0)return;if(source.kind==='combat')contributions.push({kind:'combat',contentId:source.targetId,units:earned.kills,startedAtMs:Math.max(source.lastClaimAtMs,now-earned.elapsedSeconds*1000)});else if(['mining','woodcutting','fishing','herbalism'].includes(source.kind))contributions.push({kind:'gathering',contentId:source.targetId,units:earned.kills,startedAtMs:Math.max(source.lastClaimAtMs,now-earned.elapsedSeconds*1000),...(source.kind==='herbalism'&&source.herbalismPaceVersion===2?{herbalismPaceVersion:2 as const}:{})});};
+ const settle=()=>{const source=state.activity,result=game.claimActivity(state,now,undefined,undefined,options.soloTree,options.soloTalents);state=result.state;reward=result.reward;if(result.reward.activityResults){for(const segment of result.reward.activityResults){const {activity,reward:earned}=segment;if(earned.kills>0&&(activity.kind==='combat'||['mining','woodcutting','fishing','herbalism'].includes(activity.kind)))contributions.push({kind:activity.kind==='combat'?'combat':'gathering',contentId:activity.targetId,units:earned.kills,startedAtMs:activity.lastClaimAtMs,...(activity.kind==='herbalism'&&activity.herbalismPaceVersion===2?{herbalismPaceVersion:2 as const}:{})});}}else credit(source,result.reward);};
  const settleAndStop=()=>{settle();state=game.stopActivity(state,now);};
  // Settle before any mutation that can alter past activity rates, food, gear or inventory.
  // Event weekly contracts are automatic. Keep the retired accept command
  // compatible with older clients without needlessly settling an activity.
- const settlementFreeCommand=(command.type==='companion_training'||command.type==='companion_essence')||(command.type==='queue_add'&&a.handoffGoal===undefined)||command.type==='queue_remove'||command.type==='queue_move'||command.type==='queue_clear'||command.type==='queue_start'||command.type==='daily_supplies_claim'||command.type==='monthly_quest_milestone'||command.type==='roster_delete'||command.type==='chat_dock_lines'||(command.type==='settings_patch'&&!GAMEPLAY_SETTING_KEYS.some(key=>Object.prototype.hasOwnProperty.call(a.patch,key)))||command.type==='quick_nav_destinations'||command.type==='inventory_preference'||command.type==='inventory_seen_all'||command.type==='event_accept'||command.type==='event_light_gold'||command.type.startsWith('qa_');
+ const settlementFreeCommand=(command.type==='companion_training'||command.type==='companion_essence')||(command.type==='queue_add'&&a.handoffGoal===undefined)||command.type==='queue_remove'||command.type==='queue_move'||command.type==='queue_clear'||command.type==='queue_start'||command.type==='daily_supplies_claim'||command.type==='monthly_quest_milestone'||command.type==='roster_delete'||command.type==='chat_dock_lines'||(command.type==='settings_patch'&&!GAMEPLAY_SETTING_KEYS.some(key=>Object.prototype.hasOwnProperty.call(a.patch,key)))||command.type==='quick_nav_destinations'||command.type==='inventory_preference'||(command.type==='inventory_preference_bulk'&&a.kind==='favorite')||command.type==='inventory_seen_all'||command.type==='event_accept'||command.type==='event_light_gold'||command.type.startsWith('qa_');
  // Starting a new activity replaces the old one in a single trusted operation. This also
  // returns unfinished reserved work (such as brews) through its normal stop path.
  const activityStartCommand=['start','explore','class_training','faith_practice','alchemy_start','processing_start'].includes(command.type);
@@ -503,7 +506,7 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   }
   case 'gear_unequip':{
    state=unequipCraftedGearInstance(state,text(a,'instanceId',180));
-   if(state.character)state.character.currentHp=Math.min(state.character.currentHp,game.effectiveStats(state).hp);
+   if(state.character)state.character.currentHp=Math.min(state.character.currentHp,game.soloHuntEffectiveStats(state).hp);
    message='Equipment copy unequipped';break;
   }
   case 'gear_move':state=moveCraftedGearInstance(state,text(a,'instanceId',180),oneOf(a.to,['inventory','bank','equipment_pouch']));message='Equipment copy transferred';break;
@@ -711,6 +714,8 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'event_candy':state=events.consumeEventCandy(state,now,oneOf(a.kind,['skill','combat','companion','pet']) as import('../content/live-events').EventCandyKind,a.companionId===undefined?undefined:text(a,'companionId',80),a.quantity===undefined?1:integer(a,'quantity',1,120));break;
   default:throw new Error('invalid_command');
  }
+ // Stale clients may send a completed contract rule back through idle_rules_set.
+ state=pruneCompletedWeeklyOrderStopRules(state,options.accountId??state.account.longTermAccountScopeId).state;
  state=game.recoverOrphanedFaithPractice(state,now);
  if(companionMetricBefore)state=recordCompanionCommandMetrics(state,command.type,companionMetricBefore);
  // Includes loot added by combat, quests, co-op and old save actions.

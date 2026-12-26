@@ -7,6 +7,8 @@ import {normalizeSave} from '../src/core/save-normalization';
 import {CLASSES} from '../src/content/classes';
 import type {GameState} from '../src/core/types';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
+import {updatePersonalSeasonalState} from '../src/core/personal-seasonal-state';
+import {applyTrustedLongTermProgression} from '../src/core/long-term-progression-runtime';
 function creditAll(state:GameState,units:number,nowMs:number):GameState{
  return SEASONAL_ACTIVITY_TAGS.reduce((current,tag)=>recordSeasonalActivity(current,tag,units,nowMs),state);
 }
@@ -251,3 +253,44 @@ check(verifiedGemDustClaim,'Find and settle a real Daily Rare Gem Dust alternati
 // Every real reward-choice assertion above runs against the shared authoritative command path.
 
 console.log('PASS: shared seasonal targets, Faith settlement, UTC rollovers, claims, reward choices and save round trips');
+
+ // Trail Survey missions use the same frozen quest slots and claim identities.
+ // Already recorded counters can satisfy the new thresholds without a reset.
+const trailAt=Date.UTC(2026,11,26,12);
+const trailBase=createCharacter(newGame(trailAt),'WAYFINDER','Mission tester');
+const seeded=recordSeasonalActivity(trailBase,'exploration',1,trailAt);
+const trailProgress=seeded.character!.personalSeasonal!.progress;
+const trailState=updatePersonalSeasonalState(seeded,{progress:{
+ daily:{...trailProgress.daily!,counts:{exploration:0,combat:7},tags:['exploration','combat','gathering']},
+ weekly:{...trailProgress.weekly!,counts:{exploration:4},tags:['exploration','combat','gathering','crafting']},
+ monthly:{...trailProgress.monthly!,counts:{exploration:19},tags:['exploration','combat','gathering','crafting','faith']},
+}});
+const missionPeriods=['daily','weekly','monthly'] as const;
+const missionGoals=[1,5,20];
+const missionQuests=(s:GameState,at:number)=>missionPeriods.map(period=>seasonalQuestBoard(s,period,new Date(at)).find(q=>q.tag==='exploration')!);
+const beforeMissions=missionQuests(trailState,trailAt);
+check(beforeMissions.every((q,i)=>q.required===missionGoals[i]&&q.progress===missionGoals[i]-1),'Trail Survey requirements and old progress preserved');
+check(beforeMissions[0].description==='Complete and claim 1 exploration mission this period.'&&beforeMissions[1].description==='Complete and claim 5 exploration missions this period.'&&beforeMissions[2].description==='Complete and claim 20 exploration missions this period.','Trail Survey singular/plural copy');
+const completedMissions=recordSeasonalActivity(trailState,'exploration',1,trailAt);
+const afterMissions=missionQuests(completedMissions,trailAt);
+check(afterMissions.every((q,i)=>q.id===beforeMissions[i].id&&q.required===missionGoals[i]&&q.progress===q.required&&q.rewardGold===beforeMissions[i].rewardGold&&q.rewardXp===beforeMissions[i].rewardXp&&JSON.stringify(q.rewardOptions)===JSON.stringify(beforeMissions[i].rewardOptions)),'one report completes thresholds without changing IDs or reward terms');
+const claimDaily=executeGameCommand(completedMissions,{type:'seasonal',args:{period:'daily',id:afterMissions[0].id}},trailAt).state;
+check(claimDaily.character!.personalSeasonal!.claimIds.includes(afterMissions[0].id),'Trail Survey actual command records one claim');
+const nextReport=recordSeasonalActivity(claimDaily,'exploration',1,trailAt);
+let trailDuplicateRejected=false;
+try{executeGameCommand(nextReport,{type:'seasonal',args:{period:'daily',id:afterMissions[0].id}},trailAt)}catch(e){trailDuplicateRejected=e instanceof Error&&e.message==='This contract reward was already claimed.';}
+check(trailDuplicateRejected,'more reports cannot pay an already claimed quest again');
+const jan=Date.UTC(2027,0,1,0),mondayUtc=Date.UTC(2026,11,28,0),sundayUtc=Date.UTC(2026,11,27,0);
+const onSunday=recordSeasonalActivity(nextReport,'exploration',1,sundayUtc),onMonday=recordSeasonalActivity(onSunday,'exploration',1,mondayUtc),onJanuary=recordSeasonalActivity(onMonday,'exploration',1,jan);
+const rawTrail=(s:GameState)=>missionPeriods.map(period=>s.character!.personalSeasonal!.progress[period]?.counts.exploration??0);
+check(JSON.stringify(rawTrail(onSunday))===JSON.stringify([1,7,22]),'Sunday UTC resets only daily');
+check(JSON.stringify(rawTrail(onMonday))===JSON.stringify([1,1,23]),'Monday UTC resets weekly and daily');
+check(JSON.stringify(rawTrail(onJanuary))===JSON.stringify([1,2,1]),'new month UTC resets monthly and daily while preserving the same week');
+// The legacy gathering route signal must no longer award either seasonal tag
+// once the canonical account marker exists. Other real gathering stays valid.
+const canonical={...trailState,account:{...trailState.account,longTermAccountScopeId:'mission-fixture',explorationProgress:{version:1 as const,accountId:'mission-fixture',xp:0,retainedSlots:1}}};
+const oldRoute=applyTrustedLongTermProgression(canonical,[{kind:'gathering',contentId:'SCOUT_GREENFIELDS',units:100}],undefined,trailAt,{accountId:'mission-fixture',eventId:'legacy-route-ticks'}).state;
+check(JSON.stringify(rawTrail(oldRoute))===JSON.stringify(rawTrail(canonical))&&!oldRoute.character!.personalSeasonal!.progress.daily?.counts.gathering,'retired route ticks cannot award Trail Survey or Gathering Run');
+const actualGather=applyTrustedLongTermProgression(oldRoute,[{kind:'gathering',contentId:'GREENWOOD_TREE',units:2}],undefined,trailAt,{accountId:'mission-fixture',eventId:'actual-gather'}).state;
+check(actualGather.character!.personalSeasonal!.progress.daily?.counts.gathering===2,'real gathering is unaffected');
+console.log('PASS Trail Survey: 1/5/20, frozen IDs and reward choices, claimed receipt protection, UTC boundaries and legacy route fence');

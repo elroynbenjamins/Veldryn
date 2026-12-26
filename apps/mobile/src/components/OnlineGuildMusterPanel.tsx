@@ -23,7 +23,7 @@ export function OnlineGuildMusterPanel({onOpenRaid}:{onOpenRaid?:()=>void}={}){
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
  const social=gameplayAccentV2(C,'social'),quest=gameplayAccentV2(C,'quests');
  const [state,setState]=useState<OnlineGuildMusterState|null>(null),[members,setMembers]=useState<OnlineGuildMusterMember[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
- const [rosterView,setRosterView]=useState<'today'|'week'>('today'),[showAllMembers,setShowAllMembers]=useState(false),[showActivity,setShowActivity]=useState(false);
+ const [rosterView,setRosterView]=useState<'today'|'week'>('today'),[showAllMembers,setShowAllMembers]=useState(false),[showActivity,setShowActivity]=useState(false),[showHow,setShowHow]=useState(false);
  const load=async()=>{setLoading(true);setError('');try{const snapshot=await loadOnlineGuildMuster();setState(snapshot?.state??null);setMembers(snapshot?.members??[]);}catch(reason){setError(gameErrorText(language,reason,"Unable to load Guild Muster."))}finally{setLoading(false)}};
  useEffect(()=>{void load()},[]);
  if(loading&&!state)return <LoadingState label={st("Loading Guild Muster…")} detail={st("Checking today’s attendance and verified Guild contribution.")}/>;
@@ -49,13 +49,6 @@ export function OnlineGuildMusterPanel({onOpenRaid}:{onOpenRaid?:()=>void}={}){
    <View accessible accessibilityLabel={state.checkedIn?st("CHECKED IN"):st("NOT CHECKED IN")} style={s.statusLine}><View style={[s.dot,{backgroundColor:state.checkedIn?C.good:C.muted}]}/><Text style={[s.statusText,{color:state.checkedIn?C.good:C.muted}]}>{state.checkedIn?st("CHECKED IN"):st("NOT CHECKED IN")}</Text></View>
   </View>
 
-  <View accessibilityRole="summary" style={s.explain}>
-   <Text style={[s.explainHeading,{color:quest}]}>{st("How Muster works")}</Text>
-   <Text style={s.explainStep}><Text style={s.explainStepMark}>1.</Text> {st('Play anything today — combat, gathering or crafting — and you earn Muster points. Your first activity of the day also gives a {points}-point check-in.',{points:state.checkInPoints||5})}</Text>
-   <Text style={s.explainStep}><Text style={s.explainStepMark}>2.</Text> {st('{threshold} points in one day earns you a Rally Mark for that day.',{threshold:state.rallyMarkThreshold})}</Text>
-   <Text style={s.explainStep}><Text style={s.explainStepMark}>3.</Text> {st('Every Rally Mark from every member counts toward the guild’s Weekly Rally. The higher the Rally tier, the bigger the Guild Hall bonus everyone gets.')}</Text>
-  </View>
-
   <View accessibilityRole="summary" style={[s.section,s.divided]}>
    <View style={s.head}><Text accessibilityRole="header" style={[s.heading,{color:quest}]}>{st("Today")}</Text><Text style={[s.statusText,{color:state.rallyMarkEarned?C.good:quest}]}>{state.rallyMarkEarned?'✓ '+st("RALLY MARK"):st("IN PROGRESS")}</Text></View>
    <Text style={s.meta}>{st('{current}/{max} points today · Rally Mark at {threshold}',{current:state.dailyPoints.toLocaleString(language),max:state.dailyCap.toLocaleString(language),threshold:state.rallyMarkThreshold.toLocaleString(language)})}</Text>
@@ -64,7 +57,7 @@ export function OnlineGuildMusterPanel({onOpenRaid}:{onOpenRaid?:()=>void}={}){
    <Text style={s.note}>{state.rallyMarkEarned
     ? st('Rally Mark earned today. Anything else you play still adds to your weekly points.')
     : st('{points} more points today for your Rally Mark. Points arrive as your activities finish, so a check-in on its own is not enough.',{points:remainingToday.toLocaleString(language)})}</Text>
-   {!state.rallyMarkEarned&&onOpenRaid?<View style={s.actions}>
+   {onOpenRaid?<View style={s.actions}>
     {onOpenRaid?<GameButton compact tone="secondary" title={st("Open the Raid Gate")} onPress={onOpenRaid}/>:null}
    </View>:null}
   </View>
@@ -142,6 +135,15 @@ export function OnlineGuildMusterPanel({onOpenRaid}:{onOpenRaid?:()=>void}={}){
    {showActivity?<Text style={s.note}>{st('Bonuses: +{gather}% Gathering · +{production}% Production · +{skill}% Skill XP · +{mastery}% Mastery XP · +{rare}% Rare Materials.',{gather:state.gatheringSpeedBps/100,production:state.productionSpeedBps/100,skill:state.activitySkillXpBps/100,mastery:state.masteryXpBps/100,rare:state.rareMaterialRelativeBps/100})}</Text>:null}
   </View>
 
+  <View style={s.explain}>
+   <Pressable accessibilityRole="button" accessibilityState={{expanded:showHow}} onPress={()=>setShowHow(open=>!open)} style={[s.head,s.activityToggle]}><Text style={[s.explainHeading,{color:quest}]}>{st("How Muster works")}</Text><Text accessible={false} style={[s.chevron,{color:quest}]}>{showHow?'▴':'▾'}</Text></Pressable>
+   {showHow?<View style={{gap:6}}>
+   <Text style={s.explainStep}><Text style={s.explainStepMark}>1.</Text> {st('Play anything today — combat, gathering or crafting — and you earn Muster points. Your first activity of the day also gives a {points}-point check-in.',{points:state.checkInPoints||5})}</Text>
+   <Text style={s.explainStep}><Text style={s.explainStepMark}>2.</Text> {st('{threshold} points in one day earns you a Rally Mark for that day.',{threshold:state.rallyMarkThreshold})}</Text>
+   <Text style={s.explainStep}><Text style={s.explainStepMark}>3.</Text> {st('Every Rally Mark from every member counts toward the guild’s Weekly Rally. The higher the Rally tier, the bigger the Guild Hall bonus everyone gets.')}</Text>
+   </View>:null}
+  </View>
+
   <GameButton compact title={loading?st("Refreshing…"):st("Refresh Muster")} tone="secondary" disabled={loading} onPress={()=>load()}/>
   {!!error&&<Text style={s.error}>{error}</Text>}
  </View>;
@@ -150,12 +152,12 @@ export function OnlineGuildMusterPanel({onOpenRaid}:{onOpenRaid?:()=>void}={}){
 function Fact({label,value,tint,C}:{label:string;value:string;tint?:string;C:ThemeColors}){const s=useMemo(()=>makeStyles(C),[C]);return <View accessible accessibilityLabel={label+': '+value} style={s.fact}><Text style={[s.factValue,tint?{color:tint}:null]}>{value}</Text><Text style={s.factLabel}>{label}</Text></View>}
 
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{gap:18},flex:{flex:1,minWidth:0},pressed:{opacity:.72},
+ root:{gap:12},flex:{flex:1,minWidth:0},pressed:{opacity:.72},
  head:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},
  title:{fontSize:20,lineHeight:26,fontWeight:'800',color:C.text},
  heading:{fontSize:16,lineHeight:21,fontWeight:'800'},
- section:{gap:8},divided:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:14},
- explain:{gap:6,padding:12,borderRadius:12,backgroundColor:C.panel2},
+ section:{gap:8},divided:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:10},
+ explain:{gap:6,padding:8,borderRadius:12,backgroundColor:C.panel2},
  explainHeading:{fontSize:14,lineHeight:19,fontWeight:'800'},
  explainStep:{fontSize:13,lineHeight:19,color:C.text},
  explainStepMark:{fontWeight:'800',color:C.muted},

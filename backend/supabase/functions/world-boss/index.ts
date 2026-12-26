@@ -248,6 +248,59 @@ var init_faith2 = __esm({
 // supabase/functions/world-boss/index.source.ts
 import postgres from "npm:postgres@3.4.3";
 
+// src/server/combat/v2/world-boss-public-rankings-v114.ts
+var WORLD_BOSS_PUBLIC_RANK_LIMIT_V114 = 25;
+var HEX = /^#[0-9a-f]{6}$/i;
+function safeStyle(raw2) {
+  if (!raw2 || typeof raw2 !== "object") return void 0;
+  const row = raw2;
+  if (row.mode === "solid" && typeof row.solidColor === "string" && HEX.test(row.solidColor)) return { mode: "solid", solidColor: row.solidColor, animation: "none" };
+  if (row.mode === "gradient" && Array.isArray(row.gradientColors) && row.gradientColors.length >= 2 && row.gradientColors.length <= 3 && row.gradientColors.every((c) => typeof c === "string" && HEX.test(c))) {
+    return { mode: "gradient", gradientColors: row.gradientColors, animation: row.animation === "flow" || row.animation === "prismatic" ? row.animation : "none" };
+  }
+  return void 0;
+}
+function projectWorldBossPublicBoardV114(board, identities) {
+  const lookup = new Map(identities.map((row) => [row.account_id.toLowerCase(), row]));
+  const project2 = (row) => {
+    const id2 = lookup.get(row.accountId.toLowerCase()), displayName = id2?.display_name?.trim().slice(0, 64) || "Adventurer";
+    const guildTag = id2?.guild_tag && /^[A-Z]{3}$/.test(id2.guild_tag) ? id2.guild_tag : void 0;
+    const guildTagColorId = guildTag && id2?.guild_tag_color_id && /^[a-zA-Z0-9_-]{1,80}$/.test(id2.guild_tag_color_id) ? id2.guild_tag_color_id : void 0;
+    const nameStyle = safeStyle(id2?.player_name_style);
+    return { rank: row.rank, isViewer: row.isViewer, creditedDamage: row.creditedDamage, displayName, ...guildTag ? { guildTag } : {}, ...guildTagColorId ? { guildTagColorId } : {}, ...nameStyle ? { nameStyle } : {} };
+  };
+  return {
+    schema: "wb_public_ranks_v114",
+    board: board.board,
+    totalRanked: board.totalRanked,
+    viewerTopPercent: board.viewerTopPercent,
+    top: board.top.map(project2),
+    viewer: board.viewer ? project2(board.viewer) : null,
+    aroundViewer: board.aroundViewer.map(project2)
+  };
+}
+async function readWorldBossPublicBoardV114(pg2, viewerId, board) {
+  const ids2 = [...new Set([...board.top, ...board.aroundViewer, ...board.viewer ? [board.viewer] : []].map((row) => row.accountId))];
+  if (!ids2.length) return projectWorldBossPublicBoardV114(board, []);
+  return pg2.transaction(async (sql) => {
+    await sql.query("select set_config('request.jwt.claim.sub',$1,true)", [viewerId]);
+    const result = await sql.query(`with visible as materialized (
+    select p.account_id,coalesce(nullif(btrim(p.social_name),''),nullif(btrim(p.display_name),''),'Adventurer') as display_name
+    from public.player_profiles p
+    join lateral(select c.id from public.characters c where c.account_id=p.account_id order by c.created_at,c.id limit 1) first_character on true
+    left join public.player_profile_extensions ext on ext.account_id=p.account_id
+    where p.account_id=any($2::uuid[]) and not exists(select 1 from public.player_blocks b
+      where (b.blocker_id=$1::uuid and b.blocked_id=p.account_id) or (b.blocker_id=p.account_id and b.blocked_id=$1::uuid))
+    and (p.account_id=$1::uuid or coalesce(ext.visibility,'public')='public' or (ext.visibility='guild' and exists(
+      select 1 from public.guild_members mine join public.guild_members theirs on theirs.guild_id=mine.guild_id
+      where mine.account_id=$1::uuid and theirs.account_id=p.account_id)))
+   )
+   select v.account_id::text,v.display_name,i.guild_tag,i.guild_tag_color_id,i.player_name_style
+   from visible v left join public.guild_identities(array(select account_id from visible)) i on i.account_id=v.account_id`, [viewerId, ids2]);
+    return projectWorldBossPublicBoardV114(board, result.rows);
+  });
+}
+
 // ../apps/mobile/src/content/items.ts
 init_progression();
 
@@ -42823,7 +42876,7 @@ var EQ2_MONSTER_DROPS = {
 };
 
 // ../apps/mobile/src/content/herbalism.ts
-var HERB_NODES = [
+var HERB_NODES_LEGACY = [
   { id: "DEWLEAF_PATCH", name: "Dewleaf Patch", itemId: "DEWLEAF", zoneId: "GREENFIELDS", unlockLevel: 1, seconds: 30, xp: 9 },
   { id: "RIVER_MINT_BED", name: "River Mint Bed", itemId: "RIVER_MINT", zoneId: "SILVERBROOK", unlockLevel: 8, seconds: 40, xp: 20 },
   { id: "IRONBLOOM_THICKET", name: "Ironbloom Thicket", itemId: "IRONBLOOM", zoneId: "IRONWOOD", unlockLevel: 18, seconds: 50, xp: 38 },
@@ -42845,6 +42898,8 @@ var HERB_NODES = [
   const xpMultiplier = node.unlockLevel >= 15 ? 1.45 : node.unlockLevel >= 7 ? 1.35 : 1;
   return { ...node, skillId: "herbalism", min: 1, max: 1, seconds: Math.ceil(node.seconds * 2), xp: Math.round(node.xp * xpMultiplier), difficultyMultiplier, recommendedToolTier };
 });
+var FASTER_HERB_ZONES = /* @__PURE__ */ new Set(["SAFFRON_GATE", "SCORCHWIND_FLATS", "MIRAGE_BASIN", "TYRANTS_CROWN", "THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE", "ASHLANDS"]);
+var HERB_NODES = HERB_NODES_LEGACY.map((node) => FASTER_HERB_ZONES.has(node.zoneId) ? { ...node, seconds: node.seconds / 2, xp: Math.round(node.xp / 2) } : node);
 var HERB_ITEMS = [
   { id: "DEWLEAF", name: "Dewleaf", type: "material", value: 2, rarity: "common" },
   { id: "RIVER_MINT", name: "River Mint", type: "material", value: 4, rarity: "common" },
@@ -45870,7 +45925,7 @@ function offerState(wallet, window, item, nowMs) {
   const state = !open ? "closed" : bought >= item.perEventLimit ? "sold_out" : missingSigils > 0 ? "insufficient_sigils" : "available";
   return { item, state, bought, limit: item.perEventLimit, missingSigils };
 }
-function worldSigilShopViewV108(wallet, window, nowMs) {
+function worldSigilShopViewV108(wallet, window, nowMs, collectionOnly = false) {
   checkWallet(wallet);
   if (!window || !ID2.test(window.eventId) || !WORLD_BOSS_ROTATION_V108.includes(window.featuredBossId) || !whole2(window.opensAtMs) || !whole2(window.closesAtMs) || window.closesAtMs <= window.opensAtMs || !whole2(nowMs)) fail2("invalid_window");
   const offer = (item) => offerState(wallet, window, item, nowMs);
@@ -45879,8 +45934,8 @@ function worldSigilShopViewV108(wallet, window, nowMs) {
     featuredBossId: window.featuredBossId,
     rotatesInMs: Math.max(0, window.closesAtMs - nowMs),
     featured: WORLD_SIGIL_COLLECTIBLES_V108.filter((i) => i.bossId === window.featuredBossId).map(offer),
-    utility: WORLD_SIGIL_UTILITY_SHELF_V108.map(offer),
-    archive: WORLD_SIGIL_COLLECTIBLES_V108.filter((i) => i.bossId !== window.featuredBossId).map(offer)
+    utility: collectionOnly ? [] : WORLD_SIGIL_UTILITY_SHELF_V108.map(offer),
+    archive: collectionOnly ? [] : WORLD_SIGIL_COLLECTIBLES_V108.filter((i) => i.bossId !== window.featuredBossId).map(offer)
   };
 }
 function purchaseWorldSigilItemV108(input) {
@@ -45894,6 +45949,7 @@ function purchaseWorldSigilItemV108(input) {
   }
   const item = worldSigilShopItemV108(itemId);
   if (!item) fail2("unknown_item");
+  if (input.collectionOnly && item.shelf === "utility") fail2("closed");
   const offer = [...view.featured, ...view.utility, ...view.archive].find((o) => o.item.itemId === itemId);
   if (offer.state !== "available") fail2(offer.state);
   let grant;
@@ -46551,9 +46607,12 @@ var SPECIALIZATIONS_V2 = Object.entries(CLASS_NAMES_V2).flatMap(
     capstoneId: capstoneIdV2(classId, capstone)
   }))
 );
-var SKILLS_V2 = SKILL_IDENTITIES_V2.map((s) => {
+var unlockIndexV2 = (s) => {
   const index = SKILL_CONCEPT_IDENTITY_V2[CLASS_NAMES_V2[s.classId]].a.findIndex((a) => a[0] === s.name);
-  const unlockLevel = [1, 1, 10, 20, 30, 40][index];
+  return (s.classId === "DAWNKEEPER" || s.classId === "STONECALLER") && index < 3 ? 2 - index : index;
+};
+var SKILLS_V2 = Object.keys(CLASS_NAMES_V2).flatMap((classId) => SKILL_IDENTITIES_V2.filter((s) => s.classId === classId).sort((a, b) => unlockIndexV2(a) - unlockIndexV2(b))).map((s) => {
+  const unlockLevel = [1, 1, 10, 20, 30, 40][unlockIndexV2(s)];
   return { id: s.id, classId: s.classId, unlockLevel, defaultVariantId: s.variants[0].id, variantIds: s.variants.map((v) => v.id) };
 });
 var PASSIVES_V2 = Object.entries(CLASS_NAMES_V2).flatMap(([classId, name]) => {
@@ -46897,17 +46956,17 @@ var SHA256 = class extends HashMD {
     this.H = SHA256_IV[7] | 0;
   }
   get() {
-    const { A, B, C, D, E, F, G, H } = this;
-    return [A, B, C, D, E, F, G, H];
+    const { A, B, C, D, E, F: F2, G, H } = this;
+    return [A, B, C, D, E, F2, G, H];
   }
   // prettier-ignore
-  set(A, B, C, D, E, F, G, H) {
+  set(A, B, C, D, E, F2, G, H) {
     this.A = A | 0;
     this.B = B | 0;
     this.C = C | 0;
     this.D = D | 0;
     this.E = E | 0;
-    this.F = F | 0;
+    this.F = F2 | 0;
     this.G = G | 0;
     this.H = H | 0;
   }
@@ -46921,15 +46980,15 @@ var SHA256 = class extends HashMD {
       const s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
       SHA256_W[i] = s1 + SHA256_W[i - 7] + s0 + SHA256_W[i - 16] | 0;
     }
-    let { A, B, C, D, E, F, G, H } = this;
+    let { A, B, C, D, E, F: F2, G, H } = this;
     for (let i = 0; i < 64; i++) {
       const sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25);
-      const T1 = H + sigma1 + Chi(E, F, G) + SHA256_K[i] + SHA256_W[i] | 0;
+      const T1 = H + sigma1 + Chi(E, F2, G) + SHA256_K[i] + SHA256_W[i] | 0;
       const sigma0 = rotr(A, 2) ^ rotr(A, 13) ^ rotr(A, 22);
       const T2 = sigma0 + Maj(A, B, C) | 0;
       H = G;
-      G = F;
-      F = E;
+      G = F2;
+      F2 = E;
       E = D + T1 | 0;
       D = C;
       C = B;
@@ -46941,10 +47000,10 @@ var SHA256 = class extends HashMD {
     C = C + this.C | 0;
     D = D + this.D | 0;
     E = E + this.E | 0;
-    F = F + this.F | 0;
+    F2 = F2 + this.F | 0;
     G = G + this.G | 0;
     H = H + this.H | 0;
-    this.set(A, B, C, D, E, F, G, H);
+    this.set(A, B, C, D, E, F2, G, H);
   }
   roundClean() {
     clean(SHA256_W);
@@ -48179,7 +48238,7 @@ function authorizeEq2PrivateHitQaV22(input, authority) {
     afterSupportHeal(e) {
       if (!scope.supportOnly || supportHealReceipts.has(e) || e.actorId !== scope.actorId || !e.direct || !e.originalClassHeal || !e.sourceAlive || !e.targetAlive || /^(V2_|GEM_|COMPANION_)/.test(e.abilityId) || !e.abilityId || !Number.isSafeInteger(e.now) || e.now < 0 || scope.playerMaxHp.get(e.targetId) !== e.targetMaxHp || ![e.targetHpBefore, e.targetMaxHp, e.actualHeal].every(Number.isFinite) || e.targetHpBefore <= 0 || e.targetHpBefore >= e.targetMaxHp || e.actualHeal <= 0 || e.actualHeal > e.targetMaxHp - e.targetHpBefore + 1e-9) return [];
       supportHealReceipts.add(e);
-      const grants = [];
+      const grants2 = [];
       const eligible3 = scope.ids.filter(isSupport).filter((id2) => e.now >= (cooldown2.get(supportSpecs[id2].family) ?? 0)).sort((a, b) => supportSpecs[b].pct - supportSpecs[a].pct || a.localeCompare(b));
       for (const channel of ["shield", "defense"]) {
         const id2 = eligible3.find((id3) => supportSpecs[id3].channel === channel);
@@ -48195,16 +48254,16 @@ function authorizeEq2PrivateHitQaV22(input, authority) {
           if (old && (old.id === id2 || amount <= old.remaining)) continue;
           const replaced = old ? { id: old.id, remaining: old.remaining } : void 0;
           supportShields.set(e.targetId, { id: id2, ownerId: e.targetId, earnedAt: e.now, expiresAt, remaining: amount });
-          grants.push({ channel, id: id2, amount, expiresAt, ...replaced ? { replaced } : {} });
+          grants2.push({ channel, id: id2, amount, expiresAt, ...replaced ? { replaced } : {} });
         } else {
           const old = supportDefense.get(e.targetId);
           if (old && e.now < old.expiresAt && s.pct <= old.pct) continue;
           supportDefense.set(e.targetId, { id: id2, earnedAt: e.now, expiresAt, pct: s.pct });
-          grants.push({ channel, id: id2, pct: s.pct, expiresAt });
+          grants2.push({ channel, id: id2, pct: s.pct, expiresAt });
         }
         cooldown2.set(s.family, e.now + s.cd);
       }
-      return grants;
+      return grants2;
     },
     afterEffectiveHeal(e) {
       if (healReceipts.has(e) || e.actorId !== scope.actorId || !e.originalClassHeal || /^(V2_|GEM_|COMPANION_)/.test(e.abilityId) || !Number.isSafeInteger(e.now) || e.now < 0 || !Number.isFinite(e.actualHeal) || e.actualHeal <= 0) return [];
@@ -51557,6 +51616,47 @@ function triggerCapstoneV2(actor, kind, now, ctx = {}) {
   } };
 }
 
+// src/server/party/party-event-mitigation-v1.ts
+var PARTY_EVENT_MITIGATION_POLICY_V1 = "party-event-mitigation-v1";
+function assertPartyEventMitigationStatsV1(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("party_event_invalid_mitigation_snapshot");
+  const row = value;
+  if (row.policy !== PARTY_EVENT_MITIGATION_POLICY_V1 || Object.keys(row).length !== 3 || ![row.ward, row.penetration].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1)) throw Error("party_event_invalid_mitigation_snapshot");
+}
+
+// src/server/combat/v2/party-event-target-authority-v1.ts
+var grants = /* @__PURE__ */ new WeakMap();
+function authorizePartyEventTargetOrderV1(input, authority) {
+  if (authority === void 0) return void 0;
+  const grant = grants.get(authority);
+  if (!grant || grant.used || grant.input !== input || grant.snapshot !== JSON.stringify(input) || grant.enemyIds.some((id2, i) => input.enemies[i]?.id !== id2) || input.enemies.length !== grant.enemyIds.length)
+    throw Error("party_event_formation_invalid_target_authority");
+  grant.used = true;
+  return grant.order;
+}
+function readPartyEventMitigationV1(authority) {
+  if (authority === void 0) return void 0;
+  const grant = grants.get(authority);
+  if (!grant || !grant.used) throw Error("party_event_formation_invalid_target_authority");
+  return grant.mitigation;
+}
+function partyEventOrderedEnemyV1(actor, enemies, order4) {
+  return actor.definition.team === "players" && order4 ? order4.map((id2) => enemies.find((e) => e.alive && e.definition.id === id2)).find(Boolean) : void 0;
+}
+function capturePartyEventHealthFrameV1(authority, atMs, eventCount, players, enemies, terminal = false) {
+  if (!authority) return;
+  const grant = grants.get(authority);
+  if (!grant) throw Error("party_event_formation_invalid_target_authority");
+  const previous = grant.frames.at(-1);
+  if (previous && atMs < previous.atMs) throw Error("party_event_formation_frame_order");
+  if (!terminal && previous?.eventCount === eventCount) return;
+  if (grant.frames.length >= 1202) throw Error("party_event_formation_frame_limit");
+  const hp2 = (actor) => Math.round(Math.max(0, Math.min(1, actor.hp / actor.definition.stats.maxHp)) * 1e3);
+  const frame = { atMs, eventCount, partyHp: players.map(hp2), enemyHp: enemies.map(hp2) };
+  if (previous?.atMs === atMs) grant.frames[grant.frames.length - 1] = frame;
+  else grant.frames.push(frame);
+}
+
 // src/server/combat/alchemy-ability.ts
 function gearAbilityDamageMultiplier(definition, abilityId) {
   const bonus = definition.gearAbilityDamage;
@@ -51866,7 +51966,7 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:opportunist_ready"
 ]);
 function simulateCombatWithServerAuthoritiesV2(input, authorities) {
-  if (!authorities || typeof authorities !== "object" || Array.isArray(authorities) || Object.keys(authorities).some((key3) => !["enemy", "equipmentTrait", "dungeonReward", "privateHit", "partySync", "aiPolicy", "rngReviewPolicy", "privateDamageGem", "choice", "soloPotionReview", "protectionTrace", "worldBossGuardReview", "talentMitigationReview"].includes(key3)))
+  if (!authorities || typeof authorities !== "object" || Array.isArray(authorities) || Object.keys(authorities).some((key3) => !["enemy", "equipmentTrait", "dungeonReward", "privateHit", "partySync", "aiPolicy", "rngReviewPolicy", "privateDamageGem", "choice", "soloPotionReview", "protectionTrace", "worldBossGuardReview", "talentMitigationReview", "partyEventTargetOrder"].includes(key3)))
     throw Error("combat_v2_unknown_authority_channel");
   if (authorities.aiPolicy !== void 0 && authorities.aiPolicy !== "tactical" && authorities.aiPolicy !== "authored-priority")
     throw Error("combat_v2_unknown_ai_policy");
@@ -51886,10 +51986,20 @@ function simulateCombatWithServerAuthoritiesV2(input, authorities) {
     void 0,
     authorities.protectionTrace,
     authorities.worldBossGuardReview,
-    authorities.talentMitigationReview
+    authorities.talentMitigationReview,
+    authorities.partyEventTargetOrder
   );
 }
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview, visualDamageTypes, visualStateFrames, protectionTrace, worldBossGuardReview, talentMitigationAuthority) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview, visualDamageTypes, visualStateFrames, protectionTrace, worldBossGuardReview, talentMitigationAuthority, partyEventTargetAuthority) {
+  if (partyEventTargetAuthority !== void 0 && (enemyV2Authority || equipmentTraitAuthority || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || reviewAiPolicy === "tactical" || rngReviewPolicy || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview || talentMitigationAuthority || privateDamageGemAuthority && !isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority)))
+    throw Error("party_event_formation_mixed_authority");
+  const partyEventTargetOrder = authorizePartyEventTargetOrderV1(input, partyEventTargetAuthority);
+  const partyMitigation = readPartyEventMitigationV1(partyEventTargetAuthority);
+  const chooseFormationEnemy = (actor, foes, rng2, label2) => partyEventOrderedEnemyV1(actor, foes, partyEventTargetOrder) ?? chooseEnemy(actor, foes, rng2, label2);
+  const formationTargets = (rule, actor, allies, foes, rng2, label2) => {
+    const selected2 = rule === "current_target" ? partyEventOrderedEnemyV1(actor, foes, partyEventTargetOrder) : void 0;
+    return selected2 ? [selected2] : targetsFor(rule, actor, allies, foes, rng2, label2);
+  };
   const mixedTalentGem = authorizeTalentNativeGemPair(input, talentMitigationAuthority, privateDamageGemAuthority, enemyV2Authority, equipmentTraitAuthority);
   if (talentMitigationAuthority !== void 0 && (!mixedTalentGem && (enemyV2Authority || equipmentTraitAuthority || rngReviewPolicy || privateDamageGemAuthority) || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview)) throw Error("talent_mitigation_review_mixed_authority");
   if (mixedTalentGem && (rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || !privateDamageGemAuthority)) throw Error("talent_mitigation_review_mixed_gem_scope");
@@ -51944,6 +52054,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   if (visualStateFrames !== void 0 && (!equipmentTraitAuthority || process.env.NODE_ENV === "production" || !Array.isArray(visualStateFrames) || visualStateFrames.length !== 0 || all.length > 5 || !Number.isSafeInteger(maxMs) || maxMs < 1 || maxMs > 18e4 || !Number.isSafeInteger(tick) || tick < 1)) throw Error("combat_v2_visual_frame_scope");
   const captureVisual = (now, terminal = false) => {
     if (visualStateFrames) captureVisualStateFrameV2(visualStateFrames, now, all, terminal);
+    if (partyEventTargetAuthority) capturePartyEventHealthFrameV1(partyEventTargetAuthority, now, events.length, players, enemies, terminal);
   };
   const guardHit = (now, source, target2, abilityId, amount) => worldBossGuardReview && source.definition.team === "players" && target2.definition.id === worldBossGuardReview.bossId ? worldBossGuardReview.resolveHit(now, source.definition.id, abilityId, amount) : amount;
   const v2Encounter = players.some((player) => Boolean(player.definition.combatV2));
@@ -52198,6 +52309,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const v2Evasion = target2.definition.tags?.includes("combat-v2") ? modifier(target2, "evasion", now) : 0;
     const sourceGear = v2Encounter ? source.definition.combatV2?.equipmentEffects : void 0;
     const targetGear = v2Encounter ? target2.definition.combatV2?.equipmentEffects : void 0;
+    const sourcePartyStats = partyMitigation?.[source.definition.id], targetPartyStats = partyMitigation?.[target2.definition.id];
     const hc = clamp2(hitChance(
       source.definition.stats.accuracy * (1 + sync(source, "accuracy_pct")),
       target2.definition.stats.evasion * (1 + sync(target2, "evasion_rating_pct")) + v2Evasion,
@@ -52225,7 +52337,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     const v2Defense = v2Encounter && (target2.definition.tags?.includes("combat-v2") || Boolean(dungeonRewards) && target2.definition.team === "enemies") ? Math.max(0.7, Math.min(1.3, 1 + modifier(target2, "defense_pct", now))) : 1;
     const talentPenetration = eventType === "damage" && effect2.damageType !== "true" ? talentMitigation?.penetration(source, target2, abilityId) ?? 0 : 0;
-    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp2((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
+    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp2((effect2.penetrationPct ?? 0) + (sourcePartyStats?.penetration ?? sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : sourcePartyStats?.penetration ?? 0;
     const eq2TimedDefense = eq2PrivateHit && effect2.damageType !== void 0 && effect2.damageType !== "true" ? eq2PrivateHit.timedStat(target2.definition.id, now, "defense") : void 0;
     const privateDefense = privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true" ? privateDamageGem.defenseFraction(now, target2) : 0;
     const effectiveDefense = effect2.damageType === "true" ? 0 : gemEffectiveDefenseV1(target2, now) * v2Defense * (1 - authoredPenetration) * (1 + (effect2.damageType === "physical" ? sync(target2, "armor_pct") : 0)) * (1 + privateDefense);
@@ -52344,9 +52456,9 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         });
       }
     }
-    if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
-      const wardPenetration = source.definition.tags?.includes("combat-v2-core-simplified-stats-v2") && source.definition.team === "players" && source.definition.combatV2 ? clamp2((sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration, 0, 1) : 0;
-      const effectiveWard = clamp2(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+    if ((targetPartyStats || v2Encounter && targetGear) && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
+      const wardPenetration = sourcePartyStats ? clamp2(sourcePartyStats.penetration + sync(source, "penetration_pct") + talentPenetration, 0, 1) : source.definition.tags?.includes("combat-v2-core-simplified-stats-v2") && source.definition.team === "players" && source.definition.combatV2 ? clamp2((sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration, 0, 1) : 0;
+      const effectiveWard = clamp2((targetPartyStats?.ward ?? targetGear?.wardPp ?? 0) * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
       raw2 *= 1 - effectiveWard * (1 - wardPenetration);
       if (reviewPreReactive !== void 0) reviewPreReactive *= 1 - effectiveWard * (1 - wardPenetration);
     }
@@ -53448,7 +53560,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           emitGemState(now);
           const executed = spend(actor, ab2, now);
           for (const fx of executed.effects) {
-            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx, shieldRead) : targetsFor(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
+            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx, shieldRead) : formationTargets(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
           }
           finishPrivateGemAction(now, actor, ab2.id);
         }
@@ -53518,7 +53630,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
       if (ab) {
         const coordinated = healPlanFor(ab);
-        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab, void 0, shieldRead) : targetsFor(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
+        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab, void 0, shieldRead) : formationTargets(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
         const t = ts[0];
         if (t) {
           sequenceHoldsV2.delete(actor.definition.id + ":" + ab.id);
@@ -53531,7 +53643,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
             emitGemState(now);
             const executed = spend(actor, ab, now);
             for (const fx of executed.effects) {
-              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx, shieldRead) : targetsFor(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
+              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx, shieldRead) : formationTargets(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
                 if (x.alive) applyEffect(now, actor, x, fx, ab.id);
               }
             }
@@ -53541,7 +53653,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
       }
       if (actor.nextBasicAt <= now) {
-        const t = chooseEnemy(actor, foes, rng, `${now}:${actor.definition.id}:basic`);
+        const t = chooseFormationEnemy(actor, foes, rng, `${now}:${actor.definition.id}:basic`);
         if (t) {
           talentMitigation?.begin(now, actor, "BASIC", events);
           beginPrivateGemAction(now, actor, "BASIC");
@@ -53903,31 +54015,405 @@ function reviewWorldBossProtectionV2(trace, playerIds, finalPools) {
   };
 }
 
+// src/server/combat/v2/world-boss-rankings-v108.ts
+var WORLD_BOSS_RANKINGS_PAGE_V108 = 50;
+var WORLD_BOSS_SEASON_EVENTS_V108 = 3;
+var ID3 = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+var fail11 = (code) => {
+  throw Error("world_boss_rankings_v108_" + code);
+};
+var score = (row) => row.creditedDamage;
+function validate(rows3, events) {
+  if (!Array.isArray(rows3) || rows3.length > 1e6) fail11("invalid_rows");
+  const seen = /* @__PURE__ */ new Set();
+  for (const r of rows3) {
+    if (!r || !ID3.test(r.accountId) || seen.has(r.accountId) || typeof r.displayName !== "string" || r.displayName.length < 1 || r.displayName.length > 24 || !Number.isSafeInteger(r.attempts) || r.attempts < 0 || r.attempts > WORLD_BOSS_TEST_ATTEMPTS_MAX_V108 * events || !Number.isSafeInteger(r.creditedDamage) || r.creditedDamage < 0 || !Number.isFinite(r.impact) || r.impact < 0 || r.impact > WORLD_BOSS_IMPACT_CAP_V108 * r.attempts + 1e-9 || !Number.isSafeInteger(r.bestAttemptDamage) || r.bestAttemptDamage < 0 || r.bestAttemptDamage > r.creditedDamage || !Number.isSafeInteger(r.reachedAtMs) || r.reachedAtMs < 0 || r.party !== void 0 && (!Array.isArray(r.party) || r.party.length > 5 || r.party.some((f) => !f || !/^[A-Z][A-Z0-9_]{1,31}$/.test(f.classId) || !Number.isSafeInteger(f.level) || f.level < 1 || f.level > 999))) fail11("invalid_row");
+    seen.add(r.accountId);
+  }
+}
+function rankWorldBossBoardV108(rows3, board, viewerAccountId = null) {
+  if (board !== "damage" && board !== "season") fail11("invalid_board");
+  validate(rows3, board === "season" ? WORLD_BOSS_SEASON_EVENTS_V108 : 1);
+  const ordered = rows3.filter((r) => r.attempts >= 1).sort((a, b) => score(b) - score(a) || a.reachedAtMs - b.reachedAtMs || (a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0));
+  let rank = 0, last = -1;
+  return ordered.map((row, i) => {
+    const s = score(row);
+    if (s !== last) {
+      rank = i + 1;
+      last = s;
+    }
+    return { ...row, rank, isViewer: row.accountId === viewerAccountId };
+  });
+}
+function worldBossBoardViewV108(rows3, board, viewerAccountId, pageSize = WORLD_BOSS_RANKINGS_PAGE_V108) {
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) fail11("invalid_page");
+  const ranked = rankWorldBossBoardV108(rows3, board, viewerAccountId);
+  const index = ranked.findIndex((r) => r.isViewer), viewer = index < 0 ? null : ranked[index];
+  return {
+    board,
+    totalRanked: ranked.length,
+    top: ranked.slice(0, pageSize),
+    viewer,
+    aroundViewer: index >= pageSize ? ranked.slice(Math.max(pageSize, index - 2), index + 3) : [],
+    viewerTopPercent: viewer ? Math.max(1, Math.ceil(viewer.rank * 100 / ranked.length)) : null
+  };
+}
+
+// src/server/combat/v2/world-boss-service-v109.ts
+var TRACKS = ["fortifications", "fieldProvisions", "siegecraft"];
+function worldBossPersonalKeyV113(setup) {
+  return setup ? JSON.stringify([setup.schema, setup.fighters.map((f) => [f.characterId, f.companionId, f.loadoutId, f.tonicItemId])]) : "";
+}
+function worldBossPersonalTonicCostsV113(setup) {
+  const costs = /* @__PURE__ */ new Map();
+  for (const member of setup.fighters) if (member.tonicItemId) costs.set(member.tonicItemId, (costs.get(member.tonicItemId) ?? 0) + 1);
+  return costs;
+}
+var ID4 = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+var REQUEST = /^[A-Za-z0-9][A-Za-z0-9:._-]{7,127}$/;
+var fail12 = (code) => {
+  throw Error("world_boss_v109_" + code);
+};
+var scopeOf = (cmd) => {
+  if (!cmd || !ID4.test(cmd.accountId) || !ID4.test(cmd.eventId)) fail12("invalid_scope");
+  return { eventId: cmd.eventId, accountId: cmd.accountId };
+};
+var request = (id2) => {
+  if (typeof id2 !== "string" || !REQUEST.test(id2)) fail12("invalid_request");
+  return id2;
+};
+var campOf = (levels) => ({ tracksAtLeastTier1: TRACKS.filter((t) => levels[t] >= 1).length });
+var emptyRow = (event, accountId) => ({ account: newWorldBossAccountEventV108(event, accountId), reservation: null, attacks: [], donationRequests: [], chestReceipts: [] });
+function creditLedger(wallet, account) {
+  let next = wallet;
+  for (const entry2 of account.sigils) next = creditWorldSigilsV108(next, account.eventId + ":" + entry2.key, entry2.sigils);
+  return next;
+}
+var rankingRow = (account, displayName, party) => ({
+  ...party ? { party: party.map((f) => ({ classId: f.classId, level: f.level })) } : {},
+  accountId: account.accountId,
+  displayName,
+  attempts: worldBossAttemptsUsedV108(account),
+  creditedDamage: worldBossCreditedTotalV108(account),
+  impact: worldBossImpactTotalV108(account),
+  bestAttemptDamage: worldBossBestAttemptV108(account),
+  reachedAtMs: account.attempts.length ? account.attempts[account.attempts.length - 1].settledAtMs : 0
+});
+var WORLD_BOSS_MIN_ROSTER_V109 = 2;
+var WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109 = 3;
+var WORLD_BOSS_STUCK_ATTEMPT_MS_V109 = 10 * 6e4;
+var WORLD_BOSS_DEAD_WORKER_STARTS_V109 = 3;
+var WORLD_BOSS_DEAD_WORKER_MS_V109 = 9e4;
+async function releaseAttempt(tx, scope, row, held2) {
+  const tonic = held2.roster.tonicItemId;
+  if (held2.roster.personalSetup) {
+    for (const [itemId, quantity] of worldBossPersonalTonicCostsV113(held2.roster.personalSetup)) await tx.enqueueGrant("refund:" + scope.eventId + ":" + scope.accountId + ":" + held2.requestId + ":" + held2.reservedAtMs + ":" + itemId, { kind: "refund", itemId, quantity });
+  } else if (tonic !== null) await tx.enqueueGrant("refund:" + scope.eventId + ":" + scope.accountId + ":" + held2.requestId + ":" + held2.reservedAtMs, { kind: "refund", itemId: tonic, quantity: 1 });
+  await tx.putAccount({ ...row, reservation: null });
+}
+async function attackWorldBossV109(ports, cmd) {
+  const scope = scopeOf(cmd), requestId = request(cmd.requestId);
+  const ids2 = cmd.characterIds;
+  if (!Array.isArray(ids2) || ids2.length > WORLD_BOSS_PARTY_LIMIT_V108 || ids2.some((id2) => typeof id2 !== "string" || !ID4.test(id2)) || new Set(ids2).size !== ids2.length) fail12("invalid_roster");
+  const tonicItemId = cmd.tonicItemId ?? null, personalSetup = cmd.personalSetup;
+  if (tonicItemId !== null && (typeof tonicItemId !== "string" || !/^[A-Z][A-Z0-9_]{2,63}$/.test(tonicItemId))) fail12("invalid_tonic");
+  const keyOf = (characterIds, tonic) => [...characterIds].sort().join(",") + (tonic ? "|" + tonic : "");
+  let frozen = null;
+  const reserve = () => ports.store.transaction(scope, async (tx) => {
+    const row = await tx.account(), ev = await tx.event(frozen !== null);
+    if (!ev) return fail12("unknown_event");
+    const current = row ?? emptyRow(ev.event, scope.accountId);
+    const done = current.attacks.find((a) => a.requestId === requestId);
+    if (done) return { done: done.receipt };
+    if (current.reservation) {
+      if (current.reservation.requestId !== requestId) fail12("attempt_in_progress");
+      const held2 = current.reservation, startedAtMs = ports.nowMs(), starts = held2.starts ?? 0;
+      if (starts - (held2.failures ?? 0) >= WORLD_BOSS_DEAD_WORKER_STARTS_V109 && startedAtMs - (held2.startedAtMs ?? held2.reservedAtMs) >= WORLD_BOSS_DEAD_WORKER_MS_V109) {
+        await releaseAttempt(tx, scope, current, held2);
+        return { done: null, released: true };
+      }
+      const reservation3 = { ...held2, starts: starts + 1, startedAtMs };
+      await tx.putAccount({ ...current, reservation: reservation3 });
+      return { done: null, reservation: reservation3, bossId: ev.event.bossId };
+    }
+    if (ids2.length < WORLD_BOSS_MIN_ROSTER_V109) fail12("two_characters_required");
+    const nowMs = ports.nowMs();
+    if (nowMs < ev.event.startsAtMs || nowMs >= ev.event.endsAtMs) fail12("event_closed");
+    if (worldBossAttemptsLeftV108(current.account, cmd.unlimitedAttempts === true) <= 0) fail12("no_attempts_left");
+    if (!frozen) return { done: null, freeze: true };
+    const roster = frozen;
+    if (personalSetup && (tonicItemId !== null || !roster.personalSetup || worldBossPersonalKeyV113(roster.personalSetup) !== worldBossPersonalKeyV113(personalSetup))) fail12("invalid_frozen_roster");
+    if (!personalSetup && roster.personalSetup) fail12("invalid_frozen_roster");
+    if (roster.characterIds.join(",") !== ids2.join(",") || roster.roles.length !== ids2.length || roster.tonicItemId !== tonicItemId || roster.roles.some((r) => r !== "tank" && r !== "damage" && r !== "support") || !/^[a-f0-9]{64}$/.test(roster.digest)) fail12("invalid_frozen_roster");
+    const seed = ports.seed();
+    if (typeof seed !== "string" || seed.length < 16 || seed.length > 128) fail12("invalid_seed");
+    const reservation2 = {
+      requestId,
+      ordinal: worldBossAttemptsUsedV108(current.account) + 1,
+      phase: worldBossPhaseV108(ev.event, ev.world),
+      seed,
+      roster: {
+        characterIds: [...roster.characterIds],
+        roles: [...roster.roles],
+        digest: roster.digest,
+        tonicItemId,
+        ...roster.personalSetup ? { personalSetup: roster.personalSetup } : {},
+        ...roster.party ? { party: roster.party.map((f) => ({ classId: f.classId, level: f.level })) } : {}
+      },
+      campLevels: { ...ev.campLevels },
+      reservedAtMs: nowMs,
+      starts: 1,
+      startedAtMs: nowMs
+    };
+    if (roster.personalSetup) {
+      if (!tx.reservePersonal) return fail12("personal_setup_unavailable");
+      await tx.reservePersonal(roster.personalSetup);
+    } else if (tonicItemId !== null) await tx.spendTonic(tonicItemId);
+    await tx.putAccount({ ...current, reservation: reservation2 });
+    return { done: null, reservation: reservation2, bossId: ev.event.bossId };
+  });
+  let reserved = await reserve();
+  if (!reserved.done && "freeze" in reserved) {
+    frozen = await ports.freezeRoster({ accountId: scope.accountId, eventId: scope.eventId, characterIds: [...ids2], tonicItemId, ...personalSetup ? { personalSetup } : {} }) ?? fail12("invalid_frozen_roster");
+    reserved = await reserve();
+  }
+  if (reserved.done) return { receipt: reserved.done, repeated: true };
+  if ("released" in reserved) return fail12("attempt_released");
+  if ("freeze" in reserved) return fail12("reservation_lost");
+  const { reservation, bossId } = reserved;
+  const rosterKey = keyOf(reservation.roster.characterIds, reservation.roster.tonicItemId) + (reservation.roster.personalSetup ? "|" + reservation.roster.digest : "");
+  let fought;
+  try {
+    fought = await ports.fight({
+      eventId: scope.eventId,
+      accountId: scope.accountId,
+      bossId,
+      phase: reservation.phase,
+      seed: reservation.seed,
+      ordinal: reservation.ordinal,
+      roster: reservation.roster,
+      campLevels: reservation.campLevels
+    });
+    if (!fought || !fought.result || fought.result.phase !== reservation.phase || fought.result.roles.join(",") !== reservation.roster.roles.join(",")) fail12("fight_mismatch");
+  } catch (error) {
+    const lost = error instanceof Error && error.message === "world_boss_v112_unknown_roster_snapshot";
+    const released = await ports.store.transaction(scope, async (tx) => {
+      const row = await tx.account();
+      if (!row?.reservation || row.reservation.requestId !== requestId || row.reservation.seed !== reservation.seed) return false;
+      const failures = (row.reservation.failures ?? 0) + 1;
+      if (!lost && (failures < WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109 || ports.nowMs() - row.reservation.reservedAtMs < WORLD_BOSS_STUCK_ATTEMPT_MS_V109)) {
+        await tx.putAccount({ ...row, reservation: { ...row.reservation, failures } });
+        return false;
+      }
+      await releaseAttempt(tx, scope, row, row.reservation);
+      return true;
+    });
+    if (released) return fail12("attempt_released");
+    throw error;
+  }
+  const displayName = await ports.displayName(scope.accountId);
+  return ports.store.transaction(scope, async (tx) => {
+    const row = await tx.account(), ev = await tx.event(true);
+    if (!ev || !row) return fail12("reservation_lost");
+    const done = row.attacks.find((a) => a.requestId === requestId);
+    if (done) return { receipt: done.receipt, repeated: true };
+    if (!row.reservation || row.reservation.requestId !== requestId || row.reservation.seed !== reservation.seed) fail12("reservation_lost");
+    const nowMs = Math.min(ports.nowMs(), ev.event.endsAtMs - 1);
+    const settled = settleWorldBossAttemptV108({
+      event: ev.event,
+      world: ev.world,
+      account: row.account,
+      camp: campOf(ev.campLevels),
+      nowMs,
+      result: fought.result,
+      chestRoll: ports.chestRoll,
+      // An attempt beyond the third was reserved without a limit; it is finished even when the limit has returned since.
+      unlimitedAttempts: cmd.unlimitedAttempts === true || reservation.ordinal > WORLD_BOSS_ATTEMPTS_PER_EVENT_V108
+    });
+    await tx.putWorld(settled.world);
+    await tx.putAccount({
+      ...row,
+      account: settled.account,
+      reservation: null,
+      attacks: [...row.attacks, { requestId, rosterKey, receipt: settled.receipt }].slice(-WORLD_BOSS_KEPT_ATTEMPTS_V108)
+    });
+    await tx.putWallet(creditLedger(await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId), settled.account));
+    await tx.putRanking(rankingRow(settled.account, displayName, reservation.roster.party));
+    await tx.putReplay(settled.receipt.ordinal, fought.replay);
+    return { receipt: settled.receipt, repeated: false };
+  });
+}
+async function donateWorldBossSuppliesV109(ports, cmd) {
+  const scope = scopeOf(cmd), requestId = request(cmd.requestId);
+  if (!TRACKS.includes(cmd.track)) fail12("invalid_track");
+  return ports.store.transaction(scope, async (tx) => {
+    const row = await tx.account(), ev = await tx.event();
+    if (!ev) return fail12("unknown_event");
+    const current = row ?? emptyRow(ev.event, scope.accountId);
+    const view = (account2, campLevels2, repeated) => ({ donations: account2.donations, sigilsThisEvent: worldBossSigilsEarnedV108(account2), campLevels: campLevels2, repeated });
+    if (current.donationRequests.includes(requestId)) return view(current.account, ev.campLevels, true);
+    const nowMs = ports.nowMs();
+    donateWorldBossSuppliesV108({ event: ev.event, world: ev.world, account: current.account, camp: campOf(ev.campLevels), nowMs });
+    const campLevels = await tx.contributeSupplies(cmd.track);
+    if (!campLevels || TRACKS.some((t) => ![0, 1, 2].includes(campLevels[t]))) fail12("invalid_camp");
+    const account = donateWorldBossSuppliesV108({ event: ev.event, world: ev.world, account: current.account, camp: campOf(campLevels), nowMs });
+    await tx.putAccount({ ...current, account, donationRequests: [...current.donationRequests, requestId] });
+    await tx.putWallet(creditLedger(await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId), account));
+    return view(account, campLevels, false);
+  });
+}
+async function openWorldBossChestV109(ports, cmd) {
+  const scope = scopeOf(cmd);
+  if (typeof cmd.sourceKey !== "string" || cmd.sourceKey.length > 200) fail12("unknown_chest");
+  return ports.store.transaction(scope, async (tx) => {
+    const row = await tx.account(), ev = await tx.event();
+    if (!ev || !row) return fail12("unknown_chest");
+    const previous = row.chestReceipts.find((r) => r.sourceKey === cmd.sourceKey);
+    if (previous) return { receipt: previous, repeated: true };
+    const nowMs = ports.nowMs();
+    const standing = syncWorldBossAccountV108({ event: ev.event, world: ev.world, account: row.account, camp: campOf(ev.campLevels), nowMs });
+    const chest = standing.chests.find((c) => c.sourceKey === cmd.sourceKey);
+    if (!chest) return fail12("unknown_chest");
+    const account = markWorldBossChestOpenedV108(standing, cmd.sourceKey);
+    const loot = ports.openChest({
+      sourceKey: cmd.sourceKey,
+      bossId: ev.event.bossId,
+      kind: chest.kind,
+      ownedSlots: await tx.ownedGatheringSlots(ev.event.bossId)
+    });
+    if (!loot || !Array.isArray(loot.resources)) fail12("invalid_loot");
+    const receipt = {
+      sourceKey: cmd.sourceKey,
+      kind: chest.kind,
+      bossId: ev.event.bossId,
+      openedAtMs: nowMs,
+      resources: loot.resources.map((r) => ({ ...r })),
+      gear: loot.gear ? { ...loot.gear } : null
+    };
+    await tx.enqueueGrant("chest:" + cmd.sourceKey, { kind: "chest", loot: { resources: receipt.resources, gear: receipt.gear } });
+    await tx.putAccount({ ...row, account, chestReceipts: [...row.chestReceipts, receipt] });
+    await tx.putWallet(creditLedger(await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId), account));
+    return { receipt, repeated: false };
+  });
+}
+var shopWindow = (ev) => ({
+  eventId: ev.event.eventId,
+  featuredBossId: ev.event.bossId,
+  opensAtMs: ev.event.startsAtMs,
+  closesAtMs: ev.shopClosesAtMs
+});
+async function buyWorldSigilItemV109(ports, cmd) {
+  const scope = scopeOf(cmd), requestId = request(cmd.requestId);
+  return ports.store.transaction(scope, async (tx) => {
+    await tx.account();
+    const ev = await tx.event();
+    if (!ev) return fail12("unknown_event");
+    const wallet = await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId);
+    const bought = purchaseWorldSigilItemV108({ wallet, window: shopWindow(ev), nowMs: ports.nowMs(), requestId, itemId: cmd.itemId, optionId: cmd.optionId ?? null, collectionOnly: ports.collectionOnlyShop });
+    if (!bought.replayed) {
+      await tx.putWallet(bought.wallet);
+      await tx.enqueueGrant("shop:" + scope.accountId + ":" + requestId, { kind: "shop", grant: bought.receipt.grant });
+    }
+    return { receipt: bought.receipt, balance: bought.wallet.balance, repeated: bought.replayed };
+  });
+}
+async function worldBossOverviewV109(ports, cmd) {
+  const scope = scopeOf(cmd);
+  return ports.store.transaction(scope, async (tx) => {
+    const row = await tx.account(), ev = await tx.event();
+    if (!ev) return fail12("unknown_event");
+    const nowMs = ports.nowMs();
+    const current = row ?? emptyRow(ev.event, scope.accountId);
+    const account = syncWorldBossAccountV108({ event: ev.event, world: ev.world, account: current.account, camp: campOf(ev.campLevels), nowMs });
+    let wallet = await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId);
+    if (account.sigils.length !== current.account.sigils.length || account.chests.length !== current.account.chests.length) {
+      await tx.putAccount({ ...current, account });
+      wallet = creditLedger(wallet, account);
+      await tx.putWallet(wallet);
+    }
+    const e = ev.event;
+    return {
+      eventId: e.eventId,
+      bossId: e.bossId,
+      startsAtMs: e.startsAtMs,
+      endsAtMs: e.endsAtMs,
+      open: nowMs >= e.startsAtMs && nowMs < e.endsAtMs,
+      phase: worldBossPhaseV108(e, ev.world),
+      remainingBps: worldBossRemainingBpsV108(e, ev.world),
+      defeated: ev.world.remainingHp === 0,
+      worldMaxHp: e.worldMaxHp,
+      remainingHp: ev.world.remainingHp,
+      campLevels: ev.campLevels,
+      attemptsLeft: worldBossAttemptsLeftV108(account, cmd.unlimitedAttempts === true),
+      attemptsUsed: worldBossAttemptsUsedV108(account),
+      unlimitedAttempts: cmd.unlimitedAttempts === true,
+      donationsLeft: WORLD_BOSS_SIGILS_V108.donationsPerEvent - account.donations,
+      sigilsThisEvent: worldBossSigilsEarnedV108(account),
+      sigilCap: WORLD_BOSS_SIGILS_V108.eventCap,
+      impactTotal: worldBossImpactTotalV108(account),
+      creditedTotal: worldBossCreditedTotalV108(account),
+      pendingRequestId: current.reservation?.requestId ?? null,
+      attempts: current.attacks.map((a) => a.receipt),
+      chests: account.chests.map((c) => ({ sourceKey: c.sourceKey, kind: c.kind, opened: c.opened })),
+      walletBalance: wallet.balance,
+      shop: worldSigilShopViewV108(wallet, shopWindow(ev), nowMs, ports.collectionOnlyShop === true)
+    };
+  });
+}
+async function worldBossEarlierEventV109(ports, cmd) {
+  const scope = scopeOf(cmd);
+  return ports.store.transaction(scope, async (tx) => {
+    const row = await tx.account(), ev = await tx.event();
+    if (!ev || !row) return null;
+    const nowMs = ports.nowMs(), account = syncWorldBossAccountV108({ event: ev.event, world: ev.world, account: row.account, camp: campOf(ev.campLevels), nowMs });
+    if (nowMs >= ev.event.endsAtMs && row.closedRevision !== ev.world.revision) {
+      await tx.putAccount({ ...row, account, closedRevision: ev.world.revision });
+      await tx.putWallet(creditLedger(await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId), account));
+    }
+    const chests = account.chests.filter((c) => !c.opened).map((c) => ({ sourceKey: c.sourceKey, kind: c.kind, opened: false }));
+    if (!chests.length && !row.reservation) return null;
+    return { eventId: ev.event.eventId, bossId: ev.event.bossId, endsAtMs: ev.event.endsAtMs, pendingRequestId: row.reservation?.requestId ?? null, chests };
+  });
+}
+async function worldBossRankingsV109(ports, cmd) {
+  const scope = scopeOf(cmd);
+  if (cmd.board !== "damage" && cmd.board !== "season") fail12("invalid_board");
+  const pageSize = cmd.limit ?? 50;
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) fail12("invalid_page");
+  if (ports.store.boardPage) return ports.store.boardPage({ eventId: scope.eventId, board: cmd.board, viewerAccountId: scope.accountId, pageSize });
+  return worldBossBoardViewV108(cmd.board === "season" ? await ports.store.seasonRankings(scope.eventId) : await ports.store.rankings(scope.eventId), cmd.board, scope.accountId, pageSize);
+}
+async function worldBossReplayV109(ports, cmd) {
+  const scope = scopeOf(cmd);
+  if (!Number.isSafeInteger(cmd.ordinal) || cmd.ordinal < 1 || cmd.ordinal > WORLD_BOSS_TEST_ATTEMPTS_MAX_V108) fail12("invalid_ordinal");
+  return ports.store.replay({ ...scope, ordinal: cmd.ordinal });
+}
+
 // src/server/combat/v2/world-boss-fight-v112.ts
 var WORLD_BOSS_FIGHTER_SCHEMA_V112 = "wb_fighter_v112";
 var WORLD_BOSS_TONIC_IDS_V112 = Object.freeze(Object.keys(DUNGEON_ROLE_TONIC_MODIFIERS));
 var isWorldBossTonicV112 = (id2) => typeof id2 === "string" && WORLD_BOSS_TONIC_IDS_V112.includes(id2);
-var fail11 = (code) => {
+var fail13 = (code) => {
   throw Error("world_boss_v112_" + code);
 };
 var ROLES = ["tank", "damage", "support"];
-var ID3 = /^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/;
+var ID5 = /^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/;
 function assertWorldBossFightersV112(fighters) {
-  if (!Array.isArray(fighters) || fighters.length < 1 || fighters.length > WORLD_BOSS_MAX_ROSTER_V108 || new Set(fighters.map((f) => f?.characterId)).size !== fighters.length) fail11("invalid_fight_roster");
+  if (!Array.isArray(fighters) || fighters.length < 1 || fighters.length > WORLD_BOSS_MAX_ROSTER_V108 || new Set(fighters.map((f) => f?.characterId)).size !== fighters.length) fail13("invalid_fight_roster");
   for (const f of fighters) {
-    if (!f || f.schema !== WORLD_BOSS_FIGHTER_SCHEMA_V112 || typeof f.characterId !== "string" || !ID3.test(f.characterId) || typeof f.name !== "string" || !f.name.trim() || f.name.length > 64 || typeof f.classId !== "string" || !ROLES.includes(f.role) || !Number.isSafeInteger(f.level) || f.level < 1 || f.level > 100 || f.companionId !== null && (typeof f.companionId !== "string" || !ID3.test(f.companionId)) || !f.actor || f.actor.id !== f.characterId || f.actor.team !== "players" || f.actor.role !== f.role || f.actor.alchemyModifiers !== void 0 || !f.actor.stats || !(f.actor.stats.maxHp > 0) || !Array.isArray(f.actor.abilities)) fail11("invalid_fighter");
+    if (!f || f.schema !== WORLD_BOSS_FIGHTER_SCHEMA_V112 || typeof f.characterId !== "string" || !ID5.test(f.characterId) || typeof f.name !== "string" || !f.name.trim() || f.name.length > 64 || typeof f.classId !== "string" || !ROLES.includes(f.role) || !Number.isSafeInteger(f.level) || f.level < 1 || f.level > 100 || f.companionId !== null && (typeof f.companionId !== "string" || !ID5.test(f.companionId)) || !f.actor || f.actor.id !== f.characterId || f.actor.team !== "players" || f.actor.role !== f.role || f.actor.alchemyModifiers !== void 0 || !f.actor.stats || !(f.actor.stats.maxHp > 0) || !Array.isArray(f.actor.abilities)) fail13("invalid_fighter");
   }
   const companions = fighters.map((f) => f.companionId).filter((c) => c !== null);
-  if (new Set(companions).size !== companions.length) fail11("shared_companion");
+  if (new Set(companions).size !== companions.length) fail13("shared_companion");
 }
 function fightWorldBossV112(input) {
   const { bossId, phase, fighters, eventId } = input, tonicItemId = input.tonicItemId ?? null;
   assertWorldBossFightersV112(fighters);
-  if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) fail11("invalid_tonic");
-  if (typeof input.seed !== "string" || input.seed.length < 1 || input.seed.length > 256) fail11("invalid_seed");
+  if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) fail13("invalid_tonic");
+  if (typeof input.seed !== "string" || input.seed.length < 1 || input.seed.length > 256) fail13("invalid_seed");
   const size = fighters.length;
   const boss = buildWorldBossAuthoredReviewV2(worldBossLocalProfileV108(bossId, phase, size, input.pressure ?? 1)).definition;
-  const players = fighters.map((f) => frozenAlchemyPotionCombatant(structuredClone(f.actor), tonicItemId ?? void 0));
+  const players = fighters.map((f) => frozenAlchemyPotionCombatant(structuredClone(f.actor), input.personalSetup ? input.personalSetup.fighters.find((m) => m.characterId === f.characterId)?.tonicItemId ?? void 0 : tonicItemId ?? void 0));
   const camp = makeWorldBossWarCampSnapshotV11({ eventId, revision: 1, levels: input.camp ?? { fortifications: 0, fieldProvisions: 0, siegecraft: 0 } });
   const guardMax = input.guardMax ?? worldBossGuardMaxV108(bossId, size);
   const preparation = deriveWorldBossPreparationReviewV2({ eventId, bossId, phase, tactic: input.tactic ?? "steady_assault", camp, guardMax }, { eventId, bossId, phase });
@@ -53958,6 +54444,7 @@ function fightWorldBossV112(input) {
     protection,
     guardMax,
     tonicItemId,
+    personalSetup: input.personalSetup,
     roles: fighters.map((f) => f.role),
     localBossHpLoss,
     durationMs: combat.durationMs,
@@ -54012,6 +54499,8 @@ function exportWorldBossReplayV112(fight, fighters, bossId, phase) {
   }
   const broken = fight.guardReview.trace.filter((t) => t.broken);
   const assists = /* @__PURE__ */ new Map(), assistMoments = /* @__PURE__ */ new Set();
+  const companionAbilities = new Map(fighters.filter((f) => f.companionId).map((f) => [f.characterId, new Set(f.actor.abilities.filter((a) => a.id === f.characterId + ":" + f.companionId + ":assist").map((a) => a.id))]));
+  const contribution = new Map([...companionAbilities.keys()].map((id2) => [id2, { damage: 0, healing: 0, shieldGranted: 0 }]));
   let nextBreak = 0;
   for (const e of combat.events) {
     while (nextBreak < broken.length && broken[nextBreak].atMs <= e.atMs) {
@@ -54027,6 +54516,12 @@ function exportWorldBossReplayV112(fight, fighters, bossId, phase) {
     }
     const fromBoss = e.actorId === bossActor, name = ability(e.abilityId), companion = isAssist(e.abilityId);
     const lane = companion ? "|companion" : "";
+    const recorded = e.actorId && e.abilityId && companionAbilities.get(e.actorId)?.has(e.abilityId) ? contribution.get(e.actorId) : void 0;
+    if (recorded && typeof e.amount === "number" && Number.isFinite(e.amount) && e.amount > 0) {
+      if (e.type === "damage" || e.type === "dot_tick") recorded.damage += e.amount;
+      if (e.type === "heal" || e.type === "hot_tick") recorded.healing += e.amount;
+      if (e.type === "shield") recorded.shieldGranted += e.amount;
+    }
     if (companion && e.actorId && !assistMoments.has(e.actorId + "|" + e.atMs)) {
       assistMoments.add(e.actorId + "|" + e.atMs);
       assists.set(e.actorId, (assists.get(e.actorId) ?? 0) + 1);
@@ -54045,10 +54540,10 @@ function exportWorldBossReplayV112(fight, fighters, bossId, phase) {
         statusSeen.add(k);
         single(e, "status_apply", name, { amount: 0 });
       }
-    } else if (e.type === "damage" && !fromBoss) add("hit|" + e.actorId + lane, e, companion ? "companion_strike" : "strike", name, e.amount ?? 0, 0, e.critical ? "crit" : void 0);
-    else if (e.type === "miss" && !fromBoss) add("miss|" + e.actorId, e, "miss", name, 0);
-    else if ((e.type === "heal" || e.type === "hot_tick") && !fromBoss) add("heal|" + e.actorId + "|" + e.targetId + lane, e, companion ? "companion_heal" : "heal", name, e.amount ?? 0);
-    else if (e.type === "shield" && !fromBoss) add("shield|" + e.actorId + lane, e, companion ? "companion_shield" : "shield", name, e.amount ?? 0);
+    } else if ((e.type === "damage" || e.type === "dot_tick") && !fromBoss) add("hit|" + e.actorId + "|" + e.targetId + "|" + e.abilityId + lane, e, companion ? "companion_strike" : "strike", name, e.amount ?? 0, 0, e.critical ? "crit" : void 0);
+    else if (e.type === "miss" && !fromBoss) add("miss|" + e.actorId + "|" + e.targetId + "|" + e.abilityId, e, "miss", name, 0);
+    else if ((e.type === "heal" || e.type === "hot_tick") && !fromBoss) add("heal|" + e.actorId + "|" + e.targetId + "|" + e.abilityId + lane, e, companion ? "companion_heal" : "heal", name, e.amount ?? 0);
+    else if (e.type === "shield" && !fromBoss) add("shield|" + e.actorId + "|" + e.targetId + "|" + e.abilityId + lane, e, companion ? "companion_shield" : "shield", name, e.amount ?? 0);
     else if (e.type === "interrupt" && !fromBoss) single(e, "interrupt", name, { detail: ability(e.interruptedAbilityId) });
     else if (e.type === "down" || e.type === "death") rows3.push({ round: roundOf(e.atMs), type: "down", abilityId: name, targetId: actor(e.targetId), order: rows3.length });
   }
@@ -54080,12 +54575,16 @@ function exportWorldBossReplayV112(fight, fighters, bossId, phase) {
       classId: fighters[i].classId,
       level: fighters[i].level,
       maxHp: round22(p.definition.stats.maxHp),
-      companionId: fighters[i].companionId
+      companionId: fighters[i].companionId,
+      ...fight.personalSetup ? { tonicItemId: fight.personalSetup.fighters.find((m) => m.characterId === p.definition.id)?.tonicItemId ?? null } : {}
     })),
     events,
     ledger: fight.perCharacter.map((p) => ({
       characterId: heroId.get(p.actorId),
       role: p.role,
+      damageDone: round22(p.damageDone),
+      damageTaken: round22(p.damageTaken),
+      shieldGranted: round22(protection.get(p.actorId)?.shieldGranted ?? 0),
       bossHpDamage: round22(fight.localBossHpLoss * p.damageDone / totalDamage),
       effectiveHealing: round22(p.healingDone),
       shieldConsumed: round22(protection.get(p.actorId)?.shieldConsumed ?? 0),
@@ -54093,6 +54592,7 @@ function exportWorldBossReplayV112(fight, fighters, bossId, phase) {
       cleansePrevented: 0,
       interrupts: interrupts(p.actorId),
       companionAssists: assists.get(p.actorId) ?? 0,
+      ...contribution.has(p.actorId) ? { companionContribution: { damage: round22(contribution.get(p.actorId).damage), healing: round22(contribution.get(p.actorId).healing), shieldGranted: round22(contribution.get(p.actorId).shieldGranted) } } : {},
       survived: p.alive
     }))
   };
@@ -54112,30 +54612,32 @@ function playWorldBossAttemptV112(input) {
     result: { phase: input.phase, roles: fight.roles, localBossHpLoss: fight.localBossHpLoss, matchedSubsetMaximum: best, survivors: fight.survivors }
   };
 }
-var worldBossPartyDigestV112 = (accountId, party) => enemyV2SnapshotDigest({ schema: WORLD_BOSS_FIGHTER_SCHEMA_V112, accountId, fighters: party.fighters, tonicItemId: party.tonicItemId });
+var worldBossPartyDigestV112 = (accountId, party) => enemyV2SnapshotDigest({ schema: WORLD_BOSS_FIGHTER_SCHEMA_V112, accountId, fighters: party.fighters, tonicItemId: party.tonicItemId, ...party.personalSetup ? { personalSetup: party.personalSetup } : {} });
 function worldBossCombatPortsV112(source) {
   const ids2 = (fighters) => fighters.map((f) => f.characterId);
   return {
     async freezeRoster(input) {
       const frozen = await source.freeze(input);
-      if (!frozen || !/^[a-f0-9]{64}$/.test(frozen.digest) || !frozen.party || ids2(frozen.party.fighters).join(",") !== input.characterIds.join(",") || frozen.party.tonicItemId !== input.tonicItemId) fail11("invalid_frozen_roster");
+      if (!frozen || !/^[a-f0-9]{64}$/.test(frozen.digest) || !frozen.party || ids2(frozen.party.fighters).join(",") !== input.characterIds.join(",") || frozen.party.tonicItemId !== input.tonicItemId) fail13("invalid_frozen_roster");
       assertWorldBossFightersV112(frozen.party.fighters);
       return {
         characterIds: [...input.characterIds],
         roles: frozen.party.fighters.map((f) => f.role),
         digest: frozen.digest,
         tonicItemId: input.tonicItemId,
+        ...frozen.party.personalSetup ? { personalSetup: frozen.party.personalSetup } : {},
         party: frozen.party.fighters.map((f) => ({ classId: f.classId, level: f.level }))
       };
     },
     async fight(request2) {
       const party = await source.thaw({ accountId: request2.accountId, digest: request2.roster.digest });
-      if (!party || ids2(party.fighters).join(",") !== request2.roster.characterIds.join(",") || party.fighters.map((f) => f.role).join(",") !== request2.roster.roles.join(",") || party.tonicItemId !== request2.roster.tonicItemId) fail11("frozen_roster_changed");
+      if (!party || ids2(party.fighters).join(",") !== request2.roster.characterIds.join(",") || party.fighters.map((f) => f.role).join(",") !== request2.roster.roles.join(",") || party.tonicItemId !== request2.roster.tonicItemId || worldBossPersonalKeyV113(party.personalSetup) !== worldBossPersonalKeyV113(request2.roster.personalSetup) || party.personalSetup?.saveRevision !== request2.roster.personalSetup?.saveRevision) fail13("frozen_roster_changed");
       const played = playWorldBossAttemptV112({
         bossId: request2.bossId,
         phase: request2.phase,
         fighters: party.fighters,
         tonicItemId: party.tonicItemId,
+        personalSetup: party.personalSetup,
         seed: request2.seed,
         eventId: request2.eventId,
         camp: request2.campLevels
@@ -54143,364 +54645,6 @@ function worldBossCombatPortsV112(source) {
       return { result: played.result, replay: played.replay };
     }
   };
-}
-
-// src/server/combat/v2/world-boss-rankings-v108.ts
-var WORLD_BOSS_RANKINGS_PAGE_V108 = 50;
-var WORLD_BOSS_SEASON_EVENTS_V108 = 3;
-var ID4 = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-var fail12 = (code) => {
-  throw Error("world_boss_rankings_v108_" + code);
-};
-var score = (row) => row.creditedDamage;
-function validate(rows3, events) {
-  if (!Array.isArray(rows3) || rows3.length > 1e6) fail12("invalid_rows");
-  const seen = /* @__PURE__ */ new Set();
-  for (const r of rows3) {
-    if (!r || !ID4.test(r.accountId) || seen.has(r.accountId) || typeof r.displayName !== "string" || r.displayName.length < 1 || r.displayName.length > 24 || !Number.isSafeInteger(r.attempts) || r.attempts < 0 || r.attempts > WORLD_BOSS_TEST_ATTEMPTS_MAX_V108 * events || !Number.isSafeInteger(r.creditedDamage) || r.creditedDamage < 0 || !Number.isFinite(r.impact) || r.impact < 0 || r.impact > WORLD_BOSS_IMPACT_CAP_V108 * r.attempts + 1e-9 || !Number.isSafeInteger(r.bestAttemptDamage) || r.bestAttemptDamage < 0 || r.bestAttemptDamage > r.creditedDamage || !Number.isSafeInteger(r.reachedAtMs) || r.reachedAtMs < 0 || r.party !== void 0 && (!Array.isArray(r.party) || r.party.length > 5 || r.party.some((f) => !f || !/^[A-Z][A-Z0-9_]{1,31}$/.test(f.classId) || !Number.isSafeInteger(f.level) || f.level < 1 || f.level > 999))) fail12("invalid_row");
-    seen.add(r.accountId);
-  }
-}
-function rankWorldBossBoardV108(rows3, board, viewerAccountId = null) {
-  if (board !== "damage" && board !== "season") fail12("invalid_board");
-  validate(rows3, board === "season" ? WORLD_BOSS_SEASON_EVENTS_V108 : 1);
-  const ordered = rows3.filter((r) => r.attempts >= 1).sort((a, b) => score(b) - score(a) || a.reachedAtMs - b.reachedAtMs || (a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0));
-  let rank = 0, last = -1;
-  return ordered.map((row, i) => {
-    const s = score(row);
-    if (s !== last) {
-      rank = i + 1;
-      last = s;
-    }
-    return { ...row, rank, isViewer: row.accountId === viewerAccountId };
-  });
-}
-function worldBossBoardViewV108(rows3, board, viewerAccountId, pageSize = WORLD_BOSS_RANKINGS_PAGE_V108) {
-  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) fail12("invalid_page");
-  const ranked = rankWorldBossBoardV108(rows3, board, viewerAccountId);
-  const index = ranked.findIndex((r) => r.isViewer), viewer = index < 0 ? null : ranked[index];
-  return {
-    board,
-    totalRanked: ranked.length,
-    top: ranked.slice(0, pageSize),
-    viewer,
-    aroundViewer: index >= pageSize ? ranked.slice(Math.max(pageSize, index - 2), index + 3) : [],
-    viewerTopPercent: viewer ? Math.max(1, Math.ceil(viewer.rank * 100 / ranked.length)) : null
-  };
-}
-
-// src/server/combat/v2/world-boss-service-v109.ts
-var TRACKS = ["fortifications", "fieldProvisions", "siegecraft"];
-var ID5 = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-var REQUEST = /^[A-Za-z0-9][A-Za-z0-9:._-]{7,127}$/;
-var fail13 = (code) => {
-  throw Error("world_boss_v109_" + code);
-};
-var scopeOf = (cmd) => {
-  if (!cmd || !ID5.test(cmd.accountId) || !ID5.test(cmd.eventId)) fail13("invalid_scope");
-  return { eventId: cmd.eventId, accountId: cmd.accountId };
-};
-var request = (id2) => {
-  if (typeof id2 !== "string" || !REQUEST.test(id2)) fail13("invalid_request");
-  return id2;
-};
-var campOf = (levels) => ({ tracksAtLeastTier1: TRACKS.filter((t) => levels[t] >= 1).length });
-var emptyRow = (event, accountId) => ({ account: newWorldBossAccountEventV108(event, accountId), reservation: null, attacks: [], donationRequests: [], chestReceipts: [] });
-function creditLedger(wallet, account) {
-  let next = wallet;
-  for (const entry2 of account.sigils) next = creditWorldSigilsV108(next, account.eventId + ":" + entry2.key, entry2.sigils);
-  return next;
-}
-var rankingRow = (account, displayName, party) => ({
-  ...party ? { party: party.map((f) => ({ classId: f.classId, level: f.level })) } : {},
-  accountId: account.accountId,
-  displayName,
-  attempts: worldBossAttemptsUsedV108(account),
-  creditedDamage: worldBossCreditedTotalV108(account),
-  impact: worldBossImpactTotalV108(account),
-  bestAttemptDamage: worldBossBestAttemptV108(account),
-  reachedAtMs: account.attempts.length ? account.attempts[account.attempts.length - 1].settledAtMs : 0
-});
-var WORLD_BOSS_MIN_ROSTER_V109 = 2;
-var WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109 = 3;
-var WORLD_BOSS_STUCK_ATTEMPT_MS_V109 = 10 * 6e4;
-var WORLD_BOSS_DEAD_WORKER_STARTS_V109 = 3;
-var WORLD_BOSS_DEAD_WORKER_MS_V109 = 9e4;
-async function releaseAttempt(tx, scope, row, held2) {
-  const tonic = held2.roster.tonicItemId;
-  if (tonic !== null) await tx.enqueueGrant("refund:" + scope.eventId + ":" + scope.accountId + ":" + held2.requestId + ":" + held2.reservedAtMs, { kind: "refund", itemId: tonic, quantity: 1 });
-  await tx.putAccount({ ...row, reservation: null });
-}
-async function attackWorldBossV109(ports, cmd) {
-  const scope = scopeOf(cmd), requestId = request(cmd.requestId);
-  const ids2 = cmd.characterIds;
-  if (!Array.isArray(ids2) || ids2.length > WORLD_BOSS_PARTY_LIMIT_V108 || ids2.some((id2) => typeof id2 !== "string" || !ID5.test(id2)) || new Set(ids2).size !== ids2.length) fail13("invalid_roster");
-  const tonicItemId = cmd.tonicItemId ?? null;
-  if (tonicItemId !== null && (typeof tonicItemId !== "string" || !/^[A-Z][A-Z0-9_]{2,63}$/.test(tonicItemId))) fail13("invalid_tonic");
-  const keyOf = (characterIds, tonic) => [...characterIds].sort().join(",") + (tonic ? "|" + tonic : "");
-  let frozen = null;
-  const reserve = () => ports.store.transaction(scope, async (tx) => {
-    const row = await tx.account(), ev = await tx.event();
-    if (!ev) return fail13("unknown_event");
-    const current = row ?? emptyRow(ev.event, scope.accountId);
-    const done = current.attacks.find((a) => a.requestId === requestId);
-    if (done) return { done: done.receipt };
-    if (current.reservation) {
-      if (current.reservation.requestId !== requestId) fail13("attempt_in_progress");
-      const held2 = current.reservation, startedAtMs = ports.nowMs(), starts = held2.starts ?? 0;
-      if (starts - (held2.failures ?? 0) >= WORLD_BOSS_DEAD_WORKER_STARTS_V109 && startedAtMs - (held2.startedAtMs ?? held2.reservedAtMs) >= WORLD_BOSS_DEAD_WORKER_MS_V109) {
-        await releaseAttempt(tx, scope, current, held2);
-        return { done: null, released: true };
-      }
-      const reservation3 = { ...held2, starts: starts + 1, startedAtMs };
-      await tx.putAccount({ ...current, reservation: reservation3 });
-      return { done: null, reservation: reservation3, bossId: ev.event.bossId };
-    }
-    if (ids2.length < WORLD_BOSS_MIN_ROSTER_V109) fail13("two_characters_required");
-    const nowMs = ports.nowMs();
-    if (nowMs < ev.event.startsAtMs || nowMs >= ev.event.endsAtMs) fail13("event_closed");
-    if (worldBossAttemptsLeftV108(current.account, cmd.unlimitedAttempts === true) <= 0) fail13("no_attempts_left");
-    if (!frozen) return { done: null, freeze: true };
-    const roster = frozen;
-    if (roster.characterIds.join(",") !== ids2.join(",") || roster.roles.length !== ids2.length || roster.tonicItemId !== tonicItemId || roster.roles.some((r) => r !== "tank" && r !== "damage" && r !== "support") || !/^[a-f0-9]{64}$/.test(roster.digest)) fail13("invalid_frozen_roster");
-    const seed = ports.seed();
-    if (typeof seed !== "string" || seed.length < 16 || seed.length > 128) fail13("invalid_seed");
-    const reservation2 = {
-      requestId,
-      ordinal: worldBossAttemptsUsedV108(current.account) + 1,
-      phase: worldBossPhaseV108(ev.event, ev.world),
-      seed,
-      roster: {
-        characterIds: [...roster.characterIds],
-        roles: [...roster.roles],
-        digest: roster.digest,
-        tonicItemId,
-        ...roster.party ? { party: roster.party.map((f) => ({ classId: f.classId, level: f.level })) } : {}
-      },
-      campLevels: { ...ev.campLevels },
-      reservedAtMs: nowMs,
-      starts: 1,
-      startedAtMs: nowMs
-    };
-    if (tonicItemId !== null) await tx.spendTonic(tonicItemId);
-    await tx.putAccount({ ...current, reservation: reservation2 });
-    return { done: null, reservation: reservation2, bossId: ev.event.bossId };
-  });
-  let reserved = await reserve();
-  if (!reserved.done && "freeze" in reserved) {
-    frozen = await ports.freezeRoster({ accountId: scope.accountId, eventId: scope.eventId, characterIds: [...ids2], tonicItemId }) ?? fail13("invalid_frozen_roster");
-    reserved = await reserve();
-  }
-  if (reserved.done) return { receipt: reserved.done, repeated: true };
-  if ("released" in reserved) return fail13("attempt_released");
-  if ("freeze" in reserved) return fail13("reservation_lost");
-  const { reservation, bossId } = reserved;
-  const rosterKey = keyOf(reservation.roster.characterIds, reservation.roster.tonicItemId);
-  let fought;
-  try {
-    fought = await ports.fight({
-      eventId: scope.eventId,
-      accountId: scope.accountId,
-      bossId,
-      phase: reservation.phase,
-      seed: reservation.seed,
-      ordinal: reservation.ordinal,
-      roster: reservation.roster,
-      campLevels: reservation.campLevels
-    });
-    if (!fought || !fought.result || fought.result.phase !== reservation.phase || fought.result.roles.join(",") !== reservation.roster.roles.join(",")) fail13("fight_mismatch");
-  } catch (error) {
-    const lost = error instanceof Error && error.message === "world_boss_v112_unknown_roster_snapshot";
-    const released = await ports.store.transaction(scope, async (tx) => {
-      const row = await tx.account();
-      if (!row?.reservation || row.reservation.requestId !== requestId || row.reservation.seed !== reservation.seed) return false;
-      const failures = (row.reservation.failures ?? 0) + 1;
-      if (!lost && (failures < WORLD_BOSS_STUCK_ATTEMPT_FAILURES_V109 || ports.nowMs() - row.reservation.reservedAtMs < WORLD_BOSS_STUCK_ATTEMPT_MS_V109)) {
-        await tx.putAccount({ ...row, reservation: { ...row.reservation, failures } });
-        return false;
-      }
-      await releaseAttempt(tx, scope, row, row.reservation);
-      return true;
-    });
-    if (released) return fail13("attempt_released");
-    throw error;
-  }
-  const displayName = await ports.displayName(scope.accountId);
-  return ports.store.transaction(scope, async (tx) => {
-    const row = await tx.account(), ev = await tx.event(true);
-    if (!ev || !row) return fail13("reservation_lost");
-    const done = row.attacks.find((a) => a.requestId === requestId);
-    if (done) return { receipt: done.receipt, repeated: true };
-    if (!row.reservation || row.reservation.requestId !== requestId || row.reservation.seed !== reservation.seed) fail13("reservation_lost");
-    const nowMs = Math.min(ports.nowMs(), ev.event.endsAtMs - 1);
-    const settled = settleWorldBossAttemptV108({
-      event: ev.event,
-      world: ev.world,
-      account: row.account,
-      camp: campOf(ev.campLevels),
-      nowMs,
-      result: fought.result,
-      chestRoll: ports.chestRoll,
-      // An attempt beyond the third was reserved without a limit; it is finished even when the limit has returned since.
-      unlimitedAttempts: cmd.unlimitedAttempts === true || reservation.ordinal > WORLD_BOSS_ATTEMPTS_PER_EVENT_V108
-    });
-    await tx.putWorld(settled.world);
-    await tx.putAccount({
-      ...row,
-      account: settled.account,
-      reservation: null,
-      attacks: [...row.attacks, { requestId, rosterKey, receipt: settled.receipt }].slice(-WORLD_BOSS_KEPT_ATTEMPTS_V108)
-    });
-    await tx.putWallet(creditLedger(await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId), settled.account));
-    await tx.putRanking(rankingRow(settled.account, displayName, reservation.roster.party));
-    await tx.putReplay(settled.receipt.ordinal, fought.replay);
-    return { receipt: settled.receipt, repeated: false };
-  });
-}
-async function donateWorldBossSuppliesV109(ports, cmd) {
-  const scope = scopeOf(cmd), requestId = request(cmd.requestId);
-  if (!TRACKS.includes(cmd.track)) fail13("invalid_track");
-  return ports.store.transaction(scope, async (tx) => {
-    const row = await tx.account(), ev = await tx.event();
-    if (!ev) return fail13("unknown_event");
-    const current = row ?? emptyRow(ev.event, scope.accountId);
-    const view = (account2, campLevels2, repeated) => ({ donations: account2.donations, sigilsThisEvent: worldBossSigilsEarnedV108(account2), campLevels: campLevels2, repeated });
-    if (current.donationRequests.includes(requestId)) return view(current.account, ev.campLevels, true);
-    const nowMs = ports.nowMs();
-    donateWorldBossSuppliesV108({ event: ev.event, world: ev.world, account: current.account, camp: campOf(ev.campLevels), nowMs });
-    const campLevels = await tx.contributeSupplies(cmd.track);
-    if (!campLevels || TRACKS.some((t) => ![0, 1, 2].includes(campLevels[t]))) fail13("invalid_camp");
-    const account = donateWorldBossSuppliesV108({ event: ev.event, world: ev.world, account: current.account, camp: campOf(campLevels), nowMs });
-    await tx.putAccount({ ...current, account, donationRequests: [...current.donationRequests, requestId] });
-    await tx.putWallet(creditLedger(await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId), account));
-    return view(account, campLevels, false);
-  });
-}
-async function openWorldBossChestV109(ports, cmd) {
-  const scope = scopeOf(cmd);
-  if (typeof cmd.sourceKey !== "string" || cmd.sourceKey.length > 200) fail13("unknown_chest");
-  return ports.store.transaction(scope, async (tx) => {
-    const row = await tx.account(), ev = await tx.event();
-    if (!ev || !row) return fail13("unknown_chest");
-    const previous = row.chestReceipts.find((r) => r.sourceKey === cmd.sourceKey);
-    if (previous) return { receipt: previous, repeated: true };
-    const nowMs = ports.nowMs();
-    const standing = syncWorldBossAccountV108({ event: ev.event, world: ev.world, account: row.account, camp: campOf(ev.campLevels), nowMs });
-    const chest = standing.chests.find((c) => c.sourceKey === cmd.sourceKey);
-    if (!chest) return fail13("unknown_chest");
-    const account = markWorldBossChestOpenedV108(standing, cmd.sourceKey);
-    const loot = ports.openChest({
-      sourceKey: cmd.sourceKey,
-      bossId: ev.event.bossId,
-      kind: chest.kind,
-      ownedSlots: await tx.ownedGatheringSlots(ev.event.bossId)
-    });
-    if (!loot || !Array.isArray(loot.resources)) fail13("invalid_loot");
-    const receipt = {
-      sourceKey: cmd.sourceKey,
-      kind: chest.kind,
-      bossId: ev.event.bossId,
-      openedAtMs: nowMs,
-      resources: loot.resources.map((r) => ({ ...r })),
-      gear: loot.gear ? { ...loot.gear } : null
-    };
-    await tx.enqueueGrant("chest:" + cmd.sourceKey, { kind: "chest", loot: { resources: receipt.resources, gear: receipt.gear } });
-    await tx.putAccount({ ...row, account, chestReceipts: [...row.chestReceipts, receipt] });
-    await tx.putWallet(creditLedger(await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId), account));
-    return { receipt, repeated: false };
-  });
-}
-var shopWindow = (ev) => ({
-  eventId: ev.event.eventId,
-  featuredBossId: ev.event.bossId,
-  opensAtMs: ev.event.startsAtMs,
-  closesAtMs: ev.shopClosesAtMs
-});
-async function buyWorldSigilItemV109(ports, cmd) {
-  const scope = scopeOf(cmd), requestId = request(cmd.requestId);
-  return ports.store.transaction(scope, async (tx) => {
-    await tx.account();
-    const ev = await tx.event();
-    if (!ev) return fail13("unknown_event");
-    const wallet = await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId);
-    const bought = purchaseWorldSigilItemV108({ wallet, window: shopWindow(ev), nowMs: ports.nowMs(), requestId, itemId: cmd.itemId, optionId: cmd.optionId ?? null });
-    if (!bought.replayed) {
-      await tx.putWallet(bought.wallet);
-      await tx.enqueueGrant("shop:" + scope.accountId + ":" + requestId, { kind: "shop", grant: bought.receipt.grant });
-    }
-    return { receipt: bought.receipt, balance: bought.wallet.balance, repeated: bought.replayed };
-  });
-}
-async function worldBossOverviewV109(ports, cmd) {
-  const scope = scopeOf(cmd);
-  return ports.store.transaction(scope, async (tx) => {
-    const row = await tx.account(), ev = await tx.event();
-    if (!ev) return fail13("unknown_event");
-    const nowMs = ports.nowMs();
-    const current = row ?? emptyRow(ev.event, scope.accountId);
-    const account = syncWorldBossAccountV108({ event: ev.event, world: ev.world, account: current.account, camp: campOf(ev.campLevels), nowMs });
-    let wallet = await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId);
-    if (account.sigils.length !== current.account.sigils.length || account.chests.length !== current.account.chests.length) {
-      await tx.putAccount({ ...current, account });
-      wallet = creditLedger(wallet, account);
-      await tx.putWallet(wallet);
-    }
-    const e = ev.event;
-    return {
-      eventId: e.eventId,
-      bossId: e.bossId,
-      startsAtMs: e.startsAtMs,
-      endsAtMs: e.endsAtMs,
-      open: nowMs >= e.startsAtMs && nowMs < e.endsAtMs,
-      phase: worldBossPhaseV108(e, ev.world),
-      remainingBps: worldBossRemainingBpsV108(e, ev.world),
-      defeated: ev.world.remainingHp === 0,
-      worldMaxHp: e.worldMaxHp,
-      remainingHp: ev.world.remainingHp,
-      campLevels: ev.campLevels,
-      attemptsLeft: worldBossAttemptsLeftV108(account, cmd.unlimitedAttempts === true),
-      attemptsUsed: worldBossAttemptsUsedV108(account),
-      unlimitedAttempts: cmd.unlimitedAttempts === true,
-      donationsLeft: WORLD_BOSS_SIGILS_V108.donationsPerEvent - account.donations,
-      sigilsThisEvent: worldBossSigilsEarnedV108(account),
-      sigilCap: WORLD_BOSS_SIGILS_V108.eventCap,
-      impactTotal: worldBossImpactTotalV108(account),
-      creditedTotal: worldBossCreditedTotalV108(account),
-      pendingRequestId: current.reservation?.requestId ?? null,
-      attempts: current.attacks.map((a) => a.receipt),
-      chests: account.chests.map((c) => ({ sourceKey: c.sourceKey, kind: c.kind, opened: c.opened })),
-      walletBalance: wallet.balance,
-      shop: worldSigilShopViewV108(wallet, shopWindow(ev), nowMs)
-    };
-  });
-}
-async function worldBossEarlierEventV109(ports, cmd) {
-  const scope = scopeOf(cmd);
-  return ports.store.transaction(scope, async (tx) => {
-    const row = await tx.account(), ev = await tx.event();
-    if (!ev || !row) return null;
-    const nowMs = ports.nowMs(), account = syncWorldBossAccountV108({ event: ev.event, world: ev.world, account: row.account, camp: campOf(ev.campLevels), nowMs });
-    if (nowMs >= ev.event.endsAtMs && row.closedRevision !== ev.world.revision) {
-      await tx.putAccount({ ...row, account, closedRevision: ev.world.revision });
-      await tx.putWallet(creditLedger(await tx.wallet() ?? newWorldSigilWalletV108(scope.accountId), account));
-    }
-    const chests = account.chests.filter((c) => !c.opened).map((c) => ({ sourceKey: c.sourceKey, kind: c.kind, opened: false }));
-    if (!chests.length && !row.reservation) return null;
-    return { eventId: ev.event.eventId, bossId: ev.event.bossId, endsAtMs: ev.event.endsAtMs, pendingRequestId: row.reservation?.requestId ?? null, chests };
-  });
-}
-async function worldBossRankingsV109(ports, cmd) {
-  const scope = scopeOf(cmd);
-  if (cmd.board !== "damage" && cmd.board !== "season") fail13("invalid_board");
-  const pageSize = cmd.limit ?? 50;
-  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 200) fail13("invalid_page");
-  if (ports.store.boardPage) return ports.store.boardPage({ eventId: scope.eventId, board: cmd.board, viewerAccountId: scope.accountId, pageSize });
-  return worldBossBoardViewV108(cmd.board === "season" ? await ports.store.seasonRankings(scope.eventId) : await ports.store.rankings(scope.eventId), cmd.board, scope.accountId, pageSize);
-}
-async function worldBossReplayV109(ports, cmd) {
-  const scope = scopeOf(cmd);
-  if (!Number.isSafeInteger(cmd.ordinal) || cmd.ordinal < 1 || cmd.ordinal > WORLD_BOSS_TEST_ATTEMPTS_MAX_V108) fail13("invalid_ordinal");
-  return ports.store.replay({ ...scope, ordinal: cmd.ordinal });
 }
 
 // src/server/combat/v2/world-boss-store-pg-v110.ts
@@ -54618,6 +54762,10 @@ function createWorldBossStorePgV110(pg2, options = {}) {
       async contributeSupplies(track) {
         if (!options.supplies) return fail14("supplies_unavailable");
         return options.supplies({ sql, eventId, accountId, track });
+      },
+      async reservePersonal(setup) {
+        if (!options.reservePersonal) return fail14("personal_setup_unavailable");
+        await options.reservePersonal({ sql, eventId, accountId, setup });
       },
       async spendTonic(itemId) {
         if (!options.spendTonic) return fail14("tonic_unavailable");
@@ -54799,15 +54947,29 @@ var serverSeed = () => {
   return Array.from(crypto2.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
 };
 var text = (v) => typeof v === "string" ? v : "";
+function personalSetupV113(value) {
+  if (value === void 0) return void 0;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return fail15("invalid_personal_setup");
+  const raw2 = value, fighters = raw2.fighters;
+  if (raw2.schema !== "wb_personal_v113" || Object.keys(raw2).length !== 2 || !Array.isArray(fighters) || fighters.length < 2 || fighters.length > 3) return fail15("invalid_personal_setup");
+  const id2 = (v) => typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/.test(v);
+  const parsed = fighters.map((row) => {
+    if (!row || typeof row !== "object" || Array.isArray(row) || Object.keys(row).length !== 4 || !id2(row.characterId) || !id2(row.companionId) || row.loadoutId !== null && !id2(row.loadoutId) || row.tonicItemId !== null && !isWorldBossTonicV112(row.tonicItemId)) return fail15("invalid_personal_setup");
+    return { characterId: row.characterId, companionId: row.companionId, loadoutId: row.loadoutId, tonicItemId: row.tonicItemId };
+  });
+  if (new Set(parsed.map((f) => f.characterId)).size !== parsed.length || new Set(parsed.map((f) => f.companionId)).size !== parsed.length) return fail15("invalid_personal_setup");
+  return { schema: "wb_personal_v113", fighters: parsed };
+}
 function createWorldBossRuntimeV110(config) {
   if (!config || config.enabled !== true) fail15("disabled");
   if (!(config.chestSecret instanceof Uint8Array) || config.chestSecret.length !== 32) fail15("invalid_chest_secret");
   if (typeof config.roster !== "function" || typeof config.characterIds !== "function") fail15("roster_required");
   const secret = config.chestSecret, nowMs = config.nowMs ?? (() => Date.now());
-  const store = createWorldBossStorePgV110(config.pg, { supplies: config.supplies, spendTonic: config.spendTonic, enter: config.enter });
+  const store = createWorldBossStorePgV110(config.pg, { supplies: config.supplies, spendTonic: config.spendTonic, reservePersonal: config.reservePersonal, enter: config.enter });
   const combat = worldBossCombatPortsV112(config.roster(store.rosters));
   const ports = {
     store,
+    collectionOnlyShop: config.collectionOnlyShop === true,
     nowMs,
     seed: config.seed ?? serverSeed,
     freezeRoster: combat.freezeRoster,
@@ -54863,12 +55025,15 @@ function createWorldBossRuntimeV110(config) {
       case "attack": {
         const tonicItemId = body.tonicItemId === void 0 || body.tonicItemId === null || body.tonicItemId === "" ? null : body.tonicItemId;
         if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) fail15("invalid_tonic");
-        const characterIds = await config.characterIds(accountId, body.partyIds);
+        const personalSetup = personalSetupV113(body.personalSetup);
+        if (personalSetup && tonicItemId !== null) fail15("invalid_personal_setup");
+        const characterIds = personalSetup ? personalSetup.fighters.map((f) => f.characterId) : await config.characterIds(accountId, body.partyIds);
         const settled = await attackWorldBossV109(ports, {
           ...scope,
           requestId: text(body.requestId),
           characterIds: [...characterIds],
           tonicItemId,
+          ...personalSetup ? { personalSetup } : {},
           unlimitedAttempts: who.unlimitedAttempts
         });
         const next = await after(who, body.partyIds);
@@ -54905,12 +55070,13 @@ function createWorldBossRuntimeV110(config) {
         const next = await after(who, body.partyIds);
         return { ...bought, delivered: next !== null && next.waitingRewards === 0, view: next };
       }
-      case "rankings":
-        return worldBossRankingsV109(ports, {
-          ...scope,
-          board: body.board,
-          limit: typeof body.limit === "number" ? body.limit : void 0
-        });
+      case "rankings": {
+        const requested = typeof body.limit === "number" ? body.limit : void 0;
+        const limit = body.presentation === "wb_public_ranks_v114" ? Math.min(requested ?? WORLD_BOSS_PUBLIC_RANK_LIMIT_V114, WORLD_BOSS_PUBLIC_RANK_LIMIT_V114) : requested;
+        const ranked = await worldBossRankingsV109(ports, { ...scope, board: body.board, limit });
+        if (body.presentation !== "wb_public_ranks_v114") return ranked;
+        return config.publicRankings ? config.publicRankings(who.accountId, ranked) : projectWorldBossPublicBoardV114(ranked, []);
+      }
       case "replay":
         return worldBossReplayV109(ports, { ...scope, ordinal: body.ordinal });
       default:
@@ -54986,7 +55152,40 @@ var classSkillsFor = (id2) => CLASS_SKILLS[id2];
 // ../apps/mobile/src/core/class-skills.ts
 init_meal_buffs();
 init_progression();
+
+// ../apps/mobile/src/core/combat-xp-curve-v2.ts
+var COMBAT_LEVEL_CAP_V2 = 60;
+var F = [0, 0, 1e3, 3816, 9064, 17272, 28912, 44432, 64240, 88728, 118272, 153232, 198011, 254172, 323339, 407250, 507696, 626568, 765834, 927525, 1113752, 1326712, 1568669, 1841951, 2148946, 2492139, 2874073, 3297347, 3764636, 4278665, 4842232, 5458206, 6129505, 6859139, 7650142, 8505609, 9428736, 10422726, 11490881, 12636535, 13863122, 15174077, 16572898, 18063178, 19648542, 21332676, 23119293, 25012203, 27015240, 29132336, 31367408, 33724470, 36207557, 38820799, 41568347, 44454410, 47483251, 50659193, 53986618, 57469869, 61113440];
+function combatLevelFromXpV2(xp) {
+  if (!(xp >= 0)) return 1;
+  let level = 1;
+  while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
+  return level;
+}
+function combatTotalXpForLevelV2(level) {
+  if (level < 1 || level > COMBAT_LEVEL_CAP_V2) return 0;
+  return F[level];
+}
+function combatXpProgressV2(xp) {
+  const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
+  const floor = F[level], next = maxed ? floor : F[level + 1];
+  const current = maxed ? 0 : Math.max(0, xp - floor), need = maxed ? 0 : next - floor;
+  return { level, xp, current, need, maxed, ratio: maxed ? 1 : need > 0 ? Math.min(1, current / need) : 0 };
+}
+
+// ../apps/mobile/src/core/class-skills.ts
 var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+var MAX_COMBINED_CLASS_XP = combatTotalXpForLevelV2(COMBAT_LEVEL_CAP_V2);
+function classPassiveLegacyV3(c) {
+  const rows3 = characterClassSkills(c), prior = c.classPassiveLegacyV3, original = prior?.originalXp;
+  const valid2 = prior?.version === 3 && prior.characterId === c.id && prior.classId === c.classId && Array.isArray(original) && original.length === 2 && original.every((xp, i) => Number.isSafeInteger(xp) && xp >= 0 && xp <= rows3[i].xp) && Array.isArray(prior.originalFractionalXp) && prior.originalFractionalXp.length === 2 && prior.originalFractionalXp.every((x) => Number.isFinite(x) && x >= 0 && x < 1);
+  return valid2 ? prior : { version: 3, characterId: c.id, classId: c.classId, originalXp: [rows3[0].xp, rows3[1].xp], originalFractionalXp: [carryFor(c, rows3[0].skillId), carryFor(c, rows3[1].skillId)] };
+}
+var combinedClassXpRaw = (c) => characterClassSkills(c).reduce((sum, row) => sum + row.xp, 0);
+function carryFor(c, skillId) {
+  const v = c.classSkillRemainders?.[skillId];
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.min(0.999999999, v)) : 0;
+}
 function normalizeClassSkills(id2, raw2) {
   const rows3 = Array.isArray(raw2) ? raw2 : [];
   return classSkillsFor(id2).map((d) => {
@@ -54996,10 +55195,9 @@ function normalizeClassSkills(id2, raw2) {
   });
 }
 var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
-function characterClassEffects(c) {
-  const [a, b] = characterClassSkills(c).map((s) => (s.level - 1) / 99);
+function classPassiveEffectsFor(classId, a, b) {
   const base = { attack: 1, hp: 1, defense: 1, accuracy: 0, evasion: 0, haste: 0, ward: 0, penetration: 0, potency: 0, classHealing: 1 };
-  switch (c.classId) {
+  switch (classId) {
     case "IRONWARDEN":
       return { ...base, defense: 1 + 0.08 * a, ward: 0.05 * b };
     case "BASTION":
@@ -55020,6 +55218,26 @@ function characterClassEffects(c) {
       return { ...base, attack: 1 + 0.04 * a, classHealing: 1 + 0.08 * a, defense: 1 + 0.08 * b, ward: 0.03 * b };
   }
   return base;
+}
+function legacyCharacterClassEffects(c) {
+  const [a, b] = characterClassSkills(c).map((row) => (row.level - 1) / 99);
+  return classPassiveEffectsFor(c.classId, a, b);
+}
+function characterClassEffects(c) {
+  const fraction2 = (combinedClassCombatSkillProgress(c).level - 1) / (COMBAT_LEVEL_CAP_V2 - 1);
+  const [a, b] = classPassiveLegacyV3(c).originalXp.map((xp) => Math.max(fraction2, (classCombatSkillLevelFromXp(xp) - 1) / 99));
+  return classPassiveEffectsFor(c.classId, a, b);
+}
+function isLegacyPassiveHuntV3(state, targetId) {
+  return targetId !== void 0 && state.activity?.kind === "combat" && state.activity.targetId === targetId && state.activity.classPassivePolicyV3 !== 3;
+}
+function huntClassPassiveEffects(state, targetId) {
+  const c = state.character;
+  return isLegacyPassiveHuntV3(state, targetId) ? legacyCharacterClassEffects(c) : characterClassEffects(c);
+}
+function combinedClassCombatSkillProgress(c) {
+  const xp = Math.min(MAX_COMBINED_CLASS_XP, combinedClassXpRaw(c));
+  return combatXpProgressV2(xp);
 }
 
 // ../apps/mobile/src/content/classes.ts
@@ -56023,7 +56241,6 @@ var forgeGoldCostByItemId = new Map(V33_EQUIPMENT_RECIPES.map((recipe2) => [reci
 init_progression();
 init_faith2();
 var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
-var MAX_XP2 = totalXpAtLevel(100);
 
 // ../apps/mobile/src/core/legacy-seasonal-claim.ts
 var LEGACY_SEASONAL_CLAIM_CUTOFF_MS = Date.UTC(2026, 11, 1);
@@ -56161,6 +56378,7 @@ function assertCompactSkillsV2(profile, classId) {
       if (!safeId(s.id) || !profile.selectedIds.includes(s.id) || typeof s.name !== "string" || s.name.length > 100 || !Number.isSafeInteger(s.cooldownMs) || s.cooldownMs < 1200 || s.cooldownMs > 6e4 || s.castTimeMs !== void 0 && (!Number.isSafeInteger(s.castTimeMs) || s.castTimeMs < 0 || s.castTimeMs > 5e3) || !Number.isFinite(s.priority) || !["always", "below50", "below80", "threatened"].includes(s.condition) || !Array.isArray(s.effects) || !s.effects.length || s.effects.length > 8 || s.effects.some((e) => !["heal", "shield", "hot"].includes(e.kind) || e.reflectPct !== void 0 && (profile.classId !== "IRONWARDEN" || e.kind !== "shield" || !Number.isFinite(e.reflectPct) || e.reflectPct <= 0 || e.reflectPct > 0.5) || e.partyShield !== void 0 && (e.partyShield !== true || profile.classId !== "BASTION" || e.kind !== "shield") || e.kind === "hot" && (!profile.timedSupport || !validTiming(e.durationMs, e.tickMs)) || !Number.isFinite(e.coeff) || e.coeff <= 0 || e.coeff > 10 || e.belowHpPct !== void 0 && (!Number.isFinite(e.belowHpPct) || e.belowHpPct < 0 || e.belowHpPct > 0.75) || e.bonus !== void 0 && (!Number.isFinite(e.bonus) || e.bonus < 0 || e.bonus > 0.4))) throw Error("invalid_compact_support_profile");
     }
   }
+  if (profile.dawnMendHuntTimeline !== void 0 && (profile.dawnMendHuntTimeline !== true || profile.classId !== "DAWNKEEPER" || profile.timedSupport !== true || profile.resource !== void 0 && !profile.supportStoryTimeline || !profile.support?.some(reviewedDawnMendCastV2))) throw Error("invalid_compact_dawn_mend_hunt_timeline");
   return profile;
 }
 var LEGACY_PROC_ONLY_CAPSTONE_SUFFIXES_V2 = [":unbroken_trail", ":perfect_aim", ":void_surge"];
@@ -56172,6 +56390,8 @@ function compactOffenseCapstoneSupportedV2(profile, lane) {
   if (profile.direct.some((skill2) => skill2.damage.length > 1)) return false;
   return profile.classId === "WAYFINDER" && profile.resource === "focus" && ["v2:capstone:wayfinder:perfect_aim", "v2:capstone:wayfinder:unbroken_trail"].includes(profile.capstoneId ?? "") || profile.classId === "HEXWEAVER" && profile.resource === "threads" && profile.capstoneId === "v2:capstone:hexweaver:void_surge";
 }
+var reviewedDawnMendCastV2 = (skill2) => skill2.name === "Dawn Mend" && /^DK_HEAL:v2:[0-2]$/.test(skill2.id) && skill2.castTimeMs === 500 && skill2.condition === "below50" && skill2.effects.every((e) => e.kind === "heal" || e.kind === "hot");
+var reviewedHuntSupportCastV2 = (profile, skill2) => profile.dawnMendHuntTimeline === true && reviewedDawnMendCastV2(skill2);
 function assertCompactRuntimeSupportV2(profile, lane) {
   assertCompactSkillsV2(profile, profile.classId);
   const unsupported = (reason) => {
@@ -56192,7 +56412,7 @@ function assertCompactRuntimeSupportV2(profile, lane) {
   const reviewedKnifeTalents = new Set(["chain_keeper", "perfect_point", "light_steps", "endless_dance", "critical_tempo", "exit_wound", "countercraft"].map((n) => "v2:passive:knife_dancer:" + n));
   const reviewedIronTalents = new Set(["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion", "stand_together", "vengeful_rhythm"].map((n) => "v2:passive:ironwarden:" + n));
   if (Object.entries(profile.passiveRanks ?? {}).some(([id2, rank]) => rank > 0 && !(wayfinderSingleHit && id2 === "v2:passive:wayfinder:relentless_arrows" && Number.isSafeInteger(rank) && rank <= 3) && !(profile.classId === "WAYFINDER" && profile.offenseCapstoneTimeline === true && id2 === "v2:passive:wayfinder:trail_sense" && Number.isSafeInteger(rank) && rank <= 3) && !(storyHpTalent && Number.isSafeInteger(rank) && rank <= 3 && (profile.classId === "WAYFINDER" && profile.resource === "focus" && id2 === "v2:passive:wayfinder:second_wind" || profile.classId === "HEXWEAVER" && profile.resource === "threads" && id2 === "v2:passive:hexweaver:calm_mind")) && !(dreadStory && ["pain_dividend", "scar_pact", "oppressive_gaze", "unbroken_will", "predator", "dark_presence"].some((n) => id2 === "v2:passive:dreadguard:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(bastionStory && ["immovability", "seismic_guard", "unbroken_line", "heavy_presence"].some((n) => id2 === "v2:passive:bastion:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(supportStory && profile.classId === "STONECALLER" && ["echo_flow", "harmonic_circle"].some((n) => id2 === "v2:passive:stonecaller:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(furyStory && ["adrenaline", "relentless", "unchained"].some((n) => id2 === "v2:passive:ravager:" + n) && Number.isSafeInteger(rank) && rank <= 3) && !(hexThreadTimeline && ["v2:passive:hexweaver:thread_focus", "v2:passive:hexweaver:void_memory"].includes(id2) && Number.isSafeInteger(rank) && rank <= 3) && !(profile.knifeTalentTimeline && reviewedKnifeTalents.has(id2)) && !((ironStory || ironDirectHunt || ironSupportHunt && ["firm_challenge", "tempered_edge", "rune_sparks", "steady_guard", "last_bastion"].some((n) => id2 === "v2:passive:ironwarden:" + n)) && reviewedIronTalents.has(id2)))) unsupported("reactive_or_conditional_passive");
-  if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0) && (lane === "hunt" || !profile.timedSupport)) unsupported("cast_time");
+  if ((profile.support ?? []).some((skill2) => (skill2.castTimeMs ?? 0) > 0 && (!profile.timedSupport || lane === "hunt" && !reviewedHuntSupportCastV2(profile, skill2)))) unsupported("cast_time");
   if (lane === "hunt") {
     if (profile.direct.some((s) => s.totem)) unsupported("totem_timeline");
     if (profile.support?.some((s) => s.modifiers?.length)) unsupported("support_modifier_timeline");
@@ -56242,9 +56462,9 @@ function projectCompactRuntimeSupportV2(profile, lane) {
         for (const id2 of next.unresolved) omitted.push("effect:" + id2);
         next = { ...next, unresolved: [] };
       } else if (reason === "cast_time") {
-        const dropped = (next.support ?? []).filter((s) => (s.castTimeMs ?? 0) > 0);
+        const dropped = (next.support ?? []).filter((s) => (s.castTimeMs ?? 0) > 0 && (!next.timedSupport || lane === "hunt" && !reviewedHuntSupportCastV2(next, s)));
         for (const s of dropped) omitted.push("support_cast:" + s.id);
-        next = { ...next, support: (next.support ?? []).filter((s) => !(s.castTimeMs ?? 0)) };
+        next = { ...next, support: (next.support ?? []).filter((s) => !dropped.includes(s)) };
       } else if (reason === "support_modifier_timeline") {
         for (const s of next.support ?? []) if (s.modifiers?.length) omitted.push("support_modifier:" + s.id);
         next = { ...next, support: (next.support ?? []).map(({ modifiers, ...rest }) => rest) };
@@ -58501,6 +58721,9 @@ function companionOwned(state) {
   }));
 }
 var companionEquipmentRecipeIds = new Set(RECIPES.filter((recipe2) => itemDef(recipe2.output.itemId).type === "gear").map((recipe2) => recipe2.id));
+function companionOnScoutingTrip(state, id2) {
+  return state.scoutingCustody?.reservedCompanionIds.includes(id2) === true;
+}
 var COMPANION_BUSY = "Companion is busy. Finish or abandon its activity first.";
 function companionOnExpedition(state, id2) {
   return busyCompanionIds(state.account.companionAssignments ?? []).has(id2);
@@ -58725,14 +58948,21 @@ function auditCraftedGearOwnership(state) {
   audit.consistent = audit.problems.length === 0 && audit.unlocatedInstanceIds.length === 0 && audit.unmarkedPhysicalCopies === 0 && audit.unknownItemCopies.length === 0;
   return audit;
 }
-function resolveTracked(state, instanceId) {
+function trackedGearResolver(state) {
   const audit = auditCraftedGearOwnership(state);
   if (audit.problems.length) throw new Error("Equipment identity conflict; do not modify items until resolved");
-  const record = craftedGearInstances(state).find((row) => row.id === instanceId);
-  if (!record) throw new Error("Unknown equipment instance");
-  const locations = audit.linked.filter((row) => row.instanceId === instanceId);
-  if (locations.length !== 1) throw new Error("Equipment location is not verified; inspect legacy ownership first");
-  return { record, location: locations[0] };
+  const records = craftedGearInstances(state), byId2 = new Map(records.map((row) => [row.id, row]));
+  const locations = new Map(audit.linked.map((row) => [row.instanceId, row]));
+  return { records, resolve(instanceId) {
+    const record = byId2.get(instanceId);
+    if (!record) throw new Error("Unknown equipment instance");
+    const location = locations.get(instanceId);
+    if (!location) throw new Error("Equipment location is not verified; inspect legacy ownership first");
+    return { record, location };
+  } };
+}
+function resolveTracked(state, instanceId) {
+  return trackedGearResolver(state).resolve(instanceId);
 }
 function withoutInstance(stacks, instanceId) {
   const index = stacks.findIndex((row) => row.instanceId === instanceId);
@@ -58997,6 +59227,57 @@ function projectWornEffectGemCopiesV2(state) {
   }
   if (copies.some((c) => nativeEffectGemItemV2(c.gemId))) validateNativeEffectWornCopiesV2(copies);
   return appendKeystoneEffectCopiesV2(copies, keystoneEffectGemCopiesV2(state));
+}
+
+// ../apps/mobile/src/core/bounded-storage.ts
+function itemStackCap(itemId) {
+  const d = itemDef(itemId);
+  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
+}
+function addBounded(stacks, capacity, incoming) {
+  const next = stacks.map((s) => ({ ...s })), overflow = [];
+  let used = next.filter((s) => s.quantity > 0).length;
+  const ids2 = new Set(next.filter((s) => s.instanceId !== void 0).map((s) => s.instanceId));
+  const byItem = /* @__PURE__ */ new Map();
+  for (const stack of next) if (stack.instanceId === void 0) {
+    const rows3 = byItem.get(stack.itemId);
+    if (rows3) rows3.push(stack);
+    else byItem.set(stack.itemId, [stack]);
+  }
+  for (const inc of incoming) {
+    if (inc.instanceId !== void 0) {
+      if (inc.quantity !== 1 || !inc.instanceId || ids2.has(inc.instanceId)) throw new Error("Duplicate or invalid unique equipment copy");
+      if (used < capacity) {
+        next.push({ ...inc });
+        ids2.add(inc.instanceId);
+        used++;
+      } else overflow.push({ ...inc });
+      continue;
+    }
+    let remaining = inc.quantity;
+    const cap2 = itemStackCap(inc.itemId);
+    const existing = byItem.get(inc.itemId) ?? [];
+    for (const stack of existing) {
+      if (remaining <= 0) break;
+      if (stack.quantity <= 0 && used >= capacity) continue;
+      const add = Math.min(Math.max(0, cap2 - stack.quantity), remaining);
+      if (add <= 0) continue;
+      if (stack.quantity <= 0 && stack.quantity + add > 0) used++;
+      stack.quantity += add;
+      remaining -= add;
+    }
+    while (remaining > 0 && used < capacity) {
+      const add = Math.min(cap2, remaining), stack = { itemId: inc.itemId, quantity: add };
+      next.push(stack);
+      existing.push(stack);
+      used++;
+      remaining -= add;
+      if (cap2 === 1) break;
+    }
+    byItem.set(inc.itemId, existing);
+    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
+  }
+  return { stacks: next, overflow };
 }
 
 // ../apps/mobile/src/core/activity-queue.ts
@@ -59742,6 +60023,8 @@ var JOURNAL_TITLES_V42 = [
 ];
 var title = (id2) => JOURNAL_TITLES_V42.find((row) => row.id === id2);
 var JOURNAL_ACHIEVEMENTS_V42 = [
+  // A named story clear is persisted by the trusted boss settlement. No new reward entitlement.
+  { id: "fallen_knight_first_clear", category: "combat", tier: "adventurer", title: "Fallen Knight Defeated", description: "Defeat the Fallen Knight on any character.", metricKey: "boss.fallen_knight_defeated", target: 1 },
   ...ladder("combat", "combatant", "Combatant", "combat.total_kills", [100, 1e3, 5e3, 25e3, 1e5], ["Defeat 100 enemies.", "Defeat 1,000 enemies.", "Defeat 5,000 enemies.", "Defeat 25,000 enemies.", "Defeat 100,000 enemies."], title("the_unbroken")),
   ...ladder("skills", "well_rounded", "Well-Rounded", "account.combined_skill_levels", [250, 500, 950, 1600, 2500], ["Reach 250 combined account skill levels.", "Reach 500 combined account skill levels.", "Reach 950 combined account skill levels.", "Reach 1,600 combined account skill levels.", "Reach 2,500 combined account skill levels."], title("master_of_many")),
   ...ladder("professions", "artisan", "Artisan", "profession.actions_completed", [250, 2500, 15e3, 75e3, 25e4], ["Complete 250 profession actions.", "Complete 2,500 profession actions.", "Complete 15,000 profession actions.", "Complete 75,000 profession actions.", "Complete 250,000 profession actions."], title("grandmaster_artisan")),
@@ -59816,7 +60099,7 @@ function applyLocalBalanceSnapshot(state, nowMs = Date.now()) {
   const prestige = companionIds.filter((id2) => combatCompanionDef(id2)?.rarity === "prestige").length, eventOwned = companionIds.filter((id2) => combatCompanionDef(id2)?.origin.type === "event").length;
   const roleSet = new Set(companionIds.map((id2) => combatCompanionDef(id2)?.role).filter(Boolean)), trialRolesReady = ["tank", "damage", "support"].every((role) => roleSet.has(role));
   const trial = state.account.companionTrialProgress?.lifetime, activeAssignments = (state.account.companionAssignments ?? []).filter((row) => row.status === "active").length;
-  const activeSkillLevels = state.skills.reduce((sum, row) => sum + row.level, 0) + (character?.classSkills ?? []).reduce((sum, row) => sum + row.level, 0);
+  const activeSkillLevels = state.skills.reduce((sum, row) => sum + row.level, 0) + (character ? combinedClassCombatSkillProgress(character).level : 0);
   const fallen = state.defeatedBossIds.includes("FALLEN_KNIGHT");
   metrics[BALANCE_METRIC_KEYS.characterLevel] = level;
   metrics[BALANCE_METRIC_KEYS.campaignClaimed] = claimed;
@@ -59995,6 +60278,9 @@ function wornGemsV2(project2, state) {
   }
 }
 function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) {
+  return projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview);
+}
+function projectEffectiveStatsV3(state, confirmedTree, compactProfile, nativeGemPreview, huntTargetId) {
   const native2 = validateNativeGemStatPreviewV2(nativeGemPreview ?? (NATIVE_STAT_GEMS_ENABLED_V2 ? wornGemsV2(projectWornNativeStatGemsV2, state) : void 0));
   if (confirmedTree !== void 0) {
     projectConfirmedTreeEffectsV2(confirmedTree);
@@ -60034,7 +60320,7 @@ function effectiveStats(state, confirmedTree, compactProfile, nativeGemPreview) 
   hp2 = Math.ceil(hp2 * (1 + gems.hp));
   attack *= 1 + gems.attack;
   defense *= 1 + gems.defense;
-  const mastery = characterClassEffects(c);
+  const mastery = huntTargetId === void 0 ? characterClassEffects(c) : huntClassPassiveEffects(state, huntTargetId);
   hp2 = Math.ceil(hp2 * mastery.hp);
   attack *= mastery.attack;
   defense *= mastery.defense;
@@ -60123,7 +60409,7 @@ function storedHuntCompactSkills(state, targetId, guardReview = false) {
 }
 function soloHuntEffectiveStats(state, targetId = state.activity?.targetId) {
   const active2 = state.activity?.kind === "combat" && state.activity.targetId === targetId;
-  return effectiveStats(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId));
+  return projectEffectiveStatsV3(state, active2 ? storedHuntTreeEffects(state, targetId) : void 0, storedHuntCompactSkills(state, targetId), void 0, active2 ? targetId : void 0);
 }
 function stackItems(existing, incoming) {
   const quantities = /* @__PURE__ */ new Map(), individual = [], seen = /* @__PURE__ */ new Set();
@@ -60136,43 +60422,6 @@ function stackItems(existing, incoming) {
     } else quantities.set(row.itemId, (quantities.get(row.itemId) ?? 0) + row.quantity);
   }
   return [...quantities.entries()].filter(([, q2]) => q2 > 0).map(([itemId, quantity]) => ({ itemId, quantity })).concat(individual);
-}
-function usedSlots(stacks) {
-  return stacks.filter((s) => s.quantity > 0).length;
-}
-function itemStackCap(itemId) {
-  const d = itemDef(itemId);
-  return d.type === "gear" || d.type === "tool" ? 1 : d.type === "material" ? 99999 : 9999;
-}
-function addBounded(stacks, capacity, incoming) {
-  let next = stacks.map((s) => ({ ...s }));
-  const overflow = [];
-  for (const inc of incoming) {
-    if (inc.instanceId !== void 0) {
-      if (inc.quantity !== 1 || !inc.instanceId || next.some((s) => s.instanceId === inc.instanceId))
-        throw new Error("Duplicate or invalid unique equipment copy");
-      if (usedSlots(next) < capacity) next.push({ ...inc });
-      else overflow.push({ ...inc });
-      continue;
-    }
-    let remaining = inc.quantity;
-    const cap2 = itemStackCap(inc.itemId);
-    let existing = next.find((s) => s.itemId === inc.itemId && s.instanceId === void 0);
-    if (existing) {
-      const room2 = Math.max(0, cap2 - existing.quantity);
-      const add = Math.min(room2, remaining);
-      existing.quantity += add;
-      remaining -= add;
-    }
-    while (remaining > 0 && usedSlots(next) < capacity) {
-      const add = Math.min(cap2, remaining);
-      next.push({ itemId: inc.itemId, quantity: add });
-      remaining -= add;
-      if (cap2 === 1) break;
-    }
-    if (remaining > 0) overflow.push({ itemId: inc.itemId, quantity: remaining });
-  }
-  return { stacks: next, overflow };
 }
 function consume(stacks, itemId, quantity) {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new Error("Invalid item quantity");
@@ -64445,7 +64694,7 @@ function referenceStats(classId) {
   reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
-function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills, effectFamilies) {
+function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills, effectFamilies, partyMitigationPolicy) {
   const character = state.character ? rebaseCombatCharacter(state.character) : null;
   if (!character) throw new Error("character_required");
   if (!Number.isSafeInteger(version) || version < 1) throw new Error("invalid_game_version");
@@ -64455,6 +64704,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
   const role = deriveRole(character.classId);
   const treeEffects = confirmedTree && Object.values(confirmedTree).some((value) => value !== 0) ? confirmedTree : void 0;
   const kit = launchPlayer(definition.name, 25), reference = referenceStats(character.classId), actual = effectiveStats(state, treeEffects), combatScalingLevel = legacyCharacterLevelFromXp(character.xp), levelScale = combatScalingLevel / 25;
+  const partyEventMitigation = partyMitigationPolicy === void 0 ? void 0 : { policy: partyMitigationPolicy, ward: Math.min(1, actual.ward), penetration: Math.min(1, actual.penetration) };
+  if (partyEventMitigation) assertPartyEventMitigationStatsV1(partyEventMitigation);
   const bonus = activeEquipmentBuildStats(state), tree = projectConfirmedTreeEffectsV2(confirmedTree);
   const permanentDamageReduction = Math.max(0, 1 - characterPermanentMultipliers(state).incomingDamageMultiplier);
   const abilityDelta = treeEffects ? actual.abilityDamage - effectiveStats(state).abilityDamage : 0;
@@ -64500,6 +64751,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     dungeonUnlocked: true,
     legalEquipment,
     capabilities,
+    ...partyEventMitigation ? { partyEventMitigation } : {},
     abilities: structuredClone(kit.abilities),
     stats: {
       characterId: character.id,
@@ -64594,11 +64846,12 @@ function availableCompanion(state, taken) {
   if (!policy2.ok || !companionOwned(state)[companionId]) return null;
   return companionId;
 }
-function worldBossFighterFromStateV112(accountId, state, version, takenCompanions = /* @__PURE__ */ new Set()) {
+function worldBossFighterFromStateV112(accountId, state, version, takenCompanions = /* @__PURE__ */ new Set(), eventCompanion) {
   if (!state?.character) return fail16("character_required");
-  const companionId = availableCompanion(state, takenCompanions);
+  const companionId = eventCompanion ?? availableCompanion(state, takenCompanions);
   const fighting = companionId === (state.character.equippedCombatCompanionId ?? null) ? state : { ...state, character: { ...state.character, equippedCombatCompanionId: companionId ?? void 0 } };
-  const record = deriveOnlineCoopLoadout(accountId, fighting, version);
+  const projected = eventCompanion ? { ...fighting, account: { ...fighting.account, companionAssignments: [] } } : fighting;
+  const record = deriveOnlineCoopLoadout(accountId, projected, version);
   const role = deriveRole(record.classId);
   const actor = combatantFromVerifiedSnapshot({ ...record.stats, role }, record.abilities);
   return {
@@ -64635,8 +64888,39 @@ function worldBossPartyFromStateV112(accountId, state, version, characterIds, no
   assertWorldBossFightersV112(fighters);
   return fighters;
 }
+var personalLoadouts = (state) => normalizeCharacterLoadouts(state.character?.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state));
+function worldBossPersonalPartyV113(accountId, state, version, setup) {
+  if (setup.schema !== "wb_personal_v113" || setup.fighters.length < 2 || setup.fighters.length > 3) return fail16("invalid_personal_setup");
+  const ids2 = setup.fighters.map((f) => f.characterId), owned = worldBossCharacterIdsV112(state);
+  if (new Set(ids2).size !== ids2.length || ids2.some((id2) => !owned.includes(id2))) return fail16("character_not_owned");
+  const taken = /* @__PURE__ */ new Set(), fighters = [];
+  let working = structuredClone(state);
+  for (const selection of setup.fighters) {
+    working = projectCharacter(working, selection.characterId);
+    if (!working.character || working.character.id !== selection.characterId) return fail16("character_not_owned");
+    const id2 = selection.companionId;
+    if (!id2 || taken.has(id2) || !companionOwned(working)[id2] || !validateCompanionLoadout({ classId: working.character.classId, companionId: id2, ownedCompanionIds: working.account.unlockedCombatCompanionIds ?? [], combatMode: "world_boss" }).ok) return fail16("invalid_personal_companion");
+    if (selection.tonicItemId !== null && !isWorldBossTonicV112(selection.tonicItemId)) return fail16("invalid_tonic");
+    if (selection.loadoutId !== null) {
+      const preset = personalLoadouts(working).find((p) => p.id === selection.loadoutId);
+      if (!preset) return fail16("invalid_personal_loadout");
+      let report2;
+      try {
+        report2 = applyCharacterLoadoutFullWithReport({ ...working, activity: null }, preset.id);
+      } catch {
+        return fail16("invalid_personal_loadout");
+      }
+      if (report2.skipped.some((itemId) => itemId !== preset.foodId)) return fail16("invalid_personal_loadout");
+      working = { ...report2.state, activity: working.activity };
+    }
+    fighters.push(worldBossFighterFromStateV112(accountId, working, version, taken, id2));
+    taken.add(id2);
+  }
+  assertWorldBossFightersV112(fighters);
+  return fighters;
+}
 var stacksOf = (state) => [state.inventory?.stacks ?? [], ...(state.otherCharacters ?? []).map((entry2) => entry2?.inventory?.stacks ?? []), state.bank?.stacks ?? []];
-var count = (stacks, itemId) => stacks.reduce((n, s) => n + (s?.itemId === itemId && Number.isSafeInteger(s.quantity) && s.quantity > 0 ? s.quantity : 0), 0);
+var count = (stacks, itemId) => stacks.reduce((n, s) => n + (s?.itemId === itemId && !s.instanceId && Number.isSafeInteger(s.quantity) && s.quantity > 0 ? s.quantity : 0), 0);
 function worldBossTonicStockV112(state) {
   return WORLD_BOSS_TONIC_IDS_V112.map((itemId) => ({ itemId, name: itemDef(itemId).name, quantity: stacksOf(state).reduce((n, stacks) => n + count(stacks, itemId), 0) })).filter((row) => row.quantity > 0);
 }
@@ -64644,7 +64928,7 @@ function spendWorldBossTonicV112(state, itemId) {
   if (!isWorldBossTonicV112(itemId)) return fail16("invalid_tonic");
   const next = structuredClone(state);
   for (const stacks of stacksOf(next)) {
-    const index = stacks.findIndex((s) => s?.itemId === itemId && Number.isSafeInteger(s.quantity) && s.quantity > 0);
+    const index = stacks.findIndex((s) => s?.itemId === itemId && !s.instanceId && Number.isSafeInteger(s.quantity) && s.quantity > 0);
     if (index < 0) continue;
     if (stacks[index].quantity === 1) stacks.splice(index, 1);
     else stacks[index] = { ...stacks[index], quantity: stacks[index].quantity - 1 };
@@ -64688,15 +64972,65 @@ var spendWorldBossTonicPortV112 = async ({ sql, eventId, accountId, itemId }) =>
   const loaded = await loadWorldBossSaveV112(sql, accountId, true);
   await writeWorldBossSaveV112(sql, accountId, loaded, spendWorldBossTonicV112(loaded.state, itemId), { eventId, what: "tonic" });
 };
+function personalTonicBags(state, ids2) {
+  const byId2 = new Map([[state.character.id, state.inventory.stacks], ...(state.otherCharacters ?? []).map((e) => [e.character.id, e.inventory.stacks])]);
+  return ids2.map((id2) => byId2.get(id2) ?? fail16("character_not_owned"));
+}
+function worldBossPersonalTonicStockV113(state, ids2) {
+  const bags = personalTonicBags(state, ids2), bank2 = state.bank?.stacks ?? [];
+  return WORLD_BOSS_TONIC_IDS_V112.map((itemId) => {
+    const bagQuantity = bags.reduce((sum, stacks) => sum + count(stacks, itemId), 0), bankQuantity = count(bank2, itemId);
+    return { itemId, name: itemDef(itemId).name, quantity: bagQuantity + bankQuantity, bagQuantity, bankQuantity };
+  }).filter((t) => t.quantity > 0);
+}
+function spendWorldBossPersonalTonicsV113(state, setup) {
+  const next = structuredClone(state), bags = personalTonicBags(next, setup.fighters.map((f) => f.characterId)), sources = [...bags, next.bank?.stacks ?? []];
+  for (const [itemId, quantity] of worldBossPersonalTonicCostsV113(setup)) {
+    if (!isWorldBossTonicV112(itemId)) return fail16("invalid_tonic");
+    let owed = quantity;
+    for (const stacks of sources) for (let i = 0; i < stacks.length && owed > 0; ) {
+      const stack = stacks[i];
+      if (stack.itemId !== itemId || stack.instanceId || !Number.isSafeInteger(stack.quantity) || stack.quantity <= 0) {
+        i++;
+        continue;
+      }
+      const take2 = Math.min(owed, stack.quantity);
+      owed -= take2;
+      if (take2 === stack.quantity) stacks.splice(i, 1);
+      else {
+        stacks[i] = { ...stack, quantity: stack.quantity - take2 };
+        i++;
+      }
+    }
+    if (owed > 0) return fail16("tonic_not_carried");
+  }
+  return next;
+}
+var reserveWorldBossPersonalPortV113 = async ({ sql, accountId, eventId, setup }) => {
+  const loaded = await loadWorldBossSaveV112(sql, accountId, true);
+  if (loaded.revision !== setup.saveRevision) return fail16("save_moved");
+  const busy = await worldBossBusyCharacterIdsV112(sql, accountId);
+  if (setup.fighters.some((f) => busy.has(f.characterId.toLowerCase()))) return fail16("character_busy");
+  if (worldBossPersonalTonicCostsV113(setup).size) await writeWorldBossSaveV112(sql, accountId, loaded, spendWorldBossPersonalTonicsV113(loaded.state, setup), { eventId, what: "tonic" });
+};
 function worldBossPreparationV112(accountId, loaded, wanted) {
   const notes = /* @__PURE__ */ new Map();
   const party = worldBossPartyFromStateV112(accountId, loaded.state, loaded.revision, worldBossPartyIdsV112(loaded.state, wanted), notes);
   const everyone = [loaded.state.character, ...(loaded.state.otherCharacters ?? []).map((entry2) => entry2.character)].filter((c) => !!c?.id).slice(0, WORLD_BOSS_MAX_ROSTER_V108);
-  const roster = everyone.length > WORLD_BOSS_PARTY_LIMIT_V108 ? everyone.map((c) => ({ characterId: c.id, name: (c.name || c.classId).trim().slice(0, 24) || c.classId, classId: c.classId, level: c.level })) : void 0;
+  const allRoster = everyone.map((c) => ({ characterId: c.id, name: (c.name || c.classId).trim().slice(0, 24) || c.classId, classId: c.classId, level: c.level }));
+  const roster = everyone.length > WORLD_BOSS_PARTY_LIMIT_V108 ? allRoster : void 0;
   return {
     party: party.map((f) => ({ characterId: f.characterId, name: f.name, classId: f.classId, role: f.role, level: f.level, combatPower: f.combatPower, companionId: f.companionId, ...notes.get(f.characterId) })),
     tonics: worldBossTonicStockV112(loaded.state),
-    ...roster ? { roster } : {}
+    ...roster ? { roster } : {},
+    personalSetupVersion: "wb_personal_v113",
+    personalRoster: allRoster,
+    personalTonics: worldBossPersonalTonicStockV113(loaded.state, party.map((f) => f.characterId)),
+    personalCompanions: Object.keys(companionOwned(loaded.state)).filter((id2) => loaded.state.account.unlockedCombatCompanionIds?.includes(id2)).map((id2) => ({ id: id2, expedition: companionOnExpedition(loaded.state, id2), scouting: companionOnScoutingTrip(loaded.state, id2) })),
+    personalLoadouts: everyone.map((c) => {
+      const projected = projectCharacter(loaded.state, c.id), dressed = worldBossBuildStateV112(projected);
+      return { characterId: c.id, loadouts: personalLoadouts(projected).map((p) => ({ id: p.id, name: p.name })), defaultId: dressed.problem ? null : dressed.presetId, companionId: dressed.state.character?.equippedCombatCompanionId ?? null };
+    })
   };
 }
 async function worldBossBusyCharacterIdsV112(sql, accountId) {
@@ -64711,10 +65045,14 @@ function createWorldBossLiveRosterSourceV112(deps) {
     const party = value;
     if (!party || typeof party !== "object" || !Array.isArray(party.fighters) || party.tonicItemId !== null && !isWorldBossTonicV112(party.tonicItemId)) return fail16("unknown_roster_snapshot");
     assertWorldBossFightersV112(party.fighters);
+    if (party.personalSetup) {
+      const setup = party.personalSetup;
+      if (party.tonicItemId !== null || setup.schema !== "wb_personal_v113" || !Number.isSafeInteger(setup.saveRevision) || !Array.isArray(setup.fighters) || setup.fighters.length !== party.fighters.length || setup.fighters.some((f, i) => f.characterId !== party.fighters[i].characterId || !f.companionId || f.companionId !== party.fighters[i].companionId || f.tonicItemId !== null && !isWorldBossTonicV112(f.tonicItemId))) return fail16("unknown_roster_snapshot");
+    }
     return party;
   };
   return {
-    async freeze({ accountId, eventId, characterIds, tonicItemId }) {
+    async freeze({ accountId, eventId, characterIds, tonicItemId, personalSetup }) {
       if (tonicItemId !== null && !isWorldBossTonicV112(tonicItemId)) return fail16("invalid_tonic");
       const loaded = await loadWorldBossSaveV112(deps.sql, accountId);
       const owned = await deps.sql.query("select id::text as id from public.characters where account_id=$1::uuid", [accountId]);
@@ -64723,7 +65061,9 @@ function createWorldBossLiveRosterSourceV112(deps) {
       const busy = await worldBossBusyCharacterIdsV112(deps.sql, accountId);
       if (characterIds.some((id2) => busy.has(id2.toLowerCase()))) return fail16("character_busy");
       if (tonicItemId !== null && !worldBossTonicStockV112(loaded.state).some((row) => row.itemId === tonicItemId)) return fail16("tonic_not_carried");
-      const party = { fighters: worldBossPartyFromStateV112(accountId, loaded.state, loaded.revision, characterIds), tonicItemId };
+      if (personalSetup && (tonicItemId !== null || personalSetup.fighters.map((f) => f.characterId).join(",") !== characterIds.join(","))) return fail16("invalid_personal_setup");
+      if (personalSetup) spendWorldBossPersonalTonicsV113(loaded.state, personalSetup);
+      const party = personalSetup ? { fighters: worldBossPersonalPartyV113(accountId, loaded.state, loaded.revision, personalSetup), tonicItemId: null, personalSetup: { ...personalSetup, saveRevision: loaded.revision } } : { fighters: worldBossPartyFromStateV112(accountId, loaded.state, loaded.revision, characterIds), tonicItemId };
       const digest = worldBossPartyDigestV112(accountId, party);
       await deps.parties.put({ accountId, eventId, digest, party });
       return { digest, party };
@@ -64939,6 +65279,7 @@ function createWorldBossLiveRuntimeV112(deps) {
   const { pg: pg2 } = deps;
   return createWorldBossRuntimeV110({
     enabled: true,
+    collectionOnlyShop: true,
     pg: pg2,
     chestSecret: deps.chestSecret,
     nowMs: deps.nowMs,
@@ -64949,8 +65290,11 @@ function createWorldBossLiveRuntimeV112(deps) {
       const loaded = await loadWorldBossSaveV112(pg2, accountId);
       const ev = await pg2.query("select boss_id,camp_bundles,camp_goals from world_boss_v110.events where event_id=$1", [eventId]);
       const prepared = worldBossPreparationV112(accountId, loaded, wanted), busy = await worldBossBusyCharacterIdsV112(pg2, accountId);
+      const scout = await pg2.query("select distinct unnest(companion_ids) as id from public.scouting_assignments_v1 where account_id=$1::uuid and status in ('active','completed')", [accountId]);
+      const scouting = new Set(scout.rows.map((row) => row.id));
       return {
         ...prepared,
+        personalCompanions: prepared.personalCompanions?.map((c) => ({ ...c, scouting: c.scouting || scouting.has(c.id) })),
         party: prepared.party.map((member) => ({ ...member, busy: busy.has(member.characterId.toLowerCase()) })),
         saveRevision: loaded.revision,
         supplies: ev.rows.length === 1 ? worldBossSupplyBundlesV112(loaded.state, ev.rows[0].boss_id) : [],
@@ -64960,8 +65304,10 @@ function createWorldBossLiveRuntimeV112(deps) {
     },
     supplies: worldBossSuppliesPortV112,
     spendTonic: spendWorldBossTonicPortV112,
+    reservePersonal: reserveWorldBossPersonalPortV113,
     deliver: deliverWorldBossGrantPortV112,
     enter: enterWorldBossPortV112,
+    publicRankings: (accountId, board) => readWorldBossPublicBoardV114(pg2, accountId, board),
     displayName: async (accountId) => {
       const name = (await loadWorldBossSaveV112(pg2, accountId)).state.character?.name;
       return (typeof name === "string" && name.trim() ? name.trim() : "Adventurer").slice(0, 24);

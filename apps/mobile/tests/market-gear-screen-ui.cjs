@@ -12,7 +12,7 @@ test('gear is bought as a copy, never collapsed into a depth row',()=>{
  // The material screen's whole shape is wrong here: twenty listings of one
  // ore are one row, but two copies of one chestpiece are two different
  // things. A row keyed on the OFFER is what guarantees that.
- assert.match(screen,/page\.entries\.map\(listing=><Pressable key=\{listing\.offerId\}/);
+ assert.match(screen,/displayedPage\.entries\.map\(listing=><Pressable key=\{listing\.offerId\}/);
  for(const banned of ['market_depth_v19','loadMarketDepth','ladder','cheapest-first',
   'units for sale']){
   assert.ok(!screen.includes(banned),'gear must not borrow the material model: '+banned);
@@ -83,15 +83,27 @@ test('the screen is not flush against the edge of the phone',()=>{
 });
 
 test('filters are a server query, not a sieve on the device',()=>{
- assert.match(screen,/slotItemIds\(tradableGearIds,slot,classId\)/);
+ assert.match(screen,/slotItemIds\(tradableGearIds,slot,classId,tier\)/);
  // status returns TWO id arrays and the resource one silently makes every
  // slot filter match nothing, so the prop is named for what it must be.
- assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh,onBack,preview\}/);
+ assert.match(screen,/MarketGearScreen\(\{state,online,tradableGearIds,onRefresh,onBack,preview,tradeTaxVersion\}/);
  assert.ok(!/\btradableItemIds\b(?![^\n]*\*\/)/.test(
    screen.split('\n').filter(line=>!line.trim().startsWith('*')).join('\n')),
   'the gear screen must read the GEAR id list, not the resource one');
- assert.match(screen,/loadMarketGear\(\{itemIds:filterIds\.length\?filterIds:null/);
- assert.match(client,/p_item_ids:input\.itemIds\?\.length\?\[\.\.\.input\.itemIds\]\.slice\(0,800\):null/);
+ assert.match(screen,/loadMarketGear\(\{itemIds:restricted\?filterIds:null/);
+ assert.match(client,/p_item_ids:input\.itemIds\?\[\.\.\.input\.itemIds\]:null/);
+});
+
+test('empty filters do not fetch everything, and paging preserves the selected query',()=>{
+ assert.match(screen,/if\(filterIsEmpty\)\{pageRef.current=EMPTY_PAGE/);
+ assert.match(client,/!input.itemIds.length\)return \{entries:\[\],total:0/);
+ assert.match(screen,/token!==browseGeneration.current\|\|mine!==currentQuery.current/);
+ assert.match(screen,/current.entries.length:0/);
+ assert.match(screen,/offset\}/);
+ assert.match(screen,/next.total!==current.total\|\|next.entries.some/);
+ assert.equal((screen.match(/\{id:'(?:slot|tier|class|sort)',title:a\(/g)??[]).length,4);
+ assert.match(screen,/classEmblemIconArtwork\[row.id\]/);
+ assert.match(screen,/GameModalSurface visible=\{filterOpen!==null\}/);
 });
 
 test('the sell list offers only copies the server would accept',()=>{
@@ -118,7 +130,7 @@ test('a bought copy is not pretended to be in hand',()=>{
 test('it is 2.0 primitives and compact rows, like the material screen',()=>{
  assert.match(screen,/TabsV2<GearTab>/);
  assert.match(screen,/ScreenTitleV2 domain="social"/);
- assert.match(screen,/FilterChipV2/);
+ assert.match(screen,/filterControls.map\(control=><Pressable/);
  assert.match(screen,/row:\{flexDirection:'row',alignItems:'center'/);
  assert.match(screen,/minHeight:touchTargetMin/);
  for(const banned of ['Chart','Sparkline','Graph','VictoryLine']){
@@ -136,4 +148,42 @@ test('every gear error code the lane can raise has plain copy',()=>{
  // No raw server identifier may reach a player.
  assert.ok(!/market_equipment_[a-z_]+'\s*:\s*'market_/.test(client),
   'an error code was mapped to another error code');
+});
+
+test('four centered selectors, five server sorts and exactly three visual class rows',()=>{
+ assert.equal([...screen.matchAll(/\{id:'(?:slot|tier|class|sort)',title:a\(/g)].length,4);
+ assert.match(screen,/GameModalSurface visible=\{filterOpen!==null\} presentation="dialog"/);
+ assert.match(screen,/ScrollView style=\{s.filterScroll\}/);
+ assert.match(screen,/style=\{\[s.filterOption,s.allClasses/);
+ assert.match(screen,/CLASSES.slice\(0,3\),CLASSES.slice\(3,6\),CLASSES.slice\(6,9\)/);
+ assert.match(screen,/classOption:\{flex:1,minWidth:0,flexBasis:0,minHeight:72/);
+ assert.match(screen,/accessibilityLabel=\{contentText\(language,row.name\)\}/);
+ for(const id of ['price_asc','price_desc','rarity_desc','newest','oldest'])assert.ok(screen.includes("id:'"+id+"'"));
+ assert.ok(!screen.includes('sortControl'));
+});
+
+test('stable Slot, Tier, Class and Sort labels and full accessible selected values',()=>{
+ for(const [id,title] of [['slot','Slot'],['tier','Tier'],['class','Class'],['sort','Sort']])assert.ok(screen.includes("{id:'"+id+"',title:a('"+title+"')"));
+ assert.match(screen,/accessibilityLabel=\{control.title\+': '\+control.value\}/);
+ assert.match(screen,/accessibilityState=\{\{selected:control.active,expanded:filterOpen===control.id\}\}/);
+ assert.match(screen,/filterControl:\{minHeight:48,minWidth:48/);
+ assert.match(screen,/filterControlFour:\{flex:1,flexBasis:0\}/);
+ assert.match(screen,/numberOfLines=\{filterColumns===4\?1:undefined\}/);
+ assert.match(screen,/Math.max\(fontScale,state.settings.textScale\?\?1\)/);
+ assert.ok(!screen.includes('allowFontScaling={false}'));
+});
+test('layout keeps 4 equal controls at standard phone widths and reflows narrow or enlarged text',()=>{
+ const ts=require('typescript'),module={exports:{}};
+ new Function('module','exports',ts.transpileModule(read('src/screens/market-filter-layout.ts'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(module,module.exports);
+ const columns=module.exports.equipmentMarketFilterColumns,titles=['Slot','Tier','Class','Sort'];
+ assert.equal(columns(360-32,1,titles),4);assert.equal(columns(390-32,1,titles),4);
+ assert.equal(columns(320-32,1,titles),2);assert.equal(columns(360-32,1.3,titles),2);
+ assert.equal(columns(390-32,1,['Слот','Уровень','Класс','Сортировка']),2);
+ assert.equal(columns(390-32,1.8,titles),1);assert.equal(columns(200,1,titles),1);
+});
+
+test('paging remains visible and visibly busy until the read resolves',()=>{
+ assert.match(screen,/\{moreGear\?<\>/);
+ assert.match(screen,/label=\{a\('Load more'\)\} busy=\{loading\} disabled=\{busy\|\|loading\|\|!!preview\} onPress=\{\(\)=>load\(true\)\}/);
+ assert.match(screen,/if\(append&&browseBusy\.current\)return/);
 });

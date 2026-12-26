@@ -12,6 +12,8 @@ import {QuestBoard} from './QuestBoard';
 import {OnlineGuildTokenShopPanel} from './OnlineGuildTokenShopPanel';
 import {OnlineGuildConstructionPanel} from './OnlineGuildConstructionPanel';
 import {OnlineGuildBankPanel} from './OnlineGuildBankPanel';
+import {GuildUpgradeOverview} from './GuildUpgradeOverview';
+import {guildRedesignText} from '../i18n/guild-redesign';
 import {StatBar} from './StatBar';
 import {guildFacilityArtwork} from '../theme/guild-remaster-art';
 import {guildUpgradeComponentName} from '../theme/guild-upgrade-component-art';
@@ -35,6 +37,10 @@ interface HallNavigation {
  onSectionChange?:(section:HeadquartersSection)=>void;
  onTokenRewardsChanged?:()=>void|Promise<unknown>;
  headerHelp?:ReactNode;
+ compactNavigation?:boolean;
+ externalBankReturn?:boolean;
+ onOpenSkills?:(skillId?:string)=>void;
+ initialTemplateId?:string;
 }
 const DESTINATIONS=['Overview','Construction','Bank','Shop','Legacy'] as const satisfies readonly HeadquartersSection[];
 export function OnlineGuildHallPanel(navigation:HallNavigation){
@@ -59,7 +65,7 @@ export function OnlineGuildHallPanel(navigation:HallNavigation){
  return <GuildHallView {...navigation} projection={projection} loading={loading} error={error} onRefresh={()=>void load(true)}/>;
 }
 
-export function GuildHallView({projection,loading=false,error='',onRefresh,activeSection,onSectionChange,onTokenRewardsChanged,headerHelp,playerState,previewMode=false}:{projection:NonNullable<Projection>;loading?:boolean;error?:string;onRefresh?:()=>void;previewMode?:boolean}&HallNavigation){
+export function GuildHallView({projection,loading=false,error='',onRefresh,activeSection,onSectionChange,onTokenRewardsChanged,headerHelp,playerState,previewMode=false,compactNavigation=false,onOpenSkills,initialTemplateId,externalBankReturn=false}:{projection:NonNullable<Projection>;loading?:boolean;error?:string;onRefresh?:()=>void;previewMode?:boolean}&HallNavigation){
  const language=useGameLanguage();
  const ui=useGuildHallUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
@@ -69,10 +75,12 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
  const hallTabOffsets=useRef<Partial<Record<(typeof DESTINATIONS)[number],number>>>({});
  const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(null);
  const [shopLoading,setShopLoading]=useState(false);
- const shopFlight=useRef<Promise<void>|null>(null),mounted=useRef(false);
+ const shopFlight=useRef<Promise<boolean>|null>(null),mounted=useRef(false);
  const [shopError,setShopError]=useState('');
  const [bankFocus,setBankFocus]=useState<string|null>(null);
  const [returnBuilding,setReturnBuilding]=useState<string|undefined>(undefined);
+ const [returnTemplateId,setReturnTemplateId]=useState<string|undefined>(undefined);
+ const [upgradeRefresh,setUpgradeRefresh]=useState(0);
  const [returnSelection,setReturnSelection]=useState<{templateId:string;resourceId:string}|undefined>(undefined);
  const requestedSection=activeSection??localSection;
  const section=requestedSection==='Skills'?'Overview':requestedSection;
@@ -88,16 +96,21 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
  },[section]);
  const navigate=(next:HeadquartersSection,preserveBankReturn=false)=>{
   // Direct Bank visits must not display a stale Construction return shortcut.
-  if(next==='Bank'&&!preserveBankReturn){setReturnSelection(undefined);setReturnBuilding(undefined);setBankFocus(null);}
+  if(next==='Bank'&&!preserveBankReturn){setReturnSelection(undefined);setReturnBuilding(undefined);setReturnTemplateId(undefined);setBankFocus(null);}
   if(onSectionChange)onSectionChange(next);else setLocalSection(next);
  };
+ const openConstruction=(templateId?:string)=>{
+  setReturnTemplateId(templateId);setReturnBuilding(templateId?.replace(/^construction_/,'').replace(/_\d+$/,''));setReturnSelection(undefined);
+  navigate('Construction');
+ };
+ useEffect(()=>{if(section==='Overview'){setReturnBuilding(undefined);setReturnTemplateId(undefined);setReturnSelection(undefined);}},[section]);
  const refreshShop=useCallback(()=>{
-  if(previewMode||!needsSupplies)return Promise.resolve();
+  if(previewMode||!needsSupplies)return Promise.resolve(false);
   if(shopFlight.current)return shopFlight.current;
   setShopLoading(true);setShopError('');
   const flight=(async()=>{
-   try{const next=await loadOnlineGuildTokenShop();if(mounted.current)setShop(next)}
-   catch(reason){if(mounted.current)setShopError(gameErrorText(language,reason,'Could not load guild construction and bank balances.'))}
+   try{const next=await loadOnlineGuildTokenShop();if(mounted.current){setShop(next);setUpgradeRefresh(value=>value+1);return true;}return false;}
+   catch(reason){if(mounted.current)setShopError(gameErrorText(language,reason,'Could not load guild construction and bank balances.'));return false;}
    finally{if(mounted.current)setShopLoading(false)}
   })().finally(()=>{if(shopFlight.current===flight)shopFlight.current=null;});
   shopFlight.current=flight;return flight;
@@ -133,16 +146,26 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
  </View>;
  const shopFallback=()=>previewMode?<Panel><Text style={s.copy}>{ui('Construction and bank balances require a connected Guild. This is a memory-only layout preview.')}</Text></Panel>:shopLoading&&!shop?<Panel><ActivityIndicator color={C.accent}/><Text style={s.copy}>{ui('Loading Guild Bank and construction…')}</Text></Panel>:!shop?<Panel><Text accessibilityRole="alert" style={s.error}>{shopError||ui('Guild supplies are unavailable.')}</Text><GameButton title={ui("Retry")} tone="secondary" loading={shopLoading} disabled={shopLoading} onPress={()=>void refreshShop()}/></Panel>:null;
  return <View style={s.root}>
-  <View style={s.header}>
+  {!compactNavigation||section!=='Overview'?<View style={s.header}>
    <View style={s.crest}><Image source={guildFacilityArtwork('banner_gallery')} style={s.crestImage} resizeMode="contain" accessible={false}/></View>
-   <View style={s.flex}><Text accessibilityRole="header" style={s.title}>{ui("Guild Hall")}</Text><Text style={s.note}>{ui('Shared progression and lasting benefits')}</Text></View>
+   <View style={s.flex}><Text accessibilityRole="header" style={s.title}>{compactNavigation?guildRedesignText(language,section==='Overview'?'Progression':section==='Construction'?'Guild Construction':section==='Bank'?'Guild Bank':section==='Shop'?'Guild Shop':'Guild Legacy'):ui("Guild Hall")}</Text>{!compactNavigation?<Text style={s.note}>{ui('Shared progression and lasting benefits')}</Text>:null}</View>
    {headerHelp?<View style={s.helpWrap}>{headerHelp}</View>:null}
    {onRefresh?<Pressable accessibilityRole="button" accessibilityLabel={ui("Refresh Guild Hall and supplies")} disabled={loading||(needsSupplies&&shopLoading)} accessibilityState={{disabled:loading||(needsSupplies&&shopLoading)}} onPress={()=>{onRefresh();if(needsSupplies)void refreshShop()}} style={({pressed})=>[s.refresh,pressed&&s.pressed]}><Text style={s.refreshText}>↻</Text></Pressable>:null}
-  </View>
-  <ScrollView ref={hallTabsRef} horizontal showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={ui("Guild Hall sections")} contentContainerStyle={s.tabs}>
+  </View>:null}
+  {!compactNavigation?<ScrollView ref={hallTabsRef} horizontal showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={ui("Guild Hall sections")} contentContainerStyle={s.tabs}>
    {DESTINATIONS.map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:section===id}} onLayout={({nativeEvent})=>{hallTabOffsets.current[id]=nativeEvent.layout.x;if(section===id)hallTabsRef.current?.scrollTo({x:Math.max(0,nativeEvent.layout.x-12),animated:false})}} onPress={()=>navigate(id)} style={({pressed})=>[s.tab,{borderBottomColor:section===id?social:'transparent'},pressed&&s.pressed]}><Text style={[s.tabText,{color:section===id?social:C.muted},section===id&&s.tabTextSelected]}>{ui(id)}</Text></Pressable>)}
-  </ScrollView>
-  {section==='Overview'?<View style={s.root}>
+  </ScrollView>:null}
+  {compactNavigation&&((section==='Bank'&&!returnSelection&&!externalBankReturn)||section==='Shop'||section==='Legacy')?<GameButton compact tone="secondary" style={{minHeight:48}} title={'‹ '+guildRedesignText(language,'All upgrades')} onPress={()=>navigate('Overview')}/>:null}
+  {section==='Overview'&&compactNavigation?<View style={s.root}>
+   {shopFallback()}
+   <GuildUpgradeOverview shop={shop} onOpenSkills={id=>onOpenSkills?.(id)} onOpenConstruction={openConstruction} onOpenBank={()=>navigate('Bank')} onOpenShop={()=>navigate('Shop')} onOpenLegacy={()=>navigate('Legacy')} refreshKey={upgradeRefresh} onRefresh={()=>{onRefresh?.();void refreshShop()}}/>
+   {shop?<><View style={s.heading}><Text accessibilityRole="header" style={[s.headingText,{color:social}]}>{ui('Active construction benefits')}</Text><Text style={s.counter}>{ui('{count} unlocked',{count:benefitsList.length})}</Text></View>
+   <Panel flat style={s.benefitList}>
+    {benefitsList.length?benefitsList.map((item,index)=><View key={item.name} style={[s.benefit,index>0&&s.benefitDivider]}><Text style={s.check}>✓</Text><View style={s.flex}><Text style={s.benefitTitle}>{item.name}</Text><Text style={s.note}>{item.detail}</Text></View></View>):<Text style={s.copy}>{ui('Complete Guild Construction to unlock permanent shared bonuses.')}</Text>}
+    <Text style={s.note}>{ui('Shop quality unlocked: {quality}. Construction does not award free items.',{quality:contentText(language,benefits.shopQuality.charAt(0).toUpperCase()+benefits.shopQuality.slice(1))})}</Text>
+   </Panel></>:null}
+  </View>:null}
+  {section==='Overview'&&!compactNavigation?<View style={s.root}>
    {renderHallProgress()}
    <View style={[s.heading,compactLayout&&s.headingCompact]}><Text accessibilityRole="header" style={[s.headingText,{color:quest}]}>{ui('Next guild construction')}</Text><Pressable accessibilityRole="button" onPress={()=>navigate('Construction')} style={({pressed})=>[s.link,pressed&&s.pressed]}><Text style={s.linkText}>{ui("View all")} ›</Text></Pressable></View>
    {shopFallback()}
@@ -169,18 +192,18 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   </View>:null}
   {section==='Construction'?<View style={s.root}>
    {shopFallback()}
-   {shop?<OnlineGuildConstructionPanel snapshot={shop} onReload={refreshShop}
-    initialBuilding={returnBuilding} initialSelection={returnSelection}
-    onOpenBank={(resourceId,building,selected)=>{setReturnBuilding(building);setReturnSelection(selected);setBankFocus(resourceId);navigate('Bank',true);}}/>:null}
+   {shop?<OnlineGuildConstructionPanel snapshot={shop} onReload={refreshShop} playerState={playerState} onRefreshInventory={onTokenRewardsChanged}
+    initialBuilding={returnBuilding} initialTemplateId={returnTemplateId??initialTemplateId} initialSelection={returnSelection}
+    onOpenBank={(resourceId,building,selected)=>{setReturnBuilding(building);setReturnTemplateId(selected.templateId);setReturnSelection(selected);setBankFocus(resourceId);navigate('Bank',true);}}/>:null}
    <GameButton compact tone="secondary" title={ui("Open Guild Bank")} onPress={()=>navigate('Bank')}/>
   </View>:null}
   {section==='Bank'?<View style={s.root}>
    {returnSelection?<View style={s.bankReturn}>
     <View style={s.flex}><Text style={s.priorityTitle}>{contentText(language,guildConstructionBlueprint(returnSelection.templateId)?.name??ui('Guild Construction'))}</Text><Text style={s.note}>{ui('Continue funding your selected upgrade')}</Text></View>
-    <GameButton compact tone="secondary" title={ui('Back to Construction')} onPress={()=>{setBankFocus(null);navigate('Construction')}}/>
+    <GameButton compact tone="secondary" style={{minHeight:48}} title={ui('Back to Construction')} onPress={()=>{setBankFocus(null);navigate('Construction')}}/>
    </View>:null}
    {shopFallback()}
-   {shop?<OnlineGuildBankPanel snapshot={shop} playerState={playerState} onReload={refreshShop} focusResourceId={bankFocus}
+   {shop?<OnlineGuildBankPanel snapshot={shop} playerState={playerState} onReload={refreshShop} onRefreshInventory={onTokenRewardsChanged} focusResourceId={bankFocus}
     onFocusHandled={()=>setBankFocus(null)}
     onOpenConstruction={()=>{setBankFocus(null);navigate('Construction')}}/>:null}
   </View>:null}

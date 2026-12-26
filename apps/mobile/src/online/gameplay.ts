@@ -31,7 +31,7 @@ export function createOnlineGameRepository(accountId:string){
   if(body)wireBaseline=null;
   const compactHeaders:Record<string,string>=negotiated?{[COMPACT_WIRE_HEADER_V1]:COMPACT_WIRE_MODE_V1,...(base?{[COMPACT_WIRE_TOKEN_HEADER_V1]:base.token}:{})}:{};
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
-  try{const response=await fetch(`${url}/functions/v1/gameplay`,{method:body?'POST':'GET',signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:key,'Content-Type':'application/json',...compactHeaders},body:body?JSON.stringify(body):undefined});
+  try{const response=await fetch(`${url}/functions/v1/gameplay${body&&!isLuxeCommand(body.command?.type)?'?conflict=lean-v1':''}`,{method:body?'POST':'GET',signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:key,'Content-Type':'application/json',...compactHeaders},body:body?JSON.stringify(body):undefined});
    // Supabase may terminate the worker before a JSON response is produced.
    // Treat 546 as uncertain, never as a rejected command or a new request.
    if(response.status===546||response.headers.get('sb-error-code')==='WORKER_RESOURCE_LIMIT'){

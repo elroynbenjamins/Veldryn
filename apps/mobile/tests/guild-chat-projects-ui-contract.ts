@@ -37,20 +37,20 @@ ok(app.includes("import {OnlineGuildProjectsPanel}"),'App must wire the live Gui
 ok(app.includes("import {GuildChat}"),'App must wire direct Guild Chat');
 ok(app.includes('onlineProjects={<OnlineGuildProjectsPanel onRewardsChanged='),"Guild screen must receive live Projects");
 ok(app.includes('onlineChat={<GuildChat'),'Guild screen must receive direct Guild Chat');
-ok(app.includes('onlineChatUnread={notificationCounts.guildChatUnread}'),'Guild Home chat shortcut must reuse durable unread state');
-ok(app.includes('onlineChatMentions={notificationCounts.guildChatMentions}'),'Guild Home chat access must retain mention data');
+ok(app.includes('onlineChatUnread={notificationCounts.guildChatUnread}'),'Members chat shortcut must reuse durable unread state');
+ok(app.includes('onlineChatMentions={notificationCounts.guildChatMentions}'),'Members chat access must retain mention data');
 ok(app.includes('firstUnreadMessageId={notificationCounts.guildFirstUnreadMessageId}'),'Direct Guild Chat must preserve unread divider state');
 
 for(const label of ['Home','PvE','Roster','Activities','Progress','Hall','Chat','Manage'])ok(guildScreen.includes("'"+label+"'"),'Guild destinations must retain '+label);
 ok(guildScreen.includes('projects={onlineProjects}')&&guildScreen.includes('<GuildProgressPanel')&&guildScreen.includes("onlineSection==='PvE'?(isValidElement")&&guildScreen.includes('cloneElement(onlinePve,{headerHelp:headerGuide,raidScope:JSON.stringify('),"Guild navigation must expose live Progress tabs and dedicated PvE");
-ok(guildScreen.includes("onlineSection==='Progress'?<GuildProgressPanel")&&guildScreen.includes("onlineSection==='PvE'?(isValidElement")&&guildScreen.includes('cloneElement(onlinePve,{headerHelp:headerGuide,raidScope:JSON.stringify('),'Progress must be a dedicated primary Guild destination, separate from PvE');
-ok(guildScreen.includes("onlineSection==='Chat'?onlineChat:null")&&guildScreen.includes("onChat={()=>onNavigate('Chat')}"),'Guild Home must preserve working chat access');
-ok(guildScreen.includes("onlineSection==='Manage'?<View")&&!guildScreen.includes('{onlineDirectory}')&&guildScreen.includes('{onlineCustomize}'),'Joined-member management must preserve Customize without offering duplicate Guild creation');
-ok(guildScreen.includes('<GuildMemberIdentity onRoster=')&&guildScreen.includes('<GuildHomeActions summary=')&&guildScreen.includes('board={onlineBoard}'),'Guild Home must preserve member identity and the private Notice Board');
+ok(guildScreen.includes("onlineSection==='Progress'?<View style={s.sectionStack}>")&&guildScreen.includes("<GuildProgressPanel compactNavigation={true}")&&guildScreen.includes("onPress={goActivityHome}")&&guildScreen.includes("onlineSection==='PvE'?(isValidElement")&&guildScreen.includes('cloneElement(onlinePve,{headerHelp:headerGuide,raidScope:JSON.stringify('),'Projects and Skills keep their existing live panels; Activities hosts Raid separately');
+ok(guildScreen.includes("onlineSection==='Chat'?onlineChat:null")&&guildScreen.includes('onPress={goChat}'),'Members must preserve working chat access');
+ok(guildScreen.includes("onlineSection==='Manage'?<View")&&!guildScreen.includes('{onlineDirectory}')&&guildScreen.includes('cloneElement(onlineCustomize,{onDirtyChange:setAppearanceDirty,onAppearanceSaved:refreshAppearance,onSavingChange:setAppearanceSaving}'),'Joined-member management must preserve Customize without offering duplicate Guild creation');
+ok(guildScreen.includes('<GuildIdentityHeader guildId=')&&guildScreen.includes('<GuildHomeActions summary=')&&guildScreen.includes('board={onlineBoard}'),'Guild Home must preserve member identity and the private Notice Board');
 ok(guildScreen.includes('<GuildDiscoveryFlow onJoined=')&&guildScreen.includes('setGuildTourJustJoined(true)'),'Nonmembers must use the dedicated Guild discovery and creation flow');
-ok(navigation.includes("{id:'Progress',label:'Progress',icon:'skills'}")&&!navigation.includes("{id:'Chat',label:'Chat'"),'Guild navigation must replace Chat with Progress');
-ok(guildScreen.includes('chatUnread={onlineChatUnread}')&&guildScreen.includes('onOpenChat()'),'Unread attention and Guild Chat access must remain on Guild Home');
-ok(!guildScreen.includes("activityView==='Projects'?<GuildProgressPanel"),'Projects must not stay nested under Activities');
+ok(navigation.includes("{id:'Hall',label:'Progression'}")&&!navigation.includes("{id:'Chat',label:'Chat'"),'Guild navigation groups progression without a top Chat tab');
+ok(guildScreen.includes('chatUnread={onlineChatUnread}')&&guildScreen.includes('onOpenChat()'),'Unread attention and Guild Chat access must stay reachable from Members');
+ok(guildScreen.includes('onProjects={goProjects}')&&navigation.includes("case 'Progress':return progressTab==='Skills'?'Hall':'Activities'"),'Projects must use the live dedicated panel with Activities selected');
 
 ok(projectClient.includes("from('guild_project_instances')"),'Guild Project client must read authoritative Project instances');
 ok(projectClient.includes("from('guild_project_member_progress')"),'Guild Project client must read personal authoritative contribution');

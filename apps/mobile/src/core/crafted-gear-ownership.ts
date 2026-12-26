@@ -136,15 +136,20 @@ export function auditCraftedGearOwnership(state:GameState):CraftedGearOwnershipA
   return audit;
 }
 
-function resolveTracked(state:GameState,instanceId:string){
+function trackedGearResolver(state:GameState){
   const audit=auditCraftedGearOwnership(state);
   if(audit.problems.length)throw new Error('Equipment identity conflict; do not modify items until resolved');
-  const record=craftedGearInstances(state).find(row=>row.id===instanceId);
-  if(!record)throw new Error('Unknown equipment instance');
-  const locations=audit.linked.filter(row=>row.instanceId===instanceId);
-  if(locations.length!==1)throw new Error('Equipment location is not verified; inspect legacy ownership first');
-  return {record,location:locations[0]};
+  const records=craftedGearInstances(state),byId=new Map(records.map(row=>[row.id,row]));
+  const locations=new Map(audit.linked.map(row=>[row.instanceId,row]));
+  return {records,resolve(instanceId:string){
+    const record=byId.get(instanceId);
+    if(!record)throw new Error('Unknown equipment instance');
+    const location=locations.get(instanceId);
+    if(!location)throw new Error('Equipment location is not verified; inspect legacy ownership first');
+    return {record,location};
+  }};
 }
+function resolveTracked(state:GameState,instanceId:string){return trackedGearResolver(state).resolve(instanceId);}
 function withoutInstance(stacks:readonly ItemStack[],instanceId:string):ItemStack[]{
   const index=stacks.findIndex(row=>row.instanceId===instanceId);
   if(index<0||stacks[index].quantity!==1)throw new Error('Exact equipment copy is missing from storage');
@@ -189,13 +194,21 @@ export function moveCraftedGearInstance(state:GameState,instanceId:string,to:'in
  * be toggled; a missing/ambiguous legacy instance is never guessed.
  */
 export function setCraftedGearInstanceLock(state:GameState,instanceId:string,locked:boolean):GameState{
+  return setCraftedGearInstanceLocks(state,[instanceId],locked);
+}
+/** Verify the whole selection against one unchanged custody snapshot before
+ * updating any records. All copy IDs retain the same single-lock checks. */
+export function setCraftedGearInstanceLocks(state:GameState,instanceIds:readonly string[],locked:boolean):GameState{
   if(typeof locked!=='boolean')throw new Error('Invalid equipment lock state');
+  if(!instanceIds.length)return state;
   if(!state.character)throw new Error('No character');
-  const {location}=resolveTracked(state,instanceId);
-  if(location.place!=='bank'&&location.holderCharacterId!==state.character.id)
-    throw new Error('Cannot change another character\'s equipment protection');
-  const records=craftedGearInstances(state);
-  return withCraftedGearInstances(state,records.map(record=>record.id===instanceId?{...record,locked}:record));
+  const {records,resolve}=trackedGearResolver(state),ids=new Set(instanceIds);
+  for(const instanceId of ids){
+    const {location}=resolve(instanceId);
+    if(location.place!=='bank'&&location.holderCharacterId!==state.character.id)
+      throw new Error('Cannot change another character\'s equipment protection');
+  }
+  return withCraftedGearInstances(state,records.map(record=>ids.has(record.id)?{...record,locked}:record));
 }
 
 /**
@@ -274,14 +287,13 @@ export function unequipCraftedGearInstance(state:GameState,instanceId:string):Ga
     :{...state,inventory:{...state.inventory,stacks},character:{...state.character,equipment,equipmentInstanceIds}};
 }
 
-function protectedGear(state:GameState,record:CraftedGearInstance){
+function protectedGear(state:GameState,record:CraftedGearInstance,goals:ReadonlyMap<string,unknown>,loadoutProtected?:boolean){
   if(record.locked===true)throw new Error('This equipment copy is locked');
   if(state.settings.lockedItemIds?.includes(record.itemId))throw new Error('This equipment type is locked');
-  if(workingTowardInventoryProtectionMap(state).has(record.itemId))
+  if(goals.has(record.itemId))
     throw new Error('Equipment needed for a Working Toward goal is protected');
   if(state.settings.favoriteItemIds?.includes(record.itemId))throw new Error('Favorite equipment cannot be sold or salvaged');
-  const characters=[state.character,...(state.otherCharacters??[]).map(entry=>entry.character)].filter(Boolean);
-  if(savedLoadoutProtection(state,record.itemId,record.id).protected)
+  if(loadoutProtected??savedLoadoutProtection(state,record.itemId,record.id).protected)
     throw new Error('A saved loadout protects this equipment copy');
   // Legacy itemId-only enchantments have no verified association with a
   // Forge receipt. They remain protected when disposing UNMARKED legacy gear
@@ -289,25 +301,52 @@ function protectedGear(state:GameState,record:CraftedGearInstance){
   // copy of the same item type. Exact copies carry their own enhancement and
   // still pass all per-copy, saved-loadout, ownership and storage checks above.
 }
-export function disposeCraftedGearInstance(state:GameState,instanceId:string,method:'sell'|'salvage'):GameState{
+function checkDisposition(state:GameState,record:CraftedGearInstance,location:VerifiedGearLocation,method:'sell'|'salvage',goals:ReadonlyMap<string,unknown>,loadoutProtected?:boolean){
   if(!state.character)throw new Error('No active character');
-  const {record,location}=resolveTracked(state,instanceId);
   if(location.place!=='inventory'&&location.place!=='bank'&&location.place!=='equipment_pouch')throw new Error('Unequip the exact equipment copy before disposal');
   if(location.place!=='bank'&&location.holderCharacterId!==state.character.id)
     throw new Error('Cannot dispose equipment carried by another character');
-  protectedGear(state,record);
+  protectedGear(state,record,goals,loadoutProtected);
   const def=itemDef(record.itemId);
   if(def.type!=='gear'||def.knowledgeUnlockId)throw new Error('This equipment cannot be disposed');
   if(method==='salvage'&&!equipmentSalvageReward(def.id))throw new Error('This equipment cannot be salvaged');
   if(method==='sell'&&(!Number.isSafeInteger(def.value)||def.value<0))throw new Error('Invalid equipment vendor value');
-  const source=location.place==='bank'?state.bank.stacks:location.place==='equipment_pouch'?equipmentPouch(state).stacks:state.inventory.stacks;
+  return {def,place:location.place};
+}
+/** Read-only eligibility for one immutable UI snapshot. Keep the same custody,
+ * protection, Gold and salvage capacity checks as the actual disposal reducer.
+ * Actual commands still recheck against their current authoritative state. */
+export function craftedGearDispositionCheck(state:GameState,goals=workingTowardInventoryProtectionMap(state)){
+ const {resolve}=trackedGearResolver(state);
+ const exact=new Set<string>(),legacy=new Set<string>();
+ for(const c of [state.character,...(state.otherCharacters??[]).map(row=>row.character)])for(const preset of c?.savedLoadouts??[]){
+   if(!preset)continue;
+   for(const id of Object.values(preset.equipmentInstanceIds??{}))if(id)exact.add(id);
+   for(const [slot,id] of Object.entries(preset.equipment??{}))if(id&&!preset.equipmentInstanceIds?.[slot as GearSlot])legacy.add(id);
+ }
+ return (instanceId:string,method:'sell'|'salvage')=>{
+   const {record,location}=resolve(instanceId),{def,place}=checkDisposition(state,record,location,method,goals,exact.has(record.id)||legacy.has(record.itemId));
+   if(method==='sell'){
+     const gold=(place==='bank'?state.bank.gold??0:state.character!.gold)+itemVendorSellGold(def);
+     if(!Number.isSafeInteger(gold))throw new Error(place==='bank'?'Bank Gold overflow':'Character Gold overflow');
+   }else{
+     const inventory=place==='inventory'?{...state.inventory,stacks:withoutInstance(state.inventory.stacks,record.id)}:state.inventory;
+     inventoryWithSalvageRewards(inventory,equipmentSalvageRewards(def.id,record),entitlementStorageCapacity(state,'inventory'));
+   }
+ };
+}
+export function disposeCraftedGearInstance(state:GameState,instanceId:string,method:'sell'|'salvage'):GameState{
+  if(!state.character)throw new Error('No active character');
+  const {record,location}=resolveTracked(state,instanceId);
+  const {def,place}=checkDisposition(state,record,location,method,workingTowardInventoryProtectionMap(state));
+  const source=place==='bank'?state.bank.stacks:place==='equipment_pouch'?equipmentPouch(state).stacks:state.inventory.stacks;
   const removed=withoutInstance(source,record.id);
   let next:GameState=withCraftedGearInstances(state,craftedGearInstances(state).filter(row=>row.id!==record.id));
-  if(location.place==='equipment_pouch')next={...next,character:{...next.character!,equipmentPouch:{...equipmentPouch(next),stacks:removed}}};
-  else next={...next,[location.place]:{...state[location.place],stacks:removed}};
+  if(place==='equipment_pouch')next={...next,character:{...next.character!,equipmentPouch:{...equipmentPouch(next),stacks:removed}}};
+  else next={...next,[place]:{...state[place],stacks:removed}};
   if(method==='sell'){
     const proceeds=itemVendorSellGold(def);
-    if(location.place==='bank'){
+    if(place==='bank'){
       const gold=(next.bank.gold??0)+proceeds;
       if(!Number.isSafeInteger(gold))throw new Error('Bank Gold overflow');
       next={...next,bank:{...next.bank,gold}};

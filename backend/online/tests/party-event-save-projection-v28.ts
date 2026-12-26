@@ -1,6 +1,6 @@
 import {newGame,createCharacter} from '../../../apps/mobile/src/core/game';
 import {normalizeSave} from '../../../apps/mobile/src/core/save-normalization';
-import {levelFromXp,totalXpAtLevel} from '../../../apps/mobile/src/core/progression';
+import {levelFromXp,gatheringTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
 import {MAX_CLASS_SKILL_XP} from '../../../apps/mobile/src/core/class-skills';
 import type {GameState,SkillId} from '../../../apps/mobile/src/core/types';
 import {partyEventRewardBundle} from '../../src/server/party/weekly-party-rewards-v2';
@@ -178,7 +178,7 @@ nearlyMax.character!.gold=Number.MAX_SAFE_INTEGER-1;
 denied(()=>plan(nearlyMax,artisan,'mining'), 'overflow_gold');
 const maxProfession=source();
 const mine=maxProfession.skills.find(s=>s.skillId==='mining')!;
-mine.xp=totalXpAtLevel(100);mine.level=100;
+mine.xp=gatheringTotalXpAtLevel(100);mine.level=100;
 denied(()=>plan(maxProfession,artisan,'mining'),
  'profession_xp_cap_exceeded');
 const fullCombat=source();

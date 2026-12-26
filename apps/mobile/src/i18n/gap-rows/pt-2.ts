@@ -1,6 +1,9 @@
 /** English source text to translation, read after gap-rows/pt.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const PT_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Central",
+ "Choose a Guild activity to learn more.":"Escolha uma atividade da guilda para saber mais.",
+ "Use Members to return here.":"Use Membros para voltar aqui.",
  "A tonic is already prepared for this dungeon.":"Já há um tônico preparado para esta masmorra.",
  "Accept this contract first.":"Aceite este contrato primeiro.",
  "Active Supporter is required.":"É preciso ter Apoiador ativo.",
@@ -1347,6 +1350,7 @@ export const PT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Este contrato expirou.",
  "This contract reward was already claimed.":"A recompensa deste contrato já foi resgatada.",
  "The account has reached its character claim limit for this objective.":"A conta atingiu o limite de resgates por personagem deste objetivo.",
+ "Combat skill is at maximum level.":"A habilidade de combate atingiu o nível máximo.",
  "Both class skills are at maximum level.":"As duas habilidades de classe estão no nível máximo.",
  "Not gear":"Não é equipamento",
  "This gear belongs to another class":"Este equipamento é de outra classe",
@@ -4549,4 +4553,11 @@ export const PT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Pele de terra",
  "Thundermark":"Marca do trovão",
  "Critical Chance":"Chance de crítico",
+ "Refresh Party Event status before trying another test action.":"Atualize o status do evento de grupo antes de tentar outra ação de teste.",
+ "Party formation status changed. Refresh it.":"O status da formação do grupo mudou. Atualize-o.",
+ "Could not confirm Party formation action.":"Não foi possível confirmar a ação da formação do grupo.",
+ "{rate} avg. per eligible recipe":"Média {rate} por receita elegível",
+ "{rate}% chance per eligible recipe":"{rate}% por receita elegível",
+ "Bonus event caches are unavailable for this event.":"Baús bônus não estão disponíveis neste evento.",
+ "Open spots only":"Apenas com vagas livres",
 };

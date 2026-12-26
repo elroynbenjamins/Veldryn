@@ -1,4 +1,5 @@
-import {EQ2_GEAR_RECIPES} from '../content/equipment-v2-items';
+import {recipeDef} from '../content/skills';
+import {gemStorageQuantity} from './gem-pouch';
 import {sharedOffhandBonusConfig,equipmentBonusRange,equipmentBonusConfig,equipmentBonusMintVersion} from './equipment-bonus-rolls';
 import {EQ2_RARITY_ROLLS,forgeOdds} from './crafted-gear-rarity';
 import {weaponBonusConfig,weaponBonusRange,WEAPON_BONUS_ROLL_VERSION,WEAPON_BONUS_LABELS,type WeaponBonusStat} from './weapon-bonus-rolls';
@@ -43,8 +44,8 @@ function catalogue(classId:ClassId|undefined,allClasses=false):Catalogue{
   const rare=isEq2RareSet(p.setId);
   const recipe=rare&&p.recipe?eq2RareSetRecipe(p.tier,p.recipe):p.recipe;
   // Show the inputs the craft actually charges (tier scale, reagent demand, starter discounts).
-  const charged=EQ2_GEAR_RECIPES.find(row=>row.output.itemId===p.id)?.inputs;
-  return {...p,profile:workshopProfileV2(p),rare,recipe:recipe&&charged?{...recipe,inputs:charged}:recipe};
+  const charged=recipeDef('CRAFT_'+p.id);
+  return {...p,profile:workshopProfileV2(p),rare,recipe:recipe&&charged?{...recipe,professionLevel:charged.level,gold:charged.gold,xp:charged.xp,seconds:charged.seconds,blueprintId:charged.knowledgeItemId??null,inputs:charged.inputs}:recipe};
  });
  const craft=load('craft'),drops=load('dungeon');
  const made:Catalogue={craft,drops,byId:new Map([...craft,...drops].map(p=>[p.id,p] as const)),codex:new Map()};
@@ -140,7 +141,7 @@ export function workshopPlayerV2(state:GameState){
  const owned=new Set<string>([...counts.keys(),...Object.values(state.character?.equipment??{}).filter((id):id is string=>!!id)]);
  const known=new Set(state.account?.unlockedKnowledgeIds??[]);
  return {characterLevel:state.character?.level??1,gold:state.character?.gold??0,smithing:level('smithing'),tailoring:level('tailoring'),
-  classId:state.character?.classId,have:(id:string)=>counts.get(id)??0,owns:(id:string)=>owned.has(id),knows:(knowledgeId:string)=>known.has(knowledgeId)};
+  classId:state.character?.classId,have:(id:string)=>gemStorageQuantity(state,id),owns:(id:string)=>owned.has(id),knows:(knowledgeId:string)=>known.has(knowledgeId)};
 }
 export type WorkshopPlayerV2=ReturnType<typeof workshopPlayerV2>;
 

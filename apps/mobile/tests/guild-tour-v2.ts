@@ -1,5 +1,7 @@
 import {deepEqual,equal} from './assertions';
 import {GUILD_TUTORIAL_STEPS,advanceGuildTutorial,createGuildTutorialStore,normalizeGuildTutorialProgress} from '../src/core/guild-tutorial';
+import {guildNavigationText} from '../src/i18n/guild-navigation-ui';
+import {SUPPORTED_LANGUAGES} from '../src/i18n/languages';
 import {guildTutorialText} from '../src/i18n/guild-tutorial';
 import {guildGuideLibraryText,guildGuideSectionTitle} from '../src/i18n/guild-guide-library';
 import {GUILD_DETAILED_GUIDES,guildDetailedGuide} from '../src/core/guild-detailed-guides';
@@ -21,8 +23,14 @@ async function testGuildTour(){
  for(const section of Object.keys(GUILD_DETAILED_GUIDES)){
   for(const lang of ['de','es','nl','it','fr','ru','tr'] as const){
    const label=guildGuideSectionTitle(lang,section,GUILD_DETAILED_GUIDES[section].title);
-   equal(label.length>4,true,lang+' Guild Guide section '+section+' has a localized title');
+   equal(label.length>(section==='Home'||section==='PvE'?2:4),true,lang+' Guild Guide section '+section+' has a localized title');
   }
+ }
+ for(const lang of SUPPORTED_LANGUAGES){
+  equal(guildGuideSectionTitle(lang,'Home','Guild Home'),guildNavigationText(lang,'Hub'),lang+' guide opens visible Hub');
+  equal(guildGuideSectionTitle(lang,'Hall','Guild Hall'),guildNavigationText(lang,'Progression'),lang+' guide opens visible Progression');
+  equal(guildGuideSectionTitle(lang,'PvE','Raid Gate'),guildNavigationText(lang,'Raid'),lang+' guide opens visible Raid');
+  for(const field of [GUILD_TUTORIAL_STEPS[2].body,GUILD_TUTORIAL_STEPS[3].body,GUILD_TUTORIAL_STEPS[4].body,GUILD_TUTORIAL_STEPS[4].tip])if(lang!=='en')equal(guildTutorialText(lang,field)!==field,true,lang+' redesigned tour route text is localized');
  }
  equal(guildGuideSectionTitle('nl','Hall/Bank','Guild Bank'),'Gildebank','Dutch Guild Bank title is consistent across Help and Library');
  equal(guildGuideSectionTitle('en','Hall/Bank','Guild Bank'),'Guild Bank','English Guild title uses source copy');
@@ -68,7 +76,7 @@ async function testGuildTour(){
    const original=GUILD_DETAILED_GUIDES[id];
    equal(localized.body.trim().length>=30,true,lang+' '+id+' has a translated introduction');
    equal(localized.body!==original.body,true,lang+' '+id+' does not silently use English intro');
-   equal(localized.title.trim().length>=4,true,lang+' '+id+' has a valid localized section title');
+   equal(localized.title.trim().length>=(id==='Home'||id==='PvE'?3:4),true,lang+' '+id+' has a valid localized section title');
    for(let i=0;i<original.topics.length;i++){
     const source=original.topics[i],translated=localized.topics[i];
     equal(translated.id,source.id,lang+' '+id+' preserves stable topic ID');

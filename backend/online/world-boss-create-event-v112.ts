@@ -9,7 +9,7 @@
  *
  * Build with tsconfig.online.json, then from `backend`:
  *   node dist/online/backend/online/world-boss-create-event-v112.js --event EVT_HOLLOW_1 --boss hollowroot
- *     --starts 2027-01-15T12:00:00Z --ends 2027-01-18T12:00:00Z --shop-closes 2027-01-25T12:00:00Z
+ *     --starts 2027-01-18T00:00:00Z --ends 2027-02-01T00:00:00Z --shop-closes 2027-02-01T00:00:00Z
  *     --hp 565000 [--season SEASON_1] [--out create-event.sql]
  */
 import {writeFileSync} from 'node:fs';
@@ -69,6 +69,16 @@ export function worldBossCreateEventSqlV112(options:WorldBossCreateEventOptionsV
   'commit;',''].join('\n');
 }
 
+/** Canonical production provisioning: the entire fortnight is open; next rotation starts at shop close.
+ * The V116 database guard independently verifies adjacency and rotation. No automatic activation. */
+export function worldBossCreateFlexibleEventSqlV116(options:WorldBossCreateEventOptionsV112):string{
+ const start=options.startsAtMs,end=start+14*86400000;
+ if(!Number.isSafeInteger(start)||start<0||start%86400000!==0||new Date(start).getUTCDay()!==1||
+    options.endsAtMs!==end||options.shopClosesAtMs!==end||options.eventId.startsWith('test-'))return fail('flexible_window');
+ // No silent insertion into the old schema. The reviewed migration must be installed first.
+ return worldBossCreateEventSqlV112(options).replace("begin;\ndo $create$", "begin;\ndo $policy$ begin if not exists(select 1 from pg_trigger where tgrelid=to_regclass('world_boss_v110.events') and tgname='world_boss_flexible_event_schedule_v116' and tgenabled='O') then raise exception 'WORLD_BOSS_FLEXIBLE_POLICY_MISSING'; end if; end $policy$;\ndo $create$");
+}
+
 function main(argv:readonly string[]):void{
  const flag=(name:string)=>{const i=argv.indexOf('--'+name);return i>=0?argv[i+1]:undefined;};
  const time=(name:string)=>{const v=flag(name),ms=v&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/.test(v)?Date.parse(v):NaN;
@@ -79,7 +89,7 @@ function main(argv:readonly string[]):void{
    '--shop-closes <time> --hp <boss health> [--season <id>] [--out <file>]');
   process.exitCode=2;return;
  }
- const sql=worldBossCreateEventSqlV112({eventId,bossId,startsAtMs:time('starts'),endsAtMs:time('ends'),shopClosesAtMs:time('shop-closes'),worldMaxHp:hp,seasonId:flag('season')});
+ const sql=worldBossCreateFlexibleEventSqlV116({eventId,bossId,startsAtMs:time('starts'),endsAtMs:time('ends'),shopClosesAtMs:time('shop-closes'),worldMaxHp:hp,seasonId:flag('season')});
  const out=flag('out');
  if(out){writeFileSync(out,sql,'utf8');console.log('Written to '+out+'. Nothing was changed; read it, then run it.');}else console.log(sql);
 }

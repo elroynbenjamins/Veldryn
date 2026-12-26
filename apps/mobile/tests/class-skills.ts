@@ -1,6 +1,6 @@
 import {CLASSES} from '../src/content/classes';
 import {createCharacter,newGame,startCombat,startClassTraining,claimActivity,effectiveStats,previewActivityReward,offlineCapSeconds,startGathering} from '../src/core/game';
-import {characterClassSkills,CLASS_DRILL_BASE_XP,normalizeClassDrills,normalizeClassSkills,MAX_CLASS_SKILL_XP,awardClassSkillXp,awardCombatClassXp,settleClassDrills} from '../src/core/class-skills';
+import {characterClassSkills,legacyCharacterClassEffects,CLASS_DRILL_BASE_XP,normalizeClassDrills,normalizeClassSkills,MAX_CLASS_SKILL_XP,MAX_COMBINED_CLASS_XP,combinedClassCombatSkillProgress,awardClassSkillXp,awardCombatClassXp,settleClassDrills} from '../src/core/class-skills';
 import {classSkillAffinityLabel} from '../src/core/class-skill-affinities';
 import {executeGameCommand,validateGameCommand} from '../src/core/game-commands';
 import {classSkillsFor} from '../src/content/class-skills';
@@ -23,7 +23,8 @@ knifeMastered.character!.classSkills=classSkillsFor('KNIFE_DANCER').map((skill)=
 const knifeBefore=effectiveStats(knifeBase),knifeAfter=effectiveStats(knifeMastered);
 ok(Math.abs((knifeAfter.accuracy-knifeBefore.accuracy)-.03)<1e-9,'Precision grants +3 percentage points of accuracy at level 100');
 ok(Math.abs((knifeAfter.evasion-knifeBefore.evasion)-.06)<1e-9,'Precision grants +6 percentage points of evasion at level 100');
-ok(knifeAfter.attack===knifeBefore.attack&&knifeAfter.defense===knifeBefore.defense,'Precision does not grant misleading Attack/Defense bonuses');
+ok(legacyCharacterClassEffects(knifeMastered.character!).attack===1&&legacyCharacterClassEffects(knifeMastered.character!).defense===1,'Legacy Precision itself grants no Attack/Defense');
+ok(knifeAfter.attack>knifeBefore.attack&&knifeAfter.defense===knifeBefore.defense,'Visible combined mastery grants the class Attack passive even when imported XP came from Precision');
 
 // Class training must not mutate base equipment or create negative stats.
 for(const cls of CLASSES){
@@ -50,14 +51,14 @@ const capped=claimActivity(train,now+10*86400000);ok(capped.reward.trainingActio
 const saved=parseSaveBackup(createSaveBackup(focused));ok(total(saved)===total(focused)&&saved.character!.classTraining?.progressMs===0,'save round trip');ok(settleStartupActivity(train,now+60000).reward?.classSkillXp?.length===2,'startup training settlement');
 ok(!startCombat(train,'MOSS_RAT',now+60000).character!.classTraining,'combat replaces drills');ok(!startGathering(train,'GREENWOOD_TREE',now+60000).character!.classTraining,'gathering replaces drills');
 const gathering=claimActivity(startGathering(fresh(),'GREENWOOD_TREE',now),now+60000).state;ok(total(gathering)===0,'gathering gives no class XP');
-let maximum=fresh();maximum.character!.classSkills=classSkillsFor('IRONWARDEN').map(d=>({skillId:d.id,xp:MAX_CLASS_SKILL_XP-1,level:99}));maximum=claimActivity(startClassTraining(maximum,now),now+60000).state;ok(characterClassSkills(maximum.character!).every(s=>s.level===100)&&!maximum.character!.classTraining,'drills stop at cap');rejects(()=>startClassTraining(maximum,now+60000),'cannot restart maxed');
+let maximum=fresh();maximum.character!.classSkills=classSkillsFor('IRONWARDEN').map(d=>({skillId:d.id,xp:MAX_COMBINED_CLASS_XP/2-1,level:76}));maximum=claimActivity(startClassTraining(maximum,now),now+60000).state;ok(combinedClassCombatSkillProgress(maximum.character!).maxed&&!maximum.character!.classTraining,'drills stop at cap');rejects(()=>startClassTraining(maximum,now+60000),'cannot restart maxed');
 let shade=fresh('KNIFE_DANCER');shade.character!.classSkills=classSkillsFor('KNIFE_DANCER').map(d=>({skillId:d.id,xp:MAX_CLASS_SKILL_XP,level:100}));shade=reconcileCombatCompanionUnlocks(shade,now);ok(!shade.account.unlockedCombatCompanionIds?.includes('UNIT_007'),'Knife Dancer class training alone cannot unlock Gloamknife Shade');
 shade.account={...shade.account,monsterMasteryPoints:{...(shade.account.monsterMasteryPoints??{}),GLOAM_MITE:monsterMasteryKillsForRank(20)}};shade=reconcileCombatCompanionUnlocks(shade,now);ok(shade.account.unlockedCombatCompanionIds?.includes('UNIT_007'),'Gloam Mite mastery unlocks Shade without class exclusivity');
 const normalized=normalizeClassSkills('IRONWARDEN',[{skillId:'guardcraft',xp:NaN,level:100},{skillId:'spellcraft',xp:MAX_CLASS_SKILL_XP}]);ok(normalized.every(s=>s.level===1),'invalid XP and cross-class skills discarded');
 const legacyDrill=normalizeClassDrills({lastClaimAtMs:now,progressMs:0,focus:'balanced',xpPerDrill:8});ok(legacyDrill?.xpPerDrill===CLASS_DRILL_BASE_XP,'legacy slow drill snapshots upgrade to the current baseline');
 const a=awardClassSkillXp(fresh().character!,15,'primary');const b=awardClassSkillXp(a.character,15,'secondary');ok(b.character.classSkills!.every(s=>s.xp===15),'balanced fractional XP is retained, even for legacy focus arguments');
 rejects(()=>validateGameCommand({type:'class_focus',args:{focus:'primary',xp:1000}}),'forged XP rejected');const ignored=executeGameCommand(fresh(),{type:'class_focus',args:{focus:'fake'}},now).state;ok(awardClassSkillXp(ignored.character!,100).awards.every(row=>row.xp===50),'obsolete invalid focus is a no-op and cannot change XP allocation');
-const nearCap=fresh();nearCap.character!.classSkills=classSkillsFor('IRONWARDEN').map(d=>({skillId:d.id,xp:MAX_CLASS_SKILL_XP-1,level:99}));const capClaim=claimActivity(startClassTraining(nearCap,now),now+3600000);ok(capClaim.reward.trainingActions===1,'stop counting drills when both skills cap');
+const nearCap=fresh();nearCap.character!.classSkills=classSkillsFor('IRONWARDEN').map(d=>({skillId:d.id,xp:MAX_COMBINED_CLASS_XP/2-1,level:76}));const capClaim=claimActivity(startClassTraining(nearCap,now),now+3600000);ok(capClaim.reward.trainingActions===1,'stop counting drills when both skills cap');
 // 2.0 preserves two internal XP banks but exposes one Combat level.
 for(const focus of ['secondary','balanced','primary'] as const){
  const legacy=fresh();

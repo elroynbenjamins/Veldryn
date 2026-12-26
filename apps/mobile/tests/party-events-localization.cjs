@@ -9,7 +9,13 @@ const root=path.resolve(__dirname,'..');
 /** The rows are plain data at the top of the module: read them without loading React Native. */
 const source=fs.readFileSync(path.join(root,'src/i18n/party-events.ts'),'utf8');
 const data=ts.transpileModule(source.replace(/^import .*$/gm,'').replace(/^export function use[\s\S]*$/m,''),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-const mod={exports:{}};new Function('exports','module','localizeGameplay',data)(mod.exports,mod,(_,value)=>value);
+const zh={};
+for(const file of fs.readdirSync(path.join(root,'src/i18n/zh')).filter(file=>/^rows-\d+\.ts$/.test(file))){
+ const rowData=ts.transpileModule(fs.readFileSync(path.join(root,'src/i18n/zh',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ const rowModule={exports:{}};new Function('exports','module',rowData)(rowModule.exports,rowModule);
+ for(const pack of Object.values(rowModule.exports))Object.assign(zh,pack);
+}
+const mod={exports:{}};new Function('exports','module','localizeGameplay','packRow',data)(mod.exports,mod,(_,value)=>value,(language,value)=>language==='zh'?zh[value]:undefined);
 const {PARTY_EVENT_TRANSLATIONS:rows,PARTY_EVENT_TRANSLATION_LANGUAGES:languages,partyEventText}=mod.exports;
 assert.deepEqual([...languages],['de','es','nl','it','fr','ru','tr','id','pt']);
 
@@ -51,4 +57,29 @@ for(const [text,row] of Object.entries(rows)){
  assert.equal(partyEventText('en',text),text);
 }
 assert.deepEqual(same,{},'Whole sentences left in English');
+assert.equal(partyEventText('zh','Miss'),'未命中');
+assert.equal(partyEventText('zh','View enemy details'),'查看敌人详情');
+assert.equal(partyEventText('zh','Hide enemy details'),'隐藏敌人详情');
+assert.equal(partyEventText('zh','Counter: {advice}'),'应对：{advice}');
+assert.equal(partyEventText('zh','Selected by {name}'),'已由 {name} 选择');
+assert.equal(partyEventText('zh','Refresh Party Event status before trying another test action.'),'请先刷新队伍活动状态，再尝试其他测试操作。');
+assert.equal(zh['Party formation status changed. Refresh it.'],'队伍阵型状态已变化，请刷新。');
 console.log(`party events localization: ok (${Object.keys(rows).length} texts, 9 translations each)`);
+
+// The full gameplay fallback supplies transport errors from the canonical
+// language packs. Do not count the coverage scanner alone as rendered proof.
+const {src:loadSource}=require('../../../tools/lib/app-source.cjs');
+const actual=loadSource('i18n/party-events.ts').partyEventText;
+const transportMessages=[
+ 'Refresh Party Event status before trying another test action.',
+ 'Party formation status changed. Refresh it.',
+ 'Could not confirm Party formation action.',
+];
+for(const language of [...languages,'zh'])for(const sentence of transportMessages){
+ const text=actual(language,sentence);
+ assert.ok(text.trim()&&text!==sentence,language+' untranslated actual transport fallback '+sentence);
+}
+assert.equal(actual('zh','Counter: {advice}'),'应对：{advice}');
+assert.equal(actual('zh','Selected by {name}').replace('{name}','Middy'),'已由 Middy 选择');
+
+console.log('PASS actual Party transport error fallback in all 10 languages');

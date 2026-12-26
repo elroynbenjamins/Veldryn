@@ -27,6 +27,8 @@
     "backend/tests/market-v24-access-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/market-v24-concurrency-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/market-v24-refund-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
+    "backend/tests/market-v28-sort-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
+    "backend/tests/market-v27-tax-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/market-v26-orders-pg.mjs": "Needs a real PostgreSQL server and the postgres driver (WB_PG_URL, WB_PG_DRIVER); see the header of the file.",
     "backend/tests/release-207-database-pg.mjs": "Needs an installed PostgreSQL server to start a throwaway cluster; runs in live-mode-testers.yml.",
     "backend/tests/market-v24-pg-harness.mjs": "Shared database setup for the four Market PostgreSQL tests; it checks nothing itself.",
@@ -44,10 +46,6 @@
     "backend/src/server/combat/v2/__tests__/equipment-universal-forge-affix-preview.ts": "Frozen review of an unreleased pre-launch Forge proposal against the old 169-piece catalogue; no app or server route uses the reviewed module."
   },
   "ownerDecision": {
-    "apps/mobile/tests/progression-balance.ts": {
-      "expect": "Combat leveling still too fast: 55.5h",
-      "reason": "Combat level 25 takes 55 to 78 productive hours, depending on the class; the written target is 175 to 288. The 2.0 level curve was shortened on purpose, but the target was never updated. Confirm the new pace as the target or slow the curve."
-    },
     "backend/src/server/coop/__tests__/phase12-balance.ts": {
       "expect": "outside it: restoration_baseline 97.7%, utility_baseline 99.7%.",
       "reason": "Co-op Tier I is cleared in 97.7% and 99.7% of 1000 runs by the two reference parties; the intended band is 90 to 97%. It rose with the class skills of 2.0. Retune the tier or accept a new band."

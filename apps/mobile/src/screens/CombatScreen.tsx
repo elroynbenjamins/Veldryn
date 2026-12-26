@@ -7,7 +7,7 @@ import {encounterLockRequirement,encounterUnlocked,regionEncounters} from '../co
 import {useGameplayText} from '../i18n/gameplay';
 import {Platform,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {useEffect,useMemo,useState} from 'react';
-import type {CombatTacticId,GameState} from '../core/types';
+import type {ActivityQueueGoal,CombatTacticId,GameState,SkillId} from '../core/types';
 import type {GameCommand} from '../core/game-commands';
 import type {HuntGoalId} from '../core/hunt-goals';
 import {WORLD_ZONES} from '../content/world-map';
@@ -21,7 +21,7 @@ import {StatBar} from '../components/StatBar';
 import {ActionQueuePanel} from '../components/ActionQueuePanel';
 import {progressionT,progressionText} from '../i18n/progression';
 
-export function CombatScreen({state,onCommand,onChangeRegion,onStart,onQueue,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onBoss,onOpenCodex,initialMonsterId}:{state:GameState;onCommand:(command:GameCommand)=>Promise<void>;onChangeRegion:()=>void;onStart:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void|Promise<void>;onQueue:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueueRemove:(index:number)=>void;onQueueMove:(index:number,direction:'up'|'down')=>void;onQueueClear:()=>void;onQueueStart:()=>void;onBoss:()=>void;onOpenCodex?:()=>void;initialMonsterId?:string}){
+export function CombatScreen({state,onCommand,onChangeRegion,onStart,onQueue,onQueueRemove,onQueueMove,onQueueClear,onQueueStart,onQueueAdd,onQueueAutoTravelChange,onSetCurrentHandoff,onQueueStop,onResolveQueue,onBoss,onOpenCodex,initialMonsterId}:{state:GameState;onCommand:(command:GameCommand)=>Promise<void>;onChangeRegion:()=>void;onStart:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void|Promise<void>;onQueue:(id:string,tacticId?:CombatTacticId,goalId?:HuntGoalId)=>void;onQueueRemove:(index:number)=>void|Promise<boolean>;onQueueMove:(index:number,direction:'up'|'down')=>void|Promise<boolean>;onQueueClear:()=>void|Promise<boolean>;onQueueStart:()=>void|Promise<boolean>;onQueueAdd?:()=>void;onQueueAutoTravelChange?:(value:boolean)=>Promise<boolean>;onSetCurrentHandoff?:(targetId:string,goal:ActivityQueueGoal)=>Promise<boolean>;onQueueStop?:()=>void|Promise<void>;onResolveQueue?:(destination:'Inventory'|'World'|'Skills',skillId?:SkillId)=>void;onBoss:()=>void;onOpenCodex?:()=>void;initialMonsterId?:string}){
  const {gt}=useGameplayText();
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
   const character=state.character!,progress=characterProgressWithinLevel(character.xp,character.level);
@@ -42,7 +42,7 @@ export function CombatScreen({state,onCommand,onChangeRegion,onStart,onQueue,onQ
     <View style={s.enemiesHeading}><Text style={[s.section,s.flex]}>{zone.name}</Text><Text style={s.sub}>{gt("{count} enemies",{count:encounters.length})}</Text></View>
     {explorationLock?.lock?.kind==='exploration'?<View style={s.unlockGuide}><Text style={s.unlockGuideTitle}>{progressionT(state.settings.language,"HOW TO UNLOCK")}</Text><Text style={s.unlockGuideText}>{progressionT(state.settings.language,"Level reached. Unlock {name} in Skills → Exploration → {route}.",{name:contentText(state.settings.language,explorationLock.monster.name),route:explorationLock.lock.routeName})}</Text></View>:null}
     <RegionEncounterList hideKicker key={zone.id} state={state} zone={zone} presentation="all" initialExpandedId={initialMonsterId} onInspect={id=>setInspectedId(id)} onStart={(id,tactic,goal)=>{setInspectedId(id);return onStart(id,tactic,goal);}} onQueue={onQueue} onQueueCommand={onCommand} onBoss={onBoss}/>
-    <ActionQueuePanel state={state} onRemove={onQueueRemove} onMove={onQueueMove} onClear={onQueueClear} onStartNext={onQueueStart}/>
+    <ActionQueuePanel state={state} onRemove={onQueueRemove} onMove={onQueueMove} onClear={onQueueClear} onStartNext={onQueueStart} onAdd={onQueueAdd} onAutoTravelChange={onQueueAutoTravelChange} onSetCurrentHandoff={onSetCurrentHandoff} onStop={onQueueStop} onResolve={onResolveQueue}/>
     {onOpenCodex?<View style={s.codexShortcut}><View style={s.flex}><Text style={s.dockTitle}>{progressionText(state.settings.language,'Monster Codex')}</Text><Text style={s.sub}>{progressionText(state.settings.language,'Species, enemy types and mastery rewards')}</Text></View><GameButton compact tone="secondary" title={progressionText(state.settings.language,'Open Codex')} onPress={onOpenCodex}/></View>:null}
   </ScrollView></View>;
 }

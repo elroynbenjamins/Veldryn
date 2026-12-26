@@ -9,9 +9,10 @@ import {recipeAvailability} from '../core/playability';
 import {alchemyAvailability} from '../core/alchemy';
 import {isTimedProcessingRecipe,processingAvailability} from '../core/processing';
 import {isWinterHearthLightRecipe,winterHearthContentVisible} from '../core/winter-hearth-2026';
-import {equipmentCraftAvailability,timedEquipmentRecipe} from '../core/equipment-crafting-queue';
+import {equipmentCraftAvailability,equipmentCraftQueueModel,timedEquipmentRecipe} from '../core/equipment-crafting-queue';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {RecipeCard} from './RecipeCard';
+import {FrostfallCraftLimitBadge} from './EventDailyLimits';
 import type {CraftActionFeedback} from './useCraftActionFeedback';
 import {groupTwoVariantCraftingRecipes} from '../core/crafting-recipe-variants';
 import {SearchField} from './SearchField';
@@ -66,17 +67,19 @@ export function CraftingRecipeBrowser({state,skillId,initialQuery='',preferredRe
    return group.recipes.some(recipe=>recipeMatchesLocalizedSearch(language,recipe,q));
   }catch(error){console.warn('[CraftingRecipeBrowser] Invalid recipe output',group.key,error);return false;}
  }),[variantGroups,category,q,guildMaterialsOnly,language]);
- const matching:GroupedRows[]=useMemo(()=>visibleGroups.map(group=>({key:group.key,rows:group.recipes.map(recipe=>{
+ const matching:GroupedRows[]=useMemo(()=>{
+ const now=Date.now();let queue:ReturnType<typeof equipmentCraftQueueModel>|undefined;
+ return visibleGroups.map(group=>({key:group.key,rows:group.recipes.map(recipe=>{
   try{
    if(recipe.level>skillLevel||(recipe.characterLevel??1)>characterLevel)return {recipe,status:{ready:false,reason:recipe.level>skillLevel?gt('Requires {skill} level {level}.',{skill:gl(recipe.skillId),level:recipe.level}):gt('Requires character level {level}.',{level:recipe.characterLevel??1}),inputs:recipe.inputs.map(input=>({...input,inventory:stored.inventory.get(input.itemId)??0,bank:stored.bank.get(input.itemId)??0}))}};
    const processing=isTimedProcessingRecipe(recipe.id),timedEquipment=Boolean(timedEquipmentRecipe(recipe.id));
-   const status=skillId==='alchemy'?alchemyAvailability(state,recipe.id):processing?processingAvailability(state,recipe.id,undefined,true):timedEquipment?equipmentCraftAvailability(state,recipe.id):recipeAvailability(state,recipe.id);
+   const status=skillId==='alchemy'?alchemyAvailability(state,recipe.id):processing?processingAvailability(state,recipe.id,undefined,true):timedEquipment?equipmentCraftAvailability(state,recipe.id,now,()=>queue??=equipmentCraftQueueModel(state,now)):recipeAvailability(state,recipe.id);
    return {recipe,status};
   }catch(error){
    console.warn('[CraftingRecipeBrowser] Recipe unavailable:',recipe.id,error);
    return {recipe,status:{ready:false,reason:gt("Recipe temporarily unavailable."),inputs:[]}};
   }
- })})),[visibleGroups,state,skillId,skillLevel,characterLevel,stored,gt,gl]);
+ })}));},[visibleGroups,state,skillId,skillLevel,characterLevel,stored,gt,gl]);
  // A craftable stays under READY NOW when either source is craftable.
  const {ready,locked,needs}=useMemo(()=>{
   const ready:GroupedRows[]=[],locked:GroupedRows[]=[],needs:GroupedRows[]=[];
@@ -103,7 +106,7 @@ export function CraftingRecipeBrowser({state,skillId,initialQuery='',preferredRe
   return (searched.length===1?searched[0]:undefined)??group.rows.find(row=>row.status.ready)??searched[0]??group.rows[0];
  };
  return <View style={s.root}>
-  <View style={s.recipeToolbar}><View style={s.searchRow}><View style={s.searchField}><SearchField accessibilityLabel={gt("Search recipes")} value={query} onChangeText={value=>{setQuery(value);setLimits(initialRecipeLimits);}} placeholder={gt("Search recipes…")}/></View><DisclosureControl label={gt("Filters")+(readyOnly||guildMaterialsOnly?' · '+(Number(readyOnly)+Number(guildMaterialsOnly)):'')} expanded={filterOpen} onPress={()=>setFilterOpen(value=>!value)} compact/></View>
+  <FrostfallCraftLimitBadge state={state}/><View style={s.recipeToolbar}><View style={s.searchRow}><View style={s.searchField}><SearchField accessibilityLabel={gt("Search recipes")} value={query} onChangeText={value=>{setQuery(value);setLimits(initialRecipeLimits);}} placeholder={gt("Search recipes…")}/></View><DisclosureControl label={gt("Filters")+(readyOnly||guildMaterialsOnly?' · '+(Number(readyOnly)+Number(guildMaterialsOnly)):'')} expanded={filterOpen} onPress={()=>setFilterOpen(value=>!value)} compact/></View>
   {(skillId==='smithing'||skillId==='tailoring')&&category!=='tools'?<Pressable accessibilityRole="button" accessibilityState={{selected:guildMaterialsOnly}} onPress={()=>{setGuildMaterialsOnly(value=>!value);setLimits(initialRecipeLimits);}} style={({pressed})=>[s.guildToggle,guildMaterialsOnly&&s.guildToggleSelected,pressed&&s.pressed]}><Text style={[s.guildToggleText,guildMaterialsOnly&&s.guildToggleTextActive]}>{guildMaterialsOnly?'✓ ':''}{gl('Guild materials')}</Text><Text style={s.guildToggleHint}>{gl('Craft supplies for Guild Construction')} ›</Text></Pressable>:null}
   {filterOpen?<View style={s.filterPanel}><Pressable accessibilityRole="button" accessibilityState={{selected:readyOnly}} onPress={()=>{setReadyOnly(value=>!value);setLimits(initialRecipeLimits);}} style={({pressed})=>[s.filterRow,readyOnly&&s.filterRowActive,pressed&&s.pressed]}><View style={s.flex}><Text style={s.filterTitle}>{gt("Craftable only")}</Text><Text style={s.filterHint}>{gt("Hide locked and missing-requirement recipes.")}</Text></View><Text style={[s.filterValue,readyOnly&&s.filterValueActive]}>{readyOnly?gt("ON"):gt("OFF")}</Text></Pressable></View>:null}
   </View>

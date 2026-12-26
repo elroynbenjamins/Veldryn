@@ -10,7 +10,7 @@ import {partyEventsApi,type PartyEventsApi} from '../../online/party-events';
 import {
  PARTY_EVENT_DIFFICULTIES,PARTY_EVENT_FAMILY_ORDER,PARTY_EVENT_FULL_REWARD_POINTS,PARTY_EVENT_PARTICIPATION_POINTS,
  partyEventCountdown,partyEventErrorText,partyRenownStanding,partyEventHeadline,partyEventNextStep,partyEventPhase,partyEventStageProgress,partyEventTargetForSize,
- type PartyEventDifficulty,type PartyEventFamily,type PartyEventNextStep,type PartyEventRankingMetric,type PartyEventRankings as PartyEventBoard,type PartyEventRewardChoice,
+ type PartyEventDifficulty,type PartyEventFamily,type PartyEventLoadoutRequest,type PartyEventNextStep,type PartyEventRankingMetric,type PartyEventRankings as PartyEventBoard,type PartyEventRewardChoice,
  type PartyEventStatus,type PartySigilShopSnapshot,
 } from '../../core/party-events-live';
 import {
@@ -52,6 +52,7 @@ export const PARTY_EVENT_NEXT_STEP_TEXT:Readonly<Record<PartyEventNextStep['kind
 };
 
 export interface PartyEventLivePanelProps{
+ reduceMotion?:boolean;
  /** Called with every status the panel loads. */
  onStatus?:(status:PartyEventStatus)=>void;
  /** Reloads the saved game after the server granted or consumed something. */
@@ -65,7 +66,7 @@ export interface PartyEventLivePanelProps{
 
 /** The live Party Event: this week's story, the party's progress, the Day 8 finale and its
  * reward, the Sigil shop and the rankings. Renders nothing until the server opens the feature. */
-export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyRenown,api=partyEventsApi}:PartyEventLivePanelProps){
+export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyRenown,api=partyEventsApi,reduceMotion=false}:PartyEventLivePanelProps){
  const C=useGameTheme(),s=useMemo(()=>makePartyEventStyles(C),[C]),{gl,language}=usePartyEventText();
  const n=(value:number)=>formatLocalizedNumber(language,value);
  const mounted=useRef(true),working=useRef(false);
@@ -82,7 +83,7 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
  // The screen around the panel shows a summary and a dot from the same status.
  useEffect(()=>{if(status)onStatus?.(status);},[status,onStatus]);
  const load=useCallback(async()=>{
-  try{const next=await api.status();if(mounted.current){setStatus(next);setError('');}}catch(cause){fail(cause);}
+  try{const next=await api.status();if(mounted.current){setStatus(next);setError('');}return next.released;}catch(cause){if(mounted.current)setStatus(null);fail(cause);return false;}
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[api]);
  useEffect(()=>{mounted.current=true;void load();return()=>{mounted.current=false;};},[load]);
@@ -96,22 +97,24 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
  /** Runs one server action, then reloads what it may have changed. */
  const act=async(work:()=>Promise<unknown>,done?:string,touchesSave=false)=>{
   // The state is one render late: two taps in the same moment would both get through.
-  if(working.current)return;
+  if(working.current)return false;
   working.current=true;setBusy(true);setError('');setNotice('');
   try{
    await work();
    if(touchesSave)await Promise.resolve(onRewardsChanged?.()).catch(()=>{});
-   await load();
-   if(tab==='shop')setShop(await api.shop());
+   const open=await load();
+   if(open&&tab==='shop'&&mounted.current)setShop(await api.shop());
    if(mounted.current&&done)setNotice(gl(done));
+   return true;
   }catch(cause){
    fail(cause);
    // An answer that got lost may still have been done, so show what the server has now and keep the message.
    try{
     const next=await api.status();if(mounted.current)setStatus(next);
     if(touchesSave)await onRewardsChanged?.();
-    if(tab==='shop'){const now=await api.shop();if(mounted.current)setShop(now);}
+    if(next.released&&tab==='shop'){const now=await api.shop();if(mounted.current)setShop(now);}
    }catch{/* still no connection: the next tap tries again */}
+   return false;
   }finally{working.current=false;if(mounted.current)setBusy(false);}
  };
 
@@ -135,14 +138,14 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
  const size=status.party?.memberCount??0,target=partyEventTargetForSize(size);
 
  return <Panel flat style={s.panel}>
-  <PartyEventBanner {...shared} family={family} eyebrow={eyebrow} title={copy?gl(copy.name):gl('Party Events')} pitch={copy?gl(copy.pitch):undefined} chips={chips} sigils={shop?.sigils??status.sigils}/>
+  <PartyEventBanner {...shared} family={family} eyebrow={eyebrow} title={copy?gl(copy.name):gl('Party Events')} pitch={resting&&copy?gl(copy.pitch):undefined} chips={chips} sigils={shop?.sigils??status.sigils}/>
   <View style={s.tabs} accessibilityRole="tablist">{tabs.map(item=><Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:tab===item}} onPress={()=>openTab(item)} style={[s.tab,tab===item&&s.tabOn]}>
    <Text style={[s.tabText,tab===item&&s.tabTextOn]}>{gl(item==='event'?(status.test?'Event':resting?'Next event':'This week'):item==='shop'?'Sigil shop':'Rankings')}</Text></Pressable>)}</View>
   {error?<Text accessibilityRole="alert" style={s.error}>{error}</Text>:null}
   {notice?<Text accessibilityLiveRegion="polite" style={s.notice}>{notice}</Text>:null}
 
   {tab==='event'?<View style={s.body}>
-   {stepText?<PartyEventNextStepCard s={s} gl={gl} text={stepText}/>:null}
+   {stepText&&phase!=='startable'&&!(live&&event&&step.kind==='deliver_supplies')?<PartyEventNextStepCard s={s} gl={gl} text={stepText}/>:null}
    {live&&event?<PartyEventStageRoad s={s} gl={gl} stage={over||step.kind==='ready'||step.kind==='save_gear'?4:event.stage} progress={over?[1,1,1]:partyEventStageProgress(event)} family={event.family}/>:null}
 
    {resting?<>
@@ -161,7 +164,7 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
      </View>
     </View></>:null}
 
-   {status.test?<PartyEventTestTools {...shared} status={status} event={event} busy={busy} clock={clock} onAction={(action,day)=>event&&act(()=>api.testAction(event.eventId,action,day))}/>:null}
+   {status.test&&status.formationTestControlsAvailable!==false?<PartyEventTestTools {...shared} status={status} event={event} busy={busy} clock={clock} onAction={(action,day)=>event&&act(()=>api.testAction(event.eventId,action,day))}/>:null}
 
    {phase==='startable'?<View style={s.card}>
     <Text style={s.cardTitle}>{gl(status.test?'Choose a story and a difficulty':'Choose a difficulty')}</Text>
@@ -175,20 +178,21 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
       <View style={s.badge}><Text style={s.badgeText}>{gl(PARTY_EVENT_DIFFICULTY_BONUS[item])}</Text></View>
      </Pressable>;})}
     <Text style={s.warn}>{gl('The difficulty cannot be changed once the event starts.')}</Text>
-    <GameButton title={gl('Start on {difficulty}').replace('{difficulty}',gl(PARTY_EVENT_DIFFICULTY_COPY[difficulty].name))} loading={busy} disabled={busy} onPress={()=>act(()=>api.start(difficulty,status.test?story:undefined),'Event started. Your party can join now.')}/>
+    <GameButton title={gl('Start on {difficulty}').replace('{difficulty}',gl(PARTY_EVENT_DIFFICULTY_COPY[difficulty].name))} loading={busy} disabled={busy} onPress={()=>act(()=>api.start(difficulty,status.test?story:undefined,status.formationAvailable===true?"party-event-formation-v1":undefined),'Event started. Your party can join now.')}/>
    </View>:null}
 
    {phase==='joinable'&&event?<View style={s.card}>
     <Text style={s.strong}>{gl('Your party is running this event on {difficulty}.').replace('{difficulty}',gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name))}</Text>
     <GameButton title={gl('Join the event')} loading={busy} disabled={busy} onPress={()=>act(()=>api.enroll(event.eventId),'You joined the event.')}/></View>:null}
 
-   {live&&event?<PartyEventRunning {...shared} event={event} status={status} busy={busy} over={over} clock={clock} language={language} ownedCount={ownedCount}
+   {live&&event?<PartyEventRunning reduceMotion={reduceMotion} {...shared} event={event} status={status} busy={busy} over={over} clock={clock} language={language} ownedCount={ownedCount}
     onDonate={(orderId,quantity)=>act(()=>api.donate(orderId,quantity),'Supplies delivered.',true)}
     onPathVote={(day,slot)=>void act(()=>api.pathVote(event.eventId,day,slot),'Vote cast.')}
-    onRefreshLoadout={()=>act(async()=>{const result=await api.refreshLoadout();if(mounted.current)setNotice(gl(result.changed?'Gear saved for the finale.':'Your saved gear already matches what you have equipped.'));})}/>:null}
+    onStrategy={(order,revision)=>act(()=>api.saveStrategy(event.eventId,order,revision))}
+    onRefreshLoadout={(selection?:PartyEventLoadoutRequest)=>act(async()=>{const result=await api.refreshLoadout(selection);if(mounted.current)setNotice(gl(result.changed?'Gear saved for the finale.':'Your saved gear already matches what you have equipped.'));})}/>:null}
 
    {(phase==='reward_ready'||phase==='finished')&&event?<>
-    {event.finale?<PartyEventFinaleCard {...shared} event={event}/>:<Text style={s.copy}>{gl('This event ended without a finale.')}</Text>}
+    {event.finale?<PartyEventFinaleCard reduceMotion={reduceMotion} {...shared} event={event}/>:<Text style={s.copy}>{gl('This event ended without a finale.')}</Text>}
     {phase==='reward_ready'&&event.reward?<View style={s.card}>
      <Text style={s.cardTitle}>{gl(event.reward.pays===false?'Test event':event.reward.participationOnly?'Participation reward':'Choose your reward')}</Text>
      {event.reward.pays===false?null:event.reward.participationOnly?<Text style={s.meta}>{gl('You earned {points} Event Points. {full} or more earns a full reward cache.').replace('{points}',n(event.reward.personalPoints)).replace('{full}',String(PARTY_EVENT_FULL_REWARD_POINTS))}</Text>

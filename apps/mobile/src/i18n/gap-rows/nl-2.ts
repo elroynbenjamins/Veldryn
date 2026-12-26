@@ -1,6 +1,10 @@
 /** English source text to translation, read after gap-rows/nl.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Hub",
+ "No Guild Skill points remaining.":"Geen gildevaardigheidspunten meer.",
+ "Choose a Guild activity to learn more.":"Kies een gildeactiviteit voor meer informatie.",
+ "Use Members to return here.":"Ga via Leden terug naar dit scherm.",
  "A tonic is already prepared for this dungeon.":"Er is al een tonicum klaargemaakt voor deze kerker.",
  "Accept this contract first.":"Neem dit contract eerst aan.",
  "Active Supporter is required.":"Een actieve Supporter-status is vereist.",
@@ -1707,6 +1711,7 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Dit contract is verlopen.",
  "This contract reward was already claimed.":"De beloning van dit contract is al opgehaald.",
  "The account has reached its character claim limit for this objective.":"Het account heeft het maximale aantal personages bereikt dat dit doel kan ophalen.",
+ "Combat skill is at maximum level.":"De gevechtsvaardigheid heeft het maximumniveau bereikt.",
  "Both class skills are at maximum level.":"Beide klassevaardigheden zijn op het maximumniveau.",
  "Not gear":"Geen uitrusting",
  "This gear belongs to another class":"Deze uitrusting hoort bij een andere klasse",
@@ -5199,4 +5204,12 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Aardehuid",
  "Thundermark":"Dondermerk",
  "Critical Chance":"Kritieke kans",
+ "Refresh Party Event status before trying another test action.":"Vernieuw de status van het groepsevenement voordat je nog een testactie probeert.",
+ "Party formation status changed. Refresh it.":"De status van de groepsopstelling is gewijzigd. Vernieuw deze.",
+ "Could not confirm Party formation action.":"De actie voor de groepsopstelling kon niet worden bevestigd.",
+ "{rate} avg. per eligible recipe":"Gemiddeld {rate} per geldig recept",
+ "{rate}% chance per eligible recipe":"{rate}% kans per geldig recept",
+ "Bonus event caches are unavailable for this event.":"Extra evenementkisten zijn niet beschikbaar voor dit evenement.",
+ "Open spots only":"Alleen vrije plekken",
+ "Crafting":"Crafting",
 };

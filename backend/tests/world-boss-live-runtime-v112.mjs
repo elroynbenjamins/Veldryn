@@ -19,6 +19,7 @@ const require=createRequire(import.meta.url);
 const built='../dist/online/backend/';
 const {createWorldBossLiveRuntimeV112,applyWorldBossGrantV112,worldBossSuggestedWorldHpV112}=require(built+'online/world-boss-runtime-live-v112.js');
 const {wbAccountState}=require(built+'online/tests/world-boss-fixtures-v112.js');
+const {purchaseWorldSigilItemV108,creditWorldSigilsV108}=require(built+'src/server/combat/v2/world-boss-sigil-shop-v108.js');
 const {openWorldBossChestV108}=require(built+'src/server/combat/v2/world-boss-chest-opening-v108.js');
 const migration=readFileSync(new URL('../supabase/migrations/20261224170100_world_boss_runtime_v110.sql',import.meta.url),'utf8');
 
@@ -192,15 +193,36 @@ try{
  assert.equal((await saveOf(A)).revision,revision,'nothing is delivered twice');
  assert.equal(Number((await one('select count(*)::int as n from world_boss_v110.grants where delivered_at is null')).n),0);
 
- // 7. World Sigils buy from the shop, and the purchase reaches the bank.
- const wallet=(await ok(A,{action:'overview'})).walletBalance;
- assert.ok(wallet>=15,'three attempts and donations earn enough Sigils for a crate ('+wallet+')');
+ // 7. Collection-only live shop: legacy utility receipt accepted before withdrawal remains deliverable once.
+ const beforeCollection=await ok(A,{action:'overview'}),wallet=beforeCollection.walletBalance;
+ assert.deepEqual(beforeCollection.shop.utility,[]);assert.deepEqual(beforeCollection.shop.archive,[]);
+ assert.equal(beforeCollection.shop.featured.length,4);assert.ok(wallet>=15);
  const mossBefore=held((await saveOf(A)).state,'MOSS_FIBER');
+ const legacyAccepted=await runtime.store.transaction({eventId:E,accountId:A},async tx=>{
+  const before=await tx.wallet(),bought=purchaseWorldSigilItemV108({wallet:before,window:{eventId:E,featuredBossId:'hollowroot',opensAtMs:START,closesAtMs:END+14*24*HOUR},nowMs:clock.now,requestId:'request-a-buy-1',itemId:'WBS_BASIC_SUPPLY_CRATE',optionId:'moss_fiber'});
+  await tx.putWallet(bought.wallet);await tx.enqueueGrant('shop:'+A+':request-a-buy-1',{kind:'shop',grant:bought.receipt.grant});return bought.receipt;
+ });
  const bought=await ok(A,{action:'buy',requestId:'request-a-buy-1',itemId:'WBS_BASIC_SUPPLY_CRATE',optionId:'moss_fiber'});
- assert.equal(bought.balance,wallet-15);assert.equal(bought.delivered,true);
+ assert.equal(bought.repeated,true);assert.deepEqual(bought.receipt,legacyAccepted);assert.equal(bought.balance,wallet-15);assert.equal(bought.delivered,true);
  assert.equal(held((await saveOf(A)).state,'MOSS_FIBER'),mossBefore+40);
  assert.equal((await ok(A,{action:'buy',requestId:'request-a-buy-1',itemId:'WBS_BASIC_SUPPLY_CRATE',optionId:'moss_fiber'})).repeated,true);
- assert.equal(held((await saveOf(A)).state,'MOSS_FIBER'),mossBefore+40,'a repeated purchase is delivered once');
+ assert.equal(held((await saveOf(A)).state,'MOSS_FIBER'),mossBefore+40,'an old purchase still delivers once');
+ assert.deepEqual(await call(A,{action:'buy',requestId:'request-a-buy-1',itemId:'WBS_BONDSTONE'}),{ok:false,code:'world_sigil_shop_v108_request_reused'});
+ for(const [i,itemId] of ['WBS_BASIC_SUPPLY_CRATE','WBS_ADVANCED_RESOURCE_CRATE','WBS_COMPANION_ESSENCE_CACHE','WBS_BONDSTONE'].entries()){
+  assert.deepEqual(await call(A,{action:'buy',requestId:'retired-utility-'+i,itemId,optionId:i===0?'moss_fiber':i===1?'wolf_pelt':null}),{ok:false,code:'world_sigil_shop_v108_closed'});
+ }
+ assert.equal((await ok(A,{action:'overview'})).walletBalance,wallet-15);
+ // Synthetic historical earnings only in this disposable fixture, to exercise the exact collection price.
+ await runtime.store.transaction({eventId:E,accountId:A},async tx=>{let w=await tx.wallet();w=creditWorldSigilsV108(w,'fixture-earlier-1',100);w=creditWorldSigilsV108(w,'fixture-earlier-2',100);await tx.putWallet(w);});
+ const collectionBalance=(await ok(A,{action:'overview'})).walletBalance;
+ const collect=await ok(A,{action:'buy',requestId:'collection-buy-1',itemId:'WBS_HOLLOWROOT_BORDER'});
+ assert.equal(collect.balance,collectionBalance-180);assert.equal(collect.delivered,true);
+ assert.ok((await saveOf(A)).state.account.unlockedProfileBorderIds.includes('WBS_HOLLOWROOT_BORDER'));
+ assert.equal((await ok(A,{action:'buy',requestId:'collection-buy-1',itemId:'WBS_HOLLOWROOT_BORDER'})).repeated,true);
+ const collectedView=await ok(A,{action:'overview'});assert.equal(collectedView.walletBalance,collectionBalance-180);
+ assert.equal(collectedView.shop.featured.find(o=>o.item.itemId==='WBS_HOLLOWROOT_BORDER').state,'owned');
+ assert.deepEqual(await call(A,{action:'buy',requestId:'collection-buy-2',itemId:'WBS_HOLLOWROOT_BORDER'}),{ok:false,code:'world_sigil_shop_v108_owned'});
+ assert.deepEqual(await call(A,{action:'buy',requestId:'collection-wrong-boss',itemId:'WBS_SUNSCAR_PET'}),{ok:false,code:'world_sigil_shop_v108_preview_only'});
 
  // 8. Rankings carry both accounts under their character names.
  const board=await ok(A,{action:'rankings',board:'damage'});
@@ -216,6 +238,33 @@ try{
  assert.equal(season.totalRanked,2);assert.equal(season.viewer.creditedDamage,board.viewer.creditedDamage+1000000);
  assert.equal(season.viewer.displayName,a.character.name);assert.equal(season.viewer.attempts,6);assert.equal(season.viewer.party.length,2);
  assert.equal(season.top[1].creditedDamage,board.top[1].creditedDamage);
+ // The opt-in modern board carries only live public social identity + score. Old clients retain their original wire.
+ await db.exec(`alter table public.characters add column created_at timestamptz not null default now();
+ create table public.player_profiles(account_id uuid primary key,social_name text,display_name text);
+ create table public.player_profile_extensions(account_id uuid primary key,visibility text);
+ create table public.player_blocks(blocker_id uuid,blocked_id uuid);
+ create table public.guild_members(account_id uuid,guild_id uuid);
+ create function public.guild_identities(p_account_ids uuid[]) returns table(account_id uuid,guild_tag text,guild_tag_color_id text,player_name_style jsonb)
+ language sql stable as $$ select id,'ARC'::text,'tag_gold'::text,'{"mode":"solid","solidColor":"#61C7FF","animation":"none"}'::jsonb from unnest(p_account_ids) id
+ where nullif(current_setting('request.jwt.claim.sub',true),'') is not null $$;`);
+ await db.query('insert into public.player_profiles values($1,$2,$2),($3,$4,$4)',[A,'A Social',B,'B Social']);
+ const publicDamage=await ok(A,{action:'rankings',board:'damage',presentation:'wb_public_ranks_v114'});
+ assert.equal(publicDamage.schema,'wb_public_ranks_v114');assert.equal(publicDamage.top[0].displayName,'A Social');
+ assert.equal(publicDamage.viewer.nameStyle.solidColor,'#61C7FF');assert.equal(publicDamage.viewer.guildTag,'ARC');
+ assert.equal(publicDamage.top[1].displayName,'B Social');assert.doesNotMatch(JSON.stringify(publicDamage),/accountId|party/);
+ const publicSeason=await ok(A,{action:'rankings',board:'season',presentation:'wb_public_ranks_v114'});
+ assert.equal(publicSeason.viewer.creditedDamage,season.viewer.creditedDamage);assert.equal(publicSeason.viewer.displayName,'A Social');
+ assert.deepEqual(await ok(A,{action:'rankings',board:'damage'}),board);
+ for(let i=0;i<30;i++){
+  const id='90000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),score=board.viewer.creditedDamage+1000+i;
+  await db.query('insert into world_boss_v110.rankings(event_id,account_id,display_name,attempts,credited_damage,impact,best_attempt_damage,reached_at_ms) values($1,$2,$3,1,$4,1,$4,$5)',[E,id,'Fixture '+i,score,START+i]);
+ }
+ const top25=await ok(A,{action:'rankings',board:'damage',limit:50,presentation:'wb_public_ranks_v114'});
+ assert.equal(top25.top.length,25);assert.equal(top25.viewer.rank,31);assert.equal(top25.viewer.creditedDamage,board.viewer.creditedDamage);
+ assert.ok(top25.aroundViewer.some(r=>r.isViewer));assert.doesNotMatch(JSON.stringify(top25),/accountId|party/);
+ const legacyPage=await ok(A,{action:'rankings',board:'damage',limit:50});assert.equal(legacyPage.top.length,32);assert.equal(legacyPage.viewer.rank,31);
+
+
  assert.deepEqual(await call(A,{action:'rankings',board:'impact'}),{ok:false,code:'world_boss_v109_invalid_board'});
 
  // 9. Gathering equipment and cosmetics land where the game reads them.
@@ -334,5 +383,151 @@ try{
   console.error=quiet;
   await db.exec('drop trigger refuse_save on public.online_game_states;drop function public.refuse_save();');
  }
- console.log('world-boss-live-runtime-v112: PASS (party of 4 with companions, one tonic, supplies, chests, shop, rankings on PGlite)');
+ // 13. Personal setup: distinct owned companions, selected bags plus bank, no activity/mission mutations.
+ {
+  const personalEvent='EVT_PERSONAL_V113';
+  const account='44444444-4444-4444-8444-444444444444';
+  const source=wbAccountState('hollowroot',[{classId:'IRONWARDEN',companionId:'UNIT_001'},{classId:'WAYFINDER',companionId:'UNIT_002'},{classId:'DAWNKEEPER',companionId:'UNIT_003'}]);
+  const ids=[source.character.id,...source.otherCharacters.map(entry=>entry.character.id)];
+  const ward='GREATER_WARD_TONIC';
+  source.inventory.stacks.push({itemId:ward,quantity:1});source.bank.stacks.push({itemId:ward,quantity:1});
+  source.otherCharacters[1].inventory.stacks.push({itemId:ward,quantity:9});
+  source.account.companionAssignments=[{assignmentId:'old-trip',companionIds:['UNIT_001'],status:'active'}];
+  source.scoutingCustody={reservedCompanionIds:['UNIT_002']};
+  source.activity={kind:'combat',targetId:'MOSS_RAT',startedAtMs:1,lastClaimAtMs:1};
+  source.otherCharacters[0].activity={kind:'mining',targetId:'COPPER_ORE',startedAtMs:1,lastClaimAtMs:1};
+  for(const id of ids)await db.query('insert into public.characters values($1,$2)',[id,account]);
+  await db.query('insert into public.character_wallets(character_id,gold) values($1,$2)',[ids[0],source.character.gold??0]);
+  await db.query('insert into public.online_game_states(account_id,character_id,revision,state) values($1,$2,7,$3::jsonb)',[account,ids[0],JSON.stringify(source)]);
+  await runtime.store.addEvent({eventId:personalEvent,bossId:'hollowroot',startsAtMs:clock.now-1000,endsAtMs:clock.now+HOUR,worldMaxHp,shopClosesAtMs:clock.now+2*HOUR});
+  const initial=await ok(account,{action:'overview',eventId:personalEvent,partyIds:ids.slice(0,2)});
+  assert.equal(initial.preparation.personalSetupVersion,'wb_personal_v113');
+  assert.equal(initial.preparation.personalRoster.length,3);
+  assert.equal(initial.preparation.personalTonics.find(t=>t.itemId===ward).quantity,2,'excluded character bag is not offered');
+  assert.equal(initial.preparation.personalTonics.find(t=>t.itemId===ward).bagQuantity,1);
+  assert.equal(initial.preparation.personalTonics.find(t=>t.itemId===ward).bankQuantity,1);
+  const setup={schema:'wb_personal_v113',fighters:ids.slice(0,2).map((id,i)=>({characterId:id,loadoutId:null,companionId:'UNIT_00'+(i+1),tonicItemId:ward}))};
+  const command=(requestId,personalSetup=setup)=>({action:'attack',eventId:personalEvent,requestId,personalSetup});
+  const baseline=await saveOf(account);
+  for(const [suffix,invalid] of [
+   ['dupe',{...setup,fighters:[setup.fighters[0],{...setup.fighters[1],companionId:'UNIT_001'}]}],
+   ['missing',{...setup,fighters:[setup.fighters[0],{...setup.fighters[1],companionId:''}]}],
+   ['unowned',{...setup,fighters:[setup.fighters[0],{...setup.fighters[1],companionId:'UNIT_024'}]}],
+   ['build',{...setup,fighters:[setup.fighters[0],{...setup.fighters[1],loadoutId:'forged-loadout'}]}],
+  ])assert.equal((await call(account,command('personal-invalid-'+suffix,invalid))).ok,false);
+  assert.equal((await call(account,{...command('personal-invalid-mixed'),tonicItemId:ward})).ok,false);
+  assert.deepEqual(await saveOf(account),baseline,'refusals never spend or mutate saves');
+  const first=await ok(account,command('personal-first-one'));
+  assert.equal(first.replay.tonicItemId,null);
+  assert.deepEqual(first.replay.party.map(p=>p.tonicItemId),[ward,ward]);
+  assert.deepEqual(first.replay.party.map(p=>p.companionId),['UNIT_001','UNIT_002']);
+  assert.ok(first.replay.ledger.every(p=>p.companionAssists>0),'mission-active companions actually assisted');
+  for(const row of first.replay.ledger){
+   assert.ok(row.companionContribution,'verified companion attribution present');
+   const events=first.replay.events.filter(e=>e.actorId===row.characterId&&e.type.startsWith('companion_'));
+   const total=type=>events.filter(e=>e.type===type).reduce((sum,e)=>sum+(e.amount??0),0);
+   assert.ok(Math.abs(row.companionContribution.damage-total('companion_strike'))<=events.length,'active assist damage follows logged events only');
+   assert.ok(Math.abs(row.companionContribution.healing-total('companion_heal'))<=events.length);
+   assert.ok(Math.abs(row.companionContribution.shieldGranted-total('companion_shield'))<=events.length);
+  }
+  const paid=await saveOf(account);
+  assert.equal(paid.revision,baseline.revision+1,'all tonics spend in one save revision');
+  assert.equal(held(paid.state,ward),9,'exactly two consumed; unselected character untouched');
+  assert.deepEqual(paid.state.otherCharacters[1].inventory,baseline.state.otherCharacters[1].inventory);
+  assert.deepEqual(paid.state.activity,baseline.state.activity);assert.deepEqual(paid.state.otherCharacters[0].activity,baseline.state.otherCharacters[0].activity);
+  assert.deepEqual(paid.state.account.companionAssignments,baseline.state.account.companionAssignments);
+  assert.deepEqual(paid.state.scoutingCustody,baseline.state.scoutingCustody);
+  assert.deepEqual(paid.state.character.equipment,baseline.state.character.equipment);
+  const repeat=await ok(account,{action:'attack',eventId:personalEvent,requestId:'personal-first-one'});
+  assert.equal(repeat.repeated,true);assert.deepEqual(repeat.receipt,first.receipt);assert.deepEqual(await saveOf(account),paid);
+  assert.equal((await call(account,command('personal-no-stock'))).ok,false);
+  assert.deepEqual(await saveOf(account),paid,'insufficient selected stock is atomic');
+  // CAS: a changed save revision between freezing and reservation cannot charge the old setup.
+  const {attackWorldBossV109}=require(built+'src/server/combat/v2/world-boss-service-v109.js');
+  const commandBase={accountId:account,eventId:personalEvent,characterIds:ids.slice(0,2),tonicItemId:null,personalSetup:setup};
+  await db.query("update public.online_game_states set state=jsonb_set(state,'{bank,stacks}',state#>'{bank,stacks}'||$2::jsonb),revision=revision+1 where account_id=$1",[account,JSON.stringify([{itemId:ward,quantity:2}])]);
+  const funded=await saveOf(account);
+  const racedPorts={...runtime.ports,freezeRoster:async input=>{const frozen=await runtime.ports.freezeRoster(input);await db.query('update public.online_game_states set revision=revision+1 where account_id=$1',[account]);return frozen;}};
+  await assert.rejects(()=>attackWorldBossV109(racedPorts,{...commandBase,requestId:'personal-stale'}),/world_boss_v112_save_moved/);
+  assert.equal(held((await saveOf(account)).state,ward),held(funded.state,ward));
+  assert.equal((await ok(account,{action:'overview',eventId:personalEvent})).pendingRequestId,null);
+  // A reserved fight that cannot run refunds both units, once, to the shared bank.
+  const brokenPorts={...runtime.ports,fight:async()=>{throw Error('world_boss_v112_unknown_roster_snapshot');}};
+  await assert.rejects(()=>attackWorldBossV109(brokenPorts,{...commandBase,requestId:'personal-refund'}),/attempt_released/);
+  const reservedRefund=await one("select grant_doc from world_boss_v110.grants where event_id=$1 and account_id=$2 and grant_key like 'refund:%'",[personalEvent,account]);
+  assert.deepEqual(reservedRefund.grant_doc,{kind:'refund',itemId:ward,quantity:2});
+  const returned=await ok(account,{action:'overview',eventId:personalEvent});
+  assert.equal(returned.deliveredRewards,1);assert.equal(held((await saveOf(account)).state,ward),held(funded.state,ward));
+  assert.equal((await ok(account,{action:'overview',eventId:personalEvent})).deliveredRewards,0);
+  // Three fighters may choose different tonics, or fight without one. Preserve the legacy dungeon lock.
+  const triple={...setup,fighters:[...setup.fighters.map(f=>({...f,tonicItemId:null})),{characterId:ids[2],companionId:'UNIT_003',loadoutId:null,tonicItemId:null}]};
+  const runId='77777777-7777-4777-8777-777777777777';
+  await db.query("insert into public.expedition_runs(id,status) values($1,'active')",[runId]);
+  await db.query("insert into public.expedition_run_members(run_id,character_id,account_id,member_kind) values($1,$2,$3,'human')",[runId,ids[2],account]);
+  await db.query("insert into public.coop_account_reservations values($1,$2,'run')",[account,runId]);
+  assert.equal((await call(account,command('personal-dungeon',triple))).ok,false);
+  await db.query('delete from public.coop_account_reservations where account_id=$1',[account]);
+  const three=await ok(account,command('personal-three',triple));assert.equal(three.replay.party.length,3);
+  assert.deepEqual(three.replay.party.map(p=>p.tonicItemId),[null,null,null]);
+ }
+ // V116: a new normal event is open for both commands, and snapshots survive camp changes and expiry.
+ {
+  const {attackWorldBossV109}=require(built+'src/server/combat/v2/world-boss-service-v109.js');
+  const day=24*HOUR, last=(await one('select max(shop_closes_at_ms)::text as last from world_boss_v110.events')).last;
+  let start=Math.ceil(Math.max(Number(last),clock.now)/day)*day;
+  while(new Date(start).getUTCDay()!==1) start+=day;
+  const end=start+14*day, F='FLEXIBLE_TEST', NEXT='FLEXIBLE_NEXT';
+  await db.exec("create table public.ops_remote_config(config_key text primary key,enabled boolean,current_value jsonb)");
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261226115540_world_boss_flexible_schedule_v116.sql',import.meta.url),'utf8'));
+  await runtime.store.addEvent({eventId:F,bossId:'hollowroot',startsAtMs:start,endsAtMs:end,shopClosesAtMs:end,worldMaxHp:1});
+  await runtime.store.addEvent({eventId:NEXT,bossId:'sunscar',startsAtMs:end,endsAtMs:end+14*day,shopClosesAtMs:end+14*day,worldMaxHp});
+  await db.query("update world_boss_v110.events set camp_goals='{\"tier1At\":1,\"tier2At\":2}' where event_id=$1",[F]);
+  await db.query("update public.online_game_states set state=jsonb_set(state,'{bank,stacks}',state#>'{bank,stacks}'||$2::jsonb) where account_id=$1",[B,JSON.stringify([{itemId:'IRONWOOD_LOG',quantity:60},{itemId:'ASTER_IRON_INGOT',quantity:10}])]);
+  const cmd={accountId:A,eventId:F,characterIds:partyIds.slice(0,2)};
+  const donate={action:'donate',eventId:F,requestId:'flex-donate-1',track:'fortifications'};
+  clock.now=start-1;
+  assert.equal((await call(A,{action:'attack',eventId:F,requestId:'flex-early'})).ok,false);
+  assert.equal((await call(B,donate)).ok,false);
+  clock.now=start;
+  assert.equal((await ok(A,{action:'overview'})).eventId,F);
+  const pauseFight=command=>{
+   let seen,resume; const captured=new Promise(resolve=>{seen=resolve}), wait=new Promise(resolve=>{resume=resolve});
+   const running=attackWorldBossV109({...runtime.ports,fight:async input=>{seen(input);await wait;return runtime.ports.fight(input);}},command);
+   return {captured:Promise.race([captured,running.then(()=>{throw Error('fight did not pause')})]),resume,running};
+  };
+  const fight=pauseFight({...cmd,requestId:'flex-attack-1'});
+  assert.equal((await fight.captured).campLevels.fortifications,0);
+  assert.equal((await ok(B,donate)).campLevels.fortifications,1);
+  assert.equal((await ok(B,donate)).repeated,true);
+  fight.resume(); const first=await fight.running;
+  assert.equal(first.receipt.killingBlow,true);
+  const later=pauseFight({...cmd,requestId:'flex-attack-2'});
+  assert.equal((await later.captured).campLevels.fortifications,1);
+  later.resume(); assert.equal((await later.running).receipt.residualEcho,true);
+  await runtime.store.transaction({eventId:F,accountId:A},async tx=>{let wallet=await tx.wallet();for(let n=0;n<3;n++)wallet=creditWorldSigilsV108(wallet,'fixture-flex-collection-'+n,100);await tx.putWallet(wallet);});
+  const buy={action:'buy',eventId:F,requestId:'flex-collection',itemId:'WBS_HOLLOWROOT_PET'};
+  const bought=await ok(A,buy);
+  clock.now=end-1;
+  const lastFight=pauseFight({...cmd,requestId:'flex-attack-3'});
+  assert.equal((await lastFight.captured).campLevels.fortifications,1);
+  clock.now=end;
+  lastFight.resume(); const third=await lastFight.running;
+  assert.equal(third.receipt.residualEcho,true);assert.equal(third.receipt.attemptsLeft,0);
+  assert.deepEqual((await attackWorldBossV109(runtime.ports,{...cmd,requestId:'flex-attack-3'})).receipt,third.receipt);
+  assert.equal((await call(A,{action:'attack',eventId:F,requestId:'flex-expired'})).ok,false);
+  assert.equal((await call(B,{...donate,requestId:'flex-expired-donate'})).ok,false);
+  const next=await ok(A,{action:'overview'});
+  assert.equal(next.eventId,NEXT);assert.equal(next.attemptsLeft,3);
+  const old=next.earlier.find(e=>e.eventId===F);
+  assert.ok(old&&old.chests.length>0,'earlier chests remain collectable');
+  const opened=await ok(A,{action:'open_chest',eventId:F,sourceKeys:[old.chests[0].sourceKey]});
+  assert.equal(opened.delivered,true);
+  const repeatedBuy=await ok(A,buy);
+  assert.equal(repeatedBuy.repeated,true);assert.deepEqual(repeatedBuy.receipt,bought.receipt);
+  assert.equal((await call(A,{...buy,requestId:'flex-expired-buy',itemId:'WBS_HOLLOWROOT_PET'})).ok,false);
+
+  const rank=await one('select attempts from world_boss_v110.rankings where event_id=$1 and account_id=$2',[F,A]);
+  assert.equal(rank.attempts,3);
+ }
+ console.log('world-boss-live-runtime-v112: PASS (legacy plus V113 personal setup, two/three fighters, atomic shared selected stock, retry, refund, CAS, missions and dungeon lock on PGlite)');
 }finally{await db.close();}

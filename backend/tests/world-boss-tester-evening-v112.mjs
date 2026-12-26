@@ -9,6 +9,7 @@ import {createRequire} from 'node:module';
 import {PGlite} from '@electric-sql/pglite';
 const require=createRequire(import.meta.url),built='../dist/online/backend/';
 const {createWorldBossLiveRuntimeV112}=require(built+'online/world-boss-runtime-live-v112.js');
+const {buyWorldSigilItemV109}=require(built+'src/server/combat/v2/world-boss-service-v109.js');
 const {wbAccountState}=require(built+'online/tests/world-boss-fixtures-v112.js');
 const {TESTER_GATE_SQL_V1,LIVE_MODE_GATE_KEYS_V1,parseTesterGateV1,testerGateAllowsV1,testerGateTestingV1}=require(built+'online/tester-gate-v1.js');
 const sql=path=>readFileSync(new URL('../supabase/'+path,import.meta.url),'utf8');
@@ -113,8 +114,18 @@ try{
  // Chests and shop.
  const opened=await ok(A,{action:'open_chest',eventId:E,sourceKeys:over.chests.map(c=>c.sourceKey)});
  assert.equal(opened.receipts.length,over.chests.length);assert.equal(opened.delivered,true);
- const moss=held(await saveOf(A),'MOSS_FIBER'),bought=await ok(A,{action:'buy',requestId:'evening-buy-1',itemId:'WBS_BASIC_SUPPLY_CRATE',optionId:'moss_fiber'});
+ // Model a purchase accepted by the real pre-V115 service before it reached the save.
+ // V115 has no schema change and the live runtime is never switched back to Supplies.
+ const moss=held(await saveOf(A),'MOSS_FIBER'),purchase={eventId:E,requestId:'evening-buy-1',itemId:'WBS_BASIC_SUPPLY_CRATE',optionId:'moss_fiber'};
+ const accepted=await buyWorldSigilItemV109({...runtime.ports,collectionOnlyShop:false},{accountId:A,...purchase});
+ assert.equal(accepted.repeated,false);assert.equal(held(await saveOf(A),'MOSS_FIBER'),moss,'accepted legacy grant remains pending delivery');
+ const bought=await ok(A,{action:'buy',...purchase});
+ assert.equal(bought.repeated,true);assert.deepEqual(bought.receipt,accepted.receipt);assert.equal(bought.balance,accepted.balance);
  assert.equal(bought.delivered,true);assert.equal(held(await saveOf(A),'MOSS_FIBER'),moss+40);
+ const delivered=await saveOf(A);
+ assert.equal((await ok(A,{action:'buy',...purchase})).repeated,true);assert.deepEqual(await saveOf(A),delivered,'exact replay delivers only once');
+ assert.deepEqual(await call(A,{action:'buy',...purchase,requestId:'evening-buy-new'}),{ok:false,code:'world_sigil_shop_v108_closed'});
+ assert.deepEqual(await saveOf(A),delivered,'a retired new purchase cannot change the save');
 
  // Every change of a save is in the test ledger; what the mode keeps itself is removed by its cleanup function.
  if(shared){

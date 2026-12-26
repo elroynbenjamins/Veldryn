@@ -33,9 +33,14 @@ export const SPECIALIZATIONS_V2:readonly SpecializationV2[]=Object.entries(CLASS
     capstoneId:capstoneIdV2(classId as ClassIdV2,capstone),
   }))
 );
-export const SKILLS_V2:readonly ActiveSkillV2[]=SKILL_IDENTITIES_V2.map((s)=>{
+// Keep the authored identity order stable (variants and descriptions are keyed
+// to it). The unlock/display order starts with the offensive support technique.
+const unlockIndexV2=(s:SkillIdentityV2)=>{
   const index=SKILL_CONCEPT_IDENTITY_V2[CLASS_NAMES_V2[s.classId] as keyof typeof SKILL_CONCEPT_IDENTITY_V2].a.findIndex(a=>a[0]===s.name);
-  const unlockLevel=[1,1,10,20,30,40][index];
+  return (s.classId==='DAWNKEEPER'||s.classId==='STONECALLER')&&index<3?2-index:index;
+};
+export const SKILLS_V2:readonly ActiveSkillV2[]=Object.keys(CLASS_NAMES_V2).flatMap(classId=>SKILL_IDENTITIES_V2.filter(s=>s.classId===classId).sort((a,b)=>unlockIndexV2(a)-unlockIndexV2(b))).map((s)=>{
+  const unlockLevel=[1,1,10,20,30,40][unlockIndexV2(s)];
   return {id:s.id,classId:s.classId,unlockLevel,defaultVariantId:s.variants[0].id,variantIds:s.variants.map(v=>v.id)};
 });
 export const PASSIVES_V2:readonly PassiveNodeV2[]=Object.entries(CLASS_NAMES_V2).flatMap(([classId,name])=>{

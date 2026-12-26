@@ -68,7 +68,7 @@ for(const label of ['Home','PvE','Roster','Activities','Hall','Chat','Manage'])o
 ok(screen.includes("onlineSection==='Roster'?")&&screen.includes('cloneElement(onlineManagement'),'Roster tab must render authoritative Guild management');
 ok(screen.includes("onlineSection==='Hall'?<View")&&screen.includes('cloneElement(onlineHall')&&hall.includes("['Overview','Construction','Bank','Shop','Legacy']")&&hall.includes("section==='Shop'")&&!hall.includes("section==='Skills'?"),'Guild Hall must expose Shop directly without duplicating the Skills screen');
 ok(screen.includes('<OnlineGuildMusterPanel onOpenRaid={')&&screen.includes("onlineSection==='PvE'?(isValidElement")&&screen.includes('cloneElement(onlinePve,{headerHelp:headerGuide,raidScope:JSON.stringify('),"Guild navigation must preserve Muster and a dedicated PvE destination");
-ok(screen.includes("onlineSection==='Manage'?<View")&&screen.includes('{onlineCustomize}'),'Manage must preserve member Guild appearance customization');
+ok(screen.includes("onlineSection==='Manage'?<View")&&screen.includes('cloneElement(onlineCustomize,{onDirtyChange:setAppearanceDirty,onAppearanceSaved:refreshAppearance,onSavingChange:setAppearanceSaving}'),'Manage must preserve member Guild appearance customization');
 ok(!screen.includes('{onlineDirectory}')&&!screen.includes('Directory & Creation'),'Joined members must not be offered guild creation inside Guild management');
 ok(screen.includes('title={st("Guild Appearance")}'),'Manage must keep a clear identity hierarchy');
 ok(screen.includes("guildMembership==='none'")&&screen.includes('<GuildDiscoveryFlow onJoined=')&&screen.includes('setGuildTourJustJoined(true)')&&screen.includes('reloadGuildMembership()'),'Nonmembers must only see the dedicated recruitment flow');
@@ -76,7 +76,7 @@ ok(screen.includes('myGuild()')&&screen.includes("guildMembership==='loading'"),
 ok(discovery.includes("searchOnlineGuilds(search,filter)")&&discovery.includes('Search Guild name or TAG'),'Discovery must search server-side by name or TAG');
 ok(discovery.includes('Create Guild')&&discovery.includes('guildTagAvailability')&&discovery.includes('requestGuildMembership'),'Discovery must support live guild creation and recruitment');
 ok(discovery.includes('respondGuildInvitation')&&discovery.includes('Application sent'),'Invitations and pending applications must have clear states');
-ok(screen.includes('<GuildNavigation value={onlineSection}')&&navigation.includes("GuildPrimarySection='Home'|'PvE'|'Activities'|'Hall'|'Progress'")&&navigation.includes('destinations.map(item=>'),'Member navigation must expose five focused destinations in GuildNavigation');
+ok(screen.includes('<GuildNavigation value={onlineSection}')&&navigation.includes("GuildPrimarySection='Home'|'Hall'|'Activities'|'PvE'|'Roster'")&&navigation.includes('destinations.map(item=>'),'Member navigation must expose five focused destinations in GuildNavigation');
 ok(screen.includes("root:{padding:spacing.md,gap:10"),'Online Guild shell must remain compact');
 ok(discovery.includes('<GuildBoardHero title={tr("Find your people")}')&&discovery.includes('<GuildBoardHero title={tr("Found a new Guild")}')&&!discovery.includes('<GuildBoardHero title={selected.name}'),
  'Guild onboarding, previews and creation must use the existing Guild Plaza artwork rather than unrelated placeholder images');
@@ -94,7 +94,7 @@ ok(memberIdentity.includes('myGuild,guildDetails,ownGuildMemberCount')&&memberId
  'Member home must show real Guild identity, membership count and crest');
 ok(memberIdentity.includes('useGameTheme')&&memberIdentity.includes('C.panelRaised')&&memberIdentity.includes('C.accentSurface')===false,
  'Member identity must use shared theme surfaces and color tokens');
-ok(screen.includes('<GuildMemberIdentity onRoster=')&&screen.includes('<GuildHomeActions summary=')&&homeActions.includes('onPress={onRoster}')&&homeActions.includes("{title:'Token Shop',action:onShop}"),
+ok(screen.includes('<GuildIdentityHeader guildId=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('onRoster={()=>confirmAppearanceLeave(()=>goMembers())}')&&homeActions.includes("title:st('Token Shop'),action:onShop"),
  'Guild Home must prioritize the real Guild identity, preserve Roster access and move Shop to secondary actions');
 ok(read('src/components/GuildWeekBoard.tsx').includes("goalGrid:{flexDirection:'row',flexWrap:'wrap',gap:8}")&&read('src/components/GuildWeekBoard.tsx').includes("goal:{flexGrow:1,flexBasis:'45%',minWidth:140"),
  'Guild weekly cards must remain a readable, responsive two-column mobile layout');
@@ -112,13 +112,16 @@ ok(memberIdentity.includes('details.member_count??await ownGuildMemberCount'),'H
 ok(discovery.includes('invite.memberCount>=invite.memberCap')&&discovery.includes("guildPolicy(selected)==='FULL'"),'Full Guild invitations and joins must not offer an active accept action');
 ok(management.includes('accept&&members.length>=guild.member_cap')&&management.includes('disabled={busy||members.length>=guild.member_cap}'),'Full Guilds must reject application approval in both the handler and UI');
 ok(guildBrowser.includes('disabled={busy||full||')&&guildBrowser.includes('guild.member_count>=guild.member_cap'),'Legacy directory must block joining full Guilds');
-ok(screen.includes("onlineSection==='Home'?<GuildOnlineHome")&&screen.includes("onlineSection==='Roster'?"),'Home and Roster should remount and fetch fresh details when revisited after a Guild Skill upgrade');
+ok(screen.includes("onlineSection==='Home'?<GuildOnlineHome")&&screen.includes("onlineSection==='Roster'?"),'Hub and Roster remain separate scoped destinations while the guild identity stays persistent');
 ok(management.includes('Search Guild members')&&management.includes('members.filter(member=>')&&management.includes('<GameTextInput'),
  'Guild roster search must use the shared theme-aware input and filter the authoritative roster');
 ok(management.includes("view==='Safety'&&leadership")&&management.includes("Number(leadership.inactiveDays??0)>=7"),'Succession safety must stay in the explicit Membership view and emphasize only threshold warnings');
 
+ok(customization.includes('function AppearanceEditor(')&&customization.includes('accessibilityState={{expanded}}')&&customization.includes("const [editor,setEditor]"),'Appearance keeps a single focused editor behind the preview');
+ok(customization.includes('setGuild({...guild,tag:result.tag})')&&customization.includes('setTag(pendingTag)'),'Saving one edit must not erase the other unsaved draft');
+ok(pve.indexOf("st('Milestone rewards')")<pve.indexOf('<ContributionScores row={row}'),'Claimable Raid rewards precede score details');
 ok(customization.includes('appearanceDirty='),'Guild customization must track unsaved appearance changes');
-ok(customization.includes('appearanceDirty?st("UNSAVED"):st("SAVED")'),'Guild customization must surface localized saved/unsaved state');
+ok(customization.includes('(appearanceDirty||tagDirty)?st("UNSAVED"):st("SAVED")'),'Guild customization must surface localized saved/unsaved state');
 ok(customization.includes("disabled={busy||!appearanceDirty||!constructionArtReady}"),'Guild appearance save must only enable when something changed');
 ok(customization.includes('guildBannerSourceByKey.has(entry.assetKey)')&&customization.includes('guildBorderSourceByKey.has(entry.assetKey)'),
  'Constructed Guild cosmetics must require registered artwork before player selection');
@@ -146,7 +149,7 @@ ok(hall.includes('backgroundColor:C.panel2')&&hall.includes('borderColor:C.lineS
 ok(pve.includes("'Event boss':'Weekly boss'")&&pve.includes("st('Milestone rewards')"),"Guild PvE must distinguish weekly and event bosses and milestone rewards");
 ok(pve.includes('accessibilityRole="alert" style={{color:C.bad}}')&&pve.includes('backgroundColor:C.panel2'),"Guild PvE must use semantic error and progress colors");
 ok(pve.includes('guildRaidEncountersForTab(rows,encounterKind,clockNow)')&&pve.includes('selected=encounterKind===kind')&&pve.includes('accessibilityState={{selected}}')&&pve.includes('onPress={()=>setEncounterKind(kind)}'),'Raid Gate must present weekly and event encounters as selectable destinations');
-ok(pve.includes('<ImageBackground')&&pve.includes("hero:{minHeight:340,justifyContent:'space-between',overflow:'hidden'}")&&pve.includes("backdrop:{opacity:.75,width:'100%',height:'100%'}"),'Boss scenes must bound their artwork to the stage instead of overflowing over the action area');
+ok(pve.includes('<ImageBackground')&&pve.includes("hero:{minHeight:0,justifyContent:'space-between',overflow:'hidden'}")&&pve.includes("backdrop:{opacity:.75,width:'100%',height:'100%'}"),'Boss scenes must bound their artwork to the stage instead of overflowing over the action area');
 ok(pve.includes("accessibilityLabel={st('Boss health')}")&&pve.includes('const hpLeft=Math.max(0,100-view.percent)')&&pve.includes('now:Math.round(hpLeft)')&&pve.includes('index<hpStripes'),'Boss HP label, accessible value and remaining-health fill must agree');
 ok(pve.includes('state?.character?.equippedCombatCompanionId')&&pve.includes('classIconArtwork[state.character.classId]')&&pve.includes('companionArtSource(companionId)'),'Raid party must show the actual current class and equipped companion artwork');
 ok(pve.includes('disabled={busy||characterLocked||!view.canContribute||!onAttempt}')&&pve.includes("st('Begin 3-minute attempt')"),'The primary attempt action must respect server-derived eligibility and pending requests');

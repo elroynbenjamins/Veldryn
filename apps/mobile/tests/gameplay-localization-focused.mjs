@@ -90,8 +90,16 @@ for(const file of ['EquipmentPreview.tsx','ForgeClaimAllSummaryModal.tsx']){
 }
 assert.ok(equipmentCompareSource.includes('formatBonus(weaponBonusDisplayDelta(change.deltaBps))'));
 const disciplineSource=fs.readFileSync(path.join(root,'src/screens/SkillsScreen.tsx'),'utf8');
-assert.ok(disciplineSource.includes("contentText(language,selectedDefinition.name)"));
-assert.ok(disciplineSource.includes('germanPercentSpacing(language,classSkillBonusLabel(bonus.currentPercent))'));
+assert.ok(disciplineSource.includes("classCodexText(language,'Class passives')"));
+assert.ok(disciplineSource.includes("classCodexText(language,'One Combat skill improves these bonuses up to level 60.')"));
+assert.ok(disciplineSource.includes('classCodexText(language,row.label)'));
+assert.ok(disciplineSource.includes("germanPercentSpacing(language,'+'+row.percent+'%')"));
+const {classCodexText}=appSource('i18n/class-codex.ts');
+assert.equal(classCodexText('de','Class passives'),'Passive Klassenboni');
+assert.equal(classCodexText('de','One Combat skill improves these bonuses up to level 60.'),'Eine Kampffertigkeit steigert diese Boni bis Stufe 60.');
+assert.equal(classCodexText('ru','Hunt damage'),'Урон на охоте');
+assert.equal(classCodexText('ru','Healing'),'Лечение');
+assert.equal(appSource('i18n/weapon-bonus-ux.ts').germanPercentSpacing('de','+6%'),'+6 %');
 const regionalReplaySource=fs.readFileSync(path.join(root,'src/components/RegionalCombatPanel.tsx'),'utf8');
 assert.ok(regionalReplaySource.includes('cueText(cue,gl,language)')&&regionalReplaySource.includes("contentText(language,intel.remaining===1?'Guaranteed in ≤1 eligible victory':"));
 assert.ok(fs.readFileSync(path.join(root,'src/i18n/gap-rows/de.ts'),'utf8').includes('"Guaranteed in ≤1 eligible victory":"Garantiert nach spätestens einem gewerteten Sieg"'));
@@ -281,7 +289,7 @@ for(const language of languages){
   const rendered=renderToStaticMarkup(React.createElement(GameLanguageProvider,{language},React.createElement(Probe)));
   assert.ok(rendered.includes(gameplayCatalogs[language]['Queue activity']));
 }
-const owned=["screens/SkillsScreen.tsx","screens/CombatScreen.tsx","screens/InventoryScreen.tsx","components/ActivityQueuePlanner.tsx","components/ActionQueuePanel.tsx","components/ActivityQueueResults.tsx","components/RewardPopup.tsx","components/CombatXpSplit.tsx","components/CraftingRecipeBrowser.tsx","components/EnchantingRefineryPanel.tsx","components/EquipmentCraftQueuePanel.tsx","components/EquipmentEnhancementModal.tsx","components/EquipmentPreview.tsx","components/EquipmentSetProgressPanel.tsx","components/FaithPanel.tsx","components/ForgeResultFeedback.tsx","components/GatheringActivityList.tsx","components/GemCodexModal.tsx","components/HerbalismMethodPanel.tsx","components/InventoryCraftingPanel.tsx","components/ItemQuickInspect.tsx","components/RecipeCard.tsx","components/RegionalCombatPanel.tsx","components/SavedLoadoutsPanel.tsx","components/SkillDashboard.tsx","components/SkillMilestoneStrip.tsx","components/ProfessionMasteryPanel.tsx","components/StoryBossBattleModal.tsx","components/ActiveActivityBar.tsx","components/ActivityCard.tsx","components/IngredientList.tsx","components/ItemCard.tsx","components/EquipmentSlot.tsx","i18n/gameplay.ts"];
+const owned=["screens/SkillsScreen.tsx","screens/CombatScreen.tsx","screens/InventoryScreen.tsx","components/ActivityQueuePlanner.tsx","components/HomeQueueComposer.tsx","components/QueueActivitySheet.tsx","components/QueueHoursInput.tsx","components/QueueAutoTravelToggle.tsx","components/ActionQueuePanel.tsx","components/ActivityQueueResults.tsx","components/RewardPopup.tsx","components/CombatXpSplit.tsx","components/CraftingRecipeBrowser.tsx","components/EnchantingRefineryPanel.tsx","components/EquipmentCraftQueuePanel.tsx","components/EquipmentEnhancementModal.tsx","components/EquipmentPreview.tsx","components/EquipmentSetProgressPanel.tsx","components/FaithPanel.tsx","components/ForgeResultFeedback.tsx","components/GatheringActivityList.tsx","components/GemCodexModal.tsx","components/HerbalismMethodPanel.tsx","components/InventoryCraftingPanel.tsx","components/ItemQuickInspect.tsx","components/RecipeCard.tsx","components/RegionalCombatPanel.tsx","components/SavedLoadoutsPanel.tsx","components/SkillDashboard.tsx","components/SkillMilestoneStrip.tsx","components/ProfessionMasteryPanel.tsx","components/StoryBossBattleModal.tsx","components/ActiveActivityBar.tsx","components/ActivityCard.tsx","components/IngredientList.tsx","components/ItemCard.tsx","components/EquipmentSlot.tsx","i18n/gameplay.ts"];
 for(const relative of owned){
   const filename=path.join(root,'src',relative),source=ts.createSourceFile(filename,fs.readFileSync(filename,'utf8'),ts.ScriptTarget.Latest,true,relative.endsWith('tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
   assert.equal(source.parseDiagnostics.length,0,relative+' must parse');
@@ -297,7 +305,7 @@ for(const relative of owned){
   visit(source);
 }
 const queueSource=fs.readFileSync(path.join(root,'src/components/ActionQueuePanel.tsx'),'utf8');
-assert.ok(queueSource.includes('gl(readiness.blocker)||gt("Blocked")'),'Queue readiness blockers must be localized before fallback');
+assert.ok(queueSource.includes("gl(problem)||gt('Blocked')"),'Queue readiness blockers must be localized before fallback');
 const loadoutSource=fs.readFileSync(path.join(root,'src/components/SavedLoadoutsPanel.tsx'),'utf8');
 assert.ok(loadoutSource.includes('value={name}'),'Player-authored loadout names must remain untouched');
 if(process.argv.includes('--typecheck')){

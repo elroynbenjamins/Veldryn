@@ -89,7 +89,7 @@ assert.match(picker,/style=\{s\.section\}/);
 assert.match(picker,/section:\{[^}]*backgroundColor:C.id==='obsidian'\?'#24262D':C.panelRaised/);
 assert.match(picker,/Math\.min\(width,520\)-32-26-\(classColumns-1\)\*8/);
 assert.match(picker,/await onSelect\(selected.id,normalizeCharacterName\(name\),LEGACY_BODY\)/);
-assert.match(picker,/if\(submitting.current\)return/);
+assert.match(picker,/async function finish\(\)\{\s*if\(submitting\.current\|\|motionSaving\.current\)return;[^]*?submitting\.current=true;[^]*?await onSelect\([^]*?finally\{submitting\.current=false;setSaving\(false\);\}/);
 assert.match(picker,/if\(selectedLocked\)\{setConfirming\(false\);setStep\('class'\);return;\}/);
 assert.match(picker,/source=\{classEmblemArtwork\[selected.id\]\}/);
 assert.match(picker,/const selectedLocked=lockedRoles\.includes\(selected\.role\)/);

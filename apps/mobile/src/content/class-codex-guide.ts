@@ -1,8 +1,7 @@
 import {classCombatStyle} from '../core/class-combat';
-import {classSkillBonuses} from '../core/class-skill-presentation';
+import {classPassiveEffectsFor} from '../core/class-skills';
 import {statTreeV2} from '../core/stat-tree-concept-v2';
-import type {CharacterState,ClassId} from '../core/types';
-import {classSkillsFor} from './class-skills';
+import type {ClassId} from '../core/types';
 import {EQUIPMENT_V2_CLASS_ALT_WEAPONS,EQUIPMENT_V2_CLASS_WEAPONS} from './equipment-v2-catalog';
 import {EQ2_SHARED_OFFHAND_ARCHETYPES} from './equipment-v2-shared-offhand-contract';
 import {EQUIPMENT_SET_ROLE_STATS} from './equipment-v2-sets';
@@ -93,8 +92,8 @@ export function codexHuntSpeedPercent(classId:ClassId){
 }
 
 const BONUS_LABEL={attack:'Attack',hp:'Max HP',defense:'Defense',accuracy:'Accuracy',evasion:'Dodge chance',haste:'Speed',ward:'Ward',penetration:'Penetration',potency:'Hunt damage',classHealing:'Healing'} as const;
-/** Both class skills with what they add at their highest level. */
-export function codexClassSkills(classId:ClassId){
- const untrained={classId,classSkills:[]} as unknown as CharacterState;
- return classSkillsFor(classId).map(({id,name})=>({id,name,bonuses:classSkillBonuses(untrained,id).map(row=>({label:BONUS_LABEL[row.stat],percent:Math.round(row.maxPercent)}))}));
+/** All passive bonuses at visible Combat level 60, before the normal stat caps. */
+export function codexClassPassives(classId:ClassId){
+ const full=classPassiveEffectsFor(classId,1,1);
+ return (Object.keys(BONUS_LABEL) as Array<keyof typeof BONUS_LABEL>).map(stat=>({label:BONUS_LABEL[stat],percent:Math.round((full[stat]-(['attack','hp','defense','classHealing'].includes(stat)?1:0))*100)})).filter(row=>row.percent>0);
 }

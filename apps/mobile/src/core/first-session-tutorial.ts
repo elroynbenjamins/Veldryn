@@ -24,7 +24,7 @@ export function tutorialPreparationProgress(state:Pick<FirstSessionTutorialHost,
   return {skillId,practiced:!!skill&&(skill.level>1||skill.xp>0)};
  });
 }
-export type FirstSessionTutorialId='scouting2_open'|'food_setup'|'food_primary'|'food_intro'|'first_hunt'|'first_hunt_collect'|'first_skill'|'first_skill_collect'|'first_gear'|'ironwood_hunt'|'ironwood_prepare'|'ironwood_travel'|'ironwood_scout'|'ironwood_scout_collect'|'gear_check'|'gear_ready'|'level_ten'|'core_loop_complete'|'claim_qst001'|'claim_qst002'|'claim_qst003'|'claim_qst004'|'claim_qst005';
+export type FirstSessionTutorialId='scouting2_open'|'food_setup'|'food_skipped'|'food_primary'|'food_intro'|'first_hunt'|'first_hunt_collect'|'first_skill'|'first_skill_collect'|'first_gear'|'ironwood_hunt'|'ironwood_prepare'|'ironwood_travel'|'ironwood_scout'|'ironwood_scout_collect'|'gear_check'|'gear_ready'|'level_ten'|'core_loop_complete'|'claim_qst001'|'claim_qst002'|'claim_qst003'|'claim_qst004'|'claim_qst005';
 export type FirstSessionTutorialDestination='World'|'Combat'|'Skills'|'Inventory'|'More'|'Home'|'Quests';
 export interface FirstSessionTutorialStep{
  id:FirstSessionTutorialId;questId:string;eyebrow:string;title:string;body:string;hint:string;actionLabel:string;
@@ -46,7 +46,7 @@ const STEPS:readonly FirstSessionTutorialStep[]=[
  STARTER_SCOUT_STEP,
  {id:'first_hunt',questId:'QST_001',eyebrow:'FIRST HUNT',title:'Make the road safer',body:'Start with 5 Moss Rats. Your character handles the fight once you start the hunt. Set up your food rotation along the way — it keeps you healed automatically.',hint:'Open Combat and tap the Moss Rat card in Greenfields. Tapping an enemy card starts the hunt. The food setup opens automatically before your first fight.',actionLabel:'Show Combat',destination:'Combat'},
  {id:'first_hunt_collect',questId:'QST_001',eyebrow:'YOUR HUNT IS RUNNING',title:'Collect your progress',body:'Hunt rewards update your XP, items and quest progress when collected.',hint:'Use Collect on the activity screen when rewards are available. Keep hunting until all 5 rats are counted.',actionLabel:'Show activity',destination:'Home'},
- {id:'food_intro',questId:'QST_002',eyebrow:'STAY HEALTHY',title:'Set up your food rotation',body:'Food heals your character automatically between fights. Set a primary food now so you stay topped up for gathering and combat.',hint:'Open Inventory, tap Travel Ration or a cooked dish, and choose Use for auto-eat.',actionLabel:'Open Inventory',destination:'Inventory',highlightPrimary:'Inventory'},
+ {id:'food_intro',questId:'QST_002',eyebrow:'STAY HEALTHY',title:'Set up your food rotation',body:'Food heals your character automatically between fights. Set a primary food now so you stay topped up for gathering and combat.',hint:'Tap the HP bar to equip healing food.',actionLabel:'Show HP bar',destination:'Combat',highlightBeacon:'starter-hp'},
  {id:'first_skill',questId:'QST_002',eyebrow:'ONE GATHERING SKILL',title:'Learn from the land',body:'Gather resources and collect rewards from 3 gathering actions in any gathering skill.',hint:'Open Skills and tap a resource marked TAP TO GATHER. Tapping the card starts it. Collect its rewards to gain skill XP.',actionLabel:'Show Skills',destination:'Skills',highlightPrimary:'Skills'},
  {id:'first_skill_collect',questId:'QST_002',eyebrow:'GATHERING IS RUNNING',title:'Turn rewards into skill XP',body:'The activity can continue while you explore other screens.',hint:'Collect gathering rewards on the activity screen to update your skill level.',actionLabel:'Show activity',destination:'Home'},
  {id:'first_gear',questId:'QST_003',eyebrow:'YOUR FIRST GEAR',title:'Craft your first armor',body:'Add armor to your starting weapon to improve your combat stats and survive longer hunts.',hint:'Follow the checklist: collect the required materials, refine them, craft your armor, claim it and equip it.',actionLabel:'Open Forge',destination:'Skills',highlightPrimary:'Skills'},
@@ -59,7 +59,7 @@ const STEPS:readonly FirstSessionTutorialStep[]=[
  {id:'level_ten',questId:'QST_005',eyebrow:'YOUR NEXT MILESTONE',title:'Reach character Level '+TUTORIAL_MILESTONE_LEVEL,body:'This objective uses your character level, not the total of your skill levels.',hint:'Continue safe hunts and collect combat rewards. Better equipment and food help you keep going.',actionLabel:'Show World',destination:'World',highlightPrimary:'World'},
  ...(['QST_001','QST_002','QST_003','QST_004','QST_005'] as const).map((questId,index):FirstSessionTutorialStep=>({id:`claim_qst00${index+1}` as FirstSessionTutorialId,questId,eyebrow:'OBJECTIVE COMPLETE',title:'Claim your story reward',body:'You have finished this objective. Claim its reward to continue the story.',hint:'Open the Asterfall Journal and claim the completed story quest.',actionLabel:'Open Asterfall Journal',destination:'Quests'})),
 ];
-const IDS=new Set<string>(['scouting2_open',...STEPS.map(row=>row.id),'ironwood_hunt','core_loop_complete','food_primary','food_intro','gear_ready']);
+const IDS=new Set<string>(['scouting2_open',...STEPS.map(row=>row.id),'ironwood_hunt','core_loop_complete','food_primary','food_intro','gear_ready','food_setup','food_skipped']);
 export function normalizeFirstSessionTutorialCompleted(value:unknown):FirstSessionTutorialId[]{
  return Array.isArray(value)?[...new Set(value.filter((id):id is FirstSessionTutorialId=>typeof id==='string'&&IDS.has(id)))]:[];
 }
@@ -120,8 +120,10 @@ export function firstHuntObjectiveCount(state:Pick<FirstSessionTutorialHost,'que
 /** True when the food tutorial should auto-open on the combat screen (before the first hunt). */
 export function shouldAutoOpenFoodTutorial(state:FirstSessionTutorialHost,completed:readonly string[]):boolean{
  if(!state.character?.starterFoodTutorial)return false;
- if(completed.includes('food_setup'))return false;
+ if(completed.includes('food_setup')||completed.includes('food_skipped'))return false;
  if(state.activity)return false;
+ const first=state.quests.find(row=>row.questId==='QST_001');
+ if(first?.status!=='active'||first.progress!==0)return false;
  return ['TRAVEL_RATION','COOKED_MEADOW_PERCH'].every(id=>state.inventory?.stacks.some(stack=>stack.itemId===id&&stack.quantity>0));
 }
 export function replayFirstSessionTutorialStep(state:FirstSessionTutorialHost,completed:readonly string[]){

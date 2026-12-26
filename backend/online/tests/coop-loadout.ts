@@ -7,7 +7,7 @@ import {rebaseLegacyCombatLevel} from '../../src/server/coop/config';
 import {strict as assert} from 'node:assert';
 import {CLASSES} from '../../../apps/mobile/src/content/classes';
 import {noviceItemId,noviceSetFor} from '../../../apps/mobile/src/content/novice-sets';
-import {createCharacter,newGame,effectiveStats,fallenKnightPlayerSnapshot} from '../../../apps/mobile/src/core/game';
+import {createCharacter,newGame,effectiveStats,soloHuntEffectiveStats,startCombat,claimActivity,fallenKnightPlayerSnapshot} from '../../../apps/mobile/src/core/game';
 import {NATIVE_STAT_GEMS_ENABLED_V2} from '../../../apps/mobile/src/content/gem-transition-v2';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {equipmentBonusRange} from '../../../apps/mobile/src/core/equipment-bonus-rolls';
@@ -17,6 +17,12 @@ import {combatantFromVerifiedSnapshot} from '../../src/server/combat/snapshot-ad
 import {simulateCombat} from '../../src/server/combat/engine';
 import {normalizeFaith} from '../../../apps/mobile/src/core/faith';
 import type {CraftedGearInstance} from '../../../apps/mobile/src/core/types';
+import {createHash} from 'node:crypto';
+import {classSkillsFor} from '../../../apps/mobile/src/content/class-skills';
+import {classPassiveLegacyV3} from '../../../apps/mobile/src/core/class-skills';
+import {combatTotalXpForLevelV2} from '../../../apps/mobile/src/core/combat-xp-curve-v2';
+import {combatPowerRating} from '../../../apps/mobile/src/core/combat-power';
+import {worldBossFighterFromStateV112} from '../world-boss-live-v112';
 import {deriveOnlineCoopLoadout,onlineCoopLoadoutHash} from '../coop-loadout';
 import {assertCompanionIdle} from '../../../apps/mobile/src/core/companion-runtime';
 import {moveCraftedGearInstance,equipCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-ownership';
@@ -493,4 +499,40 @@ assert.ok(actorDamage(nativePredatorFight)>actorDamage(noNativePredatorFight),'N
  const incoming=(mitigation:number)=>simulateCombat({seed:'faith-mitigation-parity',players:[{...target,permanentDamageReduction:mitigation}],enemies:[enemy],maxDurationMs:5000}).events.filter(e=>e.type==='damage'&&e.actorId===enemy.id&&e.targetId===target.id).reduce((sum,e)=>sum+(e.amount??0),0);
  const full=incoming(0),reducedDamage=incoming(.09);
  assert.ok(full>0&&Math.abs(reducedDamage/full-.91)<.005,'Actual damage reduction applied once');
+}
+
+// Regression: a pre-cutover hunt still uses its original passive policy, but
+// a freshly minted dungeon/WB snapshot and profile never inherit that policy.
+{
+ const now=Date.UTC(2026,11,25);let state=createCharacter(newGame(now),'BASTION','Scope Test');
+ state.character!.classSkills=classSkillsFor('BASTION').map(row=>({skillId:row.id,xp:combatTotalXpForLevelV2(60)/2,level:76}));
+ state.character!.classPassiveLegacyV3=classPassiveLegacyV3(state.character!);
+ state=startCombat(state,'MOSS_RAT',now);delete state.activity!.classPassivePolicyV3;
+ // A genuine pre-pacing hunt had neither generation marker. The modern
+ // reservation helper includes both, so explicitly reconstruct that save.
+ delete state.activity!.characterCombatXpPaceVersion;
+ const idle={...state,activity:null},snapshot=JSON.stringify(state);
+ assert(effectiveStats(state).defense>soloHuntEffectiveStats(state).defense,'old hunt genuinely uses a lower historical passive');
+ assert.deepEqual(effectiveStats(state),effectiveStats(idle),'profile effective stats do not change if another hunt closes');
+ assert.deepEqual(combatPowerRating(state),combatPowerRating(idle),'published rating is independent of historical hunt context');
+ const activeCoop=deriveOnlineCoopLoadout('scope-owner',state,1),idleCoop=deriveOnlineCoopLoadout('scope-owner',idle,1);
+ assert.deepEqual(activeCoop,idleCoop);assert.equal(onlineCoopLoadoutHash(activeCoop),onlineCoopLoadoutHash(idleCoop));
+ assert.deepEqual(worldBossFighterFromStateV112('scope-owner',state,1),worldBossFighterFromStateV112('scope-owner',idle,1));
+ assert.equal(JSON.stringify(state),snapshot,'new snapshot projection never rewrites an existing hunt');
+ const result=claimActivity(state,now+60000),replay=claimActivity(result.state,now+60000);
+ // The first external settlement installs the new pace for future time;
+ // a same-clock replay must leave it (and all existing checkpoint fields) intact.
+ assert.equal(state.activity!.characterCombatXpPaceVersion,undefined);
+ assert.equal(result.state.activity!.characterCombatXpPaceVersion,2);
+ assert.equal(replay.state.activity!.characterCombatXpPaceVersion,2);
+ assert.deepEqual(replay.state.activity,result.state.activity);
+ // The historical oracle predates the new explicit marker. Project away only
+ // that newly asserted field, not any historical reward, stat or checkpoint.
+ const {characterCombatXpPaceVersion:nextPace,...historicalActivity}=result.state.activity!;
+ assert.equal(nextPace,2);
+ const receipt={stats:soloHuntEffectiveStats(state),reward:result.reward,character:result.state.character,activity:historicalActivity,replay:replay.reward};
+ // Captured from bf0123b6, before the scope-only fix. Every old receipt field
+ // remains byte-identical, including historical claim and same-clock replay.
+ assert.equal(createHash('sha256').update(JSON.stringify(receipt)).digest('hex'),'be64763e0b1cb87117ef9e55bc0ccf9841bb9f950d5571911f6c2d1c55dcbc80');
+ console.log('PASS legacy hunt scope: new profile/coop/world-boss projections stable; historical claim and replay byte-identical');
 }

@@ -190,6 +190,16 @@ assert.deepEqual(await read('select state,revision::text as revision from public
 
 const camp={accountId:A,characterId:C,requestId:'camp_real_001',nowMs:0,command:{kind:'camp',missionId:'MISSION_SCOUT_2H',companionIds:['UNIT_001'],earnExplorationXp:true,food:[{itemId:'TRAVEL_RATION',quantity:34}]}};
 const saved=async()=>{const [r]=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]);const [w]=await read('select gold::text as gold from public.character_wallets where character_id=$1',[C]);return {...r,wallet:Number(w.gold)}};
+const trailProgress=s=>s.state.character.personalSeasonal?.progress??{};
+const trailUnchanged=(b,a)=>assert.deepEqual(trailProgress(a),trailProgress(b),'no unclaimed/replayed report credit');
+const trailAdded=(b,a,n)=>{
+ for(const period of ['daily','weekly','monthly']){
+  const old=trailProgress(b)[period],next=trailProgress(a)[period];
+  const count=old?.key===next?.key?old?.counts.exploration??0:0;
+  assert.equal(next?.counts.exploration,count+n,period+' claimed mission progress');
+  assert.equal(a.state.account.seasonalContractProgress[period].counts.exploration,count+n,period+' active character mirror');
+ }
+};
 const migratedState=structuredClone(afterMigration.state);
 // Intentional food consumption must work even when protected from inventory disposal.
 const protectedState={...migratedState,settings:{...migratedState.settings,lockedItemIds:['TRAVEL_RATION'],favoriteItemIds:['TRAVEL_RATION']},inventory:{...migratedState.inventory,stacks:migratedState.inventory.stacks.map(x=>({...x,locked:true}))},bank:{...migratedState.bank,stacks:migratedState.bank.stacks.map(x=>({...x,locked:true}))}};
@@ -225,6 +235,7 @@ const started=await Promise.all([repo.dispatch(camp),repo.dispatch(camp)]);
 assert.equal(started.filter(r=>!r.idempotentReplay).length,1);
 assert.deepEqual(started[0].assignment,started[1].assignment);
 const debited=await saved();
+trailUnchanged(initial,debited);
 assert.equal(debited.wallet,700);
 assert.equal(debited.state.character.gold,700);
 assert.equal(debited.state.inventory.stacks.filter(x=>x.itemId==='TRAVEL_RATION').reduce((n,x)=>n+x.quantity,0),0);
@@ -250,6 +261,7 @@ const paid=await Promise.all([repo.claim(claim),repo.claim(claim)]);
 assert.equal(paid.filter(r=>!r.idempotentReplay).length,1);
 assert.deepEqual(paid[0].reward,paid[1].reward);
 const after=await saved(),reward=paid[0].reward.companionReward;
+trailAdded(debited,after,1);
 const masteryAward=paid[0].reward.companionMasteryXpAwarded;
 assert.ok(masteryAward>0);
 assert.equal(masteryAward,(after.state.account.companionMasteryXp??0)-(debited.state.account.companionMasteryXp??0));
@@ -261,8 +273,10 @@ assert.equal(Number(after.revision),Number(debited.revision)+1);
 assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1',[A])).length,1);
 assert.equal((await repo.resolve({accountId:A,characterId:C,command:{operation:'claim',requestId:claim.requestId,assignmentId:camp.requestId}})).outcome,'committed');
 const route={accountId:A,characterId:C,requestId:'survey_real_001',nowMs:0,command:{kind:'survey',routeId:'scout2:SCOUT_GREENFIELDS',companionIds:['UNIT_001'],trainingMinutes:5}};
+const beforeCancellation=await saved();
 assert.equal((await repo.resolve({accountId:A,characterId:C,command:{operation:'dispatch',requestId:route.requestId,command:route.command}})).outcome,'cancelled');
 await assert.rejects(repo.dispatch(route),/scouting_request_cancelled/);
+trailUnchanged(beforeCancellation,await saved());
 
 const beforeAchievement=await saved();
 const achievement=(id,request)=>read('select public.scouting_achievement_claim_review_v1($1,$2,$3) as result',[A,id,request]).then(rows=>rows[0].result);
@@ -296,8 +310,10 @@ assert.equal(specialClaim.snapshot.account.xp,beforeSpecialXp+900);
 assert.equal(specialClaim.snapshot.landmarks[0].id,'SCOUT_LANDMARK_WAYSTONE');
 assert.equal((await saved()).wallet,beforeSpecial.wallet-100);
 const specialAfter=await saved();
+trailAdded(beforeSpecial,specialAfter,1);
 assert.equal((await repo.claim({accountId:A,characterId:C,assignmentId:special.requestId,requestId:'special_claim_002',nowMs:0})).idempotentReplay,true);
 assert.equal((await saved()).wallet,specialAfter.wallet);
+trailUnchanged(specialAfter,await saved());
 assert.equal((await repo.snapshot(A,C)).account.xp,beforeSpecialXp+900);
 await assert.rejects(repo.dispatch({...special,requestId:'special_real_002'}),/special_mission_already_reserved/);
 
@@ -319,10 +335,31 @@ assert.equal(mappedResult.explorationXpAwarded,42);
 assert.equal(mappedResult.snapshot.account.xp,xpBeforeMapping+42);
 assert.equal((await saved()).state.account.explorationProgress.xp,xpBeforeMapping+42);
 const afterMap=await saved();
+trailAdded(beforeMapping,afterMap,1);
 assert.ok(afterMap.state.exploredRouteIds.includes('SCOUT_SILVERBROOK'));
 assert.equal(afterMap.wallet,beforeMapping.wallet);
 assert.equal((await repo.claim(mapClaim)).idempotentReplay,true);
 assert.deepEqual(await saved(),afterMap);
+// A settled survey is also one mission, even if its elite discovery roll is negative.
+const survey={...route,requestId:'survey_settled_001'};
+const preSurvey=await saved();
+await repo.dispatch(survey);
+trailUnchanged(preSurvey,await saved());
+await assert.rejects(repo.claim({accountId:A,characterId:C,assignmentId:survey.requestId,requestId:'survey_claim_001',nowMs:0}),/not_ready/);
+trailUnchanged(preSurvey,await saved());
+await db.transaction(async sql=>{
+ const [{payload}]=(await sql.query('select payload from scouting_qa.full_history_v1 where account_id=$1 for update',[A])).rows;
+ const r=payload.ledger.training.find(x=>x.requestId===survey.requestId),duration=r.endsAt-r.startedAt;r.endsAt=Date.now()-1000;r.startedAt=r.endsAt-duration;
+ payload.surveys[survey.requestId].endsAtMs=r.endsAt;
+ await sql.query('update scouting_qa.full_history_v1 set payload=$2::jsonb where account_id=$1 returning account_id',[A,JSON.stringify(payload)]);
+ await sql.query('update public.scouting_assignments_v1 set started_at=$3,ends_at=$4 where account_id=$1 and assignment_id=$2 returning assignment_id',[A,survey.requestId,new Date(r.startedAt).toISOString(),new Date(r.endsAt).toISOString()]);
+});
+const surveyClaim={accountId:A,characterId:C,assignmentId:survey.requestId,requestId:'survey_claim_001',nowMs:0};
+assert.equal((await repo.claim(surveyClaim)).idempotentReplay,false);
+const afterSurvey=await saved();
+trailAdded(preSurvey,afterSurvey,1);
+assert.equal((await repo.claim({...surveyClaim,requestId:'survey_claim_002'})).idempotentReplay,true);
+trailUnchanged(afterSurvey,await saved());
 const authenticate=async token=>token==='Bearer qa-fixture'?{accountId:A}:null;
 const closedRuntime=createScoutingRuntimeReview({db,authenticate});
 const runtime=createScoutingRuntimeReview({db,authenticate,enabled:true,cutover:()=>({phase:'scouting',releaseGatesPassed:true})});
@@ -385,6 +422,7 @@ const startedRotating=await Promise.all([rotating().dispatch(A,C,rotatingRequest
 assert.equal(startedRotating.filter(x=>!x.idempotentReplay).length,1);
 assert.ok(startedRotating.every(x=>x.assignment.offerId===offer.offerId));
 const postRotating=await saved();
+trailUnchanged(preRotating,postRotating);
 assert.equal(postRotating.wallet,preRotating.wallet-offer.template.goldCost);
 assert.equal(Number(postRotating.revision),Number(preRotating.revision)+1);
 assert.equal(postRotating.state.bank.stacks.find(x=>x.itemId==='TRAVEL_RATION').quantity,100-foodCount);
@@ -408,6 +446,7 @@ assert.equal(paidRotating.filter(x=>!x.idempotentReplay).length,1);
 assert.deepEqual(paidRotating[0].reward,paidRotating[1].reward);
 assert.deepEqual(paidRotating[0].reward.rareDiscovery,{itemId:EXPEDITION_RARE_FIND[offer.template.region],quantity:1});
 assert.equal((await saved()).wallet,postRotating.wallet+paidRotating[0].reward.companionReward.gold);
+trailAdded(postRotating,await saved(),1);
 assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1 and assignment_id=$2',[A,rotatingId])).length,1);
 assert.equal((await readHistory()).ledger.camps.find(r=>r.requestId===rotatingId).status,'claimed');
 console.log('PASS real disposable PostgreSQL rotating board: concurrent snapshot, durable consumption, exact debit, rollback, private rare settlement and paused claim replay');
@@ -430,11 +469,65 @@ const devices=await Promise.all([rollout().snapshot(A,C),rollout().snapshot(A,C)
 assert.equal(devices.filter(x=>x.gameplayRevisionChanged).length,1,'two devices pay one time');
 assert.ok(devices.every(x=>x.assignments.find(a=>a.assignmentId===running.requestId).status==='claimed'));
 const afterRollout=await saved();
+trailAdded(beforeRollout,afterRollout,1);
 assert.equal(Number(afterRollout.revision),Number(beforeRollout.revision)+1);
 assert.equal(afterRollout.wallet,beforeRollout.wallet+devices[0].rolloutSettlement.gold);
 assert.equal((await read('select assignment_id from public.scouting_claims_v1 where account_id=$1 and assignment_id=$2',[A,running.requestId])).length,1);
 assert.equal((await rollout().claim(A,C,{requestId:'rollout_late_001',assignmentId:running.requestId})).idempotentReplay,true);
 assert.equal((await saved()).wallet,afterRollout.wallet);
+trailUnchanged(afterRollout,await saved());
 await rollout().dispatch(A,C,{...running,requestId:'rollout_camp_002'});
 assert.equal((await rollout().snapshot(A,C)).assignments.find(a=>a.assignmentId==='rollout_camp_002').status,'active','a trip started after the update runs its full time');
 console.log('PASS real disposable PostgreSQL 2.0.7 rollout: one payout for two devices, save failure does not block, late claim replays, new trips run on');
+
+
+// The active camp above must be settled before deleting its character. The
+// existing custody trigger correctly refuses deletion while it is reserved.
+await db.transaction(async sql=>{
+ const [{payload}]=(await sql.query('select payload from scouting_qa.full_history_v1 where account_id=$1 for update',[A])).rows;
+ const r=payload.ledger.camps.find(r=>r.requestId==='rollout_camp_002'),duration=r.endsAt-r.startedAt;r.endsAt=Date.now()-1000;r.startedAt=r.endsAt-duration;
+ await sql.query('update scouting_qa.full_history_v1 set payload=$2::jsonb where account_id=$1 returning account_id',[A,JSON.stringify(payload)]);
+ await sql.query('update public.scouting_assignments_v1 set started_at=$3,ends_at=$4 where account_id=$1 and assignment_id=$2 returning assignment_id',[A,r.requestId,new Date(r.startedAt).toISOString(),new Date(r.endsAt).toISOString()]);
+});
+const beforeLastCamp=await saved();
+assert.equal((await rollout().claim(A,C,{requestId:'rollout_camp_002_claim',assignmentId:'rollout_camp_002'})).idempotentReplay,false);
+trailAdded(beforeLastCamp,await saved(),1);
+console.log('PASS Trail Survey canonical camp, special mission, route, survey, rotating and rollout reports count once, not dispatch, not-ready, cancellation or retry');
+assert.equal((await read("select count(*)::int as n from public.scouting_assignments_v1 where account_id=$1 and status='active'",[A]))[0].n,0);
+// A deleted character's access and receipts deliberately remain in the database
+// after recreation; its discoveries must never be granted to the replacement.
+const replacement='00000000-0000-4000-8000-000000000199';
+const beforeRecreation=await saved(),historyBeforeRecreation=await readHistory();
+const accountBeforeRecreation=await read('select * from public.account_exploration_v1 where account_id=$1',[A]);
+const oldAccess=await read('select * from public.character_scouting_access_v1 where account_id=$1 and character_id=$2',[A,C]);
+const oldClaims=await read('select * from public.scouting_claims_v1 where account_id=$1 order by request_id',[A]);
+const fresh=createCharacter(newGame(Date.now()),'IRONWARDEN','Replacement');
+fresh.character.id=replacement;fresh.character.gold=100;
+fresh.account=beforeRecreation.state.account;fresh.otherCharacters=[];
+await db.transaction(async sql=>{
+ await sql.query('insert into public.characters(id,account_id,gold) values($1,$2,100) returning id',[replacement,A]);
+ await sql.query('insert into public.character_wallets(character_id,gold) values($1,100) returning character_id',[replacement]);
+ await sql.query('update public.online_game_states set character_id=$2,state=$3::jsonb where account_id=$1 returning revision',[A,replacement,JSON.stringify(fresh)]);
+ await sql.query('delete from public.character_wallets where character_id=$1 returning character_id',[C]);
+ await sql.query('delete from public.characters where id=$1 returning id',[C]);
+});
+await assert.rejects(repo.snapshot(A,replacement),/owner_mismatch|roster_reconciliation_required/,'missing active access still fails closed');
+await read('insert into public.character_scouting_access_v1(account_id,character_id,migrated_at) values($1,$2,now()) returning character_id',[A,replacement]);
+const recreatedBefore=await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]);
+const recreated=await repo.snapshot(A,replacement);
+assert.equal(recreated.character.characterId,replacement);
+assert.deepEqual(recreated.character.discoveredRouteIds,[]);
+assert.deepEqual(recreated.character.retainedRegionIds,[]);
+assert.equal(recreated.account.xp,accountBeforeRecreation[0].xp*1);
+assert.ok(recreated.assignments.some(a=>a.assignmentId===mapped.requestId&&a.characterId===C&&a.status==='claimed'));
+await assert.rejects(repo.claim({...mapClaim,characterId:replacement,requestId:'replacement_map_repeat_001'}),/owner_mismatch/);
+assert.equal((await repo.resolve({accountId:A,characterId:replacement,command:{operation:'claim',originCharacterId:C,requestId:mapClaim.requestId,assignmentId:mapClaim.assignmentId}})).outcome,'committed');
+assert.equal((await repo.resolve({accountId:A,characterId:replacement,command:{operation:'dispatch',originCharacterId:C,requestId:mapped.requestId,command:mapped.command}})).outcome,'committed');
+await assert.rejects(repo.resolve({accountId:A,characterId:replacement,command:{operation:'claim',originCharacterId:C,requestId:'replacement_uncommitted_001',assignmentId:mapClaim.assignmentId}}),/owner_mismatch/);
+await assert.rejects(repo.snapshot(A,C),/owner_or_clock_invalid/);
+assert.deepEqual(await read('select state,revision::text as revision from public.online_game_states where account_id=$1',[A]),recreatedBefore);
+assert.deepEqual(await readHistory(),historyBeforeRecreation);
+assert.deepEqual(await read('select * from public.character_scouting_access_v1 where account_id=$1 and character_id=$2',[A,C]),oldAccess);
+assert.deepEqual(await read('select * from public.scouting_claims_v1 where account_id=$1 order by request_id',[A]),oldClaims);
+assert.deepEqual(await read('select * from public.account_exploration_v1 where account_id=$1',[A]),accountBeforeRecreation);
+console.log('PASS deletion/recreation retains historic receipts and source identities, fails closed for missing live access, no wrong-character reward or save mutation');

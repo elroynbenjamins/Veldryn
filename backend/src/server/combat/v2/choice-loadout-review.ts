@@ -54,8 +54,9 @@ const compileSelected=(policy:string,classId:ClassIdV2,level:number,ids:readonly
  * sheet and no screen could say why. Slot 0 escaped that only because
  * defaultChoiceLoadoutsV2 seeds it through the same completion. Completing on
  * activation gives every slot the same floor; an explicit choice the player
- * already made is never replaced, because completeUnlockedSkillSlotsV2 only
- * fills vacant unlocked slots, and only for the ordinary progression case:
+ * already made is preserved except the explicit below-unlock starter default
+ * transition. Otherwise completeUnlockedSkillSlotsV2 only fills vacant
+ * unlocked slots, and only for the ordinary progression case:
  * progressionOnly leaves a deliberately partial build exactly as saved. */
 export function completeChoicePresetForActivationV2(preset:BuildPresetV2,ctx:ChoiceLoadoutContextV2):BuildPresetV2{
  const selected=completeUnlockedSkillSlotsV2(preset.selected,ctx.verified,ctx.catalog,true);
@@ -110,7 +111,9 @@ export function defaultChoiceLoadoutsV2(ctx:ChoiceLoadoutContextV2):ChoiceLoadou
  return initializeChoiceLoadoutsV2({...ctx,busyReason:undefined},builds);
 }
 /** Normalize only the production single-slot persisted selection, preserving
- * gear, tree, revision, talents and variants. Read-only until a real edit. */
+ * gear, tree, revision, talents and earned variants. The former starter
+ * default can be replaced only below its new unlock level. Read-only until
+ * a real revision-checked edit; no active encounter snapshot is rewritten. */
 export function completePersistedChoiceSkillsV2(state:ChoiceLoadoutStateV2,ctx:ChoiceLoadoutContextV2):ChoiceLoadoutStateV2{
  if(ctx.inheritedCombatGear===undefined||ctx.allowedSlots.length!==1||ctx.allowedSlots[0]!==0)return state;
  const preset=state.builds.presets[0];

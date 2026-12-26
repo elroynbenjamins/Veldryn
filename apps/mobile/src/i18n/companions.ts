@@ -1364,6 +1364,7 @@ export const companionErrorKeys:Record<string,CompanionMessageKey>={
  companion_housing_max:'Maximum Housing quality reached.',
  companion_housing_resources:'Missing companion materials.',
  companion_system_locked:'Sanctuary locked',
+ pet_system_locked:'Pet system locked',
  character_required:'Create a character first.',
  'Unknown combat companion.':'Companion is locked.',
  'This combat companion is locked.':'Companion is locked.',

@@ -22,6 +22,8 @@ export function shouldObserveLiveStatTreeV2(snapshot:OnlineSnapshot,receipt:Conf
  * It is never sent to the server, persisted in a save, or added to a receipt.
  */
 export interface ExecutedOnlineCommand extends OnlineSnapshot {executedCommand:GameCommand;recovered?:ExecutedOnlineCommand}
+/** Optional local admission check, evaluated against the actual versioned snapshot before journalling a new command. */
+export type OnlineCommandPrecondition=(snapshot:OnlineSnapshot)=>boolean;
 export interface PendingGameCommand {requestId:string;expectedVersion:number;command:GameCommand}
 export interface OnlineTransport {read():Promise<OnlineSnapshot>;send(command:PendingGameCommand):Promise<OnlineSnapshot>}
 export interface PendingStore {read():Promise<PendingGameCommand|null>;write(value:PendingGameCommand|null):Promise<void>}
@@ -40,12 +42,12 @@ export class OnlineGameRepository implements GameRepository{
  async save(_state:GameState):Promise<void>{throw new Error('Online saves require a gameplay command.');}
  async reset():Promise<void>{throw new Error('Online characters cannot be reset from a local save action.');}
  async hasPending(){return Boolean(await this.pending.read());}
- async execute(command?:GameCommand,returnClaim=false):Promise<ExecutedOnlineCommand>{
-  const next=this.queue.then(()=>this.executeQueued(command,returnClaim));
+ async execute(command?:GameCommand,returnClaim=false,precondition?:OnlineCommandPrecondition):Promise<ExecutedOnlineCommand>{
+  const next=this.queue.then(()=>this.executeQueued(command,returnClaim,precondition));
   this.queue=next.then(()=>undefined,()=>undefined);
   return next;
  }
- private async executeQueued(command?:GameCommand,returnClaim=false):Promise<ExecutedOnlineCommand>{
+ private async executeQueued(command?:GameCommand,returnClaim=false,precondition?:OnlineCommandPrecondition):Promise<ExecutedOnlineCommand>{
   // A timed-out response is not proof that the gameplay command failed.
   // Replay the durable request ID first, so server receipts stay idempotent.
   const previous=await this.pending.read();
@@ -61,11 +63,15 @@ export class OnlineGameRepository implements GameRepository{
   if(!command)throw new Error('No pending action.');
   if(!this.snapshot)await this.refresh();
   const original=this.snapshot!;
+  // Previously journalled commands are replayed first; admission only applies to a new write.
+  // Pin the checked version in the durable request, so a later server mutation is rejected as stale.
+  if(precondition&&!precondition(original))throw new OnlineCommandError('queue_state_changed',true);
   const request={requestId:command.type===ULTRA_LUXE_FULL_SET_COMMAND?fullSetRequestId(this.key()):command.type===ULTRA_LUXE_UNDO_COMMAND?ultraLuxeUndoRequestId(this.key()):this.key(),expectedVersion:original.version,command};
   await this.pending.write(request);
   let completed:ExecutedOnlineCommand;
   try{completed=await this.sendPending(request);}
   catch(error){
+   if(precondition)throw error;
    // Only a definitive stale rejection may create a new receipt. Never
    // retry a different activity/training session or an ambiguous write.
    const latest=this.snapshot,prior=original.state,next=latest?.state;
@@ -91,7 +97,9 @@ export class OnlineGameRepository implements GameRepository{
 
  private async sendPending(request:PendingGameCommand):Promise<ExecutedOnlineCommand>{
    try{const result=await this.transport.send(request);if(result.accountId!==this.accountId)throw new Error('account_mismatch');await this.pending.write(null);
-    const confirmed=this.snapshot&&result.version<this.snapshot.version?await this.refresh():this.accept(result);
+    // A newer authoritative snapshot already confirms the current state. Do not
+    // turn a confirmed command into an apparent failure by requiring another read.
+    const confirmed=this.accept(result);
     // A recovered receipt can be older than a foreground snapshot. Keep its
     // original reward and command result for presentation, but not its stale state.
     return {...confirmed,reward:result.reward,activity:result.activity,message:result.message,

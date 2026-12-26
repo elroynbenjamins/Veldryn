@@ -324,7 +324,15 @@ test('Party Event optional V39 read stays account-scoped, lease-bound, and QA on
 
 test('event hub and Winter Hearth reclaim both bars without affecting normal navigation or dedicated chat',()=>{
  const guild=read('src/screens/GuildScreen.tsx');
- assert.match(route,/isFeatureHubPreviewRoute\(route\)\|\|route==='Events'\|\|\(route==='Guild'&&guildEventPageOpen\)/);
+ assert.match(route,/isFeatureHubPreviewRoute\(route\)\|\|route==='Events'\|\|route==='WorldBoss'\|\|\(route==='Guild'&&guildEventPageOpen\)/);
+ const {featureHubShellPolicy,featureHubChatOverlayAllowed}=require('../../../tools/lib/app-source.cjs').src('core/feature-hub-routes.ts');
+ for(const name of ['Events','WorldBoss','WorldBossPreview','PartyEventPreview','PlayerMarketPreview'])assert.deepEqual(featureHubShellPolicy(name),{hideActivityBar:true,hideGlobalChatDock:true,showLocalPartyChatDock:name==='PartyEventPreview'},name);
+ assert.deepEqual(featureHubShellPolicy('Guild',true),{hideActivityBar:true,hideGlobalChatDock:true,showLocalPartyChatDock:false});
+ for(const name of ['Home','Skills','Guild','World'])assert.deepEqual(featureHubShellPolicy(name),{hideActivityBar:false,hideGlobalChatDock:false,showLocalPartyChatDock:false},name);
+ for(const rankings of [false,true])for(const name of ['Events','PatchNotes'])assert.equal(featureHubChatOverlayAllowed(name,rankings),false,name);
+ assert.equal(featureHubChatOverlayAllowed('WorldBoss',false),false);
+ assert.equal(featureHubChatOverlayAllowed('WorldBoss',true),true);
+ for(const name of ['Home','Guild','PartyEventPreview'])assert.equal(featureHubChatOverlayAllowed(name),true,name);
  assert.match(app,/onEventPageChange=\{setGuildEventPageOpen\}/);
  assert.match(guild,/onEventPageChange\?\.\(winterHearthVisible\|\|onlineSection==='Events'\);return\(\)=>onEventPageChange\?\.\(false\)/);
  assert.match(app,/hideDock=\{uiV2Shell\|\|tab==='PatchNotes'\|\|tab==='ProfileCustomize'\|\|tab==='Coop'\|\|featureHubShell\.hideGlobalChatDock\|\|foodGuideActive\}/);

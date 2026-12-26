@@ -1,6 +1,9 @@
 /** English source text to translation, read after gap-rows/id.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Pusat",
+ "Choose a Guild activity to learn more.":"Pilih aktivitas guild untuk mengetahui lebih lanjut.",
+ "Use Members to return here.":"Gunakan Anggota untuk kembali ke sini.",
  "A tonic is already prepared for this dungeon.":"Tonik untuk dungeon ini sudah disiapkan.",
  "Accept this contract first.":"Terima kontrak ini dulu.",
  "Active Supporter is required.":"Perlu Supporter aktif.",
@@ -1346,6 +1349,7 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Kontrak ini sudah kedaluwarsa.",
  "This contract reward was already claimed.":"Hadiah kontrak ini sudah diklaim.",
  "The account has reached its character claim limit for this objective.":"Akun sudah mencapai batas klaim karakter untuk target ini.",
+ "Combat skill is at maximum level.":"Keterampilan tempur telah mencapai level maksimum.",
  "Both class skills are at maximum level.":"Kedua skill kelas sudah di level maksimum.",
  "Not gear":"Bukan perlengkapan",
  "This gear belongs to another class":"Perlengkapan ini milik kelas lain",
@@ -4563,4 +4567,11 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Kulit Bumi",
  "Thundermark":"Tanda Guntur",
  "Critical Chance":"Peluang kritis",
+ "Refresh Party Event status before trying another test action.":"Perbarui status event grup sebelum mencoba tindakan uji lainnya.",
+ "Party formation status changed. Refresh it.":"Status formasi grup berubah. Perbarui.",
+ "Could not confirm Party formation action.":"Tindakan formasi grup tidak dapat dikonfirmasi.",
+ "{rate} avg. per eligible recipe":"Rata-rata {rate} per resep yang memenuhi syarat",
+ "{rate}% chance per eligible recipe":"Peluang {rate}% per resep yang memenuhi syarat",
+ "Bonus event caches are unavailable for this event.":"Peti bonus event tidak tersedia untuk event ini.",
+ "Open spots only":"Hanya yang memiliki slot kosong",
 };

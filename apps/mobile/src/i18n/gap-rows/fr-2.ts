@@ -1,6 +1,10 @@
 /** English source text to translation, read after gap-rows/fr.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const FR_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Accueil",
+ "No Guild Skill points remaining.":"Il ne reste aucun point de compétence de guilde.",
+ "Choose a Guild activity to learn more.":"Choisissez une activité de guilde pour en savoir plus.",
+ "Use Members to return here.":"Utilisez Membres pour revenir ici.",
  "A tonic is already prepared for this dungeon.":"Un tonique est déjà préparé pour ce donjon.",
  "Accept this contract first.":"Acceptez d’abord ce contrat.",
  "Active Supporter is required.":"Un abonnement Soutien actif est requis.",
@@ -1702,6 +1706,7 @@ export const FR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Ce contrat a expiré.",
  "This contract reward was already claimed.":"La récompense de ce contrat a déjà été récupérée.",
  "The account has reached its character claim limit for this objective.":"Le compte a atteint sa limite de récupération par personnage pour cet objectif.",
+ "Combat skill is at maximum level.":"La compétence de combat a atteint le niveau maximal.",
  "Both class skills are at maximum level.":"Les deux compétences de classe sont au niveau maximum.",
  "Not gear":"Ce n’est pas un équipement",
  "This gear belongs to another class":"Cet équipement appartient à une autre classe",
@@ -5195,4 +5200,11 @@ export const FR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Peau de terre",
  "Thundermark":"Marque du tonnerre",
  "Critical Chance":"Chances de critique",
+ "Refresh Party Event status before trying another test action.":"Actualisez le statut de l’événement de groupe avant de tenter une autre action de test.",
+ "Party formation status changed. Refresh it.":"Le statut de la formation du groupe a changé. Actualisez-le.",
+ "Could not confirm Party formation action.":"Impossible de confirmer l’action de formation du groupe.",
+ "{rate} avg. per eligible recipe":"Moy. {rate} par recette admissible",
+ "{rate}% chance per eligible recipe":"{rate}% par recette admissible",
+ "Bonus event caches are unavailable for this event.":"Les coffres bonus ne sont pas disponibles pour cet événement.",
+ "Open spots only":"Places libres uniquement",
 };

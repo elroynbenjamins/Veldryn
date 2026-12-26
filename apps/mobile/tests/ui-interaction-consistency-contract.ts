@@ -88,7 +88,7 @@ const split=read('src/components/CombatXpSplit.tsx');
 ok(split.includes("type:'class_focus'")&&split.includes('normalizeTrainingFocus'),'XP split must use the existing authoritative character setting');
 ok(split.includes('accessibilityRole="radiogroup"')&&split.includes('accessibilityRole="radio"')&&split.includes('minHeight:44'),'XP ratios must be accessible single-choice controls');
 const skills=read('src/screens/SkillsScreen.tsx');
-ok(skills.includes('const combatRows:SkillNavigatorEntry[]')&&skills.includes('{classRows.map((row,index)=>')&&skills.includes("case 'combat-skill':setDisciplinesOpen(true);break;")&&skills.includes("case 'combat':onCombat?.();break;")&&skills.includes("entry.route==='combat'?gt('Open Combat')"),"Skills must show both class disciplines and route a distinct Combat action directly");
+ok(skills.includes('const combatRows:SkillNavigatorEntry[]')&&skills.includes("id:'class-combat',name:n('Combat skill')")&&skills.includes('combinedClassCombatSkillProgress(state.character)')&&!skills.includes('{classRows.map((row,index)=>')&&skills.includes('One Combat skill improves these bonuses up to level 60.')&&skills.includes("case 'combat':onCombat?.();break;")&&skills.includes(`testID="skill-combat-open" accessibilityLabel={gt('Open Combat')}`)&&skills.includes('onPress={()=>onCombat?.()}')&&skills.includes("onSelect('combat-stats')")&&skills.includes("onSelect('combat-abilities')"),"Skills must show one visible Combat progression, directly open Combat, and retain separate Stats and Skills routes without legacy discipline rows");
 for(const path of ['src/screens/HomeScreen.tsx','src/screens/WorldScreen.tsx','src/screens/CombatScreen.tsx','src/components/HerbalismMethodPanel.tsx','src/components/TravelRegionModal.tsx','src/components/RewardPopup.tsx','src/components/FrostmarchRegionPanel.tsx']){
  const source=read(path);
  ok(!source.includes('EnvironmentBanner')&&!source.includes('EnvironmentDetailsModal')&&!source.includes('weatherName'),'Weather detail panels must stay out of '+path);
@@ -159,7 +159,11 @@ ok(chatPlayer.includes('reduceMotion={reduceMotion}'),'Chat player profile prese
 const petBonus=read('src/screens/PetBonusOverviewScreen.tsx');
 ok(petBonus.includes('useGameTheme')&&petBonus.includes('makeStyles(C:ThemeColors)'),'Pet Bonus Overview must use the active theme instead of the static palette');
 ok(petBonus.includes('GameModalHeader')&&petBonus.includes('GameModalSurface'),'Active Pet selection must use the shared safe modal shell');
-ok(petBonus.includes('accessibilityRole="radio"')&&petBonus.includes('accessibilityState={{selected:row.selected}}'),'Active Pet choices must expose single-selection semantics');
+const petTree=ts.createSourceFile('PetBonusOverviewScreen.tsx',petBonus,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const petPicker=findUiNode(petTree,node=>jsxName(node)==='GameModalSurface'&&jsxValue(node,'visible')==='pickerOpen');
+const petRadio=findUiNode(petPicker,node=>jsxName(node)==='Pressable'&&jsxValue(node,'accessibilityRole')==='radio'&&jsxValue(node,'onPress')==='()=>choose(row.id)');
+const petRadioState=jsxValue(petRadio,'accessibilityState');
+ok(Boolean(petRadio)&&jsxValue(petRadio,'disabled')==='!state.character'&&Boolean(petRadioState?.slice(1,-1).split(',').includes('selected:row.selected'))&&Boolean(petRadioState?.slice(1,-1).split(',').includes('disabled:!state.character')),'Active Pet choices must expose single-selection semantics and announce when selection is disabled');
 
 const characterManage=read('src/screens/ActivityOverviewScreen.tsx');
 ok(characterManage.includes('<GameModalSurface')&&characterManage.includes('<ScrollView ref={modalScrollRef} style={s.modalScroll}'),'Character management must keep long destructive-flow content inside reachable scroll content');
@@ -181,7 +185,7 @@ ok(gatheringList.includes('queueTarget===activity.id&&!active&&readyHere&&onQueu
 ok(encounterRows.includes('queueTarget===monster.id&&!active&&unlocked&&onQueueCommand?<QueueActivitySheet')&&!encounterRows.includes('key={queueTarget} state={state}'),'Combat queue editor expands inside the selected encounter');
 ok(combat.includes('onQueue={onQueue}')&&encounterRows.includes('return startHunt(monster.id)')&&encounterRows.includes('await onStart(id,tacticId,goalId)')&&encounterRows.includes('if(startingRef.current)return;')&&encounterRows.includes('onPress={()=>onQueueCommand?setQueueTarget(value=>value===monster.id?null:monster.id):onQueue(monster.id,tacticId,goalId)}'),'Hunt tap and explicit queue must use distinct callbacks');
 const actionQueue=read('src/components/ActionQueuePanel.tsx');
-ok(actionQueue.includes('accessibilityState={{disabled:index===0}}')&&actionQueue.includes('accessibilityState={{disabled:index===queue.length-1}}'),'Action Queue move buttons must expose disabled state instead of looking tappable when unavailable');
+ok(actionQueue.includes('accessibilityState={{disabled:index===0||busy}} disabled={index===0||busy}')&&actionQueue.includes('accessibilityState={{disabled:index===queue.length-1||busy}} disabled={index===queue.length-1||busy}'),'Action Queue move buttons must expose disabled state instead of looking tappable when unavailable');
 ok(actionQueue.includes('useWindowDimensions')&&actionQueue.includes('controlsStack'),'Action Queue interaction controls must remain reachable on narrow or large-font layouts');
 
 const button=read('src/components/GameButton.tsx');

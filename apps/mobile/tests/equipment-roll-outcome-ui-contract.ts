@@ -16,7 +16,7 @@ const model=read('src/core/item-inspect.ts');
 ok(outcome.includes('craftedRarityStatMultiplier')&&outcome.includes('craftedGearQualityMultiplier'),
   'The outcome module must read the same two multipliers craftedGearInstances stamps on a receipt');
 ok(outcome.includes('craftedGearQualityChanceAtLeast('),'The percentile must be read from the published chance of the minting code');
-for(const [name,source] of [['WorkshopV2',workshop],['ItemQuickInspect',inspect],['EquipmentPreview',preview]] as const){
+for(const [name,source] of [['WorkshopV2',workshop],['EquipmentPreview',preview]] as const){
   ok(/from '\.\.\/core\/equipment-roll-outcome'/.test(source),
     name+' must take its roll maths from the shared outcome module');
   ok(!/0\.75\s*\+/.test(source)&&!/\.75\s*\+\s*\w*[Qq]uality\s*\*/.test(source),
@@ -61,41 +61,20 @@ ok(workshop.indexOf('rollGhost,{left:')>workshop.indexOf('backgroundColor:statCo
 ok(/rollGhost:\{position:'absolute'[^}]*width:4,marginLeft:-4,borderLeftWidth:1,borderRightWidth:1/.test(workshop),
   'The neutral reference must be an edged tick inside the bar: at the neutral roll it sits at the very end and must not be cut off');
 
-// --- Inspect: the outcome ribbon -------------------------------------------
-ok(model.includes('copyRoll:craftedCopyRoll(selectedCopy)')&&inspect.includes('model?.copyRoll')&&inspect.includes('rollOutcomeRibbon('),
-  'Inspect must read its lanes, luck and multiplier from the shared module, for the exact selected copy');
-// The ribbon already shows which lane the copy is in, so the number says how it
-// rolled inside that lane. Naming the rarity is what keeps the two from reading
-// as the same claim, so the copy must interpolate it rather than hard-code one.
-ok(inspect.includes("ui('Better than {percent} of {rarity} crafts'")&&inspect.includes('rarity:rarityWord('),
-  'The inspect luck line must name the copy\u2019s own rarity, localised');
-ok(inspect.includes("ui('WHERE THIS ROLL LANDED')"),'The ribbon section needs its heading');
-ok(inspect.includes('if(!model||!roll||roll.luck===undefined)return undefined;'),
-  'The ribbon may only be drawn for a forged copy that really has a rolled quality');
-// contentText lowercases the rarity word, which reads as a typo next to the sheet's
-// own "Rare · Q83" heading two lines above it.
-ok(inspect.includes('rarityWord(lane.label)')&&inspect.includes('rarity:rarityWord('),
-  'Ribbon rarity words must be capitalised the way the rest of the sheet writes them');
-ok(inspect.includes('lane.rarity===rollRibbon.rarity'),'The lane the player actually rolled must be marked');
-ok(inspect.includes("ui('Yours')"),'The marked lane needs a readable tag, not colour alone');
-ok(outcome.includes('catch{return undefined}'),
-  'A retired or non-forged item id must not break the sheets');
-// Hooks must run in the same order on every render. ItemQuickInspect returns null
-// before it has a model, so a hook added below that line runs only once the sheet has
-// an item: React then throws "rendered more hooks than during the previous render"
-// and the sheet crashes the first time a player opens it.
+// --- Inspect: A's compact exact receipt presentation -----------------------
+// The six-lane rarity ribbon was explicitly rejected. Preserve real copy
+// metadata and independent bonus-range grades without rendering that chart.
+const detail=read('src/components/EquipmentInspectionDetails.tsx');
+ok(model.includes('copyRoll:craftedCopyRoll(selectedCopy)')&&inspect.includes('exactEquipmentRollDetails(selectedCopy)'),'Keep the recorded copy model and exact affix receipt intact');
+ok(!inspect.includes('rollOutcomeRibbon(')&&!inspect.includes('WHERE THIS ROLL LANDED')&&inspect.includes('<EquipmentQualityMeter quality={gearQuality}/>')&&detail.includes('roll.rollProgress!==undefined'),'No rarity-lane chart; real quality and exact affix progress remain displayed');
+ok(outcome.includes('catch{return undefined}'),'A retired or non-forged item id must not break the sheets');
 {
   const guard=inspect.indexOf('if(!itemId||!model)return null;');
   ok(guard>0,'Expected the inspect early return to still be there');
   const body=inspect.slice(guard,inspect.indexOf('function Section('));
   const late=body.match(/\buse(Memo|State|Effect|Callback|Ref|Reducer|WindowDimensions|GameTheme)\s*\(/g);
-  ok(!late,'A hook runs after the inspect early return, so the hook count changes when the '+
-    'sheet opens: '+(late??[]).join(', '));
-  ok(inspect.indexOf('const rollRibbon=useMemo(')<guard,
-    'The roll ribbon memo must stay above the early return');
+  ok(!late,'A hook runs after the inspect early return, so the hook count changes: '+(late??[]).join(', '));
 }
-ok(inspect.includes('Math.max(.02,lane.end-lane.start)'),
-  'A very narrow lane must stay visible rather than collapsing to nothing');
 
 // --- the equip preview: the roll where the decision is made ----------------
 // The sheet that asks "is this better than what I'm wearing?" showed a bare quality
@@ -151,4 +130,4 @@ for(const [key,tokens] of [['Better than {percent} of {rarity} crafts',['{percen
 ok(inspect.includes('(label:string,params?:Record<string,string|number>)=>equipmentPouchText(language,label,params)'),
   'The inspect text helper must pass interpolation params through');
 
-console.log('PASS: the Workshop stack and the inspect ribbon share one roll model, and ship localised');
+console.log('PASS: Workshop and comparison retain roll math; compact inspect excludes the rejected rarity ribbon');

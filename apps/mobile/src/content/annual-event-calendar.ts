@@ -1,7 +1,7 @@
 import {VEILBREAK_EVENT,FROSTFALL_EVENT} from './annual-events-v2';
 import {TURNING_OF_THE_AGE_EVENT,HEARTBOND_EVENT,BLOOMWAKE_EVENT} from './annual-events-v3';
 import {SUNCREST_GAMES_EVENT,STARFALL_NIGHTS_EVENT,MERCHANT_GUILD_FESTIVAL_EVENT} from './annual-events-v4';
-import {annualEventSeriesId,LIVE_EVENT_CATALOG,type LiveEventDef} from './live-events';
+import {annualEventSeriesId,eventDefinitionForRun,LIVE_EVENT_CATALOG,type LiveEventDef} from './live-events';
 import {eventRewardOwned} from '../core/live-events';
 import {EVENT_COMMUNITY_ENABLED} from '../core/release-flags';
 import type {ClassId,GameState} from '../core/types';
@@ -52,7 +52,8 @@ export function annualEventCalendar(state:GameState):AnnualEventCalendarEntry[]{
   const classId=state.character?.classId??'IRONWARDEN';
   // Planning-only definitions never register a playable event or enable rewards.
   const calendarCatalog=[...new Map([TURNING_OF_THE_AGE_EVENT,HEARTBOND_EVENT,BLOOMWAKE_EVENT,SUNCREST_GAMES_EVENT,STARFALL_NIGHTS_EVENT,VEILBREAK_EVENT,MERCHANT_GUILD_FESTIVAL_EVENT,FROSTFALL_EVENT,...LIVE_EVENT_CATALOG].filter(event=>!CANCELLED_ANNUAL_EVENT_IDS.has(event.id)).map(event=>[event.id,event])).values()];
-  return calendarCatalog.map(definition=>{
+  return calendarCatalog.map(authored=>{
+    const definition=eventDefinitionForRun(authored);
     const schedule=WINDOWS[definition.id]??{windowLabel:'Seasonal',order:99};
     const collection=rewards(definition,classId);
     const collectionOwned=collection.filter(reward=>eventRewardOwned(state,reward)).length;

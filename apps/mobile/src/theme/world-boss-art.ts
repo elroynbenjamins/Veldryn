@@ -1,4 +1,5 @@
 import type {ImageSourcePropType} from 'react-native';
+import type {WorldBossLiveTrack} from '../core/world-boss-live';
 
 /**
  * Boss artwork for the World Boss screens (delivered 2026-12-22, see docs/roadmap/world-boss-art-delivery-v112.md).
@@ -34,3 +35,10 @@ export const WORLD_BOSS_ART:Readonly<Record<WorldBossArtId,WorldBossArtSet>>={
  },
 };
 export const worldBossArt=(bossId:string):WorldBossArtSet|undefined=>WORLD_BOSS_ART[bossId as WorldBossArtId];
+
+/** Decorative preparation-track artwork. Resource requirements keep their own item icons. */
+export const WORLD_BOSS_PREPARATION_ART:Readonly<Record<WorldBossLiveTrack,ImageSourcePropType>>={
+ fortifications:require('../../assets/world-bosses/preparation/fortifications.webp'),
+ fieldProvisions:require('../../assets/world-bosses/preparation/field-provisions.webp'),
+ siegecraft:require('../../assets/world-bosses/preparation/siegecraft.webp'),
+};

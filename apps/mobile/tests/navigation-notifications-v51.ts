@@ -110,3 +110,9 @@ ok(!buildNavigationBadges(actionableClaimNotifications({storyRewards:0,challenge
  equal(buildNavigationBadges([...withPartyRewards,eventAlert]).account.count,buildNavigationBadges(withPartyRewards).account.count,'The event dot never changes a count');
 }
 console.log('PASS v51 navigation notification hierarchy');
+
+const characterReady:NavigationNotification={key:'character-slot-ready',kind:'character_slot_ready',unread:true};
+ok(buildNavigationBadges([characterReady,characterReady]).account.dot,'ready slot attention');
+equal(buildNavigationBadges([characterReady,characterReady]).account.count,0,'no duplicate counter');
+ok(buildSubrouteBadges([characterReady])['account.characters'].dot,'roster destination');
+ok(buildQuickNavigationBadges([characterReady]).Activity?.dot,'Activity shortcut');

@@ -1,15 +1,23 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Pressable,ScrollView,StyleSheet,Text,TextInput,View} from 'react-native';
+import {Image,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions} from 'react-native';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {formatLocalizedNumber} from '../i18n/translator';
 import {marketText} from '../i18n/market-text';
 import {germanPercentSpacing,weaponBonusStatText} from '../i18n/weapon-bonus-ux';
+import {gameplayAccentV2} from '../theme/gameplay-identity-v2';
+import {SLOT_ICONS} from '../theme/slot-icons';
+import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
+import {CLASSES} from '../content/classes';
+import {contentText} from '../i18n/content-text';
 import {EquipmentArtwork} from '../components/EquipmentArtwork';
 import {GoldIcon} from '../components/GoldIcon';
 import {SocialActionButton} from '../components/SocialActionButton';
 import {LoadingState} from '../components/LoadingState';
 import {MarketPopup} from '../components/MarketPopup';
-import {FilterChipV2,ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
+import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
+import {ScreenHeadingV2,ScreenTitleV2,TabsV2} from '../components/GameUiV2';
+import {equipmentMarketFilterColumns} from './market-filter-layout';
+import {useAuthSession} from '../online/AuthSessionProvider';
 import {useGameTheme} from '../theme/ThemeContext';
 import {weaponBonusConfig,weaponBonusRange,
  type WeaponBonusRollVersion} from '../core/weapon-bonus-rolls';
@@ -25,13 +33,13 @@ import {rarityMeta,rarityNameColor,type ItemRarity} from '../core/item-rarity';
  *  an affix so one full bar means one thing across the whole panel. */
 const QUALITY_RANGE:readonly [number,number]=[0,100];
 import {
- buyMarketGear,cancelMarketOffer,listMarketGear,loadGearPriceGuide,loadMarketGear,
- marketErrorMessage,
+ buyMarketGear,buyMarketGearV27,quoteMarketGearV27,cancelMarketOffer,listMarketGear,loadGearPriceGuide,loadMarketGear,type MarketTradeQuote,
+ marketErrorMessage,marketRefused,
  type MarketGearBonus,type MarketGearListing,type MarketGearPage,
  type MarketGearSort,
  type MarketPriceGuide,
 } from '../online/market';
-import type {CraftedGearInstance,GameState,GearSlot,ItemStack} from '../core/types';
+import type {CraftedGearInstance,GameState,GearSlot,ItemStack,ClassId} from '../core/types';
 
 /**
  * Player Market — Equipment.
@@ -66,7 +74,7 @@ const SLOT_LABEL:Readonly<Record<GearSlot,string>>={weapon:'Weapon',offhand:'Off
  helmet:'Helmet',chest:'Chest',legs:'Legs',boots:'Boots',gloves:'Gloves',cape:'Cape',
  amulet:'Amulet',ring:'Ring'};
 const SORTS:readonly {id:MarketGearSort;label:string}[]=[
- {id:'price_asc',label:'Cheapest'},{id:'price_desc',label:'Dearest'},{id:'newest',label:'Newest'}];
+ {id:'price_desc',label:'Highest price'},{id:'price_asc',label:'Lowest price'},{id:'rarity_desc',label:'Highest rarity'},{id:'newest',label:'Newest listings'},{id:'oldest',label:'Oldest listings'}];
 
 /** One copy the player holds and could list. */
 interface SellableCopy{
@@ -114,15 +122,16 @@ export function sellableCopies(state:GameState,tradable:ReadonlySet<string>):Sel
  return rows;
 }
 
-/** The item ids a slot filter means. An empty answer means "no filter". */
+/** The matching allowlisted IDs; an empty restricted result must never query all. */
 export function slotItemIds(tradable:readonly string[],slot:GearSlot|null,
- classId:string|null):string[]{
- if(!slot&&!classId)return [];
+ classId:string|null,tier:number|null=null):string[]{
+ if(!slot&&!classId&&!tier)return [];
  return tradable.filter(itemId=>{
   let def;
   try{def=itemDef(itemId);}catch{return false;}
   if(def.type!=='gear')return false;
   if(slot&&def.slot!==slot)return false;
+  if(tier&&(def.equipmentTier??Number(/(?:^|_)T(\d+)(?:_|$)/.exec(itemId)?.[1]))!==tier)return false;
   if(classId){
    const only=(def as {classRestriction?:string}).classRestriction;
    const list=(def as {classRestrictions?:readonly string[]}).classRestrictions;
@@ -133,12 +142,12 @@ export function slotItemIds(tradable:readonly string[],slot:GearSlot|null,
  });
 }
 
-export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,preview}:{
+export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,preview,tradeTaxVersion}:{
  state:GameState;
  online:boolean;
  /** The server's own list of listable GEAR ids -- status.tradableEquipmentIds,
   *  never tradableItemIds, which is resources and would match no slot. */
- tradableGearIds:readonly string[];
+ tradableGearIds:readonly string[];tradeTaxVersion?:number;
  onRefresh:()=>Promise<void>|void;
  /** Set when the Market hub opened this counter, so it can go back to it. */
  onBack?:()=>void;
@@ -148,6 +157,9 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
 }){
  const C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const language=state.settings.language;
+ const {width,fontScale}=useWindowDimensions();
+ const [filterWidth,setFilterWidth]=useState(0);
+ const accountId=useAuthSession().session?.user.id??'';
  const a=(text:string,params?:Record<string,string|number>)=>
   marketText(language,text,params);
  const n=(value:number)=>formatLocalizedNumber(language,value);
@@ -155,13 +167,24 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
 
  const [tab,setTab]=useState<GearTab>('buy');
  const [slot,setSlot]=useState<GearSlot|null>(null);
- const [mineOnly,setMineOnly]=useState(false);
+ const [classId,setClassId]=useState<ClassId|null>(null),[tier,setTier]=useState<number|null>(null);
+ const [filterOpen,setFilterOpen]=useState<'slot'|'tier'|'class'|'sort'|null>(null);
  const [sort,setSort]=useState<MarketGearSort>('price_asc');
+ const filterControls=[
+  {id:'slot',title:a('Slot'),value:a(slot?SLOT_LABEL[slot]:'All slots'),active:!!slot},
+  {id:'tier',title:a('Tier'),value:tier?'T'+tier:a('All tiers'),active:!!tier},
+  {id:'class',title:a('Class'),value:classId?contentText(language,CLASSES.find(row=>row.id===classId)?.name??classId):a('All classes'),active:!!classId},
+  {id:'sort',title:a('Sort'),value:a(SORTS.find(row=>row.id===sort)?.label??'Lowest price'),active:sort!=='price_asc'},
+ ] as const;
+ const filterColumns=equipmentMarketFilterColumns(filterWidth||Math.max(0,width-2*spacing.lg),Math.max(fontScale,state.settings.textScale??1),filterControls.map(control=>control.title));
  const [page,setPage]=useState<MarketGearPage>(preview??EMPTY_PAGE);
+ const [pageKey,setPageKey]=useState(''),pageRef=useRef<MarketGearPage>(preview??EMPTY_PAGE),browseGeneration=useRef(0),browseBusy=useRef(false);
  const [loading,setLoading]=useState(false);
  const [openOffer,setOpenOffer]=useState<MarketGearListing|null>(null);
+ const [buyerQuote,setBuyerQuote]=useState<MarketTradeQuote|null>(null),[quoting,setQuoting]=useState(false);const quoteGeneration=useRef(0);
  const [selling,setSelling]=useState<SellableCopy|null>(null);
  const [guide,setGuide]=useState<MarketPriceGuide|null>(null);
+ const [comparables,setComparables]=useState<readonly MarketGearListing[]|null>(null);
  const [price,setPrice]=useState('');
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
@@ -169,31 +192,51 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
  const running=useRef(false);
 
  const tradableSet=useMemo(()=>new Set(tradableGearIds),[tradableGearIds]);
- const classId=mineOnly?(state.character?.classId??null):null;
+ 
  const copies=useMemo(()=>sellableCopies(state,tradableSet),[state,tradableSet]);
- const filterIds=useMemo(()=>slotItemIds(tradableGearIds,slot,classId),
-  [tradableGearIds,slot,classId]);
+ const filterIds=useMemo(()=>slotItemIds(tradableGearIds,slot,classId,tier),
+  [tradableGearIds,slot,classId,tier]);
+ const restricted=!!slot||!!classId||!!tier;
+ const filterIsEmpty=restricted&&!filterIds.length;
+ useEffect(()=>{setOpenOffer(null);setBuyerQuote(null);quoteGeneration.current++;setQuoting(false);},[accountId]);
+ const queryKey=JSON.stringify([accountId,slot,tier,classId,sort,tradableGearIds]);
+ const currentQuery=useRef(queryKey);currentQuery.current=queryKey;
+ const tiers=useMemo(()=>Array.from(new Set(tradableGearIds.flatMap(id=>{try{const def=itemDef(id),t=def.equipmentTier??Number(/(?:^|_)T(\d+)(?:_|$)/.exec(id)?.[1]);return Number.isSafeInteger(t)&&t>0?[t]:[];}catch{return []}}))).sort((a,b)=>a-b),[tradableGearIds]);
 
- const load=useCallback(async()=>{
-  if(preview)return;
-  if(!online)return;
-  setLoading(true);
+ const load=useCallback(async(append=false)=>{
+  if(preview||!online)return;
+  if(append&&browseBusy.current)return;
+  const token=++browseGeneration.current,mine=queryKey;
+  if(filterIsEmpty){pageRef.current=EMPTY_PAGE;setPage(EMPTY_PAGE);setPageKey(mine);setError('');setLoading(false);browseBusy.current=false;return;}
+  if(append&&pageRef.current.entries.length>=pageRef.current.total)return;
+  browseBusy.current=true;setLoading(true);
+  if(!append){pageRef.current=EMPTY_PAGE;setPage(EMPTY_PAGE);setPageKey(mine);}
+  const current=pageRef.current,offset=append?current.entries.length:0;
   try{
-   setPage(await loadMarketGear({itemIds:filterIds.length?filterIds:null,sort,limit:30}));
-   setError('');
-  }catch(e){setError(marketErrorMessage(e));setPage(EMPTY_PAGE);}
-  finally{setLoading(false);}
- },[online,filterIds,sort,preview]);
- useEffect(()=>{void load();},[load]);
-
- // A filter that matches nothing listable is worth saying out loud: it is not
- // the same as a Market with nothing in it.
- const filterIsEmpty=(!!slot||!!classId)&&!filterIds.length;
+   const next=await loadMarketGear({itemIds:restricted?filterIds:null,sort,limit:30,offset});
+   if(token!==browseGeneration.current||mine!==currentQuery.current)return;
+   // Replace inconsistent pages rather than displaying duplicate or shifted rows.
+   const seen=new Set(current.entries.map(row=>row.offerId));
+   if(append&&(next.offset!==offset||next.total!==current.total||next.entries.some(row=>seen.has(row.offerId)))){
+    const first=await loadMarketGear({itemIds:restricted?filterIds:null,sort,limit:30,offset:0});
+    if(token!==browseGeneration.current||mine!==currentQuery.current)return;
+    pageRef.current=first;setPage(first);setNotice(a('Market changed. Showing fresh listings.'));
+   }else{
+    const combined=append?{...next,offset:0,entries:[...current.entries,...next.entries]}:next;
+    pageRef.current=combined;setPage(combined);
+   }
+   setPageKey(mine);setError('');
+  }catch(e){if(token===browseGeneration.current&&mine===currentQuery.current)setError(marketErrorMessage(e));}
+  finally{if(token===browseGeneration.current&&mine===currentQuery.current){browseBusy.current=false;setLoading(false);}}
+ },[online,filterIds,sort,preview,queryKey,restricted,filterIsEmpty]);
+ useEffect(()=>{browseBusy.current=false;void load();return()=>{browseGeneration.current++;browseBusy.current=false;};},[load]);
+ const displayedPage=preview?page:pageKey===queryKey?page:EMPTY_PAGE;
+ const moreGear=!filterIsEmpty&&displayedPage.entries.length<Number(displayedPage.total);
 
  // An answer for a copy that is no longer open is dropped.
  const opened=useRef(0);
  const openCopy=useCallback(async(copy:SellableCopy|null)=>{
-  setSelling(copy);setGuide(null);setPrice('');setError('');setNotice('');
+  setSelling(copy);setGuide(null);setComparables(null);setPrice('');setError('');setNotice('');
   const mine=++opened.current;
   if(!copy)return;
   try{
@@ -202,12 +245,13 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     quality:copy.instance.quality??50,
     enhancementRank:copy.instance.enhancement?.rank??0});
    if(mine===opened.current)setGuide(next);
+   if(!preview&&next.approved){void loadMarketGear({itemIds:[copy.itemId],sort:'price_asc',limit:3}).then(result=>{if(mine===opened.current)setComparables(result.entries.filter(row=>!row.mine))}).catch(()=>{/* Optional context never blocks listing. */});}
   }catch(e){if(mine===opened.current)setError(marketErrorMessage(e));}
  },[preview]);
 
  const unitGold=Number(price||'0');
  const floor=Number(guide?.minUnitPrice??0),ceiling=Number(guide?.maxUnitPrice??0);
- const inRange=unitGold>=floor&&unitGold<=ceiling;
+ const inRange=!!guide?.approved&&Number.isSafeInteger(unitGold)&&unitGold>0&&floor>0&&unitGold>=floor&&unitGold<=ceiling;
  const feeBp=Number(guide?.feeBasisPoints??1000);
  const fee=unitGold?Math.ceil(unitGold*feeBp/10000):0;
 
@@ -227,16 +271,23 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   finally{running.current=false;setBusy(false);}
  };
 
+ const askGearQuote=async(listing:MarketGearListing)=>{
+  if(quoting||preview||!online)return;const token=++quoteGeneration.current;setQuoting(true);setBuyerQuote(null);
+  try{const quote=await quoteMarketGearV27(listing.offerId);if(token===quoteGeneration.current)setBuyerQuote(quote);}
+  catch(e){if(token===quoteGeneration.current)setError(marketErrorMessage(e));}
+  finally{if(token===quoteGeneration.current)setQuoting(false);}
+ };
  const buy=async(listing:MarketGearListing)=>{
   if(running.current||preview)return;
   running.current=true;setBusy(true);setError('');setNotice('');
   try{
-   await buyMarketGear({offerId:listing.offerId,unitGold:listing.unitGold});
+   if(tradeTaxVersion===27){if(!buyerQuote||buyerQuote.offerId!==listing.offerId)throw new Error('market_fill_price_changed');await buyMarketGearV27(listing.offerId,buyerQuote);}
+   else{if(buyerQuote)throw new Error('market_fill_price_changed');await buyMarketGear({offerId:listing.offerId,unitGold:listing.unitGold});}
    setNotice(a('Bought. Collect it from Deliveries.'));
-   setOpenOffer(null);
+   setOpenOffer(null);setBuyerQuote(null);
    await onRefresh();
    await load();
-  }catch(e){setError(marketErrorMessage(e));}
+  }catch(e){if(marketRefused(e))setBuyerQuote(null);setError(marketErrorMessage(e));}
   finally{running.current=false;setBusy(false);}
  };
 
@@ -320,7 +371,7 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   </>:<ScreenTitleV2 domain="social" title={a('Equipment')}
    summary={a('Every listing is one copy. Check it before you buy.')}/>}
   <TabsV2<GearTab> domain="social" active={tab} onChange={value=>{setTab(value);
-   setError('');setNotice('');setOpenOffer(null);void openCopy(null);}}
+   setError('');setNotice('');setOpenOffer(null);quoteGeneration.current++;setBuyerQuote(null);setQuoting(false);void openCopy(null);}}
    options={[{id:'buy',label:a('Buy')},
     {id:'sell',label:a('Sell'),badge:copies.length?n(copies.length):undefined}]}/>
 
@@ -329,27 +380,37 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
   {!online?<Text style={s.muted}>{a('You are offline. The Market needs a connection.')}</Text>:null}
 
   {tab==='buy'?<View style={s.block}>
-   {/* One line each that scrolls sideways: wrapped, the filters pushed every listing off a phone screen. */}
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
-    <FilterChipV2 domain="social" label={a('All slots')} selected={!slot}
-     disabled={loading} onPress={()=>setSlot(null)}/>
-    {SLOTS.map(value=><FilterChipV2 key={value} domain="social"
-     label={a(SLOT_LABEL[value])} selected={slot===value}
-     disabled={loading} onPress={()=>setSlot(value)}/>)}
-   </ScrollView>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={s.rail} showsVerticalScrollIndicator={false}>
-    <FilterChipV2 domain="social" label={a('My class only')} selected={mineOnly}
-     disabled={loading} onPress={()=>setMineOnly(!mineOnly)}/>
-    {SORTS.map(option=><FilterChipV2 key={option.id} domain="social"
-     label={a(option.label)} selected={sort===option.id}
-     disabled={loading} onPress={()=>setSort(option.id)}/>)}
-   </ScrollView>
-
-   {page.entries.map(listing=><Pressable key={listing.offerId} style={s.row}
+    <View onLayout={event=>setFilterWidth(event.nativeEvent.layout.width)} style={[s.filterRow,filterColumns!==4&&s.filterRowWrap]}>
+     {filterControls.map(control=><Pressable key={control.id} accessibilityRole="button" accessibilityLabel={control.title+': '+control.value}
+       accessibilityState={{selected:control.active,expanded:filterOpen===control.id}} onPress={()=>setFilterOpen(filterOpen===control.id?null:control.id)}
+       style={[s.filterControl,filterColumns===4?s.filterControlFour:filterColumns===2?s.filterControlTwo:s.filterControlOne,(control.active||filterOpen===control.id)&&s.filterSelected]}>
+       <Text style={[s.filterTitle,(control.active||filterOpen===control.id)&&s.filterTitleActive]}>{control.title} ▾</Text>
+       <Text numberOfLines={filterColumns===4?1:undefined} ellipsizeMode="tail" style={s.filterValue}>{control.value}</Text>
+     </Pressable>)}
+    </View>
+    <GameModalSurface visible={filterOpen!==null} presentation="dialog" onClose={()=>setFilterOpen(null)} reduceMotion={state.settings.reduceMotion} backdropLabel={a('Close filters')}>
+    <GameModalHeader domain="social" title={a(filterOpen==='slot'?'Equipment slot':filterOpen==='tier'?'Equipment tier':filterOpen==='class'?'Class':'Sort')} onClose={()=>setFilterOpen(null)}/>
+    <ScrollView style={s.filterScroll} contentContainerStyle={s.filterScrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+    {filterOpen==='slot'?<View accessibilityRole="radiogroup" style={s.filterGrid}>
+     {[null,...SLOTS].map(value=><Pressable key={value??'all'} accessibilityRole="radio" accessibilityState={{checked:slot===value}} onPress={()=>{setSlot(value);setFilterOpen(null)}} style={[s.filterOption,slot===value&&s.filterSelected]}>
+      {value?<Image source={SLOT_ICONS[value]} style={s.filterIcon}/>:null}<Text style={s.rowMeta}>{a(value?SLOT_LABEL[value]:'All slots')}</Text>
+     </Pressable>)}
+    </View>:null}
+    {filterOpen==='tier'?<View accessibilityRole="radiogroup" style={s.filterGrid}>
+     {[null,...tiers].map(value=><Pressable key={value??'all'} accessibilityRole="radio" accessibilityState={{checked:tier===value}} onPress={()=>{setTier(value);setFilterOpen(null)}} style={[s.filterOption,tier===value&&s.filterSelected]}><Text style={s.rowMeta}>{value?'T'+value:a('All tiers')}</Text></Pressable>)}
+    </View>:null}
+    {filterOpen==='class'?<View accessibilityRole="radiogroup" style={s.classGrid}>
+     <Pressable accessibilityRole="radio" accessibilityLabel={a('All classes')} accessibilityState={{checked:classId===null}} onPress={()=>{setClassId(null);setFilterOpen(null)}} style={[s.filterOption,s.allClasses,classId===null&&s.filterSelected]}><Text style={s.rowMeta}>{a('All classes')}</Text></Pressable>
+     {[CLASSES.slice(0,3),CLASSES.slice(3,6),CLASSES.slice(6,9)].map((rows,index)=><View key={index} style={s.classRow}>{rows.map(row=><Pressable key={row.id} accessibilityRole="radio" accessibilityLabel={contentText(language,row.name)} accessibilityState={{checked:classId===row.id}} onPress={()=>{setClassId(row.id);setFilterOpen(null)}} style={[s.filterOption,s.classOption,classId===row.id&&s.filterSelected]}><Image source={classEmblemIconArtwork[row.id]} style={s.classIcon}/><Text style={[s.rowMeta,s.className]}>{contentText(language,row.name)}</Text></Pressable>)}</View>)}
+    </View>:null}
+    {filterOpen==='sort'?<View accessibilityRole="radiogroup" style={s.sortList}>{SORTS.map(row=><Pressable accessibilityRole="radio" accessibilityLabel={a(row.label)} accessibilityState={{checked:row.id===sort}} key={row.id} onPress={()=>{setSort(row.id);setFilterOpen(null)}} style={[s.filterOption,s.sortOption,row.id===sort&&s.filterSelected]}><Text style={s.rowMeta}>{a(row.label)}</Text>{row.id===sort?<Text accessibilityElementsHidden style={s.rowExtras}>✓</Text>:null}</Pressable>)}</View>:null}
+    </ScrollView>
+    </GameModalSurface>
+   {displayedPage.entries.map(listing=><Pressable key={listing.offerId} style={s.row}
     accessibilityRole="button"
     accessibilityLabel={name(listing.itemId)+', '+copyLine(listing.rarity,
      listing.quality,listing.enhancementRank)+', '+a('{gold} Gold',{gold:n(listing.unitGold)})}
-    onPress={()=>setOpenOffer(listing)}>
+    onPress={()=>{quoteGeneration.current++;setBuyerQuote(null);setQuoting(false);setOpenOffer(listing)}}>
     <GearThumb itemId={listing.itemId} rarity={listing.rarity}/>
     <View style={s.flex}>
      <Text numberOfLines={2} style={[s.rowTitle,
@@ -366,26 +427,27 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
     <Text accessible={false} style={s.chevron}>›</Text>
    </Pressable>)}
 
-   {loading?<LoadingState compact label={a('Loading gear…')}/>:null}
-   {!loading&&!!error&&!page.entries.length?<SocialActionButton label={a('Try again')} onPress={()=>load()}/>:null}
-   {!loading&&!error&&!page.entries.length?<Text style={s.empty}>
+   {loading&&!moreGear?<LoadingState compact label={a('Loading gear…')}/>:null}
+   {!loading&&!!error&&!displayedPage.entries.length?<SocialActionButton label={a('Try again')} onPress={()=>load()}/>:null}
+   {!loading&&!error&&!displayedPage.entries.length?<Text style={s.empty}>
     {filterIsEmpty
      ?a('No tradable gear matches that filter yet.')
-     :slot||mineOnly
+     :restricted
       ?a('Nothing matching that is listed. Try another slot.')
       :a('No gear is listed yet. Be the first to sell.')}</Text>:null}
-   {!loading&&page.entries.length<Number(page.total)?<Text style={s.muted}>
-    {a('Showing {shown} of {total}. Narrow by slot to see more.',
-     {shown:n(page.entries.length),total:n(Number(page.total))})}</Text>:null}
+   {moreGear?<>
+    <Text style={s.muted}>{a('Showing {shown} of {total}',{shown:n(displayedPage.entries.length),total:n(Number(displayedPage.total))})}</Text>
+    <SocialActionButton label={a('Load more')} busy={loading} disabled={busy||loading||!!preview} onPress={()=>load(true)}/>
+   </>:null}
   </View>:null}
 
   {tab==='buy'&&detail?<MarketPopup title={name(detail.itemId)} titleColor={rarityNameColor(detail.rarity,C.dark,C.text)}
     icon={<GearThumb itemId={detail.itemId} rarity={detail.rarity} size={48}/>} error={error?a(error):''} busy={busy}
-    reduceMotion={state.settings.reduceMotion} onClose={()=>{setOpenOffer(null);setError('');}} footer={detail.mine
+    reduceMotion={state.settings.reduceMotion} onClose={()=>{quoteGeneration.current++;setBuyerQuote(null);setQuoting(false);setOpenOffer(null);setError('');}} footer={detail.mine
     ?<SocialActionButton label={a('Cancel listing')} busy={busy}
       disabled={busy||!online} onPress={()=>void cancel(detail)}/>
-    :<SocialActionButton primary label={a('Buy for {gold} Gold',{gold:n(detail.unitGold)})}
-      busy={busy} disabled={busy||!online} onPress={()=>void buy(detail)}/>}>
+    :<SocialActionButton primary label={tradeTaxVersion===27?(buyerQuote?a('Confirm purchase for {gold} Gold',{gold:n(buyerQuote.buyerTotalGold)}):a('Review purchase')):a('Buy for {gold} Gold',{gold:n(detail.unitGold)})}
+      busy={busy||quoting} disabled={busy||quoting||!online||(tradeTaxVersion===27&&!!buyerQuote&&buyerQuote.buyerTotalGold>(state.character?.gold??0))} onPress={()=>tradeTaxVersion===27&&!buyerQuote?void askGearQuote(detail):void buy(detail)}/>}>
    <Text style={s.rowMeta}>{copyLine(detail.rarity,detail.quality,detail.enhancementRank)}</Text>
    <Text style={s.label}>{a('This copy')}</Text>
    <View style={s.facts}>
@@ -432,10 +494,10 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
    <Text style={s.muted}>
     {a('Rolled bonuses and gems are not priced by the Market. Judge them yourself.')}</Text>
 
-   <View style={s.summary}>
+   {tradeTaxVersion===27&&!detail.mine?<View style={s.summary}><Text style={s.summaryLine}>{a('Buyer base')}: {a('{gold} Gold',{gold:n(buyerQuote?.grossGold??detail.unitGold)})}</Text>{buyerQuote?<><Text style={s.summaryLine}>{a('Buyer fee {fee} Gold',{fee:n(buyerQuote.buyerFeeGold)})}</Text><Text style={s.summaryTotal}>{a('Buyer total')}: {a('{gold} Gold',{gold:n(buyerQuote.buyerTotalGold)})}</Text></>:<Text style={s.muted}>{a('Review the current fee before confirming.')}</Text>}</View>:<View style={s.summary}>
     <View style={s.goldLine}><GoldIcon size={15}/>
      <Text style={s.summaryTotal}>{a('{gold} Gold',{gold:n(detail.unitGold)})}</Text></View>
-   </View>
+   </View>}
   </MarketPopup>:null}
 
   {tab==='sell'?<View style={s.block}>
@@ -478,8 +540,9 @@ export function MarketGearScreen({state,online,tradableGearIds,onRefresh,onBack,
         higher than a Common at quality 10 of the same piece. */}
     <Text style={s.muted}>
      {a('This range is for this copy, scaled by its rarity, quality and enhancement.')}</Text>
+    {comparables?<View style={s.summary}><Text style={s.label}>{a('Comparable asking listings')}</Text>{comparables.length?comparables.map(row=><Text key={row.offerId} style={s.rowMeta}>{copyLine(row.rarity,row.quality,row.enhancementRank)} · {a('{gold} Gold',{gold:n(row.unitGold)})}</Text>):<Text style={s.muted}>{a('No comparable listings found')}</Text>}<Text style={s.muted}>{a('Asking prices are not appraisals.')}</Text></View>:null}
     <View style={s.summary}>
-     <Text style={s.summaryLine}>{a('Buyer pays {gross} Gold',{gross:n(unitGold)})}</Text>
+     <Text style={s.summaryLine}>{a(guide.taxVersion===27?'Gross sale {gross} Gold':'Buyer pays {gross} Gold',{gross:n(unitGold)})}</Text>
      <Text style={s.summaryLine}>{a('Market fee {fee} Gold',{fee:n(fee)})}</Text>
      <Text style={s.summaryTotal}>{a('You receive {net} Gold',{net:n(Math.max(0,unitGold-fee))})}</Text>
     </View>
@@ -543,6 +606,7 @@ function styles(C:ThemeColors){return StyleSheet.create({
  yours:{...typography.caption,color:C.muted},
  chevron:{...typography.title,color:C.muted},
  rail:{gap:spacing.xs},
+ filterRow:{flexDirection:'row',flexWrap:'nowrap',alignItems:'stretch',gap:6},filterRowWrap:{flexWrap:'wrap'},filterControl:{minHeight:48,minWidth:48,justifyContent:'center',paddingHorizontal:4,paddingVertical:4,gap:1,borderRadius:8,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},filterControlFour:{flex:1,flexBasis:0},filterControlTwo:{flexGrow:1,flexBasis:'46%'},filterControlOne:{flexBasis:'100%'},filterTitle:{...typography.bodyStrong,color:C.text,textAlign:'center'},filterTitleActive:{color:gameplayAccentV2(C,'social')},filterValue:{...typography.caption,color:C.muted,textAlign:'center'},filterGrid:{flexDirection:'row',flexWrap:'wrap',gap:6,padding:8,borderRadius:8,borderWidth:1,borderColor:C.line},filterOption:{minHeight:48,flexBasis:'30%',flexGrow:1,flexDirection:'row',alignItems:'center',gap:5,padding:6,borderRadius:7,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2},filterSelected:{borderColor:C.selectionLine,backgroundColor:C.selection},filterIcon:{width:24,height:24},filterScroll:{flexGrow:0,flexShrink:1,minHeight:0},filterScrollContent:{paddingVertical:6},classGrid:{gap:6},allClasses:{flexBasis:'auto',flexGrow:0,minHeight:48,justifyContent:'center'},classRow:{flexDirection:'row',gap:6},classOption:{flex:1,minWidth:0,flexBasis:0,minHeight:72,flexDirection:'column',justifyContent:'center'},classIcon:{width:32,height:32},className:{textAlign:'center',flexShrink:1},sortList:{gap:6},sortOption:{flexBasis:'auto',flexGrow:0,justifyContent:'space-between'},
  label:{...typography.bodyStrong,color:C.text},
  facts:{gap:2,paddingVertical:spacing.xs},
  fact:{flexDirection:'row',justifyContent:'space-between',gap:spacing.sm,

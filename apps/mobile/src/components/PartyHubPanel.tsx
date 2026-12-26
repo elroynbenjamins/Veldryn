@@ -35,6 +35,7 @@ import {PartyContractContributions} from './PartyContractContributions';
 import {partyContractClaimableRewardIds} from '../core/party-social';
 import {usePartyProgressUiText} from '../i18n/party-progress-ui';
 import {germanPartySurfaceText,partyMinimumLevelLabel} from '../i18n/party-surface-de';
+import {partyInvitationCopy} from '../i18n/party-invitations-ui';
 import {PARTY_UNLOCK_LEVEL} from '../core/feature-unlocks';
 
 export interface PartyHubPanelProps {
@@ -63,6 +64,9 @@ export interface PartyHubPanelProps {
   partyExtras?: React.ReactNode;
   partyInvitations?: React.ReactNode;
   invitationCount?: number;
+  receivedInvitationCount?:number;
+  sentInvitationCount?:number;
+  onOpenInvitations?:()=>void;
   dedicated?:boolean;
   activeView?:'Overview'|'Contracts';
   onOpenRecruitment?:()=>void;
@@ -112,6 +116,7 @@ export function PartyHubPanel(props: PartyHubPanelProps){
  const readyContractRewards=props.party?partyContractClaimableRewardIds(props.contracts).length:0;
  const focusedMember=selectedMember&&props.party?.members.find(member=>member.accountId===selectedMember.accountId);
  const permissions=focusedMember?partyMemberManagement(canManageParty,props.accountId,focusedMember.accountId):null;
+ const invites=partyInvitationCopy(language);
  const title=props.party?st('My Party'):st('Find or Create a Party');
  const preferences=normalizedPartyPreferences(props.party),languageLabel=PARTY_LANGUAGES.find(row=>row.id===preferences.language)?.label??st('Any language');
  const namedParty=props.party?.shortName??null;
@@ -133,41 +138,39 @@ export function PartyHubPanel(props: PartyHubPanelProps){
  };
  if(!inParty&&props.partyUnlocked===false)return <View style={s.content}><PartyLockedNotice level={props.partyUnlockLevel}/></View>;
  return <View style={s.content}>
-  <View style={s.heading}>
+  {!props.dedicated?<View style={s.heading}>
    <View style={s.flex}><Text style={s.eyebrow}>{st('PARTY HUB')}</Text><Text accessibilityRole="header" style={s.heroTitle}>{title}</Text>
     <Text style={s.muted}>{inParty?st('Your team, weekly progress and rewards.'):st('Play together. Earn rewards.')}</Text>
    </View>
    {inParty?<View style={s.memberCount}><Text style={s.memberCountValue}>{props.party!.members.length}/4</Text><Text style={s.memberCountLabel}>{st('Members')}</Text></View>:null}
-  </View>
+  </View>:null}
 
   <SectionGuide scope={props.accountId} area="social-party" section={inParty?section:'solo'} translate={value=>socialLabel(language,germanPartySurfaceText(language,value))} guide={inParty&&section==='party'?
-     {title:'My Party',body:'Your members and weekly rewards are here. Claim ready rewards without opening extra menus.',detail:'Use Party options for invitations or to leave. Open Recruitment to find new members.'}:
+     {title:'My Party',body:'Your members and weekly rewards are here. Claim ready rewards without opening extra menus.',detail:props.dedicated?invites[5]:'Use Party options for invitations or to leave. Open Recruitment to find new members.'}:
      inParty?{title:'Recruitment',body:'Find players or publish an advert for your Party here.',detail:'Search and filters narrow the list. Your adverts and matching players appear below.'}:
      {title:'Find or create a Party',body:'Create or find a Party.',detail:'Create a Party or post in Recruitment.'}} header={inParty&&!props.dedicated?<View accessibilityRole="tablist" style={s.browseTabs}><BrowseChip label={st('My Party')} selected={section==='party'} onPress={()=>setSection('party')}/><BrowseChip label={st('Recruitment')} selected={section==='find'} onPress={()=>setSection('find')}/></View>:undefined} showReplay={false}/>
   {inParty&&section==='party'?<>
-   {(!props.dedicated||props.activeView!=='Contracts')?<View style={s.summaryCard}>
-    <View style={s.between}><View style={s.flex}><Text style={s.eyebrow}>{st('ACTIVE PARTY')}</Text><Text style={s.sectionTitle}>{namedParty??socialLabel(language,UNNAMED_PARTY[partyActivityLabel(preferences.activityLevel)])}</Text>{!namedParty&&canManageParty?<Text style={s.muted}>{st('Choose a unique Party name in Party options.')}</Text>:null}</View>
-      <Text style={[s.statusPill,openSpots===0?s.fullPill:s.openPill]}>{openSpots===1?st('{count} open slot',{count:openSpots}):openSpots>0?st('{count} open slots',{count:openSpots}):st('Full')}</Text></View>
-    <View style={[s.actions,narrow&&s.actionsStack]}>{canManageParty&&openSpots>0?<View style={[s.actionFlex,narrow&&s.actionFlexNarrow]}><GameButton compact title={st('Find members')} onPress={()=>props.dedicated?props.onOpenRecruitment?.():(setBrowseMode('players'),setSection('find'))}/></View>:null}
-      <View style={[s.actionFlex,narrow&&s.actionFlexNarrow]}><GameButton compact tone="secondary" title={props.invitationCount?st('Party options · {count}',{count:props.invitationCount}):st('Party options')} onPress={()=>setShowSettings(true)}/></View></View>
-   </View>:null}
    {(!props.dedicated||props.activeView!=='Contracts')?<View style={s.panel}>
-    <View style={s.between}><Text style={s.sectionTitle}>{st('PARTY MEMBERS')}</Text><Text style={s.metaCount}>{props.party!.members.length}/4</Text></View>
+    <View style={s.between}><View style={s.flex}><Text accessibilityRole="header" style={s.heroTitle}>{namedParty??socialLabel(language,UNNAMED_PARTY[partyActivityLabel(preferences.activityLevel)])}</Text>
+    <Text style={s.muted}>{socialLabel(language,partyActivityLabel(preferences.activityLevel))} · {languageLabel}{preferences.minimumLevel?' · '+partyMinimumLevelLabel(language,preferences.minimumLevel):''}</Text></View>
+    <Pressable accessibilityRole="button" onPress={()=>setShowSettings(true)} style={s.textAction}><Text style={s.link}>{st('Party options')} ›</Text></Pressable></View>
+    {!namedParty&&canManageParty?<Text style={s.muted}>{st('Choose a unique Party name in Party options.')}</Text>:null}
     <View style={s.members}>{props.party!.members.map(member=>{
      const manage=partyMemberManagement(canManageParty,props.accountId,member.accountId);
      const canOpenManagement=manage.canTransfer&&!!props.onTransferLeadership||manage.canRemove&&!!props.onRemoveMember;
      return <View key={member.accountId} style={s.memberRow}>
-      <Pressable accessibilityRole="button" accessibilityLabel={st('Open {name} profile',{name:member.socialName??member.characterName})} disabled={!props.onOpenMemberProfile} onPress={()=>props.onOpenMemberProfile?.(member)} style={({pressed})=>[s.memberIdentity,pressed&&s.pressed]}>
-       <CompactPlayerIdentity accountId={member.accountId} badges={member.playerBadges} name={member.socialName??member.characterName} className={member.className} status={member.isLeader?st('PARTY LEADER'):socialLabel(language,member.role).toLocaleUpperCase(language)} statusTone={member.isLeader?'accent':'info'} hint={props.onOpenMemberProfile?st('VIEW PROFILE ›'):undefined}/>
-      </Pressable>
-      {canOpenManagement?<Pressable accessibilityRole="button" accessibilityLabel={st('Manage {name}',{name:member.socialName??member.characterName})} onPress={()=>setSelectedMember(member)} style={({pressed})=>[s.iconAction,pressed&&s.pressed]}><Text style={s.iconActionText}>•••</Text></Pressable>:null}
+       <Pressable accessibilityRole="button" accessibilityLabel={st('Open {name} profile',{name:member.socialName??member.characterName})} disabled={!props.onOpenMemberProfile} onPress={()=>props.onOpenMemberProfile?.(member)} style={({pressed})=>[s.memberIdentity,pressed&&s.pressed]}>
+        <CompactPlayerIdentity accountId={member.accountId} badges={member.playerBadges} name={member.socialName??member.characterName} className={member.className} partyRole={socialLabel(language,member.role)} classEmblem avatarSize={38}/>
+       </Pressable>
+       {member.isLeader?<Text style={s.link}>{st('PARTY LEADER')}</Text>:null}
+       {canOpenManagement?<Pressable accessibilityRole="button" accessibilityLabel={st('Manage {name}',{name:member.socialName??member.characterName})} onPress={()=>setSelectedMember(member)} style={({pressed})=>[s.iconAction,pressed&&s.pressed]}><Text style={s.iconActionText}>•••</Text></Pressable>:null}
      </View>;
     })}</View>
-    {openSpots>0?<Pressable accessibilityRole="button" accessibilityLabel={st('Find members')} onPress={()=>{if(props.dedicated){props.onOpenRecruitment?.();}else{setBrowseMode('players');setSection('find');}}} style={({pressed})=>[s.emptySlots,pressed&&s.pressed]}>
-     <Text style={s.emptyPlus}>+</Text><Text style={[s.muted,s.flex]}>{st('{count} available party slots',{count:openSpots})}</Text><Text style={s.link}>{st('Recruit')} ›</Text>
-    </Pressable>:null}
-    {canManageParty&&openSpots>0&&props.onInviteFriends?<GameButton compact tone="secondary" title={st("Invite friends privately")} onPress={()=>props.onInviteFriends?.()}/>:null}
+    <Text style={openSpots>0?s.good:s.muted}>{openSpots===1?st('{count} open slot',{count:openSpots}):openSpots>0?st('{count} open slots',{count:openSpots}):st('Full')}</Text>
+    {canManageParty&&openSpots>0?<View style={[s.actions,narrow&&s.actionsStack]}><View style={[s.actionFlex,narrow&&s.actionFlexNarrow]}><GameButton title={st('Find members')} onPress={()=>props.dedicated?props.onOpenRecruitment?.():(setBrowseMode('players'),setSection('find'))}/></View>
+      {canManageParty&&openSpots>0&&props.onInviteFriends?<View style={[s.actionFlex,narrow&&s.actionFlexNarrow]}><GameButton tone="secondary" title={st('Invite friends')} onPress={props.onInviteFriends}/></View>:null}</View>:null}
    </View>:null}
+   {props.dedicated&&props.activeView!=='Contracts'&&props.onOpenInvitations?<Pressable accessibilityRole="button" onPress={props.onOpenInvitations} style={[s.inviteRow,narrow&&s.inviteRowStack]}><Text style={s.sectionTitle}>{invites[0]}</Text><Text style={s.link}>{invites[1]} {props.receivedInvitationCount??0} · {invites[2]} {props.sentInvitationCount??0} ›</Text></Pressable>:null}
    {(!props.dedicated||props.activeView==='Contracts')?<View style={s.panel}>
     <View style={s.between}><View style={s.flex}><Text style={s.sectionTitle}>{st('PARTY CONTRACTS')}</Text><Text style={s.muted}>{st('Progress and rewards')}</Text></View><Text style={readyContractRewards?s.good:s.metaCount}>{readyContractRewards?pt('{count} rewards ready',{count:readyContractRewards}):props.contracts.length}</Text></View>
     {props.contracts.map(contract=><View key={contract.id} style={s.contractOverview}>
@@ -202,22 +205,22 @@ export function PartyHubPanel(props: PartyHubPanelProps){
    {!cards.length?<View style={s.emptyState}><Text style={s.emptyTitle}>{st('No matching adverts.')}</Text><Text style={s.muted}>{st('Try different filters, or post your own advert.')}</Text></View>:null}
    {props.ownedAdverts}
   </View>}
-  <GameModalSurface visible={showSettings&&inParty} presentation="sheet" onClose={()=>setShowSettings(false)} surfaceStyle={{maxHeight:windowHeight*.90}}>
-   <GameModalHeader domain="social" eyebrow={st('ACTIVE PARTY')} title={st('Party options')} onClose={()=>setShowSettings(false)}/>
+  <GameModalSurface visible={showSettings&&inParty} presentation="dialog" onClose={()=>setShowSettings(false)} surfaceStyle={{maxHeight:windowHeight*.90}}>
+   <GameModalHeader domain="social" title={st('Party options')} onClose={()=>setShowSettings(false)}/>
    <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalBody}>
     <View style={s.optionSummary}><Text style={s.sectionTitle}>{namedParty??socialLabel(language,UNNAMED_PARTY[props.party?.focus??'mixed'])}</Text><Text style={s.muted}>{props.party?.members.length??0}/4 {st('Members')} · {openSpots} {st('open spots')}</Text><Text style={s.muted}>{socialLabel(language,partyActivityLabel(preferences.activityLevel))} · {languageLabel}{preferences.minimumLevel?' · '+partyMinimumLevelLabel(language,preferences.minimumLevel):''}</Text></View>
-    {(props.invitationCount??0)>0?props.partyInvitations:<Text style={s.muted}>{st('No pending invitations.')}</Text>}
-    {canManageParty&&openSpots>0?<GameButton compact tone="secondary" title={st('Find members')} onPress={()=>{setShowSettings(false);if(props.dedicated)props.onOpenRecruitment?.();else{setBrowseMode('players');setSection('find');}}}/>:null}
+    {!props.dedicated?((props.invitationCount??0)>0?props.partyInvitations:<Text style={s.muted}>{st('No pending invitations.')}</Text>):null}
+    {!props.dedicated&&canManageParty&&openSpots>0?<GameButton compact tone="secondary" title={st('Find members')} onPress={()=>{setShowSettings(false);if(props.dedicated)props.onOpenRecruitment?.();else{setBrowseMode('players');setSection('find');}}}/>:null}
 
     {canManageParty&&props.onRenameParty?<GameButton compact tone="secondary" title={namedParty?st('Party name'):st('Choose Party name')} onPress={()=>{setShowSettings(false);setNameDraft(namedParty??'');setNameError('');setShowRename(true);}}/>:null}
     {canManageParty&&props.onEditPreferences?<GameButton compact tone="secondary" title={germanPartySurfaceText(language,"Edit Party preferences")} onPress={()=>{setShowSettings(false);props.onEditPreferences?.()}}/>:null}
     <View style={s.divider}/><Text style={s.eyebrow}>{st('PARTY MANAGEMENT')}</Text>
-    <GameButton tone="secondary" title={st('Leave Party')} disabled={!props.onLeaveParty} onPress={()=>{setShowSettings(false);props.onLeaveParty?.();}}/>
-    {canManageParty&&props.party!.members.length>1?<GameButton tone="danger" title={st('Disband Party')} disabled={!props.onDisbandParty} onPress={()=>{setShowSettings(false);props.onDisbandParty?.();}}/>:null}
+    <View style={[s.actions,narrow&&s.actionsStack]}><View style={s.actionFlex}><GameButton tone="secondary" title={st('Leave Party')} disabled={!props.onLeaveParty} onPress={()=>{setShowSettings(false);props.onLeaveParty?.();}}/></View>
+    {canManageParty&&props.party!.members.length>1?<View style={s.actionFlex}><GameButton tone="danger" title={st('Disband Party')} disabled={!props.onDisbandParty} onPress={()=>{setShowSettings(false);props.onDisbandParty?.();}}/></View>:null}</View>
     <Text style={s.muted}>{st('Leaving or disbanding requires confirmation.')}</Text>
    </ScrollView>
   </GameModalSurface>
-  <GameModalSurface visible={showRename&&inParty} presentation="sheet" onClose={()=>{if(!nameBusy)setShowRename(false)}} dismissOnBackdrop={!nameBusy}>
+  <GameModalSurface visible={showRename&&inParty} presentation="dialog" onClose={()=>{if(!nameBusy)setShowRename(false)}} dismissOnBackdrop={!nameBusy}>
    <GameModalHeader domain="social" eyebrow={st('PARTY IDENTITY')} title={namedParty?st('Party name'):st('Choose Party name')} onClose={()=>setShowRename(false)} closeDisabled={nameBusy}/>
    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} contentContainerStyle={s.modalBody} style={{maxHeight:windowHeight*.74}}>
     <Text style={s.muted}>{st('Choose 3–5 letters (A–Z). Names must be unique across active Parties. Your Party keeps the same members and ranking history.')}</Text>
@@ -231,14 +234,14 @@ export function PartyHubPanel(props: PartyHubPanelProps){
    </ScrollView>
   </GameModalSurface>
   <GameModalSurface visible={!!focusedMember&&inParty} presentation="dialog" onClose={()=>setSelectedMember(null)}>
-   <GameModalHeader domain="social" eyebrow={st('PARTY MEMBERS')} title={st('Manage member')} onClose={()=>setSelectedMember(null)}/>
-   {focusedMember?<View style={s.modalBody}>
-     <CompactPlayerIdentity accountId={focusedMember.accountId} badges={focusedMember.playerBadges} name={focusedMember.socialName??focusedMember.characterName} className={focusedMember.className} status={socialLabel(language,focusedMember.role).toLocaleUpperCase(language)} statusTone="info"/>
+   <GameModalHeader domain="social" title={st('Party member')} onClose={()=>setSelectedMember(null)}/>
+   {focusedMember?<ScrollView contentContainerStyle={s.modalBody}>
+     <CompactPlayerIdentity accountId={focusedMember.accountId} badges={focusedMember.playerBadges} name={focusedMember.socialName??focusedMember.characterName} className={focusedMember.className} partyRole={socialLabel(language,focusedMember.role)} classEmblem/>
+     {props.onOpenMemberProfile?<GameButton tone="secondary" title={st('Player profile')} onPress={()=>{setSelectedMember(null);props.onOpenMemberProfile?.(focusedMember)}}/>:null}
      <View style={s.divider}/>
      {permissions?.canTransfer?<GameButton tone="secondary" title={st('Transfer leadership')} disabled={!props.onTransferLeadership} onPress={()=>{setSelectedMember(null);props.onTransferLeadership?.(focusedMember);}}/>:null}
      {permissions?.canRemove?<GameButton tone="danger" title={st('Remove member')} disabled={!props.onRemoveMember} onPress={()=>{setSelectedMember(null);props.onRemoveMember?.(focusedMember);}}/>:null}
-     <GameButton compact tone="secondary" title={st('Cancel')} onPress={()=>setSelectedMember(null)}/>
-    </View>:null}
+    </ScrollView>:null}
   </GameModalSurface>
  </View>;
 }
@@ -269,7 +272,8 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  browseTabs:{flexDirection:'row',gap:6},browseChip:{flex:1,minWidth:0,minHeight:46,borderWidth:1,borderColor:C.line,borderRadius:radii.sm,backgroundColor:C.panel2,alignItems:'center',justifyContent:'center',paddingHorizontal:8,paddingVertical:6},browseChipSelected:{backgroundColor:C.selection,borderColor:C.selectionLine},browseText:{fontSize:12,lineHeight:17,color:C.muted,fontWeight:'800',textAlign:'center'},browseTextSelected:{color:C.text},
  summaryCard:{padding:12,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,gap:12},panel:{padding:12,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,gap:12},recruitPanel:{padding:12,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,gap:12},
  between:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},actions:{flexDirection:'row',gap:8,flexWrap:'wrap'},actionsStack:{flexDirection:'column'},actionFlex:{flexGrow:1,flexBasis:'46%',minWidth:128},actionFlexNarrow:{flexBasis:'100%',minWidth:0},statusPill:{fontSize:11,fontWeight:'800',paddingHorizontal:8,paddingVertical:5,borderRadius:6,overflow:'hidden',color:C.accent,borderColor:C.line,borderWidth:1,backgroundColor:C.panel2},openPill:{color:C.good,backgroundColor:C.goodSurface,borderColor:C.good},fullPill:{color:C.warning,backgroundColor:C.warningSurface,borderColor:C.warning},metaCount:{color:C.muted,fontWeight:'800',fontSize:12},
- members:{gap:6},memberRow:{minHeight:70,paddingVertical:6,flexDirection:'row',alignItems:'center',gap:8,borderBottomWidth:1,borderBottomColor:C.line},memberIdentity:{flex:1,minWidth:0},iconAction:{height:44,minWidth:44,alignItems:'center',justifyContent:'center',borderColor:C.line,borderWidth:1,borderRadius:radii.sm,backgroundColor:C.panel},iconActionText:{fontSize:14,color:C.text,fontWeight:'900'},pressed:{opacity:.76},
+ inviteRow:{minHeight:48,paddingHorizontal:12,paddingVertical:8,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.panel},inviteRowStack:{alignItems:'flex-start',flexDirection:'column'},textAction:{minHeight:48,justifyContent:'center',maxWidth:'45%'},
+ members:{gap:0},memberRow:{minHeight:52,paddingVertical:4,flexDirection:'row',alignItems:'center',gap:8,borderBottomWidth:1,borderBottomColor:C.line},memberIdentity:{flex:1,minWidth:0},iconAction:{height:48,minWidth:48,alignItems:'center',justifyContent:'center',borderColor:C.line,borderWidth:1,borderRadius:radii.sm,backgroundColor:C.panel},iconActionText:{fontSize:14,color:C.text,fontWeight:'900'},pressed:{opacity:.76},
  emptySlots:{minHeight:48,alignItems:'center',flexDirection:'row',gap:8,paddingHorizontal:10,borderRadius:radii.md,borderWidth:1,borderStyle:'dashed',borderColor:C.lineStrong,backgroundColor:C.panel2},emptyPlus:{color:C.info,fontSize:22},link:{color:C.accent,fontSize:11,fontWeight:'800'},
  contributionRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'},contractOverview:{gap:10,paddingTop:spacing.sm,borderTopWidth:1,borderTopColor:C.line},contractCard:{gap:7},progressTrack:{height:7,borderRadius:6,overflow:'hidden',backgroundColor:C.bg},progressFill:{height:'100%',backgroundColor:C.good},good:{fontSize:11,color:C.good,fontWeight:'800'},warning:{fontSize:11,color:C.warning,fontWeight:'800'},
  resultsHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},emptyState:{paddingVertical:14,gap:5,alignItems:'center'},emptyTitle:{fontSize:13,fontWeight:'800',color:C.text},

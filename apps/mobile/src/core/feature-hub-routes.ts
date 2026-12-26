@@ -14,12 +14,17 @@ export function isFeatureHubPreviewRoute(route:string):route is FeatureHubPrevie
 
 /** Keep navigation and offline activities alive while reclaiming vertical space. */
 export function featureHubShellPolicy(route:string,guildEventPageOpen=false){
-  const immersive=isFeatureHubPreviewRoute(route)||route==='Events'||(route==='Guild'&&guildEventPageOpen);
+  const immersive=isFeatureHubPreviewRoute(route)||route==='Events'||route==='WorldBoss'||(route==='Guild'&&guildEventPageOpen);
   return {
     hideActivityBar:immersive,
     hideGlobalChatDock:immersive,
     showLocalPartyChatDock:route==='PartyEventPreview',
   } as const;
+}
+
+/** The explicit overlay may still serve Party previews, but cannot leak into Events, patch notes or non-ranking World Boss surfaces. */
+export function featureHubChatOverlayAllowed(route:string,worldBossRankingsVisible=false){
+  return route!=='Events'&&route!=='PatchNotes'&&(route!=='WorldBoss'||worldBossRankingsVisible);
 }
 
 /** Debug builds only. Not a substitute for Market/World Boss/Party Event server gates. */

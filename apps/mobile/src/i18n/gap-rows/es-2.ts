@@ -1,6 +1,9 @@
 /** English source text to translation, read after gap-rows/es.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const ES_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Centro",
+ "Choose a Guild activity to learn more.":"Elige una actividad del gremio para saber más.",
+ "Use Members to return here.":"Usa Miembros para volver aquí.",
  "A tonic is already prepared for this dungeon.":"Ya hay un tónico preparado para esta mazmorra.",
  "Accept this contract first.":"Primero acepta este contrato.",
  "Active Supporter is required.":"Se requiere la suscripción de Colaborador activa.",
@@ -1701,6 +1704,7 @@ export const ES_GAP_ROWS_2:Readonly<Record<string,string>>={
  "This contract has expired.":"Este contrato ha caducado.",
  "This contract reward was already claimed.":"La recompensa de este contrato ya se ha reclamado.",
  "The account has reached its character claim limit for this objective.":"La cuenta ha alcanzado el límite de personajes que pueden reclamar este objetivo.",
+ "Combat skill is at maximum level.":"La habilidad de combate ha alcanzado el nivel máximo.",
  "Both class skills are at maximum level.":"Las dos habilidades de clase están al nivel máximo.",
  "Not gear":"No es equipo",
  "This gear belongs to another class":"Este equipo pertenece a otra clase",
@@ -5111,4 +5115,11 @@ export const ES_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Piel de tierra",
  "Thundermark":"Marca del trueno",
  "Critical Chance":"Probabilidad crítica",
+ "Refresh Party Event status before trying another test action.":"Actualiza el estado del evento de grupo antes de intentar otra acción de prueba.",
+ "Party formation status changed. Refresh it.":"El estado de la formación del grupo cambió. Actualízalo.",
+ "Could not confirm Party formation action.":"No se pudo confirmar la acción de la formación del grupo.",
+ "{rate} avg. per eligible recipe":"Media {rate} por receta válida",
+ "{rate}% chance per eligible recipe":"{rate}% por receta válida",
+ "Bonus event caches are unavailable for this event.":"Los cofres adicionales no están disponibles en este evento.",
+ "Open spots only":"Solo con plazas libres",
 };

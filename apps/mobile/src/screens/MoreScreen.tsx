@@ -1,3 +1,4 @@
+import {characterRosterText} from '../i18n/character-roster';
 import type {ReleaseNoteMode} from '../core/release-notes';
 import {RANKINGS_RELEASED} from '../core/release-flags';
 import {RateAppCard} from '../components/RateAppCard';
@@ -93,7 +94,7 @@ function itemMeta(language:GameState['settings']['language'],id:MoreDestination)
 }
 
 const LIVE_MODE_TITLES:Record<LiveMode,LiveModeTextKey>={world_boss:'World Bosses',player_market:'Player Market'};
-export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,liveModes=[],onOpenLiveMode,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0,journalRewardCount=0}:{language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:(mode:ReleaseNoteMode)=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;liveModes?:readonly LiveMode[];onOpenLiveMode?:(mode:LiveMode)=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number;journalRewardCount?:number}){
+export function MoreScreen({language,character,accountStatus='local',onNavigate,onOpenAdminQa,onOpenUpdates,onOpenRoadmap,onOpenGuildProjects,onOpenFeaturePreview,liveModes=[],onOpenLiveMode,newReleaseAvailable=false,companionAttention=false,companionUnlocked=true,lockedDestinations={},dailySuppliesAttention=false,friendRequestCount=0,guildAttentionCount=0,guildProjectRewardCount=0,socialAttentionCount=0,newUnlockCount=0,questRewardCount=0,journalRewardCount=0,characterSlotReady}:{characterSlotReady?:number;language:GameState['settings']['language'];character?:GameState['character'];accountStatus?:'guest'|'pending'|'linked'|'local';onNavigate:(destination:MoreDestination)=>void;onOpenAdminQa?:()=>void;onOpenUpdates?:(mode:ReleaseNoteMode)=>void;onOpenRoadmap?:()=>void;onOpenGuildProjects?:()=>void;onOpenFeaturePreview?:(route:FeatureHubPreviewRoute)=>void;liveModes?:readonly LiveMode[];onOpenLiveMode?:(mode:LiveMode)=>void;newReleaseAvailable?:boolean;companionAttention?:boolean;companionUnlocked?:boolean;lockedDestinations?:Partial<Record<MoreDestination,string>>;dailySuppliesAttention?:boolean;friendRequestCount?:number;guildAttentionCount?:number;guildProjectRewardCount?:number;socialAttentionCount?:number;newUnlockCount?:number;questRewardCount?:number;journalRewardCount?:number}){
  const a=(text:string,params?:Record<string,string|number>)=>accountText(language,text,params);
 
   const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]),{width,fontScale}=useWindowDimensions(),singleColumn=width<350||fontScale>=1.25||(language==='de'&&width<=380);
@@ -110,6 +111,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
   const lockedReason=(id:MoreDestination)=>(lockedDestinations[id]?a(lockedDestinations[id]!):undefined)??(id==='Companions'&&!companionUnlocked?a("Complete Into Ironwood (Level 10)."):'');
   const attentionLabel=(id:MoreDestination)=>{
     if(lockedReason(id))return '';
+    if(id==='Activity'&&characterSlotReady)return characterRosterText(language,'Character slot {count} is ready. Create your next character.',{count:characterSlotReady});
     if(id==='AdventurersJournal'&&journalRewardCount>0)return questJournalText(language,'{count} chapter rewards ready',{count:journalRewardCount});
     if(id==='Quests'&&questRewardCount>0)return a('{count} quest rewards ready',{count:questRewardCount});
     if(id==='Party'&&socialAttentionCount>0)return a('{count} Party updates',{count:socialAttentionCount});
@@ -122,6 +124,7 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
   };
   const attention=(id:MoreDestination)=>{
     if(lockedReason(id))return null;
+    if(id==='Activity'&&characterSlotReady)return <AttentionDot label={characterRosterText(language,'Character slot {count} is ready. Create your next character.',{count:characterSlotReady})}/>;
     if(id==='AdventurersJournal'&&journalRewardCount>0)return <AttentionCount count={journalRewardCount} label={questJournalText(language,'{count} chapter rewards ready',{count:journalRewardCount})}/>;
     if(id==='Quests'&&questRewardCount>0)return <AttentionCount count={questRewardCount} label={a('{count} quest rewards ready',{count:questRewardCount})}/>;
     if(id==='Party'&&socialAttentionCount>0)return <AttentionCount count={socialAttentionCount} label={a("Party updates")}/>;
@@ -132,11 +135,11 @@ export function MoreScreen({language,character,accountStatus='local',onNavigate,
     if(id==='NewUnlocks'&&newUnlockCount>0)return <AttentionCount count={newUnlockCount} label={a('New Unlocks')}/>;
     return null;
   };
-  const attentionPriority:MoreDestination[]=['NewUnlocks','AdventurersJournal','Quests','DailySupplies','Companions','Party','Friends','Guild'];
+  const attentionPriority:MoreDestination[]=['Activity','NewUnlocks','AdventurersJournal','Quests','DailySupplies','Companions','Party','Friends','Guild'];
   const lockedItems=EARLY_FEATURE_DESTINATION_ORDER.filter(id=>(id!=='Rankings'||RANKINGS_RELEASED)&&!!lockedReason(id)) as MoreDestination[];
   const visibleDestination=(id:MoreDestination)=>(id!=='Rankings'||RANKINGS_RELEASED)&&!lockedReason(id);
   const attentionDestinations=attentionPriority.filter(id=>!!attentionLabel(id));
-  const attentionTotal=(lockedReason('AdventurersJournal')?0:journalRewardCount)+(lockedReason('Quests')?0:questRewardCount)+(lockedReason('Party')?0:socialAttentionCount)+(lockedReason('Friends')?0:friendRequestCount)+(lockedReason('Guild')?0:guildAttentionCount)+Number(!lockedReason('Companions')&&companionAttention)+Number(!lockedReason('DailySupplies')&&dailySuppliesAttention)+newUnlockCount;
+  const attentionTotal=Number(!!characterSlotReady&&!lockedReason('Activity'))+(lockedReason('AdventurersJournal')?0:journalRewardCount)+(lockedReason('Quests')?0:questRewardCount)+(lockedReason('Party')?0:socialAttentionCount)+(lockedReason('Friends')?0:friendRequestCount)+(lockedReason('Guild')?0:guildAttentionCount)+Number(!lockedReason('Companions')&&companionAttention)+Number(!lockedReason('DailySupplies')&&dailySuppliesAttention)+newUnlockCount;
   return <ScrollView contentContainerStyle={s.root} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <TutorialBeacon id="more-shortcuts"><View style={s.header}><Text accessibilityRole="header" style={s.heading}>{a("Account")}</Text>{attentionTotal>0?<View accessible accessibilityLabel={`${attentionTotal} ${a("NEEDS ATTENTION")}`} style={s.headerAttention}><Text style={s.headerAttentionValue}>{attentionTotal>99?'99+':attentionTotal}</Text></View>:null}</View></TutorialBeacon>
 

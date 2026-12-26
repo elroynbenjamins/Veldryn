@@ -172,7 +172,7 @@ console.log('PASS: production single-slot create, tree and skill saves activate 
  // screen could say why. Activation now completes the unlocked specialization
  // and active skills and persists them, exactly as slot 0's seed does.
 const earlyCtx:ChoiceLoadoutContextV2={...ctx,verified:{...ctx.verified,level:9}};
-const earlySelection:BuildSelectionV2={specializationId:null,equipment:{},activeSkills:[skill('Dawn Mend'),skill('Sunthread')],talentRanks:{},signaturePassiveIds:[],capstoneId:null};
+const earlySelection:BuildSelectionV2={specializationId:null,equipment:{},activeSkills:[skill('Sun Smite'),skill('Sunthread')],talentRanks:{},signaturePassiveIds:[],capstoneId:null};
 let dead=initializeChoiceLoadoutsV2(ctx,emptyCharacterBuildStateV2(characterId));
 dead=planChoiceLoadoutMutationV2(dead,ctx,{action:'save',slot:0,expectedRevision:0,name:'Main',selected:full});
  // Slot 1 was saved while the character was still below the specialization level.
@@ -329,3 +329,35 @@ assert.equal(completePersistedChoiceSlotsV2(editedSecond,twoSlots),editedSecond)
 assert.equal(completePersistedChoiceSlotsV2(rootAllocated,hasTreePoints),rootAllocated);
 console.log('PASS: the second build slot is seeded once entitled, stays independent and never equips itself.');
 
+
+// A previously saved sub-10 support default is read through the trusted
+// catalogue transition, never accepted as a fresh client selection. The
+// original row and revision stay intact until the next real CAS edit.
+for(const [classId,former,offense,retained] of [
+ ['DAWNKEEPER','dawn_mend','sun_smite','sunthread'],
+ ['STONECALLER','resonant_armor','thunder_totem','river_stone'],
+] as const){
+ const low={...liveCtx,verified:{...liveCtx.verified,classId,level:4}};
+ const initial=defaultChoiceLoadoutsV2(low);
+ const active=(name:string)=>{const s=low.catalog.skillsById['v2:skill:'+classId.toLowerCase()+':'+name];return {skillId:s.id,variantId:s.defaultVariantId};};
+ const saved=planChoiceLoadoutMutationV2(initial,low,{action:'skills',slot:0,expectedRevision:0,selected:skillOnly(initial.builds.presets[0]!.selected)});
+ const old=structuredClone(saved);
+ const previous=[active(former),active(retained)];
+ const raw={...old,builds:{...old.builds,presets:[{...old.builds.presets[0]!,selected:{...old.builds.presets[0]!.selected,activeSkills:previous}},old.builds.presets[1]] as typeof old.builds.presets}};
+ const normalized=completePersistedChoiceSkillsV2(raw,low);
+ assert.equal(normalized.builds.revision,1);
+ assert.deepEqual(normalized.builds.presets[0]!.selected.activeSkills,[active(offense),active(retained)]);
+ assert.deepEqual(raw.builds.presets[0]!.selected.activeSkills,previous);
+ assert.equal(completePersistedChoiceSkillsV2(normalized,low),normalized);
+ assert.deepEqual(treeView.projectChoiceLoadoutsV2(normalized,low).slots[0].skills?.activeSkills,[active(offense),active(retained)]);
+ assert.throws(()=>planChoiceLoadoutMutationV2(normalized,low,{action:'skills',slot:0,expectedRevision:1,selected:skillOnly(raw.builds.presets[0]!.selected)}),/skills_validation/);
+ const request={action:'skills' as const,slot:0 as const,expectedRevision:1,selected:skillOnly(normalized.builds.presets[0]!.selected)};
+ assert.throws(()=>planChoiceLoadoutMutationV2(normalized,low,{...request,expectedRevision:0}),/stale_revision/);
+ const edited=planChoiceLoadoutMutationV2(normalized,low,request);
+ assert.equal(edited.builds.revision,2);
+ assert.deepEqual(edited.builds.presets[0]!.selected.activeSkills,[active(offense),active(retained)]);
+ const ten={...low,verified:{...low.verified,level:10}};
+ const later=completePersistedChoiceSkillsV2(raw,ten);
+ assert.deepEqual(later.builds.presets[0]!.selected.activeSkills,[...previous,active(offense)]);
+}
+console.log('PASS: support starter normalization, immutable previous receipt, idempotent readback, strict write validation and revision CAS.');

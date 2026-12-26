@@ -23,8 +23,25 @@ ok(account.includes("if(id==='Quests'&&questRewardCount>0)")&&account.includes("
  'Account hub highlights earned quest claims without adding event claim badges');
 ok(QUICK_NAV_DESTINATIONS.some(id=>id==='Events')&&quickNav.includes('QUICK_NAV_DESTINATIONS.filter(item=>!draft.includes(item))')&&quickNav.includes('[...QUICK_NAV_DESTINATIONS] as QuickNavDestination[]'),
  'Event remains reachable in quick navigation without a claim-notification badge');
-ok(!account.includes("const attentionPriority:MoreDestination[]=['Quests','Events'")&&account.includes("const attentionPriority:MoreDestination[]=['NewUnlocks','AdventurersJournal','Quests','DailySupplies'")&&account.includes("attentionDestinations.slice(0,3)"),
- 'Event rewards no longer enter the Account attention rail');
+const priority=account.match(/const attentionPriority:MoreDestination\[\]\s*=\s*\[([^\]]*)\]/);
+ok(priority,'Account attention priority must be explicit');
+const priorityIds=[...priority[1].matchAll(/'([^']+)'/g)].map(match=>match[1]);
+ok(priorityIds.join('|')==='Activity|NewUnlocks|AdventurersJournal|Quests|DailySupplies|Companions|Party|Friends|Guild',
+ 'A genuine ready character slot leads the Account attention rail; all other established priority and the exclusion of Events stay unchanged');
+ok(!priorityIds.includes('Events')&&account.includes("attentionDestinations=attentionPriority.filter(id=>!!attentionLabel(id))")&&account.includes("attentionDestinations.slice(0,3)"),
+ 'Only actionable attention labels enter the Account rail and Event rewards do not occupy a priority slot');
+const attentionLabel=account.slice(account.indexOf('const attentionLabel='),account.indexOf('const attention='));
+const attentionBadge=account.slice(account.indexOf('const attention='),account.indexOf('const attentionPriority:'));
+const attentionTotal=account.slice(account.indexOf('const attentionTotal='),account.indexOf('return <ScrollView'));
+for(const source of [attentionLabel,attentionBadge,attentionTotal]){
+ ok(source.length>0&&!/id\s*===\s*['"]Events['"]|eventRewardCount|eventClaimCount/.test(source),
+  'No Event reward label, badge or count can enter the Account attention rail');
+}
+ok(app.includes('const characterSlotReady=readyCharacterSlot(state);')&&app.includes('characterSlotReady={characterSlotReady}')&&app.includes("kind:'character_slot_ready',unread:characterSlotReady!==undefined"),
+ 'Activity attention derives from actual roster creation eligibility, never a generic activity or event reward');
+ok(attentionLabel.includes("if(id==='Activity'&&characterSlotReady)return characterRosterText(language,'Character slot {count} is ready. Create your next character.'")&&
+ attentionBadge.includes("if(id==='Activity'&&characterSlotReady)return <AttentionDot")&&attentionTotal.includes("Number(!!characterSlotReady&&!lockedReason('Activity'))"),
+ 'Activity attention is labeled and counted only for a genuinely ready, available character slot');
 
 ok(eventHub.includes('readyClaims={readyClaims}')&&eventHub.includes('<EventRewardTrail')&&eventHub.includes('onClaimAllRewards'),
  'Event rewards remain discoverable and claimable in the Event Hub');

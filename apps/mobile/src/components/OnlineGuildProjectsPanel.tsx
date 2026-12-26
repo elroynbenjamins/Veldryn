@@ -111,6 +111,7 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
  const claimableIds=new Set(claimableGuildProjectRewardIds(completed));
  const claimableCompleted=completed.filter(project=>claimableIds.has(project.id));
  const recentCompleted=completed.filter(project=>!claimableCompleted.some(ready=>ready.id===project.id)).slice(0,4);
+ const focusedProjectId=expandedProjectId??active[0]?.id;
  const quest=gameplayAccentV2(C,'quests'),social=gameplayAccentV2(C,'social');
  return <View style={s.root}>
   <View style={s.sectionHead}>
@@ -131,6 +132,17 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
    <View style={s.sectionHead}><Text accessibilityRole="header" style={[s.heading,{color:quest}]}>{ui('Rewards ready to claim')}</Text><ProjectStatus label={ui('REWARD')} color={C.good}/></View>
    {claimableCompleted.map(project=><GuildProjectPosting key={project.id} project={project} compact busy={!!busy} onClaim={()=>void act('claim',project.id)}/>)}
   </View>:null}
+  <View style={[s.section,s.divided]}>
+   {active.length?active.map(project=><GuildProjectPosting
+     key={project.id} project={project} busy={!!busy}
+     summaryOnly={focusedProjectId!==project.id} onToggle={()=>setExpandedProjectId(focusedProjectId===project.id?'':project.id)}
+     supplyInventory={snapshot.supplyInventory??[]}
+     onDonate={(itemId,quantity)=>void donate({projectId:project.id,itemId,quantity})}
+     donationBlocked={!!pendingDonation}
+     onClaim={()=>void act('claim',project.id)}
+     onNavigateActivity={onNavigateActivity}
+   />):<View style={s.empty}><Text style={s.emptyTitle}>{ui("No active Guild Project")}</Text><Text style={s.copy}>{ui('Standard projects start Monday; Guild\'s Choice is voted each week.')}</Text></View>}
+  </View>
   {snapshot.choiceAvailable?<View style={[s.section,s.divided]}>
    <View style={s.sectionHead}><Text accessibilityRole="header" style={[s.heading,s.flex,{color:quest}]}>{ui("Vote for next week's project")}</Text>{snapshot.candidates.length>0&&!snapshot.candidates.some(candidate=>candidate.myVote)?<ProjectStatus label={ui("VOTE")} color={C.notification}/>:null}</View>
    <Text style={s.meta}>{ui("One vote per member")}</Text>
@@ -141,17 +153,6 @@ export function OnlineGuildProjectsPanel({onRewardsChanged,onNavigateActivity}:{
     <Text style={s.meta}>{ui('If nobody votes, the Medium project starts automatically.')}</Text>
    </>:<Text style={s.copy}>{ui('Voting opens Thursday.')}</Text>}
   </View>:null}
-  <View style={[s.section,s.divided]}>
-   {active.length?active.map(project=><GuildProjectPosting
-     key={project.id} project={project} busy={!!busy}
-     summaryOnly={expandedProjectId!==project.id} onToggle={()=>setExpandedProjectId(current=>current===project.id?null:project.id)}
-     supplyInventory={snapshot.supplyInventory??[]}
-     onDonate={(itemId,quantity)=>void donate({projectId:project.id,itemId,quantity})}
-     donationBlocked={!!pendingDonation}
-     onClaim={()=>void act('claim',project.id)}
-     onNavigateActivity={onNavigateActivity}
-   />):<View style={s.empty}><Text style={s.emptyTitle}>{ui("No active Guild Project")}</Text><Text style={s.copy}>{ui('Standard projects start Monday; Guild\'s Choice is voted each week.')}</Text></View>}
-  </View>
   {active.length?<GuildProjectContributionsPanel projects={active}/>:null}
   {recentCompleted.length||snapshot.activity.length?<View style={[s.section,s.divided]}>
    <Pressable accessibilityRole="button" accessibilityLabel={ui("Recent Guild progress")} accessibilityState={{expanded:showHistory}}
@@ -277,7 +278,7 @@ export function GuildProjectPosting({project,compact=false,summaryOnly=false,onT
     accessibilityRole="button" accessibilityLabel={ui('Open {title} to contribute',{title:ui(a.title)})}
     disabled={!onNavigateActivity} onPress={()=>onNavigateActivity?.(a.source)}
     style={({pressed})=>[s.activityTile,{backgroundColor:C.panel2},pressed&&s.pressed,!onNavigateActivity&&s.disabled]}>
-    <ActivityArtwork id={a.art} size={38}/>
+    <ActivityArtwork id={a.art} size={28}/>
     <Text style={s.activityName}>{ui(a.title)}</Text>
     <Text numberOfLines={2} style={s.activityRule}>{ui(a.rule)}</Text>
    </Pressable>)}</View>
@@ -293,14 +294,14 @@ function ProjectStatus({label,color}:{label:string;color:string}){
 }
 const statusStyles=StyleSheet.create({row:{flexDirection:'row',alignItems:'center',gap:5,flexShrink:1},dot:{width:7,height:7,borderRadius:4},text:{fontSize:11,lineHeight:15,fontWeight:'800'}});
 function makeStyles(C:ThemeColors){return StyleSheet.create({
- root:{gap:18,minWidth:0},flex:{flex:1,minWidth:0},
- section:{gap:10},divided:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:14},
+ root:{gap:12,minWidth:0},flex:{flex:1,minWidth:0},
+ section:{gap:10},divided:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:C.line,paddingTop:10},
  heading:{fontSize:16,lineHeight:21,fontWeight:'800'},
  attention:{gap:6,padding:12,borderRadius:12,borderLeftWidth:3,backgroundColor:C.panelRaised},
  title:{fontSize:20,lineHeight:26,fontWeight:'800',color:C.text},sectionTitle:{fontSize:14,lineHeight:19,fontWeight:'800',color:C.text},
  sectionHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
  copy:{fontSize:12,lineHeight:18,color:C.muted},meta:{fontSize:11,lineHeight:16,color:C.muted},
- project:{gap:11,padding:12,borderRadius:14,backgroundColor:C.panel},
+ project:{gap:8,padding:9,borderRadius:14,backgroundColor:C.panel},
  complete:{borderWidth:1,borderColor:C.good},projectPress:{minHeight:44,gap:9},
  projectIcon:{width:42,height:42},
  projectTitle:{fontSize:15,lineHeight:20,fontWeight:'800',color:C.text},
@@ -308,7 +309,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  percent:{fontSize:28,lineHeight:33,fontWeight:'800'},
  progressNumbers:{alignItems:'flex-end'},progressAmount:{fontSize:13,lineHeight:19,fontWeight:'800',color:C.text},
  fill:{height:'100%',backgroundColor:C.good},
- personal:{gap:8,padding:12,borderRadius:12,backgroundColor:C.panel2},personalQualified:{borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface},
+ personal:{gap:6,padding:8,borderRadius:12,backgroundColor:C.panel2},personalQualified:{borderWidth:1,borderColor:C.good,backgroundColor:C.goodSurface},
  personalPoints:{fontSize:21,lineHeight:27,fontWeight:'800',color:C.text},
  dailyStatus:{gap:2,paddingTop:1},dailyLabel:{fontSize:11,lineHeight:16,color:C.muted},
  dailyValue:{fontSize:11,lineHeight:16,fontWeight:'800',color:C.text},dailyComplete:{color:C.good},
@@ -318,7 +319,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  rewardIcon:{fontSize:24},rewardTitle:{fontSize:12,lineHeight:17,fontWeight:'800',color:C.text},
  hallReward:{fontSize:12,lineHeight:17,fontWeight:'800',color:C.accent},
  activities:{gap:9},activityGrid:{flexDirection:'row',gap:7},
- activityTile:{flex:1,minWidth:0,minHeight:107,alignItems:'center',justifyContent:'center',paddingVertical:9,paddingHorizontal:4,gap:4,borderRadius:12},
+ activityTile:{flex:1,minWidth:0,minHeight:80,alignItems:'center',justifyContent:'center',paddingVertical:9,paddingHorizontal:4,gap:4,borderRadius:12},
  activityName:{fontSize:12,lineHeight:16,fontWeight:'800',color:C.text},
  activityRule:{fontSize:10,lineHeight:14,textAlign:'center',color:C.muted},
  disabled:{opacity:.6},pressed:{opacity:.74},

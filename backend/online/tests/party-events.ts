@@ -10,7 +10,7 @@ import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createCharacter,newGame} from '../../../apps/mobile/src/core/game';
-import {characterTotalXpAtLevel} from '../../../apps/mobile/src/core/progression';
+import {characterTotalXpAtLevel,gatheringTotalXpAtLevel,totalXpAtLevel,skillLevelFromXp} from '../../../apps/mobile/src/core/progression';
 import {EQ2_GEAR_ITEMS} from '../../../apps/mobile/src/content/equipment-v2-items';
 import type {ClassId,GameState,GearSlot} from '../../../apps/mobile/src/core/types';
 import {coopHandler} from '../coop';
@@ -83,14 +83,22 @@ async function run(){
     case 'party_event_enroll_server_v1':roster=[...new Set([...roster,account])];return {eventId} as T;
     case 'party_event_loadout_source_server_v1':
      if(!roster.includes(account))throw new GameplayError('PARTY_EVENT_MEMBER_NOT_ENROLLED');
-     return {...saves.get(account)!,characterId:saves.get(account)!.state.character!.id,savedHash:loadouts.get(account)?.hash??null} as T;
-    case 'party_event_loadout_save_server_v1':
+     return {...saves.get(account)!,characterId:saves.get(account)!.state.character!.id,
+      ownedCharacterIds:[saves.get(account)!.state.character!.id,...(saves.get(account)!.state.otherCharacters??[]).map(row=>row.character.id)],
+      snapshot:loadouts.get(account)?.snapshot??null,savedHash:loadouts.get(account)?.hash??null,locked:false,currentMember:true,startsAt:event!.startsAt,endsAt:event!.endsAt} as T;
+    case 'party_event_formation_status_server_v1':return {formationAvailable:false,strategy:null} as T;
+    case 'party_event_lineup_server_v2':
+     return {members:roster.map(accountId=>({accountId,snapshot:loadouts.get(accountId)?.snapshot??null})),locked:false} as T;
+    case 'party_event_loadout_save_server_v2':
      assert.match(String(args.p_snapshot_hash),/^[a-f0-9]{64}$/);
-     loadouts.set(account,{hash:String(args.p_snapshot_hash),snapshot:JSON.parse(JSON.stringify(args.p_snapshot))});return {saved:true} as T;
-    case 'party_event_finale_lock_server_v1':
+     const old=loadouts.get(account)?.snapshot as Record<string,unknown>|undefined,next=args.p_snapshot as Record<string,unknown>;
+     const same=(row:Record<string,unknown>)=>{const {savedAtMs,snapshotHash,...rest}=row;return JSON.stringify(rest);};
+     if(old&&same(old)===same(next))return {changed:false} as T;
+     loadouts.set(account,{hash:String(args.p_snapshot_hash),snapshot:JSON.parse(JSON.stringify(args.p_snapshot))});return {changed:true} as T;
+    case 'party_event_finale_lock_server_v3':
      return {roster:[...loadouts.values()].map(row=>row.snapshot),orders:orders.map(order=>({...order,donatedQuantity:order.targetQuantity})),
-      family:'broken_caravan',difficulty:event!.difficulty,seed:event!.seed,startsAt:event!.startsAt,endsAt:event!.endsAt,serverNow:new Date(clock).toISOString()} as T;
-    case 'party_event_finale_record_server_v1':{
+      family:'broken_caravan',difficulty:event!.difficulty,seed:event!.seed,startsAt:event!.startsAt,endsAt:event!.endsAt,serverNow:new Date(clock).toISOString(),lineupAttempt:0} as T;
+    case 'party_event_finale_record_server_v3':{
      const stored=JSON.parse(JSON.stringify(args.p_result)) as Record<string,unknown>;
      assert.ok(JSON.stringify(stored).length<131072,'a finale result fits the result row');
      result=stored;for(const id of roster)rewards.set(id,{status:'pending',bundle:null,choice:null});return {alreadyRecorded:false} as T;}
@@ -154,9 +162,9 @@ async function run(){
    assert.ok(view.body.event.members.find((m:any)=>m.accountId===accounts[who]).loadoutSaved);
   }
   assert.equal(loadouts.size,3);
-  const before=calls.filter(name=>name==='party_event_loadout_save_server_v1').length;
+  const before=calls.filter(name=>name==='party_event_loadout_save_server_v2').length;
   await call(0,'GET','/coop/party-event');
-  assert.equal(calls.filter(name=>name==='party_event_loadout_save_server_v1').length,before,'a saved loadout is not re-saved on every read');
+  assert.equal(calls.filter(name=>name==='party_event_loadout_save_server_v2').length,before,'a saved loadout is not re-saved on every read');
   assert.deepEqual((await call(0,'POST','/coop/party-event/loadout',{})).body,{changed:false});
   saves.get(accounts[0]!)!.state.character!.equipment.ring=undefined;saves.get(accounts[0]!)!.revision++;
   assert.deepEqual((await call(0,'POST','/coop/party-event/loadout',{})).body,{changed:true},'changing gear re-freezes the loadout on request');
@@ -178,9 +186,9 @@ async function run(){
   assert.equal(fought.ruleset,PARTY_EVENT_BOSS_RULESET);
   assert.ok(Number(fought.tiersCleared)>=1&&Number(fought.tiersCleared)<=12,'a level-30 trio in ordinary gear clears at least one Veteran tier');
   assert.equal((fought.contributions as unknown[]).length,3);assert.equal(finale.body.event.status,'completed');
-  const lockCalls=calls.filter(name=>name==='party_event_finale_lock_server_v1').length;
+  const lockCalls=calls.filter(name=>name==='party_event_finale_lock_server_v3').length;
   await call(0,'GET','/coop/party-event');
-  assert.equal(calls.filter(name=>name==='party_event_finale_lock_server_v1').length,lockCalls,'a resolved finale is not run again');
+  assert.equal(calls.filter(name=>name==='party_event_finale_lock_server_v3').length,lockCalls,'a resolved finale is not run again');
 
   // --- Rewards: applied by game rules, written at the quoted revision, paid once --------------------
   const warriorBefore=JSON.parse(JSON.stringify(saves.get(accounts[0]!)!.state)) as GameState;
@@ -222,6 +230,20 @@ async function run(){
   assert.throws(()=>applyPartyEventReward(base,{...bundle,materials:{CROWN_JEWELS:1}}),/party_event_reward_invalid/);
   assert.throws(()=>applyPartyEventReward(base,{...bundle,gold:-5}),/party_event_reward_invalid/);
   assert.throws(()=>applyPartyEventReward(base,bundle,'mining'),/profession_target_unexpected/);
+  // Reward application must honor each gathering curve without confiscating legacy XP.
+  const gatheringBundle={...bundle,kind:'artisan' as const,skillXp:2500};
+  for(const id of ['mining','woodcutting','fishing','herbalism'] as const){
+   const cap=gatheringTotalXpAtLevel(100),earned=gatheringTotalXpAtLevel(80);
+   assert.ok(earned>totalXpAtLevel(100));
+   for(const before of [earned,cap-1,cap+37]){
+    const target={...base,skills:base.skills.map(skill=>skill.skillId===id?{...skill,xp:before,level:skillLevelFromXp(id,before)}:skill)};
+    const result=applyPartyEventReward(target,gatheringBundle,id);
+    const expected=before+Math.min(2500,Math.max(0,cap-before));
+    assert.equal(result.skills.find(skill=>skill.skillId===id)!.xp,expected);
+    assert.equal(result.skills.find(skill=>skill.skillId===id)!.level,skillLevelFromXp(id,expected));
+    assert.equal(result.character!.gold,510,'other reward components still granted at cap');
+   }
+  }
 
   // --- Rankings and the Sigil shop ------------------------------------------------------------------
   assert.equal((await call(0,'GET','/coop/party-event/rankings?metric=gold')).status,400);

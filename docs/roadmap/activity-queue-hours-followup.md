@@ -1,0 +1,11 @@
+# Hours-only Activity Queue: compatibility and deferred timed production
+
+The approved UI exposes two supported duration-based job kinds: ordinary hunts and gathering. Standard accounts see the current region, while VIP, VIP+ and Supporter accounts can plan across every unlocked region. The actual saved `autoTravelQueuedActivities` setting governs execution separately. All existing server eligibility, safety, offline cap and combat recovery rules remain authoritative.
+
+This change intentionally does not rewrite queue persistence, old goal types, the Forge equipment backlog, or the backend command schema. Historical quantity/level/defeat targets and count-based Faith/Alchemy/processing jobs remain visible, reorderable, removable and executable under their original rules. New UI scheduling accepts only validated duration seconds from hours. Explicit current handoffs do not replace an existing saved stop. Direct recipe production and Faith practice still use their existing resource reservation flows.
+
+## Follow-up needed for timed production / Faith
+
+The existing `queue_add` contract rejects a duration goal for `faith`, `alchemy` and `processing`. These jobs reserve exact resources/Gold (or Holy Water) for a count; their completion is based on the reserved work. Do not silently convert a displayed estimate into a fixed batch/practice count, because real pace, boosts, skill progress, AFK allowance, ingredients and Gold can change before the job begins. New timed production/Faith scheduling is intentionally absent from the picker and direct recipe queue actions until the server can support it.
+
+A separate end-to-end pass should define frozen or dynamic duration semantics, authoritative start-time input/Gold requirements, explicitly handle insufficient resources without shortening a requested plan silently, reserve and refund correctly, preserve exact pending/replay receipts and offline time limits, and validate split vs late settlements, reward caps, historical counts, mastery and stop/travel compatibility across local and generated Edge runtimes. Estimates are read-only and must not imply a guaranteed output. This follow-up must not change existing direct crafting/practice or queue reservations without a reviewed migration plan.

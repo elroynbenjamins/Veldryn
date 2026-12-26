@@ -32,6 +32,15 @@ var isSlot = (s) => GEAR_SLOTS_V2.includes(s);
 var talentPointsAtLevelV2 = (level) => BUILD_RULES_V2.talentPointLevels.filter((x) => level >= x).length;
 function completeUnlockedSkillSlotsV2(selected, verified, catalog3, progressionOnly = false) {
   const { classId, level } = verified;
+  if (progressionOnly && level < 10 && (classId === "DAWNKEEPER" || classId === "STONECALLER")) {
+    const stem = "v2:skill:" + classId.toLowerCase() + ":";
+    const previous = catalog3.skillsById[stem + (classId === "DAWNKEEPER" ? "dawn_mend" : "resonant_armor")];
+    const next = catalog3.skillsById[stem + (classId === "DAWNKEEPER" ? "sun_smite" : "thunder_totem")];
+    if (previous?.unlockLevel === 10 && next?.unlockLevel === 1 && selected.activeSkills.filter((s) => s.skillId === previous.id).length === 1 && !selected.activeSkills.some((s) => s.skillId === next.id)) {
+      const activeSkills2 = selected.activeSkills.map((s) => s.skillId === previous.id && s.variantId === previous.defaultVariantId ? { skillId: next.id, variantId: next.defaultVariantId } : s);
+      if (activeSkills2.some((s, i) => s !== selected.activeSkills[i])) selected = { ...selected, activeSkills: activeSkills2 };
+    }
+  }
   const slots = level >= BUILD_RULES_V2.specializationLevel ? BUILD_RULES_V2.activeSlots : BUILD_RULES_V2.earlyActiveSlots;
   if (progressionOnly && (level < BUILD_RULES_V2.specializationLevel || selected.specializationId !== null && selected.activeSkills.length !== BUILD_RULES_V2.earlyActiveSlots)) return selected;
   const specializationId = level >= BUILD_RULES_V2.specializationLevel && selected.specializationId === null && selected.capstoneId === null ? Object.values(catalog3.specializationsById).find((s) => s.classId === classId)?.id ?? null : selected.specializationId;
@@ -231,9 +240,12 @@ var SPECIALIZATIONS_V2 = Object.entries(CLASS_NAMES_V2).flatMap(
     capstoneId: capstoneIdV2(classId, capstone)
   }))
 );
-var SKILLS_V2 = SKILL_IDENTITIES_V2.map((s) => {
+var unlockIndexV2 = (s) => {
   const index = SKILL_CONCEPT_IDENTITY_V2[CLASS_NAMES_V2[s.classId]].a.findIndex((a) => a[0] === s.name);
-  const unlockLevel = [1, 1, 10, 20, 30, 40][index];
+  return (s.classId === "DAWNKEEPER" || s.classId === "STONECALLER") && index < 3 ? 2 - index : index;
+};
+var SKILLS_V2 = Object.keys(CLASS_NAMES_V2).flatMap((classId) => SKILL_IDENTITIES_V2.filter((s) => s.classId === classId).sort((a, b) => unlockIndexV2(a) - unlockIndexV2(b))).map((s) => {
+  const unlockLevel = [1, 1, 10, 20, 30, 40][unlockIndexV2(s)];
   return { id: s.id, classId: s.classId, unlockLevel, defaultVariantId: s.variants[0].id, variantIds: s.variants.map((v) => v.id) };
 });
 var PASSIVES_V2 = Object.entries(CLASS_NAMES_V2).flatMap(([classId, name]) => {
@@ -290,7 +302,7 @@ function projectLoadoutSkillOptionsV2(ctx) {
       const id6 = specializationIdV2(classId, label), row = ctx.catalog.specializationsById[id6];
       return row?.classId === classId ? [{ id: id6, label, unlocked: level >= BUILD_RULES_V2.specializationLevel, capstoneId: row.capstoneId, capstoneLabel, capstoneUnlocked: level >= BUILD_RULES_V2.capstoneLevel }] : [];
     }),
-    skills: SKILL_IDENTITIES_V2.filter((s) => s.classId === classId).flatMap((s) => {
+    skills: SKILLS_V2.filter((s) => s.classId === classId).flatMap((row) => SKILL_IDENTITIES_V2.filter((s) => s.id === row.id)).flatMap((s) => {
       const r = ctx.catalog.skillsById[s.id];
       return r?.classId === classId ? [{ id: s.id, label: s.name, unlockLevel: r.unlockLevel, unlocked: level >= r.unlockLevel, baseCooldownMs: s.cooldownMs, defaultVariantId: r.defaultVariantId, variants: s.variants.filter((v) => r.variantIds.includes(v.id)).map((v) => ({ id: v.id, label: v.name, unlocked: level >= BUILD_RULES_V2.variantLevel || v.id === r.defaultVariantId })) }] : [];
     }),
@@ -44310,7 +44322,7 @@ var EQ2_MONSTER_DROPS = {
 };
 
 // ../apps/mobile/src/content/herbalism.ts
-var HERB_NODES = [
+var HERB_NODES_LEGACY = [
   { id: "DEWLEAF_PATCH", name: "Dewleaf Patch", itemId: "DEWLEAF", zoneId: "GREENFIELDS", unlockLevel: 1, seconds: 30, xp: 9 },
   { id: "RIVER_MINT_BED", name: "River Mint Bed", itemId: "RIVER_MINT", zoneId: "SILVERBROOK", unlockLevel: 8, seconds: 40, xp: 20 },
   { id: "IRONBLOOM_THICKET", name: "Ironbloom Thicket", itemId: "IRONBLOOM", zoneId: "IRONWOOD", unlockLevel: 18, seconds: 50, xp: 38 },
@@ -44332,6 +44344,8 @@ var HERB_NODES = [
   const xpMultiplier = node.unlockLevel >= 15 ? 1.45 : node.unlockLevel >= 7 ? 1.35 : 1;
   return { ...node, skillId: "herbalism", min: 1, max: 1, seconds: Math.ceil(node.seconds * 2), xp: Math.round(node.xp * xpMultiplier), difficultyMultiplier, recommendedToolTier };
 });
+var FASTER_HERB_ZONES = /* @__PURE__ */ new Set(["SAFFRON_GATE", "SCORCHWIND_FLATS", "MIRAGE_BASIN", "TYRANTS_CROWN", "THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE", "ASHLANDS"]);
+var HERB_NODES = HERB_NODES_LEGACY.map((node) => FASTER_HERB_ZONES.has(node.zoneId) ? { ...node, seconds: node.seconds / 2, xp: Math.round(node.xp / 2) } : node);
 var HERB_ITEMS = [
   { id: "DEWLEAF", name: "Dewleaf", type: "material", value: 2, rarity: "common" },
   { id: "RIVER_MINT", name: "River Mint", type: "material", value: 4, rarity: "common" },
@@ -47675,7 +47689,6 @@ var MASTERY_XP = totalXpAtLevel(100);
 
 // ../apps/mobile/src/core/monthly-quest-milestones.ts
 var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
-var MAX_XP2 = totalXpAtLevel(100);
 
 // ../apps/mobile/src/core/legacy-seasonal-claim.ts
 var LEGACY_SEASONAL_CLAIM_CUTOFF_MS = Date.UTC(2026, 11, 1);
@@ -49891,6 +49904,10 @@ function combatLevelFromXpV2(xp) {
   while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
   return level;
 }
+function combatTotalXpForLevelV2(level) {
+  if (level < 1 || level > COMBAT_LEVEL_CAP_V2) return 0;
+  return F[level];
+}
 function combatXpProgressV2(xp) {
   const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
   const floor = F[level], next = maxed ? floor : F[level + 1];
@@ -49900,6 +49917,8 @@ function combatXpProgressV2(xp) {
 
 // ../apps/mobile/src/core/class-skills.ts
 var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+var MAX_COMBINED_CLASS_XP = combatTotalXpForLevelV2(COMBAT_LEVEL_CAP_V2);
+var combinedClassXpRaw = (c) => characterClassSkills(c).reduce((sum, row) => sum + row.xp, 0);
 function normalizeClassSkills(id6, raw2) {
   const rows2 = Array.isArray(raw2) ? raw2 : [];
   return classSkillsFor(id6).map((d) => {
@@ -49910,7 +49929,7 @@ function normalizeClassSkills(id6, raw2) {
 }
 var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
 function combinedClassCombatSkillProgress(c) {
-  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
+  const xp = Math.min(MAX_COMBINED_CLASS_XP, combinedClassXpRaw(c));
   return combatXpProgressV2(xp);
 }
 
@@ -50357,6 +50376,8 @@ var JOURNAL_TITLES_V42 = [
 ];
 var title = (id6) => JOURNAL_TITLES_V42.find((row) => row.id === id6);
 var JOURNAL_ACHIEVEMENTS_V42 = [
+  // A named story clear is persisted by the trusted boss settlement. No new reward entitlement.
+  { id: "fallen_knight_first_clear", category: "combat", tier: "adventurer", title: "Fallen Knight Defeated", description: "Defeat the Fallen Knight on any character.", metricKey: "boss.fallen_knight_defeated", target: 1 },
   ...ladder("combat", "combatant", "Combatant", "combat.total_kills", [100, 1e3, 5e3, 25e3, 1e5], ["Defeat 100 enemies.", "Defeat 1,000 enemies.", "Defeat 5,000 enemies.", "Defeat 25,000 enemies.", "Defeat 100,000 enemies."], title("the_unbroken")),
   ...ladder("skills", "well_rounded", "Well-Rounded", "account.combined_skill_levels", [250, 500, 950, 1600, 2500], ["Reach 250 combined account skill levels.", "Reach 500 combined account skill levels.", "Reach 950 combined account skill levels.", "Reach 1,600 combined account skill levels.", "Reach 2,500 combined account skill levels."], title("master_of_many")),
   ...ladder("professions", "artisan", "Artisan", "profession.actions_completed", [250, 2500, 15e3, 75e3, 25e4], ["Complete 250 profession actions.", "Complete 2,500 profession actions.", "Complete 15,000 profession actions.", "Complete 75,000 profession actions.", "Complete 250,000 profession actions."], title("grandmaster_artisan")),

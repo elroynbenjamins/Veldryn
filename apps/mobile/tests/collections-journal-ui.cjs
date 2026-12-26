@@ -25,7 +25,8 @@ const collectibles=[
 ].map(row=>({...row,target:'attack',source:'Reward',ownedBps:5,activeBps:10}));
 const modules={
  'react':React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':native,
- '../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../i18n/companions':{companionContent:(_,value)=>value},
+ '../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../i18n/companions':{companionContent:(_,value)=>value,companionTranslator:()=> (value,params={})=>value.replace(/\{([^}]+)\}/g,(_,key)=>params[key]),companionUnlockRequirement:(_,value)=>value},
+ '../i18n/game-error-text':{gameErrorText:(_,error)=>error.message},'../core/feature-unlocks':{earlyFeatureUnlockProgress:()=>({unlocked:true,requirement:'Complete a quest',description:'Pets unlock after the quest.'})},
  '../i18n/shared':{sharedText:(_,value)=>value},
  '../components/GameButton':{GameButton:'GameButton'},'../components/GameUiV2':{ScreenTitleV2:({title,trailing})=>React.createElement(React.Fragment,null,React.createElement('Text',{accessibilityRole:'header'},title),trailing)},'../components/GameTextInput':{GameTextInput:'GameTextInput'},
  '../components/GameModalSurface':{GameModalSurface:'GameModalSurface',GameModalHeader:'GameModalHeader'},

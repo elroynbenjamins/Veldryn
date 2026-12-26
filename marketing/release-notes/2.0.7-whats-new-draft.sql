@@ -197,7 +197,8 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
           "Removed the redundant decorative shadow strip under ordinary hunting enemy portraits; actual HP and skill feedback are unchanged.",
           "Refreshed Ironwood Wolf, Moss Rat and Thornling artwork and connected ten existing distinct Sunscar/Frostmarch monster portraits instead of reused aliases.",
           "Historical World Boss Shop purchases keep their exact receipt replay and refund protection even though new utility purchases are unavailable.",
-          "Fixed lingering chat overlays on immersive event and patch-note screens. World Boss chat is confined to Rankings."
+          "Fixed lingering chat overlays on immersive event and patch-note screens. World Boss chat is confined to Rankings.",
+          "Fixed a crash when selecting an owned pet before the pet feature unlocks. The collection stays viewable, with the unlock requirement shown instead of closing the game."
         ]
       }
     ]

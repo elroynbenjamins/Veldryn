@@ -1,7 +1,9 @@
-import {memo,useCallback,useMemo,useState} from 'react';
+import {memo,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {FlatList,Image,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,type DimensionValue,type ImageSourcePropType} from 'react-native';
 import {useGameLanguage} from '../i18n/GameLanguageProvider';
-import {companionContent} from '../i18n/companions';
+import {companionContent,companionTranslator,companionUnlockRequirement} from '../i18n/companions';
+import {gameErrorText} from '../i18n/game-error-text';
+import {earlyFeatureUnlockProgress} from '../core/feature-unlocks';
 import {sharedText} from '../i18n/shared';
 import {GameButton} from '../components/GameButton';
 import {ScreenTitleV2} from '../components/GameUiV2';
@@ -31,13 +33,17 @@ const formatBonusPercent=(bps:number,language:string)=>{
 };
 const entryKey=(row:Entry)=>row.id;
 
-export function CollectionsScreen({state,onChange,initialCategory='profile_icon'}:{state:GameState;onChange:(next:GameState)=>void;initialCategory?:Category|'pet'}){
+export function CollectionsScreen({state,onChange,initialCategory='profile_icon'}:{state:GameState;onChange:(next:GameState)=>void|Promise<void>;initialCategory?:Category|'pet'}){
  const language=useGameLanguage(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const text=useCallback((value:string)=>companionContent(language,value),[language]);
  const pct=(bps:number)=>formatBonusPercent(bps,language);
  const [category,setCategory]=useState<Category>(initialCategory);
  const [filter,setFilter]=useState<'all'|'owned'|'locked'>('all'),[query,setQuery]=useState(''),[source,setSource]=useState('All sources');
+ const [selectionError,setSelectionError]=useState('');
+ const latest=useRef({state,onChange});latest.current={state,onChange};
+ const mounted=useRef(false);useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
  const [detailId,setDetailId]=useState<string|null>(null),[width,setWidth]=useState(360),[showBonuses,setShowBonuses]=useState(false),[showSearch,setShowSearch]=useState(false),[showSources,setShowSources]=useState(false);
+ useEffect(()=>{setDetailId(null);setSelectionError('')},[state.character?.id]);
  const {fontScale}=useWindowDimensions();
  const classId=state.character?.classId??'IRONWARDEN';
  const activeEventKey=activeLiveEvent(state)?.definition?.visualKey;
@@ -50,20 +56,34 @@ export function CollectionsScreen({state,onChange,initialCategory='profile_icon'
  const needle=query.trim().toLocaleLowerCase(language);
  const visible=useMemo(()=>rows.filter(row=>(filter==='all'||row.owned===(filter==='owned'))&&(source==='All sources'||row.group===source)&&(!needle||[row.name,row.group,row.source].some(value=>[text(value),value??''].some(shown=>shown.toLocaleLowerCase(language).includes(needle))))),[rows,filter,source,needle,language,text]);
  const detail=rows.find(row=>row.id===detailId),equipped=rows.find(row=>row.selected);
+ const petUnlock=earlyFeatureUnlockProgress(state,'pets'),petSelectionLocked=detail?.kind==='pet'&&!petUnlock.unlocked;
+ const t=companionTranslator(language),petLockRequirement=t('UNLOCK · {value0}',{value0:companionUnlockRequirement(language,petUnlock.requirement)});
  const columns=width<340||Math.max(fontScale,state.settings.textScale)>=1.2?1:width<620?2:3;
  const cardWidth=(Math.min(width,960)-32-(columns-1)*10)/columns;
- const equip=(row:Entry)=>{if(!state.character||!row.owned||row.selected)return;onChange(row.kind==='profile_icon'?selectProfileIcon(state,row.id):selectCollectible(state,row.kind,row.id));setDetailId(null);};
- const changeCategory=(next:Category)=>{setCategory(next);setFilter('all');setSource('All sources');setQuery('');setDetailId(null);setShowBonuses(false);};
+ const equip=async(row:Entry)=>{
+  if(!mounted.current)return;
+  setSelectionError('');const current=latest.current.state;
+  try{
+   if(!current.character||current.character.id!==state.character?.id)throw new Error('stale_state');
+   if(row.kind==='pet'&&!earlyFeatureUnlockProgress(current,'pets').unlocked){setSelectionError(t('Pet system locked')+' · '+petLockRequirement);return;}
+   if(!row.owned||row.selected)return;
+   // Revalidate ownership against the latest state, never a stale rendered row.
+   const next=row.kind==='profile_icon'?selectProfileIcon(current,row.id):selectCollectible(current,row.kind,row.id);
+   await latest.current.onChange(next);if(mounted.current&&latest.current.state.character?.id===current.character.id)setDetailId(null);
+  }catch(error){if(mounted.current)setSelectionError(gameErrorText(language,error,'Unable to complete action.'));}
+ };
+ const changeCategory=(next:Category)=>{setCategory(next);setFilter('all');setSource('All sources');setQuery('');setDetailId(null);setSelectionError('');setShowBonuses(false);};
  const breakdown=useMemo(()=>showBonuses?collectionBonusBreakdown(state):[],[showBonuses,state]);
  const artwork=(row:Entry,large=false)=><JournalArtwork row={row} classId={classId} profileIconId={state.character?.profileIconId} large={large} styles={s}/>;
- const renderEntry=useCallback(({item:row}:{item:Entry})=><JournalCard row={row} width={cardWidth} classId={classId} profileIconId={state.character?.profileIconId} name={text(row.name)} status={text(row.selected?'Equipped':row.owned?'Owned':'Locked')} onOpen={setDetailId} styles={s}/>,[cardWidth,classId,state.character?.profileIconId,text,s]);
+ const openDetail=useCallback((id:string)=>{setSelectionError('');setDetailId(id)},[]);
+ const renderEntry=useCallback(({item:row}:{item:Entry})=><JournalCard row={row} width={cardWidth} classId={classId} profileIconId={state.character?.profileIconId} name={text(row.name)} status={text(row.selected?'Equipped':row.owned?'Owned':'Locked')} onOpen={openDetail} styles={s}/>,[cardWidth,classId,state.character?.profileIconId,text,s,openDetail]);
  return <View style={s.screen} onLayout={event=>setWidth(event.nativeEvent.layout.width)}>
   <FlatList key={`${category}:${columns}`} data={visible} numColumns={columns} keyExtractor={entryKey} renderItem={renderEntry} contentContainerStyle={s.root} columnWrapperStyle={columns>1?s.gridRow:undefined} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} initialNumToRender={8} maxToRenderPerBatch={6} windowSize={3} removeClippedSubviews
    ListHeaderComponent={<View style={s.header}><View style={s.collectionHeader}>
     <ScreenTitleV2 title={text('Collections')} domain="inventory" trailing={<View style={s.count}><Text style={s.body}>{owned} / {rows.length}</Text><Text style={s.meta}>{text('unlocked')}</Text></View>}/>
     <View accessibilityRole="progressbar" accessibilityLabel={text('Collection progress')} accessibilityValue={{min:0,max:rows.length,now:owned}} style={s.track}><View style={[s.fill,{width:((progress*100)+'%') as DimensionValue}]}/></View>
     <View accessibilityRole="tablist" style={s.tabs}>{categories.map(row=><Pressable key={row.id} accessibilityRole="tab" accessibilityLabel={text(row.label)} accessibilityState={{selected:category===row.id}} onPress={()=>changeCategory(row.id)} style={[s.tab,category===row.id&&s.activeTab]}><Text style={[s.tabText,category===row.id&&s.bright]}>{text(row.label)}</Text></Pressable>)}</View>
-    {equipped?<Pressable accessibilityRole="button" accessibilityLabel={text('Currently equipped')+': '+text(equipped.name)} onPress={()=>setDetailId(equipped.id)} style={({pressed})=>[s.equipped,pressed&&s.pressed]}><View style={s.equippedArt}>{artwork(equipped)}</View><View style={s.flex}><Text style={s.eyebrow}>{text('Currently equipped')}</Text><Text style={s.title}>{text(equipped.name)}</Text><Text style={s.meta}>{text(equipped.group)}</Text></View></Pressable>:null}
+    {equipped?<Pressable accessibilityRole="button" accessibilityLabel={text('Currently equipped')+': '+text(equipped.name)} onPress={()=>openDetail(equipped.id)} style={({pressed})=>[s.equipped,pressed&&s.pressed]}><View style={s.equippedArt}>{artwork(equipped)}</View><View style={s.flex}><Text style={s.eyebrow}>{text('Currently equipped')}</Text><Text style={s.title}>{text(equipped.name)}</Text><Text style={s.meta}>{text(equipped.group)}</Text></View></Pressable>:null}
     </View><View style={s.filterPanel}><View style={s.filters}>{(['all','owned','locked'] as const).map(value=><Pressable key={value} accessibilityRole="button" accessibilityLabel={text(value==='all'?'All':value==='owned'?'Owned':'Locked')} accessibilityState={{selected:filter===value}} onPress={()=>setFilter(value)} style={[s.filter,filter===value&&s.selected]}><Text style={[s.tabText,filter===value&&s.bright]}>{text(value==='all'?'All':value==='owned'?'Owned':'Locked')}</Text></Pressable>)}<Pressable accessibilityRole="button" accessibilityLabel={text('Search collection')} accessibilityState={{expanded:showSearch}} onPress={()=>setShowSearch(!showSearch)} style={[s.filter,(showSearch||!!query)&&s.selected]}><Text style={s.tabText}>{sharedText(language,'Search')}</Text></Pressable></View>
     {showSearch?<GameTextInput accessibilityLabel={text('Search collection')} placeholder={text('Search collection…')} value={query} onChangeText={setQuery} autoCorrect={false}/>:null}
     <View style={s.between}><Text style={s.meta}>{visible.length} {text('results')}</Text><Pressable accessibilityRole="button" accessibilityLabel={text(source)+' '+text('source')} accessibilityState={{expanded:showSources}} onPress={()=>setShowSources(!showSources)} style={s.sourceToggle}><Text style={s.meta}>{text(source)} {showSources?'−':'+'}</Text></Pressable></View>
@@ -80,7 +100,9 @@ export function CollectionsScreen({state,onChange,initialCategory='profile_icon'
     {detail.description?<Text style={s.copy}>{text(detail.description)}</Text>:null}
     <View style={s.panel}><Text style={s.eyebrow}>{text('UNLOCK SOURCE')}</Text><Text style={s.body}>{text(detail.source)}</Text></View>
     <View style={s.panel}>{detail.kind==='profile_icon'?<Text style={s.body}>{text('Cosmetic only')} · {text('No stat bonuses')}</Text>:<><Text style={s.eyebrow}>{text('COLLECTION BONUS')}</Text><Text style={s.body}>{detail.bonus}</Text><Text style={s.copy}>{text('Owned collectibles contribute passive bonuses. Equipping adds the active bonus, subject to account caps.')}</Text></>}</View>
-    <GameButton title={text(detail.selected?'Currently equipped':!detail.owned?'Locked':detail.kind==='profile_icon'?'Use profile icon':'Use collectible')} disabled={!state.character||!detail.owned||detail.selected} onPress={()=>equip(detail)}/>
+    {petSelectionLocked?<View style={s.panel}><Text style={s.eyebrow}>{t('Pet system locked')}</Text><Text style={s.copy}>{petLockRequirement}</Text><Text style={s.copy}>{companionContent(language,petUnlock.description)}</Text></View>:null}
+    {selectionError?<Text accessibilityRole="alert" style={s.copy}>{selectionError}</Text>:null}
+    <GameButton title={petSelectionLocked?t('Pet system locked'):text(detail.selected?'Currently equipped':!detail.owned?'Locked':detail.kind==='profile_icon'?'Use profile icon':'Use collectible')} disabled={!state.character||!detail.owned||detail.selected||petSelectionLocked} onPress={()=>equip(detail)}/>
    </ScrollView>
   </GameModalSurface>:null}
  </View>;

@@ -470,5 +470,64 @@ try{
   const three=await ok(account,command('personal-three',triple));assert.equal(three.replay.party.length,3);
   assert.deepEqual(three.replay.party.map(p=>p.tonicItemId),[null,null,null]);
  }
+ // V116: a new normal event is open for both commands, and snapshots survive camp changes and expiry.
+ {
+  const {attackWorldBossV109}=require(built+'src/server/combat/v2/world-boss-service-v109.js');
+  const day=24*HOUR, last=(await one('select max(shop_closes_at_ms)::text as last from world_boss_v110.events')).last;
+  let start=Math.ceil(Math.max(Number(last),clock.now)/day)*day;
+  while(new Date(start).getUTCDay()!==1) start+=day;
+  const end=start+14*day, F='FLEXIBLE_TEST', NEXT='FLEXIBLE_NEXT';
+  await db.exec("create table public.ops_remote_config(config_key text primary key,enabled boolean,current_value jsonb)");
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261226115540_world_boss_flexible_schedule_v116.sql',import.meta.url),'utf8'));
+  await runtime.store.addEvent({eventId:F,bossId:'hollowroot',startsAtMs:start,endsAtMs:end,shopClosesAtMs:end,worldMaxHp:1});
+  await runtime.store.addEvent({eventId:NEXT,bossId:'sunscar',startsAtMs:end,endsAtMs:end+14*day,shopClosesAtMs:end+14*day,worldMaxHp});
+  await db.query("update world_boss_v110.events set camp_goals='{\"tier1At\":1,\"tier2At\":2}' where event_id=$1",[F]);
+  await db.query("update public.online_game_states set state=jsonb_set(state,'{bank,stacks}',state#>'{bank,stacks}'||$2::jsonb) where account_id=$1",[B,JSON.stringify([{itemId:'IRONWOOD_LOG',quantity:60},{itemId:'ASTER_IRON_INGOT',quantity:10}])]);
+  const cmd={accountId:A,eventId:F,characterIds:partyIds.slice(0,2)};
+  const donate={action:'donate',eventId:F,requestId:'flex-donate-1',track:'fortifications'};
+  clock.now=start-1;
+  assert.equal((await call(A,{action:'attack',eventId:F,requestId:'flex-early'})).ok,false);
+  assert.equal((await call(B,donate)).ok,false);
+  clock.now=start;
+  assert.equal((await ok(A,{action:'overview'})).eventId,F);
+  const pauseFight=command=>{
+   let seen,resume; const captured=new Promise(resolve=>{seen=resolve}), wait=new Promise(resolve=>{resume=resolve});
+   const running=attackWorldBossV109({...runtime.ports,fight:async input=>{seen(input);await wait;return runtime.ports.fight(input);}},command);
+   return {captured:Promise.race([captured,running.then(()=>{throw Error('fight did not pause')})]),resume,running};
+  };
+  const fight=pauseFight({...cmd,requestId:'flex-attack-1'});
+  assert.equal((await fight.captured).campLevels.fortifications,0);
+  assert.equal((await ok(B,donate)).campLevels.fortifications,1);
+  assert.equal((await ok(B,donate)).repeated,true);
+  fight.resume(); const first=await fight.running;
+  assert.equal(first.receipt.killingBlow,true);
+  const later=pauseFight({...cmd,requestId:'flex-attack-2'});
+  assert.equal((await later.captured).campLevels.fortifications,1);
+  later.resume(); assert.equal((await later.running).receipt.residualEcho,true);
+  await runtime.store.transaction({eventId:F,accountId:A},async tx=>{let wallet=await tx.wallet();for(let n=0;n<3;n++)wallet=creditWorldSigilsV108(wallet,'fixture-flex-collection-'+n,100);await tx.putWallet(wallet);});
+  const buy={action:'buy',eventId:F,requestId:'flex-collection',itemId:'WBS_HOLLOWROOT_PET'};
+  const bought=await ok(A,buy);
+  clock.now=end-1;
+  const lastFight=pauseFight({...cmd,requestId:'flex-attack-3'});
+  assert.equal((await lastFight.captured).campLevels.fortifications,1);
+  clock.now=end;
+  lastFight.resume(); const third=await lastFight.running;
+  assert.equal(third.receipt.residualEcho,true);assert.equal(third.receipt.attemptsLeft,0);
+  assert.deepEqual((await attackWorldBossV109(runtime.ports,{...cmd,requestId:'flex-attack-3'})).receipt,third.receipt);
+  assert.equal((await call(A,{action:'attack',eventId:F,requestId:'flex-expired'})).ok,false);
+  assert.equal((await call(B,{...donate,requestId:'flex-expired-donate'})).ok,false);
+  const next=await ok(A,{action:'overview'});
+  assert.equal(next.eventId,NEXT);assert.equal(next.attemptsLeft,3);
+  const old=next.earlier.find(e=>e.eventId===F);
+  assert.ok(old&&old.chests.length>0,'earlier chests remain collectable');
+  const opened=await ok(A,{action:'open_chest',eventId:F,sourceKeys:[old.chests[0].sourceKey]});
+  assert.equal(opened.delivered,true);
+  const repeatedBuy=await ok(A,buy);
+  assert.equal(repeatedBuy.repeated,true);assert.deepEqual(repeatedBuy.receipt,bought.receipt);
+  assert.equal((await call(A,{...buy,requestId:'flex-expired-buy',itemId:'WBS_HOLLOWROOT_PET'})).ok,false);
+
+  const rank=await one('select attempts from world_boss_v110.rankings where event_id=$1 and account_id=$2',[F,A]);
+  assert.equal(rank.attempts,3);
+ }
  console.log('world-boss-live-runtime-v112: PASS (legacy plus V113 personal setup, two/three fighters, atomic shared selected stock, retry, refund, CAS, missions and dungeon lock on PGlite)');
 }finally{await db.close();}

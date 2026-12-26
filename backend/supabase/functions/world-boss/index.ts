@@ -54067,7 +54067,7 @@ async function attackWorldBossV109(ports, cmd) {
   const keyOf = (characterIds, tonic) => [...characterIds].sort().join(",") + (tonic ? "|" + tonic : "");
   let frozen = null;
   const reserve = () => ports.store.transaction(scope, async (tx) => {
-    const row = await tx.account(), ev = await tx.event();
+    const row = await tx.account(), ev = await tx.event(frozen !== null);
     if (!ev) return fail12("unknown_event");
     const current = row ?? emptyRow(ev.event, scope.accountId);
     const done = current.attacks.find((a) => a.requestId === requestId);

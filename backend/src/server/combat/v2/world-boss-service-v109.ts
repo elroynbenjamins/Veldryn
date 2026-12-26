@@ -241,7 +241,8 @@ export async function attackWorldBossV109(ports:WorldBossPortsV109,cmd:WorldBoss
  // connection pool, and a transaction that waits on the pool while holding one of its connections can starve it.
  let frozen:Frozen|null=null;
  const reserve=()=>ports.store.transaction(scope,async(tx):Promise<Reserved>=>{
-  const row=await tx.account(),ev=await tx.event();
+  // On the committing pass, serialize the phase and camp snapshot with donations and damage.
+  const row=await tx.account(),ev=await tx.event(frozen!==null);
   if(!ev)return fail('unknown_event');
   const current=row??emptyRow(ev.event,scope.accountId);
   const done=current.attacks.find(a=>a.requestId===requestId);

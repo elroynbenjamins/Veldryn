@@ -2908,4 +2908,8 @@ export const ZH_ROWS_6:Readonly<Record<string,string>>={
  "Newest listings":"最新挂单",
  "Oldest listings":"最早挂单",
  "Update the app to trade with the current Market fees.":"请更新应用以使用当前市场手续费。",
+ "Contribute and attack throughout the event.":"活动期间可随时捐献和攻击。",
+ "War Camp milestones strengthen future attacks for everyone. Bonuses are locked when an attack starts.":"战争营地的里程碑会提升所有玩家的后续攻击。攻击开始时锁定加成。",
+ "The realm defeated the boss. You can still use remaining attempts against its Residual Echo until the event ends.":"全服已击败首领。活动结束前仍可使用剩余次数挑战残留回响。",
+ "Ends in {days} d":"{days}天后结束",
 };

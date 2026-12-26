@@ -2,6 +2,8 @@
 
 **18 November 2026 · Hidden prototype only · NOT RELEASED**
 
+**Superseded for the live V116 rotation:** the hidden prototype below is retained for historical tests. The selected live format is [Flexible Preparation & Combat](world-boss-go-live-v110.md#flexible-preparation--combat-v116).
+
 ## Product contract
 
 One and only one World Boss is announced for the entire realm in each global event cycle. Bosses do not have separate world tabs, concurrent events, or independent account attempts. All characters on an account fight **the same boss** during a single event; attempts remain **three per account**.

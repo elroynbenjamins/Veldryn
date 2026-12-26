@@ -405,6 +405,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  const inDungeon=(overview.preparation?.party??[]).filter(member=>member.busy);
  const canAttack=pending||(overview.open&&overview.attemptsLeft>0&&party.length>=2&&inDungeon.length===0);
  const hoursLeft=Math.max(0,Math.ceil((overview.endsAtMs-Date.now())/3_600_000));
+ const timeLeft=hoursLeft>=24?live('Ends in {days} d',{days:Math.ceil(hoursLeft/24)}):t('Ends in {hours} h',{hours:hoursLeft});
  const cacheId='WB64_'+CACHE_PREFIX[overview.bossId]+'_CACHE';
  const attackLabel=pending?t('Finish your attack'):t('Attack {boss}',{boss:contentText(language,boss.name)});
  const unlimited=overview.unlimitedAttempts===true;
@@ -595,6 +596,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
    <View style={s.panel}>
     <View style={s.row}><Text style={[s.sectionTitle,s.flex]}>{title(t('WAR CAMP').toLocaleLowerCase())}</Text>
      <View style={s.inline}><Text style={s.small}>{t('{left} left',{left:overview.donationsLeft})} · +5</Text><WorldSigilIcon size={14}/></View></View>
+    {overview.open?<Text style={s.small}>{live('War Camp milestones strengthen future attacks for everyone. Bonuses are locked when an attack starts.')}</Text>:null}
     {camp.length?camp.map(bonus=><Text key={bonus.track} style={s.small}>{t('{track} {tier}: {effect}',{track:t(CAMP_TRACK[bonus.track]),tier:bonus.tier===2?'II':'I',
       effect:t(CAMP_EFFECT[bonus.effect],{percent:bonus.percent})})}</Text>):
      <Text style={s.small}>{t('The War Camp has no bonus yet. Donated War Supplies raise it for everyone.')}</Text>}
@@ -715,7 +717,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
   <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {section==='rankings'||section==='shop'?<View style={[s.panel,s.compactRankHero]}>
     {art?<Image source={art.phase[overview.phase]??art.master} resizeMode="contain" style={s.compactRankArt} accessibilityIgnoresInvertColors/>:null}
-    <View style={s.rankNameBox}><Text style={s.value}>{contentText(language,boss.name)}</Text><Text style={s.small}>{overview.defeated?t('Residual Echo'):phaseName}{overview.open?' · '+t('Ends in {hours} h',{hours:hoursLeft}):''}</Text>
+    <View style={s.rankNameBox}><Text style={s.value}>{contentText(language,boss.name)}</Text><Text style={s.small}>{overview.defeated?t('Residual Echo'):phaseName}{overview.open?' · '+timeLeft:''}</Text>
     <View style={s.track} accessibilityRole="progressbar" accessibilityLabel={t('World Boss health')} accessibilityValue={{min:0,max:100,now:Math.round(percent)}}><View style={[s.fill,{width:`${percent}%`}]}/></View></View>
     <Text style={s.value}>{fixed(percent,percent<10?1:0)}%</Text>
    </View>:<View style={s.hero}>
@@ -725,7 +727,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
      <Text accessibilityRole="header" style={s.heroName}>{contentText(language,boss.name)}</Text>
      <View style={s.rowGap}>
       <Text style={[s.pill,s.pillAccent]}>{overview.defeated?t('Residual Echo'):phaseName}</Text>
-      {overview.open?<Text style={s.pill}>{t('Ends in {hours} h',{hours:hoursLeft})}</Text>:null}
+      {overview.open?<Text style={s.pill}>{timeLeft}</Text>:null}
      </View>
     </View>
    </View>}
@@ -740,6 +742,8 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
      <Text style={[s.markLabel,{left:`${WORLD_BOSS_PHASE_MARKS.enraged}%`}]}>{worldBossBattleText(language,'Enraged')} {WORLD_BOSS_PHASE_MARKS.enraged}%</Text>
      <Text style={[s.markLabel,{left:`${WORLD_BOSS_PHASE_MARKS.exposed}%`}]}>{worldBossBattleText(language,'Exposed')} {WORLD_BOSS_PHASE_MARKS.exposed}%</Text>
     </View></>:null}
+    {overview.open&&(section==='battle'||section==='camp')?<Text style={s.small}>{live('Contribute and attack throughout the event.')}</Text>:null}
+    {overview.open&&overview.defeated&&section==='battle'?<Text style={s.small}>{live('The realm defeated the boss. You can still use remaining attempts against its Residual Echo until the event ends.')}</Text>:null}
     <View style={s.tabs} accessibilityRole="tablist">
      {SECTIONS.map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:section===item.id}} onPress={()=>{setSection(item.id);setNotice(null);setExpandedRanks(false);}}
       style={[s.tab,section===item.id&&s.tabActive]}><Text style={[s.tabText,t(item.label).length>10?s.tabTextLonger:t(item.label).length>9&&s.tabTextLong,section===item.id&&s.tabTextActive]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={.8}>{item.id==='camp'?title(t(item.label).toLocaleLowerCase(language)):t(item.label)}</Text>

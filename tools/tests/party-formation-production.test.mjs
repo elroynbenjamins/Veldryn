@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
-import {buildPartyFormationProductionArtifact,PARTY_FORMATION_PRODUCTION_ACK,productionOrigin} from '../build-party-formation-production.mjs';
+import {buildPartyFormationProductionArtifact,PARTY_FORMATION_PRODUCTION_ACK,productionOrigin,partyFormationChoiceIsolationPlugin} from '../build-party-formation-production.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),dir=await mkdtemp(path.join(tmpdir(),'party-formation-production-test-'));
 const oldDeno=globalThis.Deno,oldFetch=globalThis.fetch;
 const canonical=['gameplay','coop','choice-loadouts','world-boss'].map(x=>path.join(root,'backend/supabase/functions',x,'index.ts'));
@@ -22,10 +22,26 @@ function env(origin,enabled,from='1'){
  globalThis.Deno={env:{get:k=>values[k]},serve:callback=>{assert.equal(handler,undefined);handler=callback;}};
 }
 try{
+ // Test the exact plugin's neutral V2 no-token path and every forged-token
+ // form. Other modules are not allowed to import or mint choice authority.
+ let resolveChoice,loadChoice;
+ partyFormationChoiceIsolationPlugin().setup({onResolve(_o,cb){resolveChoice=cb;},onLoad(_o,cb){loadChoice=cb;}});
+ const engine='/repo/backend/src/server/combat/engine.ts';
+ const shim=resolveChoice({path:'./v2/choice-progression-engine-authority',importer:engine});
+ assert.throws(()=>resolveChoice({path:'./v2/choice-progression-engine-authority',importer:'/repo/backend/online/party-formation-production.ts'}),/unexpected_private_choice_import/);
+ assert.throws(()=>resolveChoice({path:'../combat/v2/choice-progression-engine-authority',importer:engine}),/unexpected_private_choice_import/);
+ assert.throws(()=>loadChoice({path:'unexpected'}),/unexpected_choice_shim/);
+ const disabledChoice=await import('data:text/javascript;base64,'+Buffer.from(loadChoice(shim).contents).toString('base64'));
+ assert.deepEqual(Object.keys(disabledChoice).sort(),['authorizeChoiceEngineV2','choiceDamageMultiplierV2']);
+ const actor={players:[{combatV2:{version:2}}],enemies:[{combatV2:{version:2}}]};
+ assert.equal(disabledChoice.authorizeChoiceEngineV2(actor).size,0);
+ for(const token of [{},null,false,0,'forged'])assert.throws(()=>disabledChoice.authorizeChoiceEngineV2(actor,token),/choice_authority_disabled_for_party_formation/);
+ assert.throws(()=>disabledChoice.choiceDamageMultiplierV2(new Map(), 'p','e','physical','BASIC'),/choice_authority_disabled_for_party_formation/);
  await assert.rejects(buildPartyFormationProductionArtifact({ack:'no'}),/opt_in_required/);
  const built=await buildPartyFormationProductionArtifact({ack:PARTY_FORMATION_PRODUCTION_ACK,check:true});
+ assert.doesNotMatch(built.content,/prepareChoiceEncounterV2|choice-progression-engine-authority|choice-allocation-api|choice-loadout-api-review/);assert.match(built.content,/choice_authority_disabled_for_party_formation/);
  assert.equal(built.manifest.productionOrigin,productionOrigin);assert.equal(built.manifest.canonicalCoop,false);
- const file=path.join(dir,'party-production.mjs');await writeFile(file,built.content);
+ const file=path.join(dir,'party-production.mjs');await writeFile(file,built.content+'\nexport {launchPlayer,partyEventTierBoss,derivePartyEventFormationV1,buildPartyEventFormationEnemiesV1,simulatePartyEventFormationV1,buildPartyFormationReplayV1,simulateCombatWithServerAuthoritiesV2};\n');
  const load=nonce=>import(pathToFileURL(file).href+'?fixture='+nonce);
  globalThis.fetch=async(input,init)=>{
   const u=new URL(String(input)),h=new Headers(init?.headers);trace.push(u.pathname);assert.equal(u.origin,productionOrigin);
@@ -42,7 +58,23 @@ try{
  env(productionOrigin,false);await load('disabled');
  const request=(suffix,method='GET',body,token='valid-fixture',version='2.0.7')=>new Request(productionOrigin+'/functions/v1/party-formation/v1/'+suffix,{method,headers:{...(token?{authorization:'Bearer '+token}:{}),'x-app-version':version,'x-app-platform':'android'},...(body?{body:JSON.stringify(body)}:{})});
  const disabled=await handler(request('capability'));assert.equal(disabled.status,200);assert.equal((await disabled.json()).ready,false);assert.ok(!trace.some(x=>x.includes('/rpc/')));
- env(productionOrigin,true);await load('enabled');const before=trace.length;
+ env(productionOrigin,true);const compiled=await load('enabled');const before=trace.length;
+ // Exercise actual bundled B formation combat, not only routed status mocks.
+ const families=['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'];
+ for(const family of families)for(const size of [2,4]){
+  const formation=compiled.derivePartyEventFormationV1({eventId:'isolated-'+family,family,seed:42});
+  const players=['Ironwarden','Wayfinder','Dawnkeeper','Ravager'].slice(0,size).map((classId,i)=>({...compiled.launchPlayer(classId,25),id:'p'+i}));
+  // A real V2 actor must not be rejected by the dedicated no-choice shim.
+  players[0].combatV2={version:2,resource:'guard',specializationId:'QA_ISOLATION'};
+  const enemies=compiled.buildPartyEventFormationEnemiesV1(compiled.partyEventTierBoss(family,size,25,1,'standard'),formation);
+  const input={seed:'isolation-'+size,players,enemies,maxDurationMs:90000};
+  const battle=compiled.simulatePartyEventFormationV1(input,formation,'healers_first');
+  assert.ok(battle.events.some(e=>e.type==='damage'));assert.ok(battle.durationMs>0);
+  assert.deepEqual(battle,compiled.simulatePartyEventFormationV1(structuredClone(input),formation,'healers_first'));
+  assert.ok(compiled.buildPartyFormationReplayV1(formation,'healers_first',battle,36).beats.length>0);
+  assert.throws(()=>compiled.simulateCombatWithServerAuthoritiesV2(input,{choice:{}}),/choice_authority_disabled_for_party_formation/);
+ }
+ assert.equal(trace.length,before,'local compiled encounter checks issue no live requests');
  assert.equal((await handler(new Request('https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/party-formation/v1/capability',{headers:{authorization:'Bearer valid-fixture'}}))).status,404);
  for(const suffix of ['unknown','coop/entry','status/extra','../coop/party-event']){const denied=await handler(request(suffix));assert.equal(denied.status,404);}
  assert.equal(trace.length,before,'unrelated paths rejected before Auth/RPC');

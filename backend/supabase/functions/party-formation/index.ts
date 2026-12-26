@@ -49895,79 +49895,13 @@ function soloPotionReviewPlanV2(input, config, choiceAuthorized) {
   } };
 }
 
-// src/server/combat/v2/stat-tree-constellation.generated.ts
-var KEYSTONE_EFFECT_GRADE_V2 = 3;
-var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "hasteBps": 4e3, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
-var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
-var TREES = {
-  IRONWARDEN: { name: "Iron Bastion", paths: [
-    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps", "effect2_bulwark"),
-    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps", "effect2_retaliation"),
-    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat", "effect2_execution")
-  ] },
-  BASTION: { name: "Citadel", paths: [
-    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps", "effect2_aegis"),
-    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat", "effect2_sustenance"),
-    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps", "effect2_guardians_gift")
-  ] },
-  DREADGUARD: { name: "Bloodbound Web", paths: [
-    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps", "effect2_last_stand"),
-    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat", "effect2_predator"),
-    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat", "effect2_ruin")
-  ] },
-  WAYFINDER: { name: "Hunter's Web", paths: [
-    // Trades Defense, not Speed, which this path grants.
-    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat", "effect2_opportunist"),
-    P("Skirmisher", ["lightSpeed", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
-    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "lightSpeed"], "defenseFlat", "effect2_momentum")
-  ] },
-  RAVAGER: { name: "Warpath", paths: [
-    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps", "effect2_execution"),
-    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "lightSpeed", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
-    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "lightSpeed", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
-  ] },
-  HEXWEAVER: { name: "Runic Constellation", paths: [
-    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_ruin"),
-    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat", "effect2_predator"),
-    P("Spellguard", ["wardBps", "maxHpFlat", "lightSpeed", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
-  ] },
-  KNIFE_DANCER: { name: "Blade Spiral", paths: [
-    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_opportunist"),
-    P("Tempo", ["hasteBps", "attackFlat", "lightSpeed", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
-    P("Shadowstep", ["lightSpeed", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
-  ] },
-  DAWNKEEPER: { name: "Solar Halo", paths: [
-    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat", "effect2_momentum"),
-    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat", "effect2_mercy"),
-    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps", "effect2_guardians_gift")
-  ] },
-  STONECALLER: { name: "Rooted Constellation", paths: [
-    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps", "effect2_bulwark"),
-    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat", "effect2_benediction"),
-    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_ruin")
-  ] }
-};
-
-// src/server/combat/v2/choice-progression-engine-authority.ts
-var channels2 = ["physical", "fire", "ice", "shadow", "arcane", "nature"];
-var fail2 = (reason) => {
-  throw Error("combat_v2_choice_" + reason);
-};
-var NO_FAMILIES = Object.freeze([]);
-var issued3 = /* @__PURE__ */ new WeakMap();
-function authorizeChoiceEngineV2(input, token) {
-  if (token === void 0) return /* @__PURE__ */ new Map();
-  const scope = token && issued3.get(token);
-  if (!scope || scope.digest !== enemyV2SnapshotDigest(input)) return fail2("invalid_authority");
-  return new Map(scope.profiles);
+// party-formation-choice-disabled:party-formation-choice-disabled
+function authorizeChoiceEngineV2(_input, token) {
+  if (token !== void 0) throw Error("choice_authority_disabled_for_party_formation");
+  return /* @__PURE__ */ new Map();
 }
-function choiceDamageMultiplierV2(profiles, sourceId, targetId, type, abilityId) {
-  const profile = profiles.get(sourceId);
-  if (!profile?.ordinaryIds.includes(abilityId) || abilityId.startsWith("V2_CAPSTONE") || abilityId.startsWith("V2_PASSIVE") || abilityId.startsWith("V2_COUNTER") || abilityId.startsWith("V2_EQUIPMENT") || abilityId.startsWith("GEM_") || abilityId.startsWith("COMPANION_")) return 1;
-  const resolved = type ?? "physical";
-  if (!channels2.includes(resolved)) return 1;
-  const ch = resolved;
-  return (1 + (profiles.get(sourceId)?.outgoing[ch] ?? 0) / 1e4) * (1 - (profiles.get(targetId)?.resistance[ch] ?? 0) / 1e4) * (1 - (profiles.get(targetId)?.damageReductionBps ?? 0) / 1e4);
+function choiceDamageMultiplierV2() {
+  throw Error("choice_authority_disabled_for_party_formation");
 }
 
 // src/server/combat/v2/equipment-private-hit-qa-v22.ts
@@ -50035,14 +49969,14 @@ var isDefensive = (id3) => typeof id3 === "string" && Object.hasOwn(defensiveSpe
 var isTimed = (id3) => typeof id3 === "string" && Object.hasOwn(timedSpecs, id3);
 var isShield = (id3) => typeof id3 === "string" && Object.hasOwn(shieldSpecs, id3);
 var isSupport = (id3) => typeof id3 === "string" && Object.hasOwn(supportSpecs, id3);
-var issued4 = /* @__PURE__ */ new WeakMap();
-var fail3 = (x) => {
+var issued3 = /* @__PURE__ */ new WeakMap();
+var fail2 = (x) => {
   throw Error("eq2_private_hit_v22_" + x);
 };
 function authorizeEq2PrivateHitQaV22(input, authority) {
   if (authority === void 0) return void 0;
-  const scope = typeof authority === "object" && authority !== null ? issued4.get(authority) : void 0;
-  if (!scope || scope.digest !== enemyV2SnapshotDigest(input)) return fail3("invalid_authority");
+  const scope = typeof authority === "object" && authority !== null ? issued3.get(authority) : void 0;
+  if (!scope || scope.digest !== enemyV2SnapshotDigest(input)) return fail2("invalid_authority");
   const cooldown2 = /* @__PURE__ */ new Map();
   let shieldState;
   const supportShields = /* @__PURE__ */ new Map();
@@ -50726,7 +50660,7 @@ function validateMixedEffectWornSetV2(sockets) {
 }
 
 // src/server/equipment/gems/native-effect-channel-math-v2.ts
-var channels3 = Object.freeze({
+var channels2 = Object.freeze({
   effect2_momentum: ["effect_momentum", "effect_critical_surge"],
   effect2_execution: ["effect_execution"],
   effect2_predator: ["effect_predator", "effect_opening_strike"],
@@ -50750,7 +50684,7 @@ function calculateNativeEffectChannelsV2(copies, wornIds) {
     if (!copy || !worn.has(copy.instanceId) || seen.has(copy.instanceId) || !Number.isInteger(copy.rollPercent) || copy.rollPercent < 80 || copy.rollPercent > 120 || copy.rollPercent % 5 !== 0)
       throw Error("native_effect_invalid_copy");
     const m = /^gem:(effect2_[a-z_]+):g([1-5])$/.exec(copy.gemId);
-    if (!m || !findEffectGemV2(m[1]) || !channels3[m[1]]) throw Error("native_effect_unknown_family");
+    if (!m || !findEffectGemV2(m[1]) || !channels2[m[1]]) throw Error("native_effect_unknown_family");
     const rows3 = groups.get(m[1]) ?? [];
     rows3.push({ ...copy, grade: Number(m[2]) });
     if (rows3.length > 3) throw Error("native_effect_family_cap");
@@ -50759,7 +50693,7 @@ function calculateNativeEffectChannelsV2(copies, wornIds) {
   }
   const result = [];
   for (const [familyId, rows3] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    const def = findEffectGemV2(familyId), keys2 = channels3[familyId], primary = findEffectGem(keys2[0]);
+    const def = findEffectGemV2(familyId), keys2 = channels2[familyId], primary = findEffectGem(keys2[0]);
     const resonance = rows3.length;
     const ordered = [...rows3].sort((a, b) => a.instanceId.localeCompare(b.instanceId));
     for (const [index, key2] of keys2.entries()) {
@@ -50780,7 +50714,7 @@ function calculateStatTreeEffectChannelsV2(families, grade) {
   if (!Number.isInteger(grade) || grade < 1 || grade > 5) throw Error("stat_tree_effect_grade");
   const result = [];
   for (const familyId of [...families].sort((a, b) => a.localeCompare(b))) {
-    const def = findEffectGemV2(familyId), keys2 = channels3[familyId];
+    const def = findEffectGemV2(familyId), keys2 = channels2[familyId];
     if (typeof familyId !== "string" || !def || !keys2) throw Error("stat_tree_effect_unknown_family");
     const primary = findEffectGem(keys2[0]);
     for (const [index, key2] of keys2.entries()) {
@@ -50832,18 +50766,71 @@ function statTreeEffectGemChannelsV2(families, grade) {
   return { policy: STAT_TREE_EFFECT_GEM_POLICY_V2, ...calculateStatTreeEffectChannelsV2(families, grade), releaseEnabled: false };
 }
 
+// src/server/combat/v2/stat-tree-constellation.generated.ts
+var KEYSTONE_EFFECT_GRADE_V2 = 3;
+var STAT_TREE_CAPS_V2 = Object.freeze({ "physicalDamageBps": 1800, "critChanceBps": 1200, "accuracyFlat": 101, "accuracyBps": 720, "hasteBps": 4e3, "defenseBps": 1920, "maxHpBps": 2160, "healingPowerBps": 2160, "shieldStrengthBps": 1800, "wardBps": 720, "fireDamageBps": 1800, "fireResistanceBps": 1440, "iceDamageBps": 1800, "iceResistanceBps": 1440, "shadowDamageBps": 1800, "shadowResistanceBps": 1440, "arcaneDamageBps": 1800, "arcaneResistanceBps": 1440, "natureDamageBps": 1800, "natureResistanceBps": 1440, "attackFlat": 120, "defenseFlat": 240, "maxHpFlat": 600, "healingPowerFlat": 120, "damageReductionBps": 960, "retaliationBps": 1440, "critDamageBps": 3600, "penetrationBps": 2400 });
+var P = (name, theme, trade, effect2) => ({ name, theme, trade, effect: effect2 });
+var TREES = {
+  IRONWARDEN: { name: "Iron Bastion", paths: [
+    P("Fortification", ["defenseFlat", "maxHpFlat", "damageReductionBps", "shieldStrengthBps", "wardBps", "maxHpBps"], "hasteBps", "effect2_bulwark"),
+    P("Retaliation", ["retaliationBps", "defenseFlat", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "shieldStrengthBps", "effect2_retaliation"),
+    P("Shieldbreaker", ["attackFlat", "physicalDamageBps", "accuracyBps", "critChanceBps", "hasteBps", "damageReductionBps"], "defenseFlat", "effect2_execution")
+  ] },
+  BASTION: { name: "Citadel", paths: [
+    P("Bulwark", ["defenseFlat", "shieldStrengthBps", "damageReductionBps", "wardBps", "maxHpBps", "retaliationBps"], "hasteBps", "effect2_aegis"),
+    P("Vitality", ["maxHpFlat", "maxHpBps", "healingPowerFlat", "defenseFlat", "damageReductionBps", "healingPowerBps"], "attackFlat", "effect2_sustenance"),
+    P("Guardian", ["wardBps", "damageReductionBps", "maxHpFlat", "retaliationBps", "shieldStrengthBps", "arcaneResistanceBps"], "hasteBps", "effect2_guardians_gift")
+  ] },
+  DREADGUARD: { name: "Bloodbound Web", paths: [
+    P("Bloodguard", ["maxHpFlat", "healingPowerFlat", "defenseFlat", "maxHpBps", "damageReductionBps", "retaliationBps"], "wardBps", "effect2_last_stand"),
+    P("Dread", ["shadowDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "maxHpFlat"], "defenseFlat", "effect2_predator"),
+    P("Reprisal", ["retaliationBps", "damageReductionBps", "attackFlat", "defenseFlat", "shadowDamageBps", "maxHpBps"], "healingPowerFlat", "effect2_ruin")
+  ] },
+  WAYFINDER: { name: "Hunter's Web", paths: [
+    // Trades Defense, not Speed, which this path grants.
+    P("Marksman", ["accuracyBps", "critChanceBps", "attackFlat", "physicalDamageBps", "hasteBps", "natureDamageBps"], "defenseFlat", "effect2_opportunist"),
+    P("Skirmisher", ["lightSpeed", "hasteBps", "attackFlat", "maxHpFlat", "damageReductionBps", "critChanceBps"], "physicalDamageBps", "effect2_cadence"),
+    P("Wild Arrow", ["natureDamageBps", "attackFlat", "hasteBps", "accuracyBps", "critChanceBps", "lightSpeed"], "defenseFlat", "effect2_momentum")
+  ] },
+  RAVAGER: { name: "Warpath", paths: [
+    P("Crushing Force", ["attackFlat", "physicalDamageBps", "critChanceBps", "accuracyBps", "retaliationBps", "maxHpFlat"], "hasteBps", "effect2_execution"),
+    P("Fury", ["hasteBps", "attackFlat", "critChanceBps", "fireDamageBps", "lightSpeed", "physicalDamageBps"], "defenseFlat", "effect2_momentum"),
+    P("Survivor", ["maxHpFlat", "defenseFlat", "damageReductionBps", "lightSpeed", "healingPowerFlat", "maxHpBps"], "attackFlat", "effect2_last_stand")
+  ] },
+  HEXWEAVER: { name: "Runic Constellation", paths: [
+    P("Arcane Force", ["arcaneDamageBps", "attackFlat", "critChanceBps", "accuracyBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_ruin"),
+    P("Hexes", ["shadowDamageBps", "hasteBps", "accuracyBps", "attackFlat", "critChanceBps", "arcaneDamageBps"], "defenseFlat", "effect2_predator"),
+    P("Spellguard", ["wardBps", "maxHpFlat", "lightSpeed", "arcaneResistanceBps", "damageReductionBps", "shieldStrengthBps"], "attackFlat", "effect2_aegis")
+  ] },
+  KNIFE_DANCER: { name: "Blade Spiral", paths: [
+    P("Precision", ["critChanceBps", "accuracyBps", "attackFlat", "physicalDamageBps", "hasteBps", "shadowDamageBps"], "maxHpFlat", "effect2_opportunist"),
+    P("Tempo", ["hasteBps", "attackFlat", "lightSpeed", "critChanceBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_cadence"),
+    P("Shadowstep", ["lightSpeed", "shadowDamageBps", "maxHpFlat", "hasteBps", "critChanceBps", "damageReductionBps"], "accuracyBps", "effect2_predator")
+  ] },
+  DAWNKEEPER: { name: "Solar Halo", paths: [
+    P("Radiance", ["fireDamageBps", "attackFlat", "accuracyBps", "critChanceBps", "hasteBps", "healingPowerFlat"], "defenseFlat", "effect2_momentum"),
+    P("Renewal", ["healingPowerFlat", "healingPowerBps", "hasteBps", "maxHpFlat", "wardBps", "shieldStrengthBps"], "attackFlat", "effect2_mercy"),
+    P("Sunward", ["shieldStrengthBps", "wardBps", "defenseFlat", "maxHpFlat", "damageReductionBps", "healingPowerBps"], "hasteBps", "effect2_guardians_gift")
+  ] },
+  STONECALLER: { name: "Rooted Constellation", paths: [
+    P("Earthguard", ["defenseFlat", "shieldStrengthBps", "maxHpFlat", "damageReductionBps", "wardBps", "natureDamageBps"], "hasteBps", "effect2_bulwark"),
+    P("Restoration", ["healingPowerFlat", "healingPowerBps", "maxHpFlat", "hasteBps", "shieldStrengthBps", "wardBps"], "attackFlat", "effect2_benediction"),
+    P("Stormcraft", ["natureDamageBps", "attackFlat", "critChanceBps", "hasteBps", "accuracyBps", "damageReductionBps"], "defenseFlat", "effect2_ruin")
+  ] }
+};
+
 // src/server/combat/v2/effect-gem-trigger-review.ts
-var fail4 = (why) => {
+var fail3 = (why) => {
   throw Error("effect_trigger_review_" + why);
 };
 var finite = (x) => Number.isFinite(x) && x >= 0;
 function group(g, family) {
-  if (g.familyId !== family || g.runtimeEnabled !== false || ![1, 2, 3].includes(g.resonance) || g.copies !== g.resonance || !finite(g.totalValue) || g.totalValue <= 0) fail4("scope");
+  if (g.familyId !== family || g.runtimeEnabled !== false || ![1, 2, 3].includes(g.resonance) || g.copies !== g.resonance || !finite(g.totalValue) || g.totalValue <= 0) fail3("scope");
   return g;
 }
 function reviewPredatorHitV2(g, target2, now, windows, successful) {
   group(g, "effect_predator");
-  if (!target2.id || !finite(now)) fail4("predator_input");
+  if (!target2.id || !finite(now)) fail3("predator_input");
   const eligible2 = target2.boss || target2.tags.includes("elite") || g.resonance >= 2 && target2.tags.some((t) => t === "miniboss" || t === "champion");
   const existing = windows.find((w) => w.targetId === target2.id);
   const boosted = eligible2 && g.resonance === 3 && !!existing && existing.expiresAt > now;
@@ -50852,7 +50839,7 @@ function reviewPredatorHitV2(g, target2, now, windows, successful) {
 }
 function reviewGuardianBarrierV2(g, casterId, recipientId, now, granted, entries) {
   group(g, "effect_guardians_gift");
-  if (!casterId || !recipientId || !finite(now) || !finite(granted)) fail4("guardian_input");
+  if (!casterId || !recipientId || !finite(now) || !finite(granted)) fail3("guardian_input");
   const active2 = entries.filter((e) => e.expiresAt > now);
   if (casterId === recipientId || granted === 0) return active2;
   const put2 = (recipient, value) => {
@@ -50867,7 +50854,7 @@ function reviewGuardianBarrierV2(g, casterId, recipientId, now, granted, entries
 }
 function reviewUnyieldingDamageV2(g, now, damage3, state, armor, ward3) {
   group(g, "effect_unyielding");
-  if (![now, damage3, armor, ward3, state.readyAt].every(finite)) fail4("unyielding_input");
+  if (![now, damage3, armor, ward3, state.readyAt].every(finite)) fail3("unyielding_input");
   const expiries = state.expiries.filter((t) => t > now);
   let readyAt = state.readyAt;
   if (damage3 > 0 && now >= readyAt) {
@@ -50879,7 +50866,7 @@ function reviewUnyieldingDamageV2(g, now, damage3, state, armor, ward3) {
 }
 function reviewSustenanceKillV2(g, now, readyAt, maxHp, hp2, shield3, eligibleElite) {
   group(g, "effect_sustenance");
-  if (![now, readyAt, maxHp, hp2, shield3].every(finite) || maxHp <= 0 || hp2 > maxHp) fail4("sustenance_input");
+  if (![now, readyAt, maxHp, hp2, shield3].every(finite) || maxHp <= 0 || hp2 > maxHp) fail3("sustenance_input");
   if (now < readyAt) return { hp: hp2, shield: shield3, readyAt, heal: 0, barrier: 0 };
   const amount = maxHp * g.totalValue * (g.resonance >= 2 && eligibleElite ? 3 : 1);
   const heal3 = Math.min(maxHp - hp2, amount);
@@ -50887,11 +50874,11 @@ function reviewSustenanceKillV2(g, now, readyAt, maxHp, hp2, shield3, eligibleEl
   return { hp: hp2 + heal3, shield: shield3 + barrier, readyAt: now + 3e3, heal: heal3, barrier };
 }
 function validateBarrierRows(rows3) {
-  if (new Set(rows3.map((r) => r.id)).size !== rows3.length || rows3.some((r) => !r.id || !r.casterId || !r.recipientId || !finite(r.remaining) || r.remaining <= 0 || !finite(r.expiresAt) || ![0, 0.05].includes(r.expiryHealFraction) || r.origin !== "aegis_authored" && r.origin !== "mercy" || r.origin === "mercy" && r.expiryHealFraction !== 0)) fail4("barrier_rows");
+  if (new Set(rows3.map((r) => r.id)).size !== rows3.length || rows3.some((r) => !r.id || !r.casterId || !r.recipientId || !finite(r.remaining) || r.remaining <= 0 || !finite(r.expiresAt) || ![0, 0.05].includes(r.expiryHealFraction) || r.origin !== "aegis_authored" && r.origin !== "mercy" || r.origin === "mercy" && r.expiryHealFraction !== 0)) fail3("barrier_rows");
 }
 function grantBarrier(g, origin2, id3, casterId, recipientId, now, requested, cap2, duration, externalShield, rows3, expiryHealFraction) {
   validateBarrierRows(rows3);
-  if (!id3 || !casterId || !recipientId || rows3.some((r) => r.id === id3) || ![now, requested, cap2, duration, externalShield].every(finite) || duration <= 0 || rows3.some((r) => r.expiresAt <= now)) fail4("barrier_grant_input");
+  if (!id3 || !casterId || !recipientId || rows3.some((r) => r.id === id3) || ![now, requested, cap2, duration, externalShield].every(finite) || duration <= 0 || rows3.some((r) => r.expiresAt <= now)) fail3("barrier_grant_input");
   const existing = externalShield + rows3.filter((r) => r.recipientId === recipientId).reduce((n, r) => n + r.remaining, 0);
   const granted = Math.min(requested, Math.max(0, cap2 - existing));
   const next = granted > 0 ? [...rows3, {
@@ -50907,7 +50894,7 @@ function grantBarrier(g, origin2, id3, casterId, recipientId, now, requested, ca
 }
 function reviewAegisBarrierV2(g, input) {
   group(g, "effect_aegis");
-  if (!finite(input.authoredAmount) || !finite(input.baseCapacity)) fail4("aegis_input");
+  if (!finite(input.authoredAmount) || !finite(input.baseCapacity)) fail3("aegis_input");
   return grantBarrier(
     g,
     "aegis_authored",
@@ -50926,7 +50913,7 @@ function reviewAegisBarrierV2(g, input) {
 function reviewMercyBarrierV2(g, input) {
   group(g, "effect_mercy");
   if (![input.attempted, input.actual, input.maxHp].every(finite) || input.actual > input.attempted || input.maxHp <= 0)
-    fail4("mercy_input");
+    fail3("mercy_input");
   return grantBarrier(
     g,
     "mercy",
@@ -50944,7 +50931,7 @@ function reviewMercyBarrierV2(g, input) {
 }
 function reviewGemBarrierAbsorptionV2(rows3, recipientId, now, damage3) {
   validateBarrierRows(rows3);
-  if (!recipientId || !finite(now) || !finite(damage3) || rows3.some((r) => r.expiresAt <= now)) fail4("barrier_absorb_input");
+  if (!recipientId || !finite(now) || !finite(damage3) || rows3.some((r) => r.expiresAt <= now)) fail3("barrier_absorb_input");
   let remaining = damage3;
   const sorted = [...rows3].sort((a, b) => a.expiresAt - b.expiresAt || a.id.localeCompare(b.id));
   const next = [];
@@ -50957,7 +50944,7 @@ function reviewGemBarrierAbsorptionV2(rows3, recipientId, now, damage3) {
 }
 function reviewGemBarrierExpiryV2(rows3, now) {
   validateBarrierRows(rows3);
-  if (!finite(now)) fail4("barrier_expiry_input");
+  if (!finite(now)) fail3("barrier_expiry_input");
   const expired = rows3.filter((r) => r.expiresAt <= now);
   return {
     rows: rows3.filter((r) => r.expiresAt > now),
@@ -50973,7 +50960,7 @@ function reviewGemBarrierExpiryV2(rows3, now) {
 }
 function reviewOpportunistApplicationV2(g, casterId, targetId, effectId, now, freshQualifying, windows) {
   group(g, "effect_opportunist");
-  if (!casterId || !targetId || !effectId || !finite(now)) fail4("opportunist_input");
+  if (!casterId || !targetId || !effectId || !finite(now)) fail3("opportunist_input");
   const previous = windows.find((w) => w.casterId === casterId && w.targetId === targetId);
   if (!freshQualifying || previous && now < previous.cooldownUntil) return [...windows];
   return [...windows.filter((w) => w !== previous), {
@@ -50987,7 +50974,7 @@ function reviewOpportunistApplicationV2(g, casterId, targetId, effectId, now, fr
 }
 function reviewOpportunistHitV2(g, casterId, targetId, now, eligibleDirect, successful, critical, currentEffectId, currentEffectExpiry, windows) {
   group(g, "effect_opportunist");
-  if (!casterId || !targetId || !finite(now) || !finite(currentEffectExpiry)) fail4("opportunist_hit_input");
+  if (!casterId || !targetId || !finite(now) || !finite(currentEffectExpiry)) fail3("opportunist_hit_input");
   const entry2 = windows.find((w) => w.casterId === casterId && w.targetId === targetId);
   const ready2 = !!entry2 && !entry2.consumed && entry2.readyUntil > now && eligibleDirect && successful;
   const extension = ready2 && critical && g.resonance === 3 && entry2.effectId === currentEffectId && currentEffectExpiry > now ? 1e3 : 0;
@@ -51000,7 +50987,7 @@ function reviewOpportunistHitV2(g, casterId, targetId, now, eligibleDirect, succ
 }
 function reviewBulwarkTriggerV2(g, now, expiresAt, trigger) {
   group(g, "effect_bulwark");
-  if (!finite(now) || !finite(expiresAt)) fail4("bulwark_input");
+  if (!finite(now) || !finite(expiresAt)) fail3("bulwark_input");
   const active2 = expiresAt > now;
   const refresh = trigger === "defensive_ability" || trigger === "successful_block" && (!active2 || g.resonance === 3);
   const next = refresh ? now + (g.resonance >= 2 ? 5e3 : 4e3) : expiresAt;
@@ -51016,12 +51003,12 @@ var emptyEffectStackReviewV2 = () => ({
 function reviewEffectStackTransitionV2(g, state, event) {
   const family = g.familyId;
   if (!["effect_momentum", "effect_critical_surge", "effect_flow", "effect_shared_resolve"].includes(family))
-    fail4("stack_family");
+    fail3("stack_family");
   group(g, family);
   const { now, actionSequence } = event;
-  if (![now, state.lastAt, state.readyAt].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.some((x) => !finite(x))) fail4("stack_input");
+  if (![now, state.lastAt, state.readyAt].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.some((x) => !finite(x))) fail3("stack_input");
   const cap2 = family === "effect_momentum" ? g.resonance >= 2 ? 6 : 5 : family === "effect_shared_resolve" ? g.resonance === 3 ? 3 : 2 : g.resonance >= 2 ? 4 : 3;
-  if (state.expiries.length > cap2) fail4("stack_cap");
+  if (state.expiries.length > cap2) fail3("stack_cap");
   let expiries = state.expiries.filter((x) => x > now).sort((a, b) => a - b);
   let readyAt = state.readyAt, lastActionSequence = state.lastActionSequence;
   let previousAbilityId = state.previousAbilityId, triggered = false;
@@ -51045,7 +51032,7 @@ function reviewEffectStackTransitionV2(g, state, event) {
       readyAt = now + 750;
       lastActionSequence = actionSequence;
     } else if (family === "effect_flow" && event.kind === "ability") {
-      if (!event.abilityId) fail4("flow_ability_id");
+      if (!event.abilityId) fail3("flow_ability_id");
       const different = previousAbilityId !== null && previousAbilityId !== event.abilityId;
       previousAbilityId = event.abilityId;
       lastActionSequence = actionSequence;
@@ -51074,7 +51061,7 @@ function reviewEffectStackTransitionV2(g, state, event) {
 }
 function reviewExecutionDamageV2(g, hp2, maxHp, eligible2) {
   group(g, "effect_execution");
-  if (![hp2, maxHp].every(finite) || maxHp <= 0 || hp2 > maxHp) fail4("execution_input");
+  if (![hp2, maxHp].every(finite) || maxHp <= 0 || hp2 > maxHp) fail3("execution_input");
   const threshold = g.resonance >= 2 ? 0.35 : 0.3;
   const ratio = hp2 / maxHp;
   return { threshold, bonus: eligible2 && hp2 > 0 && ratio < threshold ? g.totalValue * (g.resonance === 3 && ratio < 0.15 ? 1.25 : 1) : 0 };
@@ -51082,7 +51069,7 @@ function reviewExecutionDamageV2(g, hp2, maxHp, eligible2) {
 function reviewOpeningStrikeV2(g, now, state, flaggedBossPhase, eligibleDamage) {
   group(g, "effect_opening_strike");
   if (!finite(now) || state && (![state.startedAt, state.expiresAt, state.lastAt].every(finite) || now < state.lastAt))
-    fail4("opening_input");
+    fail3("opening_input");
   const duration = g.resonance >= 2 ? 1e4 : 8e3;
   const prior = state ?? { startedAt: now, expiresAt: now + duration, usedPhase: false, lastAt: now };
   const refresh = g.resonance === 3 && flaggedBossPhase && !prior.usedPhase;
@@ -51096,12 +51083,12 @@ function reviewOpeningStrikeV2(g, now, state, flaggedBossPhase, eligibleDamage) 
 }
 function reviewRuinDamageV2(g, sourceId, targetId, now, eligibleDamage, rows3) {
   group(g, "effect_ruin");
-  if (!sourceId || !targetId || !finite(now)) fail4("ruin_input");
+  if (!sourceId || !targetId || !finite(now)) fail3("ruin_input");
   const cap2 = g.resonance >= 2 ? 3 : 2;
   const unique = /* @__PURE__ */ new Map();
   for (const e of rows3) {
     if (e.sourceId !== sourceId || e.targetId !== targetId || !e.eligible || e.expiresAt <= now) continue;
-    if (!e.effectId || !e.category || !finite(e.appliedAt) || !finite(e.expiresAt) || e.appliedAt > now) fail4("ruin_effect");
+    if (!e.effectId || !e.category || !finite(e.appliedAt) || !finite(e.expiresAt) || e.appliedAt > now) fail3("ruin_effect");
     const freshMark = e.isMark && now - e.appliedAt < 4e3;
     unique.set(e.category, (unique.get(e.category) ?? false) || freshMark);
   }
@@ -51116,7 +51103,7 @@ var emptyRetaliationReviewV2 = () => ({
 });
 function reviewRetaliationTakenV2(g, now, state, maxHp, hpDamage, eligibleHostileHit, alive2) {
   group(g, "effect_retaliation");
-  if (![now, maxHp, hpDamage, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0) fail4("retaliation_input");
+  if (![now, maxHp, hpDamage, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0) fail3("retaliation_input");
   const threshold = g.resonance >= 2 ? 0.1 : 0.12;
   const armed = eligibleHostileHit && alive2 && hpDamage / maxHp >= threshold && now >= state.cooldownUntil;
   return { state: {
@@ -51128,7 +51115,7 @@ function reviewRetaliationTakenV2(g, now, state, maxHp, hpDamage, eligibleHostil
 }
 function reviewRetaliationHitV2(g, now, state, maxHp, hp2, eligibleAuthoredDirect, successful, alive2) {
   group(g, "effect_retaliation");
-  if (![now, maxHp, hp2, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0 || hp2 > maxHp) fail4("retaliation_input");
+  if (![now, maxHp, hp2, state.lastAt, state.readyUntil, state.cooldownUntil, state.healCooldownUntil].every(finite) || now < state.lastAt || maxHp <= 0 || hp2 > maxHp) fail3("retaliation_input");
   const consumed = alive2 && eligibleAuthoredDirect && successful && state.readyUntil > now;
   const healReady = consumed && g.resonance === 3 && now >= state.healCooldownUntil;
   const heal3 = healReady ? Math.min(maxHp - hp2, maxHp * 0.01) : 0;
@@ -51148,7 +51135,7 @@ function reviewRetaliationHitV2(g, now, state, maxHp, hp2, eligibleAuthoredDirec
 function reviewLastStandV2(g, now, state, maxHp, beforeHp, afterHp, eligibleHostileDamage) {
   group(g, "effect_last_stand");
   if (![now, maxHp, beforeHp, afterHp, state.expiresAt].every(finite) || maxHp <= 0 || beforeHp > maxHp || afterHp > maxHp)
-    fail4("last_stand_input");
+    fail3("last_stand_input");
   const threshold = g.resonance >= 2 ? 0.35 : 0.3;
   const triggered = !state.used && eligibleHostileDamage && afterHp > 0 && afterHp < beforeHp && beforeHp / maxHp >= threshold && afterHp / maxHp < threshold;
   const next = { used: state.used || triggered, expiresAt: triggered ? now + (g.resonance === 3 ? 8e3 : 6e3) : state.expiresAt };
@@ -51163,7 +51150,7 @@ var emptyBenedictionReviewV2 = () => ({
 function reviewBenedictionActionV2(g, now, state, actionSequence, eligibleSupport, qualifyingHealOrBarrier) {
   group(g, "effect_benediction");
   const cap2 = g.resonance >= 2 ? 2 : 1;
-  if (![now, state.lastAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.length > cap2 || state.expiries.some((x) => !finite(x))) fail4("benediction_input");
+  if (![now, state.lastAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1 || state.expiries.length > cap2 || state.expiries.some((x) => !finite(x))) fail3("benediction_input");
   const expiries = state.expiries.filter((x) => x > now).sort((a, b) => a - b);
   const fresh = actionSequence > state.lastActionSequence;
   const consumed = fresh && eligibleSupport && qualifyingHealOrBarrier && expiries.length > 0;
@@ -51180,13 +51167,13 @@ function reviewBenedictionActionV2(g, now, state, actionSequence, eligibleSuppor
   };
 }
 function validateRenewalRows(rows3) {
-  if (new Set(rows3.map((r) => r.id)).size !== rows3.length || rows3.some((r) => !r.id || !r.casterId || !r.targetId || ![r.nextTickAt, r.expiresAt, r.perTick].every(finite) || r.nextTickAt > r.expiresAt || r.perTick <= 0)) fail4("renewal_rows");
+  if (new Set(rows3.map((r) => r.id)).size !== rows3.length || rows3.some((r) => !r.id || !r.casterId || !r.targetId || ![r.nextTickAt, r.expiresAt, r.perTick].every(finite) || r.nextTickAt > r.expiresAt || r.perTick <= 0)) fail3("renewal_rows");
 }
 function reviewRenewalApplyV2(g, input) {
   group(g, "effect_renewal");
   validateRenewalRows(input.rows);
   const { id: id3, casterId, targetId, now, actualHeal, rows: rows3 } = input;
-  if (!id3 || !casterId || !targetId || ![now, actualHeal].every(finite) || rows3.some((r) => r.nextTickAt <= now)) fail4("renewal_input");
+  if (!id3 || !casterId || !targetId || ![now, actualHeal].every(finite) || rows3.some((r) => r.nextTickAt <= now)) fail3("renewal_input");
   const duration = g.resonance >= 2 ? 6e3 : 4e3, cap2 = g.resonance === 3 ? 2 : 1;
   if (!input.authoredDirect || actualHeal === 0 || rows3.some((r) => r.id === id3))
     return { rows: [...rows3], total: 0, granted: false };
@@ -51204,7 +51191,7 @@ function reviewRenewalApplyV2(g, input) {
 }
 function reviewRenewalTicksV2(rows3, now) {
   validateRenewalRows(rows3);
-  if (!finite(now)) fail4("renewal_tick_input");
+  if (!finite(now)) fail3("renewal_tick_input");
   const next = [], heals = [];
   for (const r of rows3) {
     let at = r.nextTickAt;
@@ -51227,7 +51214,7 @@ var emptyBattleRhythmReviewV2 = () => ({
 });
 function reviewBattleRhythmActionV2(g, now, state, actionSequence, category, eligible2, successful) {
   group(g, "effect_battle_rhythm");
-  if (![now, state.lastAt, state.windowUntil, state.readyAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1) fail4("rhythm_input");
+  if (![now, state.lastAt, state.windowUntil, state.readyAt, state.hasteUntil].every(finite) || now < state.lastAt || !Number.isSafeInteger(actionSequence) || actionSequence < 0 || !Number.isSafeInteger(state.lastActionSequence) || state.lastActionSequence < -1) fail3("rhythm_input");
   const fresh = actionSequence > state.lastActionSequence;
   const qualifies = fresh && eligible2 && successful && category !== "neutral";
   const empowered = qualifies && state.previous !== null && state.previous !== category && now < state.windowUntil && now >= state.readyAt;
@@ -51249,26 +51236,26 @@ function reviewBattleRhythmActionV2(g, now, state, actionSequence, category, eli
 
 // src/server/combat/v2/effect-gem-mastery-provenance-review.ts
 var finite2 = (n) => Number.isFinite(n) && n >= 0;
-var fail5 = () => {
+var fail4 = () => {
   throw Error("private_gem_mastery_provenance");
 };
 function splitAegisGrantReview(authored, granted) {
-  if (!finite2(authored) || !finite2(granted)) return fail5();
+  if (!finite2(authored) || !finite2(granted)) return fail4();
   const native2 = Math.min(authored, granted);
   return { native: native2, bonus: granted - native2 };
 }
 function createGemMasteryProvenanceReview() {
   const baseRemaining = /* @__PURE__ */ new Map(), untimed = [];
   function recordTimedAegis(segmentId, authored, granted) {
-    if (!segmentId || baseRemaining.has(segmentId)) return fail5();
+    if (!segmentId || baseRemaining.has(segmentId)) return fail4();
     const split = splitAegisGrantReview(authored, granted);
     if (granted > 0) baseRemaining.set(segmentId, split.native);
     return split;
   }
   function consumeTimedAegis(segmentId, before, after) {
-    if (!finite2(before) || !finite2(after) || after > before) return fail5();
+    if (!finite2(before) || !finite2(after) || after > before) return fail4();
     const base = baseRemaining.get(segmentId);
-    if (base === void 0 || base > before + 1e-7) return fail5();
+    if (base === void 0 || base > before + 1e-7) return fail4();
     const amount = Math.min(base, before - after), remaining = Math.max(0, base - amount);
     if (after > 0) baseRemaining.set(segmentId, remaining);
     else baseRemaining.delete(segmentId);
@@ -51278,16 +51265,16 @@ function createGemMasteryProvenanceReview() {
     baseRemaining.delete(segmentId);
   }
   function grantUntimed(recipientId, kind, amount) {
-    if (!recipientId || !finite2(amount) || !["aegis_bonus", "sustenance"].includes(kind)) return fail5();
+    if (!recipientId || !finite2(amount) || !["aegis_bonus", "sustenance"].includes(kind)) return fail4();
     if (amount > 0) untimed.push({ recipientId, kind, remaining: amount });
   }
   function untimedHp(recipientId, kind) {
     return untimed.filter((r) => r.recipientId === recipientId && (!kind || r.kind === kind)).reduce((n, r) => n + r.remaining, 0);
   }
   function absorbUntimed(recipientId, externalPool, totalAbsorbed) {
-    if (!finite2(externalPool) || !finite2(totalAbsorbed)) return fail5();
+    if (!finite2(externalPool) || !finite2(totalAbsorbed)) return fail4();
     const owned = untimedHp(recipientId);
-    if (owned > externalPool + 1e-7) return fail5();
+    if (owned > externalPool + 1e-7) return fail4();
     let left = Math.min(owned, Math.max(0, totalAbsorbed - Math.max(0, externalPool - owned)));
     const consumed = left;
     for (const row of untimed) {
@@ -51307,21 +51294,21 @@ function createGemMasteryProvenanceReview() {
 var brand2 = /* @__PURE__ */ Symbol("private-effect-gem-damage-review");
 var tokens = /* @__PURE__ */ new WeakMap();
 var supported = /* @__PURE__ */ new Set(["effect_execution", "effect_opening_strike", "effect_predator", "effect_momentum", "effect_critical_surge", "effect_flow", "effect_ruin", "effect_opportunist", "effect_retaliation", "effect_guardians_gift", "effect_unyielding", "effect_last_stand", "effect_bulwark", "effect_aegis", "effect_mercy", "effect_renewal", "effect_benediction", "effect_shared_resolve", "effect_sustenance", "effect_battle_rhythm"]);
-var fail6 = (why) => {
+var fail5 = (why) => {
   throw Error("private_damage_gem_review_" + why);
 };
 function assertNativeTalentGemScopeV2(input, authority) {
   const scope = tokens.get(authority);
-  if (process.env.NODE_ENV === "production" && process.env.SOLO_TALENT_AUTHORITY !== "true" || !scope || scope.inputDigest !== enemyV2SnapshotDigest(input) || !scope.rows.length || scope.rows.some((r) => !r.nativePrincipal?.nativeOnly || r.groups.some((g) => !supported.has(g.familyId)))) return fail6("talent_coexistence_scope");
+  if (process.env.NODE_ENV === "production" && process.env.SOLO_TALENT_AUTHORITY !== "true" || !scope || scope.inputDigest !== enemyV2SnapshotDigest(input) || !scope.rows.length || scope.rows.some((r) => !r.nativePrincipal?.nativeOnly || r.groups.some((g) => !supported.has(g.familyId)))) return fail5("talent_coexistence_scope");
 }
 function statTreeEffectGemAuthorityEnabledV2() {
   return process.env.STAT_TREE_EFFECT_GEM_AUTHORITY === "true";
 }
 function issueStatTreeEffectGemAuthorityV2(input, p, verifyPersisted) {
-  if (!statTreeEffectGemAuthorityEnabledV2()) fail6("stat_tree_gate");
-  if (typeof verifyPersisted !== "function" || !p || p.policy !== STAT_TREE_EFFECT_GEM_POLICY_V2 || p.releaseEnabled !== false || typeof p.actorId !== "string" || !p.actorId || !/^[a-f0-9]{64}$/.test(p.buildDigest) || !Array.isArray(p.families) || !p.families.length || !input.players.some((x) => x.id === p.actorId && x.team === "players" && x.combatV2?.version === 2)) fail6("stat_tree_scope");
+  if (!statTreeEffectGemAuthorityEnabledV2()) fail5("stat_tree_gate");
+  if (typeof verifyPersisted !== "function" || !p || p.policy !== STAT_TREE_EFFECT_GEM_POLICY_V2 || p.releaseEnabled !== false || typeof p.actorId !== "string" || !p.actorId || !/^[a-f0-9]{64}$/.test(p.buildDigest) || !Array.isArray(p.families) || !p.families.length || !input.players.some((x) => x.id === p.actorId && x.team === "players" && x.combatV2?.version === 2)) fail5("stat_tree_scope");
   const projected = statTreeEffectGemChannelsV2(p.families, p.grade);
-  if (!projected.copyCount || projected.groups.some((g) => !supported.has(g.familyId))) fail6("stat_tree_invalid_family");
+  if (!projected.copyCount || projected.groups.some((g) => !supported.has(g.familyId))) fail5("stat_tree_invalid_family");
   const inputDigest = enemyV2SnapshotDigest(input), projectionDigest = enemyV2SnapshotDigest(p);
   let accepted = false;
   try {
@@ -51329,7 +51316,7 @@ function issueStatTreeEffectGemAuthorityV2(input, p, verifyPersisted) {
   } catch {
     accepted = false;
   }
-  if (!accepted || inputDigest !== enemyV2SnapshotDigest(input) || projectionDigest !== enemyV2SnapshotDigest(p)) fail6("stat_tree_not_verified");
+  if (!accepted || inputDigest !== enemyV2SnapshotDigest(input) || projectionDigest !== enemyV2SnapshotDigest(p)) fail5("stat_tree_not_verified");
   const row = {
     actorId: p.actorId,
     digest: p.buildDigest,
@@ -51353,16 +51340,16 @@ function issueFrozenStatTreeGrantV2(input, grant, verifyPersisted) {
   }, (projection, inputDigest) => verifyPersisted(projection.buildDigest, inputDigest));
 }
 function combineStatTreeGrantsV2(input, authorities) {
-  if (!statTreeEffectGemAuthorityEnabledV2()) fail6("stat_tree_gate");
-  if (authorities.length < 2 || authorities.length > 4) fail6("multi_stat_tree_scope");
+  if (!statTreeEffectGemAuthorityEnabledV2()) fail5("stat_tree_gate");
+  if (authorities.length < 2 || authorities.length > 4) fail5("multi_stat_tree_scope");
   const inputDigest = enemyV2SnapshotDigest(input), rows3 = [];
   for (const authority of authorities) {
     const entry2 = tokens.get(authority);
-    if (!entry2 || entry2.inputDigest !== inputDigest || entry2.rows.length !== 1 || entry2.rows[0].statTree !== true) fail6("multi_stat_tree_token");
+    if (!entry2 || entry2.inputDigest !== inputDigest || entry2.rows.length !== 1 || entry2.rows[0].statTree !== true) fail5("multi_stat_tree_token");
     rows3.push(entry2.rows[0]);
   }
   if (new Set(rows3.map((r) => r.actorId)).size !== rows3.length || rows3.some((r) => !input.players.some((p) => p.id === r.actorId && p.team === "players" && p.combatV2?.version === 2)))
-    fail6("multi_stat_tree_owner");
+    fail5("multi_stat_tree_owner");
   const token = Object.freeze({ [brand2]: true });
   tokens.set(token, { inputDigest, rows: rows3 });
   return token;
@@ -51381,13 +51368,13 @@ function authorizePrivateDamageGemReviewV2(input, authority, gear, masteryReview
   const scope = tokens.get(authority);
   if (!scope || scope.inputDigest !== enemyV2SnapshotDigest(input)) throw Error("private_damage_gem_review_token_mismatch");
   const statTreeOnly = scope.rows.length > 0 && scope.rows.every((row) => row.statTree);
-  if (!statTreeOnly && scope.rows.some((row) => row.statTree)) fail6("equipment_binding");
+  if (!statTreeOnly && scope.rows.some((row) => row.statTree)) fail5("equipment_binding");
   if (!statTreeOnly) {
     if (gear.size !== 4) throw Error("private_damage_gem_review_token_mismatch");
-    if ([...gear.values()].some((g) => g.traits.length || g.basicAttackDamagePct || g.abilityDamagePct || g.reflectDamagePct)) fail6("equipment_binding");
+    if ([...gear.values()].some((g) => g.traits.length || g.basicAttackDamagePct || g.abilityDamagePct || g.reflectDamagePct)) fail5("equipment_binding");
     for (const row of scope.rows) {
       const source = gear.get(row.actorId);
-      if (!source || source.equipmentReceiptDigest !== row.digest || row.nativePrincipal && (source.accountId !== row.nativePrincipal.accountId || source.revision !== row.nativePrincipal.revision) || JSON.stringify([...source.ownedEquippedInstanceIds].sort()) !== JSON.stringify([...row.worn].sort())) fail6("equipment_binding");
+      if (!source || source.equipmentReceiptDigest !== row.digest || row.nativePrincipal && (source.accountId !== row.nativePrincipal.accountId || source.revision !== row.nativePrincipal.revision) || JSON.stringify([...source.ownedEquippedInstanceIds].sort()) !== JSON.stringify([...row.worn].sort())) fail5("equipment_binding");
     }
   }
   const shared = {
@@ -51495,7 +51482,7 @@ function createWearerGemRuntimeQA(row, shared) {
   const ownBarrier = (id3) => shared.barriers.filter((x) => x.recipientId === id3).reduce((n, x) => n + x.remaining, 0);
   const externalBarrier = (target2) => {
     const external = target2.shield - ownBarrier(target2.definition.id);
-    if (external < -1e-7) fail6("barrier_pool_invariant");
+    if (external < -1e-7) fail5("barrier_pool_invariant");
     return Math.max(0, external);
   };
   const masteryProvenance = shared.masteryProvenance;
@@ -51966,17 +51953,17 @@ function majorTalentNodeId(row) {
 }
 
 // src/server/combat/v2/stat-tree-talent-authority-draft.ts
-var issued5 = /* @__PURE__ */ new WeakMap();
-var fail7 = (reason) => {
+var issued4 = /* @__PURE__ */ new WeakMap();
+var fail6 = (reason) => {
   throw Error("stat_talent_draft_" + reason);
 };
 var catalog = Object.freeze([
   ...MAJOR_TALENT_DRAFTS.map((row) => ({ ...row, nodeId: majorTalentNodeId(row) }))
 ].map((row) => Object.freeze({ ...row, sourceId: "V2_MASTERY:" + row.nodeId })));
-if (new Set(catalog.map((row) => row.nodeId)).size !== catalog.length) fail7("duplicate_catalog_identity");
+if (new Set(catalog.map((row) => row.nodeId)).size !== catalog.length) fail6("duplicate_catalog_identity");
 function readTalentAuthorityDraft(token) {
-  const snapshot = issued5.get(token);
-  if (!snapshot) return fail7("unissued_authority");
+  const snapshot = issued4.get(token);
+  if (!snapshot) return fail6("unissued_authority");
   return snapshot;
 }
 
@@ -52466,25 +52453,25 @@ function createTalentBarrierLedgerDraft(emit) {
 }
 
 // src/server/combat/v2/stat-tree-talent-mitigation-review.ts
-var issued6 = /* @__PURE__ */ new WeakMap();
-var fail8 = (s2) => {
+var issued5 = /* @__PURE__ */ new WeakMap();
+var fail7 = (s2) => {
   throw Error("talent_mitigation_review_" + s2);
 };
 var talentAuthorityBlocked = () => process.env.NODE_ENV === "production" && process.env.SOLO_TALENT_AUTHORITY !== "true";
 function authorizeTalentNativeGemPair(input, authority, gem2, enemy4, equipment) {
   if (authority === void 0) return false;
-  const s2 = issued6.get(authority);
-  if (!s2 || s2.input !== input || s2.fingerprint !== JSON.stringify(input)) return fail8("identity");
+  const s2 = issued5.get(authority);
+  if (!s2 || s2.input !== input || s2.fingerprint !== JSON.stringify(input)) return fail7("identity");
   if (!s2.gemPair) return false;
-  if (talentAuthorityBlocked() || s2.gemPair.gem !== gem2 || s2.gemPair.enemy !== enemy4 || s2.gemPair.equipment !== equipment) return fail8("mixed_gem_identity");
+  if (talentAuthorityBlocked() || s2.gemPair.gem !== gem2 || s2.gemPair.enemy !== enemy4 || s2.gemPair.equipment !== equipment) return fail7("mixed_gem_identity");
   return true;
 }
 function verifyTalentNativeGemEquipment(authority, gear) {
-  const s2 = issued6.get(authority);
-  if (!s2?.gemPair || gear.size !== 4) return fail8("mixed_gem_scope");
+  const s2 = issued5.get(authority);
+  if (!s2?.gemPair || gear.size !== 4) return fail7("mixed_gem_scope");
   for (const token of s2.tokens) {
     const a = readTalentAuthorityDraft(token), g = gear.get(a.actorId);
-    if (!g || g.accountId !== a.accountId || g.characterId !== a.characterId || g.revision !== a.revision) return fail8("mixed_gem_build_identity");
+    if (!g || g.accountId !== a.accountId || g.characterId !== a.characterId || g.revision !== a.revision) return fail7("mixed_gem_build_identity");
   }
 }
 var hp = (a) => ({ id: a.definition.id, hp: a.hp, maxHp: a.definition.stats.maxHp });
@@ -52493,8 +52480,8 @@ var direct = (a) => a.effects.some((e) => e.kind === "damage" && e.damageType !=
 var contributions = (rows3, channel) => rows3.filter((r) => r.channel === channel && r.unit === "fraction").map((r) => ({ sourceId: r.sourceId, amount: r.amount }));
 function authorizeTalentMitigationReview(input, authority) {
   if (authority === void 0) return void 0;
-  const scope = issued6.get(authority);
-  if (talentAuthorityBlocked() || !scope || scope.input !== input || scope.fingerprint !== JSON.stringify(input)) return fail8("identity");
+  const scope = issued5.get(authority);
+  if (talentAuthorityBlocked() || !scope || scope.input !== input || scope.fingerprint !== JSON.stringify(input)) return fail7("identity");
   const roster = new Map(scope.tokens.map((token) => {
     const snapshot = readTalentAuthorityDraft(token);
     const lane = { snapshot, runtime: createTalentRuntimeDraft(token), sequence: 0 };
@@ -52505,7 +52492,7 @@ function authorizeTalentMitigationReview(input, authority) {
   const bound2 = /* @__PURE__ */ new Map();
   const definitions2 = new Map([...input.players, ...input.enemies].map((a) => [a.id, a]));
   function bindActors(actors) {
-    if (bound2.size || actors.length !== definitions2.size || new Set(actors.map((a) => a.definition.id)).size !== actors.length || actors.some((a) => definitions2.get(a.definition.id) !== a.definition)) return fail8("state_roster");
+    if (bound2.size || actors.length !== definitions2.size || new Set(actors.map((a) => a.definition.id)).size !== actors.length || actors.some((a) => definitions2.get(a.definition.id) !== a.definition)) return fail7("state_roster");
     for (const a of actors) bound2.set(a.definition.id, a);
   }
   function known3(a) {
@@ -52521,12 +52508,12 @@ function authorizeTalentMitigationReview(input, authority) {
   const barriers = createTalentBarrierLedgerDraft((e) => barrierEvents.push(e));
   let gemSecondaryHp;
   function bindGemProtection(read) {
-    if (!scope.gemPair || gemSecondaryHp) return fail8("mixed_gem_protection_scope");
+    if (!scope.gemPair || gemSecondaryHp) return fail7("mixed_gem_protection_scope");
     gemSecondaryHp = read;
   }
   function secondaryCapacity(now, target2) {
     const occupied = gemSecondaryHp?.(now, target2) ?? 0;
-    if (!Number.isFinite(occupied) || occupied < 0) return fail8("mixed_gem_protection_amount");
+    if (!Number.isFinite(occupied) || occupied < 0) return fail7("mixed_gem_protection_amount");
     return Math.max(0, target2.definition.stats.maxHp * TALENT_CHANNEL_CAPS.secondary_shield - occupied);
   }
   function reconcileBarrierCapacity(now, target2, events) {
@@ -52744,7 +52731,7 @@ function authorizeTalentMitigationReview(input, authority) {
     nativeBarriers.push({ remaining: amount, native: eligible2 });
   }
   function nativeAbsorbed(now, source, target2, id3, amount, poolBefore, originalDirect, events, ownedNative) {
-    if (ownedNative !== void 0 && !gemSecondaryHp) return fail8("mixed_gem_protection_scope");
+    if (ownedNative !== void 0 && !gemSecondaryHp) return fail7("mixed_gem_protection_scope");
     const owned = ownedNative?.amount ?? 0;
     if (!hero(target2) || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(owned) || owned < 0 || amount + owned <= 0) return;
     const nativeBarriers = nativePools.get(target2.definition.id) ?? [];
@@ -52988,7 +52975,7 @@ var EXECUTABLE_DUNGEON_REWARDS_V2 = Object.freeze([
   "RELIC_GLACIAL_CROWN"
 ]);
 var recognized = new Set(EXECUTABLE_DUNGEON_REWARDS_V2);
-var fail9 = (what) => {
+var fail8 = (what) => {
   throw Error("dungeon_v2_engine_" + what);
 };
 var scopes = /* @__PURE__ */ new WeakMap();
@@ -52997,9 +52984,9 @@ var legal = (n) => Number.isFinite(n) && n >= 0;
 var round6 = (n) => Math.round(n * 1e6) / 1e6;
 function authorizeDungeonRewardEngineV2(input, token) {
   if (token === void 0) return void 0;
-  if (typeof token !== "object" || !scopes.has(token)) fail9("not_server_issued");
+  if (typeof token !== "object" || !scopes.has(token)) fail8("not_server_issued");
   const scope = scopes.get(token);
-  if (scope.inputDigest !== enemyV2SnapshotDigest(input) || scope.seed !== input.seed || input.players.length !== 1 || input.players[0].id !== scope.actorId || input.players[0].combatV2?.version !== 2 || input.initialPlayerState && Object.keys(input.initialPlayerState).length > 0 || input.enemyDamageProfile !== void 0) fail9("compiled_encounter_mismatch");
+  if (scope.inputDigest !== enemyV2SnapshotDigest(input) || scope.seed !== input.seed || input.players.length !== 1 || input.players[0].id !== scope.actorId || input.players[0].combatV2?.version !== 2 || input.initialPlayerState && Object.keys(input.initialPlayerState).length > 0 || input.enemyDamageProfile !== void 0) fail8("compiled_encounter_mismatch");
   return new DungeonRewardRuntimeV2(scope.actorId, scope.counts);
 }
 var DungeonRewardRuntimeV2 = class {
@@ -62281,18 +62268,18 @@ function compileServerSkillBuildV2(serverEnabled, input, choiceElementalVariants
 
 // online/gameplay-tree-authority-v2.ts
 var GAMEPLAY_TREE_CAPS_V2 = STAT_TREE_CAPS_V22;
-var fail10 = (reason) => {
+var fail9 = (reason) => {
   throw Error("choice_stats_" + reason);
 };
 var record2 = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 function compileGameplayTreeV2(classId, level, nodes) {
-  if (!CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60 || !Array.isArray(nodes) || nodes.length > statTreePointsV22(level)) return fail10("budget_or_class");
+  if (!CLASSES.some((c) => c.id === classId) || !Number.isSafeInteger(level) || level < 1 || level > 60 || !Array.isArray(nodes) || nodes.length > statTreePointsV22(level)) return fail9("budget_or_class");
   const tree = statTreeV22(classId);
-  if (new Set(nodes).size !== nodes.length || nodes.some((id3) => typeof id3 !== "string" || !tree.byId.has(id3))) return fail10("node_identity");
-  if (statTreeSanitizeV22(tree, nodes, level).length !== nodes.length) return fail10("disconnected_nodes");
+  if (new Set(nodes).size !== nodes.length || nodes.some((id3) => typeof id3 !== "string" || !tree.byId.has(id3))) return fail9("node_identity");
+  if (statTreeSanitizeV22(tree, nodes, level).length !== nodes.length) return fail9("disconnected_nodes");
   const result = /* @__PURE__ */ Object.create(null);
   for (const { stat, amount } of statTreeTotalsV22(tree, nodes)) {
-    if (!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2, stat) || !Number.isSafeInteger(amount)) return fail10("invalid_stat");
+    if (!Object.hasOwn(GAMEPLAY_TREE_CAPS_V2, stat) || !Number.isSafeInteger(amount)) return fail9("invalid_stat");
     result[stat] = Math.min(GAMEPLAY_TREE_CAPS_V2[stat], amount);
   }
   projectConfirmedTreeEffectsV2(result);
@@ -62304,35 +62291,35 @@ function compileGameplayTreeFamiliesV2(classId, level, nodes) {
   return Object.freeze(statTreeV22(classId).nodes.filter((n) => n.kind === "keystone" && n.effect && selected2.has(n.id)).map((n) => n.effect).sort());
 }
 function skillUnlockLevelV2(level) {
-  if (!Number.isSafeInteger(level) || level < 1 || level > 100) return fail10("skill_selection");
+  if (!Number.isSafeInteger(level) || level < 1 || level > 100) return fail9("skill_selection");
   return Math.min(level, COMBAT_LEVEL_CAP_V2);
 }
 function compileGameplaySkillSelectionV2(classId, level, raw2) {
   level = skillUnlockLevelV2(level);
   const selected2 = parseLoadoutSkillsV2(raw2);
-  if (!selected2 || !CLASSES.some((c) => c.id === classId)) return fail10("skill_selection");
+  if (!selected2 || !CLASSES.some((c) => c.id === classId)) return fail9("skill_selection");
   const validation = validateBuildV2({ classId, level, ownedInstanceIds: /* @__PURE__ */ new Set() }, { ...selected2, equipment: {} }, serverBuildCatalogV2({}, {}));
-  if (!validation.valid) return fail10("skill_selection_" + validation.issues.map((x) => x.code).join(","));
+  if (!validation.valid) return fail9("skill_selection_" + validation.issues.map((x) => x.code).join(","));
   return selected2;
 }
 async function readGameplayTreeV2(rpc, accountId, state, version, includeSkills = false, reviewAllocation) {
   const c = state.character;
   if (!c) return void 0;
-  if (!Number.isSafeInteger(version) || version < 1 || state.account.longTermAccountScopeId !== accountId) return fail10("scope");
+  if (!Number.isSafeInteger(version) || version < 1 || state.account.longTermAccountScopeId !== accountId) return fail9("scope");
   const row = await rpc("read_gameplay_tree_server_v2", { p_account_id: accountId, p_character_id: c.id, p_expected_version: version });
-  if (!record2(row) || row.accountId !== accountId || row.characterId !== c.id || row.gameRevision !== version) return fail10("read_scope");
+  if (!record2(row) || row.accountId !== accountId || row.characterId !== c.id || row.gameRevision !== version) return fail9("read_scope");
   if (row.buildRevision === null && row.nodes === null && row.policyVersion === null) return void 0;
-  if (!Number.isSafeInteger(row.buildRevision) || Number(row.buildRevision) < 1 || row.classId !== c.classId || row.policyVersion !== CONSTELLATION_POLICY_VERSION_V22) return fail10("read_build");
+  if (!Number.isSafeInteger(row.buildRevision) || Number(row.buildRevision) < 1 || row.classId !== c.classId || row.policyVersion !== CONSTELLATION_POLICY_VERSION_V22) return fail9("read_build");
   if (row.nodes === null && row.slotEmpty === true) return void 0;
   if (row.nodes === false) return void 0;
-  if (!Array.isArray(row.nodes) || row.slotEmpty === true) return fail10("read_build");
+  if (!Array.isArray(row.nodes) || row.slotEmpty === true) return fail9("read_build");
   let skills;
   if (includeSkills) {
-    if (!Object.hasOwn(row, "skills") || !Number.isSafeInteger(row.characterLevel) || row.characterLevel !== c.level) return fail10("skill_read_scope");
-    if (!Number.isSafeInteger(c.xp) || c.xp < 0 || characterLevelFromXp(c.xp) !== c.level) return fail10("skill_character_level_mismatch");
+    if (!Object.hasOwn(row, "skills") || !Number.isSafeInteger(row.characterLevel) || row.characterLevel !== c.level) return fail9("skill_read_scope");
+    if (!Number.isSafeInteger(c.xp) || c.xp < 0 || characterLevelFromXp(c.xp) !== c.level) return fail9("skill_character_level_mismatch");
     if (row.skills !== null) {
       const saved = parseLoadoutSkillsV2(row.skills);
-      if (!saved) return fail10("skill_selection");
+      if (!saved) return fail9("skill_selection");
       const completed = completeUnlockedSkillSlotsV2(saved, { classId: c.classId, level: skillUnlockLevelV2(c.level), ownedInstanceIds: /* @__PURE__ */ new Set() }, serverBuildCatalogV2({}, {}), true);
       skills = compileGameplaySkillSelectionV2(c.classId, c.level, completed);
     }
@@ -62349,7 +62336,7 @@ function encounterTreeAuthorityActiveV2(services, serverNow = Date.now()) {
 }
 async function readEncounterTreeV2(services, accountId, state, version, serverNow = Date.now(), includeSkills = false) {
   if (!encounterTreeAuthorityActiveV2(services, serverNow)) return void 0;
-  if (state.account.longTermAccountScopeId && state.account.longTermAccountScopeId !== accountId) return fail10("scope");
+  if (state.account.longTermAccountScopeId && state.account.longTermAccountScopeId !== accountId) return fail9("scope");
   const scoped2 = { ...state, account: { ...state.account, longTermAccountScopeId: accountId } };
   return readGameplayTreeV2(services.rpc, accountId, scoped2, version, includeSkills);
 }
@@ -62482,8 +62469,8 @@ function summarizeGemLoadoutV1(entries) {
 function projectNativeCoopEffectGemsV2(state, legacy) {
   const copies = projectWornEffectGemCopiesV2(state);
   if (!copies.some((c) => nativeEffectGemItemV2(c.gemId))) return legacy;
-  const channels4 = calculateMixedEffectChannelsV2(copies, copies.map((c) => c.instanceId));
-  return channels4.groups.map((row) => {
+  const channels3 = calculateMixedEffectChannelsV2(copies, copies.map((c) => c.instanceId));
+  return channels3.groups.map((row) => {
     if (!row.nativeFamilyId) return legacy.find((g) => g.familyId === row.familyId) ?? { familyId: row.familyId, copies: row.copies, resonance: row.resonance, totalValue: row.totalValue };
     return { familyId: row.familyId, copies: row.copies, resonance: row.resonance, totalValue: row.totalValue };
   });
@@ -63740,12 +63727,12 @@ function expeditionKeystoneGrantV2(input, grants2) {
   if (!grants2?.length || !statTreeEffectGemAuthorityEnabledV2()) return void 0;
   const present = grants2.filter((grant) => grant.families.length && input.players.some((player) => player.id === grant.actorId && player.combatV2?.version === 2 && !player.effectGems?.length));
   if (!present.length) return void 0;
-  const issued7 = present.map((grant) => {
+  const issued6 = present.map((grant) => {
     const authority = issueFrozenStatTreeGrantV2(input, grant, (buildDigest) => buildDigest === grant.buildDigest);
     if (!authority) throw new Error("expedition_keystone_grant_refused");
     return authority;
   });
-  return issued7.length === 1 ? issued7[0] : combineStatTreeGrantsV2(input, issued7);
+  return issued6.length === 1 ? issued6[0] : combineStatTreeGrantsV2(input, issued6);
 }
 
 // src/server/coop/loadout-snapshots.ts

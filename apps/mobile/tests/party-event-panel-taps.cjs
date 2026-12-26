@@ -68,7 +68,7 @@ const status=()=>({released:true,rankingsReleased:false,serverNow:iso(now),sigil
   console.log('PASS party event shop: gear chests only when the server sells them');
   const {PartyEventLoadoutPicker}=load(path.join(root,'components/party-event/PartyEventLineup.tsx'));
   const {PartyEventStrategyPanel}=load(path.join(root,'components/party-event/PartyEventStrategyPanel.tsx'));
-  const {partyEventCanonicalClassId,partyEventReplayFormation,partyEventFormationReplay}=load(path.join(root,'core/party-events-live.ts'));
+  const {partyEventCanonicalClassId,partyEventReplayDisplayName,partyEventReplayFormation,partyEventFormationReplay}=load(path.join(root,'core/party-events-live.ts'));
   const own={characterId:'own-2',name:'Second',classId:'Guardian',role:'tank',level:40,loadoutId:'preset',loadoutName:'Guard',companionId:null};
   const event={...status().event,members:[{accountId:'me',name:'Me',selection:own},{accountId:'other',name:'Other',selection:{...own,characterId:'other-1',companionId:'wolf'}}]};
   const opts={accountId:'me',characters:[{...own,loadouts:[{id:'preset',name:'Guard'}]}],companions:[{id:'wolf'},{id:'hawk'}],locked:false};
@@ -100,6 +100,12 @@ const status=()=>({released:true,rankingsReleased:false,serverNow:iso(now),sigil
   assert.ok(partyEventFormationReplay(captured.httpReplay.tier),'actual disposable HTTP status replay validates');
   assert.deepEqual(captured.httpReplay.tier.party.map(row=>row.companionId),['UNIT_001','UNIT_002']);
   assert.deepEqual(captured.httpReplay.tier.party.map(row=>partyEventCanonicalClassId(row.c)),['WAYFINDER','DAWNKEEPER']);
+  const capturedEvent={members:captured.httpReplay.members,finale:{contributions:captured.httpReplay.contributions}};
+  const capturedAccount=captured.httpReplay.members[0].accountId;
+  assert.equal(partyEventReplayDisplayName(capturedEvent,capturedAccount),'Alternate ranger');
+  assert.equal(partyEventReplayDisplayName(capturedEvent,capturedAccount,true),'Active tank','past path encounter cannot use a later selected name');
+  assert.equal(partyEventReplayDisplayName({...capturedEvent,finale:null},capturedAccount),'Active tank');
+  assert.equal(partyEventReplayDisplayName({...capturedEvent,finale:{contributions:captured.httpReplay.contributions.map(row=>({...row,characterId:'other'}))}},capturedAccount),'Active tank','mismatched frozen identity fails back to social name');
   assert.ok(captured.httpReplay.members.every((member,i)=>member.selection.companionId===captured.httpReplay.tier.party[i].companionId));
   assert.ok(real.contributions.every(row=>Number.isFinite(row.damageTaken)&&Number.isFinite(row.absorbedDamage)));
   const roles=new Map(real.contributions.map(row=>[row.accountId,row.role]));

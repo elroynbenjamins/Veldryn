@@ -54,7 +54,7 @@ import {localizedItemName} from '../i18n/starter-item-names';
 import {WorldSigilIcon} from '../components/WorldSigilIcon';
 import {GEAR_RARITIES,rarityNameColor,type ItemRarity} from '../core/item-rarity';
 import {WorldBossBattleStage,type WorldBossBattleInput} from '../components/WorldBossBattleStage';
-import {worldBossArt} from '../theme/world-boss-art';
+import {worldBossArt,WORLD_BOSS_PREPARATION_ART} from '../theme/world-boss-art';
 
 type Section='battle'|'camp'|'chests'|'shop'|'rankings';
 type BoardId='damage'|'season';
@@ -604,7 +604,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
      const given=prep?.campBundles?.[bundle.track]??0,goalsAt=prep?.campGoals,target=goalsAt?(given>=goalsAt.tier1At?goalsAt.tier2At:goalsAt.tier1At):0;
      const can=overview.open&&overview.donationsLeft>0&&bundle.affordable;
      return <View key={bundle.track} style={s.supply}>
-      <View style={s.row}><Text style={[s.value,s.flex]}>{t(CAMP_TRACK[bundle.track])}</Text>{target?<Text style={s.small}>{n(given)} / {n(target)}</Text>:null}</View>
+      <View style={s.row}><Image source={WORLD_BOSS_PREPARATION_ART[bundle.track]} style={s.preparationTrackArt} resizeMode="contain" accessible={false}/><Text style={[s.value,s.flex]}>{t(CAMP_TRACK[bundle.track])}</Text>{target?<Text style={s.small}>{n(given)} / {n(target)}</Text>:null}</View>
       {target?<View style={s.thinTrack}><View style={[s.thinFill,{width:`${Math.min(100,given*100/target)}%`,backgroundColor:C.info}]}/></View>:null}
       <View style={s.row}>
        <View style={[s.resources,s.flex]}>{bundle.materials.map(m=>resource(m.itemId,m.name,n(Math.min(m.held,m.quantity))+' / '+n(m.quantity),m.held<m.quantity))}</View>
@@ -778,6 +778,7 @@ const styles=(C:ThemeColors)=>StyleSheet.create({
  center:{marginVertical:24},
  centerText:{textAlign:'center'},
  flex:{flex:1},
+ preparationTrackArt:{width:32,height:32,flexShrink:0},
  row:{flexDirection:'row',alignItems:'center',gap:10,minHeight:22},
  rowGap:{flexDirection:'row',gap:8},
  inline:{flexDirection:'row',alignItems:'center',gap:4},

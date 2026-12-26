@@ -14,6 +14,7 @@ import {readRemembranceChronicle,type ChronicleRepository} from './remembrance-c
 import {withVerifiedUltraLuxeGrants} from '../../apps/mobile/src/core/ultra-luxe-grants';
 import {withoutDeletedProfileCosmetics} from '../../apps/mobile/src/core/deleted-profile-cosmetics';
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
+import {pruneCompletedWeeklyOrderStopRules} from '../../apps/mobile/src/core/weekly-order-stop-rules';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import type {SoloHuntTreeContextV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
@@ -256,6 +257,8 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
    state=applySettledIronwoodStoryReview(state,accountId,evidence);
   }
   state.account.longTermAccountScopeId=accountId;
+  // Read projections and command bases must agree, even before a reward event.
+  state=pruneCompletedWeeklyOrderStopRules(state,accountId).state;
   // Re-evaluate the starter quest on trusted reads and commands, including returning players.
   if(!adminQa&&loaded.state&&state.character&&loaded.characterId===state.character.id&&accountExplorationProgress(state)&&state.quests.some(q=>q.questId==='QST_003'&&(q.status==='active'||q.status==='locked')))state=refreshQuests(state);
   state.account.guildMember=loaded.guildMember;

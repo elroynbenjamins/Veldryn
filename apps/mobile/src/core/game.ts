@@ -93,6 +93,7 @@ import {previewAlchemyReward,alchemyRefund,startAlchemyBatch,startAlchemyUntilLi
 import {previewProcessingReward,processingRefund,startProcessingBatch,startProcessingUntilLimited,processingRunCapacity} from './processing';
 import {potionDef,type PotionDefinition} from '../content/alchemy';
 import {applyTrustedLongTermProgression,reconcileWeeklyOrderRollover} from './long-term-progression-runtime';
+import {activeUncompletedIdleRule,pruneCompletedWeeklyOrderStopRules} from './weekly-order-stop-rules';
 import {newJournalState} from './adventurers-journal-v42';
 import {applyLocalBalanceSnapshot} from './balance-telemetry';
 import {applyCorePetActivityDrops,applyCorePetCombatDrops} from './core-pet-drops';
@@ -439,6 +440,7 @@ export function settleOutOfCombatRecovery(state:GameState,nowMs:number):GameStat
 }
 
 export function startCombat(state:GameState,monsterId:string,nowMs:number,combatTacticId:CombatTacticId='balanced',huntGoalId:HuntGoalId='open',soloTree?:SoloHuntTreeContextV2):GameState{
+  state=pruneCompletedWeeklyOrderStopRules(state).state;
   state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs);
   if(!state.character)throw new Error('Create a character first');
   const m=MONSTERS.find(x=>x.id===monsterId);if(!m)throw new Error('Unknown monster');
@@ -1625,7 +1627,7 @@ function activeGuardHuntHitProjectionV2(state:GameState,nowMs:number,previous?:A
  const atMs=Math.min(a.lastClaimAtMs+offlineCapSeconds(state)*1000,Math.max(a.lastClaimAtMs,Math.floor(nowMs)));
  const usable=previous?.source===state&&!!previous.guardReviewReceipt&&atMs>=previous.atMs;
  const prior=usable?previous.guardReviewReceipt:restoreGuardHuntCheckpointReviewV2(state,marker.checkpoint);
- const configured=!!(a.huntGoal||a.queueGoal||a.queueManaged||c.activeIdleRuleIdV40||c.activityQueue?.length);
+ const configured=!!(a.huntGoal||a.queueGoal||a.queueManaged||activeUncompletedIdleRule(state)||c.activityQueue?.length);
  const base=()=>restoreGuardHuntCheckpointReviewV2(state,marker.checkpoint);
  const priorAt=(time:number)=>prior&&time>=prior.wallMs?prior:base();
  const window=configured&&!prior?.stoppedReason?idleRuleSettlementWindow(state,atMs,undefined,time=>previewGuardHuntSessionReviewV2(state,time,priorAt(time)).supply):undefined;
@@ -1804,8 +1806,7 @@ function previewStandardActivityRewardWithSupplies(state:GameState,effectiveNowM
 }
 
 function activeIdleRuleForState(state:GameState):IdleRuleSet|undefined{
-  const character=state.character;if(!character?.activeIdleRuleIdV40)return undefined;
-  let rule=character.idleRulesV40?.find(rule=>rule.id===character.activeIdleRuleIdV40);
+  let rule=activeUncompletedIdleRule(state);
   if(rule&&state.activity?.queueManaged&&state.activity.kind!=='combat')rule={...rule,stopIfOutOfFood:false,conditions:rule.conditions.filter(row=>row.kind!=='food_below')};
   if(rule&&(state.activity?.queueGoal||state.activity?.queueGoalCompletedAtMs!==undefined))return {...rule,conditions:rule.conditions.filter(row=>row.kind==='food_below'||row.kind==='free_slots_below')};
   if(rule&&state.activity?.queueManaged)return {...rule,conditions:rule.conditions.filter(row=>row.kind==='food_below'||row.kind==='free_slots_below'||activityCanAdvanceCondition(state,row))};
@@ -2316,7 +2317,7 @@ function applyCombatSettlementV2(state:GameState,nowMs:number,settledAtMs:number
  * progression on an in-memory copy. No external receipt, reward, persistence,
  * queue advancement or production activation is accepted. */
 export function settleGuardHuntReviewV2(state:GameState,nowMs:number){
- if(state.activity?.queueManaged||state.activity?.queueGoal||state.activity?.huntGoal||state.character?.activeIdleRuleIdV40||state.character?.activityQueue?.length)throw Error('guard_review_queue_not_supported');
+ if(state.activity?.queueManaged||state.activity?.queueGoal||state.activity?.huntGoal||activeUncompletedIdleRule(state)||state.character?.activityQueue?.length)throw Error('guard_review_queue_not_supported');
  const copy=JSON.parse(JSON.stringify(state)) as GameState;
  const result=previewGuardHuntSessionReviewV2(copy,nowMs);
  const settledAtMs=Math.min(nowMs,copy.activity!.lastClaimAtMs+offlineCapSeconds(copy)*1000);
@@ -2414,7 +2415,7 @@ function settleGuardHuntCandidateV2(state:GameState,nowMs:number,boundaryReview?
  // Use the existing goal/safety boundary search, with a read-only unified
  // preview instead of invoking the incompatible legacy hunt planner.
  const previous=restoreGuardHuntCheckpointReviewV2(state,marker.checkpoint);
- const window=a.huntGoal||a.queueGoal||a.queueManaged||state.character?.activeIdleRuleIdV40||state.character?.activityQueue?.length?idleRuleSettlementWindow(state,end,undefined,time=>previewGuardHuntSessionReviewV2(state,time,previous).supply):undefined;
+ const window=a.huntGoal||a.queueGoal||a.queueManaged||activeUncompletedIdleRule(state)||state.character?.activityQueue?.length?idleRuleSettlementWindow(state,end,undefined,time=>previewGuardHuntSessionReviewV2(state,time,previous).supply):undefined;
  const result=settleGuardHuntCheckpointReviewV2(state,window?.settleAtMs??end,marker.checkpoint,window,boundaryReview,soloTree);
  let next=result.state;
  if(result.checkpoint){
@@ -2695,8 +2696,8 @@ export function claimOverflowToBank(state:GameState):GameState{
   return {...state,bank:{...state.bank,stacks:added.stacks},overflow:{stacks:added.overflow,expiresAtMs:added.overflow.length?state.overflow.expiresAtMs:null}};
 }
 
-export function startGathering(state:GameState,targetId:string,nowMs:number):GameState{if(HERB_NODES.some(x=>x.id===targetId))return startHerbalism(state,targetId,nowMs);state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs);const g=GATHERING.find(x=>x.id===targetId);if(!g)throw new Error('Unknown gathering target');const skill=state.skills.find(x=>x.skillId===g.skillId);if(!skill||skill.level<g.unlockLevel)throw new Error('Skill level too low');if(g.zoneId!==currentRegionId(state)){const zone=WORLD_ZONES.find(entry=>entry.id===g.zoneId);throw new Error(`Travel to ${zone?.name??g.zoneId} before gathering ${g.name}`)}return {...state,outOfCombatSinceMs:state.activity?.kind==='combat'?nowMs:state.outOfCombatSinceMs??nowMs,outOfCombatRegenRemainder:state.activity?.kind==='combat'?undefined:state.outOfCombatRegenRemainder,character:state.character?{...state.character,activityQueuePausedReason:undefined}:null,activity:{explorationGatheringLevel:nextExplorationGatheringLevel(state),earlyPaceTimeScale:earlyActionTimeScale(skill.level),skillAffinity:captureSkillAffinity(state,g.skillId),kind:g.skillId,targetId,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(targetId,nowMs)}}}
-export function startHerbalism(state:GameState,targetId:string,nowMs:number):GameState{state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs);const g=HERB_NODES.find(x=>x.id===targetId);if(!g)throw new Error('Unknown herbalism node');const skill=state.skills.find(x=>x.skillId==='herbalism');if(!skill||skill.level<g.unlockLevel)throw new Error('Herbalism level too low');if(g.zoneId!==currentRegionId(state))throw new Error(`Travel to ${g.zoneId} before gathering ${g.name}`);if(state.activity)throw new Error('Settle and stop the current activity first');const method=herbalismMethod(state.character?.herbalismMethodId,skill.level);return {...state,outOfCombatSinceMs:state.outOfCombatSinceMs??nowMs,outOfCombatRegenRemainder:state.outOfCombatRegenRemainder,character:state.character?{...state.character,activityQueuePausedReason:undefined}:null,activity:{explorationGatheringLevel:nextExplorationGatheringLevel(state),earlyPaceTimeScale:earlyActionTimeScale(skill.level),skillAffinity:captureSkillAffinity(state,'herbalism'),kind:'herbalism',herbalismPaceVersion:2,targetId,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(targetId,nowMs),herbalismMethodId:method.id}}}
+export function startGathering(state:GameState,targetId:string,nowMs:number):GameState{if(HERB_NODES.some(x=>x.id===targetId))return startHerbalism(state,targetId,nowMs);state=pruneCompletedWeeklyOrderStopRules(state).state;state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs);const g=GATHERING.find(x=>x.id===targetId);if(!g)throw new Error('Unknown gathering target');const skill=state.skills.find(x=>x.skillId===g.skillId);if(!skill||skill.level<g.unlockLevel)throw new Error('Skill level too low');if(g.zoneId!==currentRegionId(state)){const zone=WORLD_ZONES.find(entry=>entry.id===g.zoneId);throw new Error(`Travel to ${zone?.name??g.zoneId} before gathering ${g.name}`)}return {...state,outOfCombatSinceMs:state.activity?.kind==='combat'?nowMs:state.outOfCombatSinceMs??nowMs,outOfCombatRegenRemainder:state.activity?.kind==='combat'?undefined:state.outOfCombatRegenRemainder,character:state.character?{...state.character,activityQueuePausedReason:undefined}:null,activity:{explorationGatheringLevel:nextExplorationGatheringLevel(state),earlyPaceTimeScale:earlyActionTimeScale(skill.level),skillAffinity:captureSkillAffinity(state,g.skillId),kind:g.skillId,targetId,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(targetId,nowMs)}}}
+export function startHerbalism(state:GameState,targetId:string,nowMs:number):GameState{state=pruneCompletedWeeklyOrderStopRules(state).state;state=settleOutOfCombatRecovery(finishClassDrills(state,nowMs),nowMs);const g=HERB_NODES.find(x=>x.id===targetId);if(!g)throw new Error('Unknown herbalism node');const skill=state.skills.find(x=>x.skillId==='herbalism');if(!skill||skill.level<g.unlockLevel)throw new Error('Herbalism level too low');if(g.zoneId!==currentRegionId(state))throw new Error(`Travel to ${g.zoneId} before gathering ${g.name}`);if(state.activity)throw new Error('Settle and stop the current activity first');const method=herbalismMethod(state.character?.herbalismMethodId,skill.level);return {...state,outOfCombatSinceMs:state.outOfCombatSinceMs??nowMs,outOfCombatRegenRemainder:state.outOfCombatRegenRemainder,character:state.character?{...state.character,activityQueuePausedReason:undefined}:null,activity:{explorationGatheringLevel:nextExplorationGatheringLevel(state),earlyPaceTimeScale:earlyActionTimeScale(skill.level),skillAffinity:captureSkillAffinity(state,'herbalism'),kind:'herbalism',herbalismPaceVersion:2,targetId,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(targetId,nowMs),herbalismMethodId:method.id}}}
 export function startExploration(state:GameState,routeId:string,nowMs:number):GameState{
  if(accountExplorationProgress(state))throw new Error('legacy_exploration_dispatch_closed');
  const route=explorationRoute(routeId);if(!route)throw new Error('Unknown exploration route');

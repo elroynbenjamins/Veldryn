@@ -4,12 +4,25 @@ const assert=require('node:assert');
 const test=require('node:test');
 const fs=require('node:fs');
 const path=require('node:path');
+const ts=require('typescript');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const hub=read('src/screens/MarketHubScreen.tsx');
 const app=read('App.tsx');
 const more=read('src/screens/MoreScreen.tsx');
 const market=read('src/screens/MarketScreen.tsx');
 const gear=read('src/screens/MarketGearScreen.tsx');
+const appAst=ts.createSourceFile('App.tsx',app,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+function jsxTags(name){
+ const matches=[];
+ function visit(node){if(ts.isJsxSelfClosingElement(node)&&node.tagName.getText(appAst)===name)matches.push(node);ts.forEachChild(node,visit);}
+ visit(appAst);return matches;
+}
+function jsxPropExpression(node,name){
+ const props=node.attributes.properties.filter(prop=>ts.isJsxAttribute(prop)&&prop.name.getText(appAst)===name);
+ assert.equal(props.length,1,'expected exactly one '+name+' prop');
+ const init=props[0].initializer;assert.ok(init&&ts.isJsxExpression(init)&&init.expression,name+' must be an expression');
+ return init.expression.getText(appAst);
+}
 
 test('the Account tab opens the hub, not a board',()=>{
  assert.match(app,/import \{MarketHubScreen\}/);
@@ -17,7 +30,20 @@ test('the Account tab opens the hub, not a board',()=>{
   'App should route the Market tab through the hub only');
  // One list decides, for the entry and for the screen: the modes the game load says this account may use.
  assert.match(app,/tab==='PlayerMarket'&&openLiveModes\.includes\('player_market'\)&&<MarketHubScreen/);
- assert.match(app,/<MoreScreen liveModes=\{openLiveModes\}/);
+ const moreTags=jsxTags('MoreScreen');
+ assert.equal(moreTags.length,1,'one Account screen mount');
+ const moreTag=moreTags[0];
+ assert.ok(ts.isBinaryExpression(moreTag.parent)&&moreTag.parent.operatorToken.kind===ts.SyntaxKind.AmpersandAmpersandToken);
+ assert.equal(moreTag.parent.left.getText(appAst),"tab==='More'",'Account screen is routed from the More tab');
+ assert.equal(jsxPropExpression(moreTag,'liveModes'),'openLiveModes','Account entry receives exactly the same server-filtered mode list independent of JSX prop order');
+ assert.equal(jsxPropExpression(moreTag,'onOpenLiveMode'),'mode=>setTab(LIVE_MODE_TABS[mode])','Account mode entry opens its mapped tab');
+ assert.match(app,/const LIVE_MODE_TABS:Record<LiveMode,LiveModeTab>=\{world_boss:'WorldBoss',player_market:'PlayerMarket'\}/);
+ assert.match(app,/const liveModes=useLiveModes\(serverGameplayEnabled\?auth\.session\?\.user\.id:undefined\)/,'only the authenticated account supplies mode access');
+ assert.match(app,/const openLiveModes=useMemo\(\(\)=>liveModes\.filter\(mode=>mode!=='world_boss'\|\|\(state\?\.otherCharacters\?\.length\?\?0\)>=1\),\[liveModes,state\?\.otherCharacters\?\.length\]\)/,'only the existing World Boss roster requirement may filter the server list');
+ assert.match(read('src/online/gameplay.ts'),/rememberLiveModes\(accountId,loaded\)/,'normal server game load owns the list');
+ assert.match(read('src/online/use-live-modes.ts'),/liveModesFor\(accountId\)/,'the hook reads the account-scoped list');
+ assert.match(more,/liveModes\.map\(mode=>/,'Account mode rows derive from the passed list');
+ assert.match(more,/onPress=\{\(\)=>onOpenLiveMode\(mode\)\}/,'the actual row opens the mapped mode');
  assert.match(more,/player_market/);
  for(const source of [app,more])assert.doesNotMatch(source,/loadMarketStatus|useMarketOpen/,'nobody asks the Market itself whether to show it');
 });

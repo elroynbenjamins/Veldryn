@@ -37,6 +37,7 @@ import {ACTIVITY_LOADOUT_FAITH_GROUPS} from './activity-loadout-selection-storag
 import {setArenaSquadSlot} from './arena-squad';
 import {normalizeProgressionGoals} from './progression-goals-v40';
 import {normalizeIdleRuleSets,validateActiveIdleRuleId} from './idle-rules-v40';
+import {pruneCompletedWeeklyOrderStopRules} from './weekly-order-stop-rules';
 import {COMBAT_TACTIC_IDS} from './combat-tactics';
 import {HUNT_GOAL_IDS} from './hunt-goals';
 import {normalizeActivityQueue,activityQueueCrossRegionAllowed,activityQueueCapacity,clearActivityQueue,enqueueActivity,moveQueuedActivity,removeQueuedActivity,normalizeActivityQueueGoal,activityQueueGoalIssue,currentActivityHandoffGoalIssue,currentActivityNeedsQueueHandoff} from './activity-queue';
@@ -240,6 +241,8 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
  const command=validateGameCommand(value),a=command.args??{},activity=previous.activity,contributions:VerifiedActivity[]=[];
  let state=ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous),now)),reward:RewardBundle|undefined,message:string|undefined,won:boolean|undefined,storyBossBattle:FallenKnightBattleResult|undefined,upgrade:GameCommandResult['upgrade'],forgeResults:ForgeCraftResult[]|undefined;
  if(!Number.isSafeInteger(now)||now<previous.createdAtMs)throw new Error('invalid_server_clock');
+ // A zero-event or settlement-free command must still retire known completed stops.
+ state=pruneCompletedWeeklyOrderStopRules(state,options.accountId??state.account.longTermAccountScopeId).state;
  // 2.0.7 rollout: settle every unclaimed expedition once per account before the command runs.
  const rolloutSettle=settleCompanionExpeditionsForRollout(state,now);state=rolloutSettle.state;
  // A claim on an expedition the 2.0.7 rollout already paid out is a no-op, not an error. No reward is paid twice.
@@ -711,6 +714,8 @@ export function executeGameCommand(previous:GameState,value:unknown,now:number,o
   case 'event_candy':state=events.consumeEventCandy(state,now,oneOf(a.kind,['skill','combat','companion','pet']) as import('../content/live-events').EventCandyKind,a.companionId===undefined?undefined:text(a,'companionId',80),a.quantity===undefined?1:integer(a,'quantity',1,120));break;
   default:throw new Error('invalid_command');
  }
+ // Stale clients may send a completed contract rule back through idle_rules_set.
+ state=pruneCompletedWeeklyOrderStopRules(state,options.accountId??state.account.longTermAccountScopeId).state;
  state=game.recoverOrphanedFaithPractice(state,now);
  if(companionMetricBefore)state=recordCompanionCommandMetrics(state,command.type,companionMetricBefore);
  // Includes loot added by combat, quests, co-op and old save actions.

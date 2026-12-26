@@ -1,4 +1,5 @@
-import type {PartyEventStatus,PartyEventRankings,PartySigilShopSnapshot} from '../core/party-events-live';
+import {PartyFormationTransportV1,partyFormationProductionBaseV1} from '../core/party-formation-transport-v1';
+import type {PartyEventRankings,PartySigilShopSnapshot} from '../core/party-events-live';
 import {versionedFetch as fetch} from './versioned-fetch';
 import {coopErrorMessage} from './coop-error-message';
 export {coopErrorMessage};
@@ -23,6 +24,7 @@ declare const process:{env:Record<string,string|undefined>};
 const isDevelopment=typeof __DEV__==='undefined'||__DEV__;
 const productionApiBase=supabasePublicEndpoint?`${supabasePublicEndpoint.replace(/\/$/,'')}/functions/v1/coop`:undefined;
 const apiBase=(process.env.EXPO_PUBLIC_COOP_API_URL??(!isDevelopment?productionApiBase:undefined))?.replace(/\/$/,'');
+const formationBase=partyFormationProductionBaseV1(apiBase,process.env.EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1==='true');
 export const coopRogueliteEnabled=process.env.EXPO_PUBLIC_COOP_ROGUELITE_V1===undefined?!isDevelopment:process.env.EXPO_PUBLIC_COOP_ROGUELITE_V1==='true';
 export const coopOnlineConfigured=Boolean(coopRogueliteEnabled&&apiBase&&supabase);
 // Production has a deployed Live backend. An explicit false still provides an
@@ -39,21 +41,22 @@ export interface CoopReadyBody {requestId:string;rosterRevision:number;accept:bo
 export interface CoopChatMessage {id:string;senderName:string;body:string;createdAt:number;}
 export interface CoopChatResponse {sent:boolean;messageId?:string;messages:CoopChatMessage[];}
 export interface CoopLiveRematchState {status:'open'|'committed'|'declined'|'expired';readyCheckId?:string|null;runId?:string|null;closesAtMs?:number|null;serverNow:number;members:Array<{accountId:string;characterId:string;role:'tank'|'damage'|'support';self:boolean;accepted:boolean}>;}
-async function request<T>(path:string,method='GET',body?:unknown,expectedAccount?:string):Promise<T>{
- if(!supabase||!apiBase||!coopOnlineConfigured)throw new Error('Co-op server is not configured.');
+async function request<T>(path:string,method='GET',body?:unknown,expectedAccount?:string,base=apiBase,missingCapability=false):Promise<T>{
+ if(!supabase||!base||!coopOnlineConfigured)throw new Error('Co-op server is not configured.');
  const session=(await supabase.auth.getSession()).data.session;if(!session)throw new Error('Sign in to use co-op expeditions.');
  if(expectedAccount&&session.user.id!==expectedAccount)throw new Error('Please sign in again.');
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
  try{
   let response:Response;
   try{
-   response=await fetch(`${apiBase}${path}`,{method,signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??'','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+   response=await fetch(`${base}${path}`,{method,signal:controller.signal,headers:{...edgeFunctionRegionHeaders,Authorization:`Bearer ${session.access_token}`,apikey:process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY??'','Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
   }catch(error){
    if(error instanceof Error&&error.name==='AbortError')throw new CoopRequestError('Dungeon request timed out. Try again.');
    throw new CoopRequestError('Could not reach dungeons. Check your connection and try again.');
   }
   const payload=await response.json().catch(()=>null);
   if((await supabase.auth.getSession()).data.session?.user.id!==session.user.id)throw new Error('Account changed.');
+  if(missingCapability&&method==='GET'&&path==='/v1/capability'&&response.status===404)return null as T;
   if(!response.ok){
    const message=response.status===503?(method==='GET'?'Dungeons are temporarily unavailable. Try again.':'Could not confirm the co-op action. Retry it.'):response.status===401?'Session expired. Sign in again.':payload?.error??payload?.message??payload?.code??'Co-op request failed.';
    throw new CoopRequestError(message,response.status>=400&&response.status<500&&![408,426,429].includes(response.status));
@@ -62,6 +65,14 @@ async function request<T>(path:string,method='GET',body?:unknown,expectedAccount
   return payload as T;
  }finally{clearTimeout(timeout);}
 }
+const partyFormationTransport=new PartyFormationTransportV1({
+ account:async()=>{const id=(await supabase?.auth.getSession())?.data.session?.user.id;if(!id)throw Error('Sign in to use co-op expeditions.');return id;},
+ legacy:<T>(path:string,method:string,body:unknown,account:string)=>request<T>(path,method,body,account),
+ dedicated:<T>(path:string,method:string,body:unknown,account:string)=>{
+  if(!formationBase)throw Error('party_event_formation_unavailable');
+  return request<T|null>(path,method,body,account,formationBase,path==='/v1/capability');
+ },
+},Boolean(formationBase));
 const journals=new Map<string,CoopCommandJournal>();
 async function journal(){
  const accountId=(await supabase?.auth.getSession())?.data.session?.user.id;if(!accountId)throw new Error('Sign in to use co-op expeditions.');
@@ -96,10 +107,10 @@ export const coopClient={
  regionalChests:()=>request<RegionalChestSnapshot>('/coop/chests'),
  /** Party Events. Reads are plain requests; anything that spends or grants goes through the
   * command journal so a lost response is replayed with the same request id, never doubled. */
- partyEvent:()=>request<PartyEventStatus>('/coop/party-event'),
+ partyEvent:()=>partyFormationTransport.status(),
  partyEventRankings:(query:string)=>request<PartyEventRankings>('/coop/party-event/rankings'+query),
  partyEventShop:()=>request<PartySigilShopSnapshot>('/coop/party-event/shop'),
- partyEventAction:<T>(action:'start'|'enroll'|'path'|'loadout'|'reward'|'test',body:object)=>request<T>('/coop/party-event/'+action,'POST',body),
+ partyEventAction:<T>(action:'start'|'enroll'|'path'|'loadout'|'reward'|'test'|'strategy',body:object)=>action==='start'||action==='loadout'||action==='strategy'||action==='test'?partyFormationTransport.action<T>(action,body as Record<string,unknown>):request<T>('/coop/party-event/'+action,'POST',body),
  partyEventDonate:(orderId:string,quantity:number,requestId:string)=>mutatePartyEvent<{donated?:number}>('/coop/party-event/donate',{orderId,quantity,requestId}),
  partyEventPurchase:(offerId:string,requestId:string)=>mutatePartyEvent<{status:'purchased'|'already_owned';rewardId:string|null;sigils:number}>('/coop/party-event/shop',{offerId,requestId}),
  purchaseChest:(region:string,requestId:string)=>mutate<{status:'granted'|'already_granted';requestId:string}>('/coop/chests',{action:'purchase',region,requestId}),

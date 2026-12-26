@@ -1,0 +1,96 @@
+/** Offline-only first launch plan: real schema/actual restricted gates and live
+ * donation port; may use explicit disposable local PG17 or default PGlite.
+ * No production credentials. Replace operator marker/date ONLY in this fixture. */
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {PGlite} from '@electric-sql/pglite';
+import {makeRealPartyPg} from './party-event-real-pg-harness.mjs';
+import {PARTY_EVENT_TEST_SCHEMA,PARTY_EVENT_TEST_SCHEMA_LIVE,partyEventMigrations} from './party-events-fixture.mjs';
+const require=createRequire(import.meta.url),built='../dist/online/backend/';
+const {createWorldBossRuntimeV110}=require(built+'src/server/combat/v2/world-boss-runtime-v110.js');
+const {worldBossSuppliesPortV112,worldBossSupplyBundlesV112,enterWorldBossPortV112}=require(built+'online/world-boss-runtime-live-v112.js');
+const {worldBossCharacterIdsV112}=require(built+'online/world-boss-live-v112.js');
+const {wbAccountState}=require(built+'online/tests/world-boss-fixtures-v112.js');
+const {worldBossAttemptsLeftV108}=require(built+'src/server/combat/v2/world-boss-season-v108.js');
+const root=new URL('../supabase/',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
+const wb=read('ops/world-boss-selected-first-20261228.sql'),party=read('ops/party-event-selected-first-20261228.sql'),attest=s=>s.replace("='NOT_VERIFIED'","='HOSTED_SIGNED_SELECTED_PREFLIGHT_VERIFIED'");
+const real=await makeRealPartyPg(),db=real?.db??await PGlite.create();
+const id=n=>String(n).padStart(8,'0')+'-4444-4444-8444-444444444444',accounts=[1,2,3,4,5].map(id),outsider=id(99),partyId=id(20),eventId='WB_20261228_HOLLOWROOT';
+const value=async(q,p=[])=>Object.values((await db.query(q,p)).rows[0]??{})[0];
+const fail=async(sql,pattern)=>{await assert.rejects(()=>db.exec(sql),pattern);await db.exec('rollback');};
+// Actual approved time constants are verified even in future CI reruns.
+assert.match(wb,/1798416000000/);assert.match(wb,/1799625600000/);assert.match(party,/2026-12-28T00:00:00Z/);
+const approvedStart=Date.parse('2026-12-28T00:00:00Z'),DAY=86400000;
+const serverNow=Date.now();const start=serverNow<approvedStart?approvedStart:Date.UTC(new Date(serverNow).getUTCFullYear(),new Date(serverNow).getUTCMonth(),new Date(serverNow).getUTCDate())+(8-new Date(serverNow).getUTCDay())%7*DAY+7*DAY;
+// Exact script when run before approved start; substitute only dates in future
+// disposable fixtures so the production no-backdate guard is never weakened.
+const wbPlanned=attest(wb.replace('1798416000000',String(start)).replace('1799625600000',String(start+14*DAY)));
+let now=start;
+const q=async(tx,sql,params=[])=>({rows:[...await tx.unsafe(sql,params)]});
+const pg=real?{query:(s,p)=>q(real.sql,s,p),transaction:work=>real.sql.begin(tx=>work({query:(s,p)=>q(tx,s,p)}))}:{query:(s,p)=>db.query(s,p),transaction:async work=>{await db.exec('begin');try{let r=await work({query:(s,p)=>db.query(s,p)});await db.exec('commit');return r;}catch(e){await db.exec('rollback');throw e;}}};
+try{
+ await db.exec(real?PARTY_EVENT_TEST_SCHEMA.replace(/^ create role .*$/m,''):PARTY_EVENT_TEST_SCHEMA);await db.exec(PARTY_EVENT_TEST_SCHEMA_LIVE);
+ for(const {sql,name} of partyEventMigrations({startFence:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
+ await db.exec(read('migrations/20261224170100_world_boss_runtime_v110.sql'));
+ await db.exec(read('migrations/20261226115540_world_boss_flexible_schedule_v116.sql'));
+ for(const accountId of [...accounts,outsider])await db.query('insert into auth.users(id) values($1)',[accountId]);
+ for(const [i,accountId] of accounts.entries()){
+  const state=wbAccountState('hollowroot',i<4?[{classId:'IRONWARDEN'},{classId:'DAWNKEEPER'}]:[{classId:'IRONWARDEN'}]);
+  const needed=new Map();for(const bundle of worldBossSupplyBundlesV112(state,'hollowroot'))for(const m of bundle.materials)needed.set(m.itemId,Math.max(needed.get(m.itemId)??0,m.quantity*3));
+  for(const [itemId,quantity] of needed)state.bank.stacks.push({itemId,quantity});
+  const c=state.character;
+  for(const ch of [c,...(state.otherCharacters??[]).map(r=>r.character)])await db.query('insert into public.characters(id,account_id,name,gold,class_id,level,xp) values($1,$2,$3,1000,$4,$5,$6)',[ch.id,accountId,'Synthetic '+i,ch.classId,ch.level,ch.xp]);
+  await db.query('insert into public.character_wallets(character_id,gold) values($1,1000)',[c.id]);
+  await db.query('insert into public.online_game_states(account_id,character_id,revision,state) values($1,$2,7,$3::jsonb)',[accountId,c.id,JSON.stringify(state)]);
+  await db.query("select private.live_mode_testers_add_v1($1,'','world_boss')",[accountId]);
+  if(i<4)await db.query("select private.live_mode_testers_add_v1($1,'','party_events')",[accountId]);
+ }
+ const leader=await value('select character_id from public.online_game_states where account_id=$1',[accounts[0]]);
+ await db.query("insert into public.parties(id,leader_account_id,leader_character_id,short_name) values($1,$2,$3,'FROST')",[partyId,accounts[0],leader]);
+ for(const a of accounts.slice(0,4))await db.query('insert into public.party_members(party_id,account_id,character_id) select $1,account_id,character_id from public.online_game_states where account_id=$2',[partyId,a]);
+ await fail(wb,/WB_MONDAY_PREFLIGHT_NOT_ATTESTED/);await fail(party,/PARTY_MONDAY_PREFLIGHT_NOT_ATTESTED/);
+ assert.equal(await value('select count(*)::int from world_boss_v110.events'),0);
+ const originalWB=await value("select current_value from public.ops_remote_config where config_key='feature.world_boss.live'");
+ await db.exec("update public.ops_remote_config set current_value=jsonb_set(current_value,'{accounts}',(current_value->'accounts')-0) where config_key='feature.world_boss.live'");
+ await fail(wbPlanned,/WB_SELECTED_COHORT_CHANGED/);
+ await db.query("update public.ops_remote_config set current_value=$1::jsonb where config_key='feature.world_boss.live'",[JSON.stringify(originalWB)]);
+ await db.exec(wbPlanned);const initial=await value('select to_jsonb(e) from world_boss_v110.events e where event_id=$1',[eventId]);
+ assert.equal(initial.boss_id,'hollowroot');assert.equal(Number(initial.starts_at_ms),start);assert.equal(Number(initial.ends_at_ms),start+14*DAY);assert.equal(initial.ends_at_ms,initial.shop_closes_at_ms);
+ assert.equal(Number(initial.world_max_hp),1480000);assert.deepEqual(initial.camp_goals,{tier1At:2,tier2At:4});assert.equal(initial.schedule_policy,'flexible_v116');
+ const wbGate=await value("select private.live_mode_gate_v1('world_boss')");assert.equal(wbGate.mode,'accounts');assert.equal(wbGate.accounts.length,5);assert.deepEqual(wbGate.testing,{refundable:true,unlimitedAttempts:false});
+ assert.equal(await value("select private.live_mode_allows_v1('world_boss',$1)",[outsider]),false);
+ await db.exec(wbPlanned);assert.deepEqual(await value('select to_jsonb(e) from world_boss_v110.events e where event_id=$1',[eventId]),initial);
+ // The actual live material-spend port and normal event donation/receipt logic
+ // run in real transactions; no simulated camp tier or bypass of tester gate.
+ const runtime=createWorldBossRuntimeV110({enabled:true,collectionOnlyShop:true,pg,chestSecret:new Uint8Array(32).fill(9),nowMs:()=>now,seed:()=> 'synthetic-only',roster:()=>async()=>{throw Error('not an attack fixture');},characterIds:async a=>worldBossCharacterIdsV112(await value('select state from public.online_game_states where account_id=$1',[a])),supplies:worldBossSuppliesPortV112,enter:enterWorldBossPortV112});
+ const request=(a,act)=>runtime.handle({accountId:a,unlimitedAttempts:wbGate.testing.unlimitedAttempts},act);
+ now=start-1;assert.equal((await request(accounts[0],{action:'donate',track:'fortifications',requestId:'before-0001'})).ok,false);
+ now=start;for(const [i,a] of accounts.slice(0,4).entries()){
+  for(const track of ['fortifications','siegecraft']){
+   const cmd={action:'donate',track,requestId:`monday-${i}-${track}`};let r=await request(a,cmd);assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.data.campLevels[track],i<1?0:i<3?1:2);
+   const replay=await request(a,cmd);assert.equal(replay.ok,true);assert.equal(replay.data.repeated,true);
+  }
+  assert.equal((await request(a,{action:'donate',track:'fieldProvisions',requestId:`third-${i}-deny`})).ok,false);
+ }
+ const after=await value('select to_jsonb(e) from world_boss_v110.events e where event_id=$1',[eventId]);
+ assert.deepEqual(after.camp_bundles,{fortifications:4,siegecraft:4,fieldProvisions:0});assert.deepEqual(after.camp_levels,{fortifications:2,siegecraft:2,fieldProvisions:0});
+ assert.equal(worldBossAttemptsLeftV108({attempts:[{},{},{}]},wbGate.testing.unlimitedAttempts),0);
+ await db.exec(wbPlanned);assert.deepEqual(await value('select to_jsonb(e) from world_boss_v110.events e where event_id=$1',[eventId]),after,'idempotent re-provision preserves actual donations');
+ now=start+14*DAY;assert.equal((await request(accounts[0],{action:'donate',track:'fieldProvisions',requestId:'expired-no-donation'})).ok,false);
+ console.log('PASS approved first Hollowroot schedule/1.48M HP/2–4 goals/normal 3 attempts, synthetic five-account restricted gate, actual eight material donations + replay, immutable idempotent provisioning/expiry');
+ // The approved Monday calendar is static. A separate disposable copy uses
+ // today's UTC date to test activation/expiry without moving any real clock.
+ const today=new Date(serverNow).toISOString().slice(0,10)+'T00:00:00Z';
+ if(serverNow<approvedStart)await fail(attest(party),/PARTY_MONDAY_ADMISSION_OUTSIDE_DAY/);
+ const rehearsal=attest(party.replace('2026-12-28T00:00:00Z',today));
+ await db.exec(rehearsal);const setting=await value('select to_jsonb(t) from private.party_event_testing_v1 t where id=1');
+ assert.equal(setting.enabled,true);assert.equal(setting.goal_speed,1);assert.equal(setting.paid_runs_per_week,1);
+ assert.equal(await value('select count(*)::int from private.party_weekly_event_instances_v2'),0,'access script never impersonates leader or provisions Party event');
+ const partyGate=await value("select private.live_mode_gate_v1('party_events')");assert.equal(partyGate.mode,'accounts');assert.equal(partyGate.accounts.length,4);assert.deepEqual(partyGate.testing,{refundable:true,unlimitedAttempts:false});
+ assert.equal(await value('select private.party_event_formation_available_v1($1)',[accounts[0]]),true);
+ assert.equal(await value('select private.party_event_formation_available_v1($1)',[outsider]),false);
+ assert.equal(await value('select private.party_event_pays_xp_v1($1)',[accounts[0]]),false,'refundable trial does not pay irreversible xp');
+ await db.exec(rehearsal);assert.deepEqual(await value('select to_jsonb(t) from private.party_event_testing_v1 t where id=1'),setting,'retry does not restart 14-day access');
+ console.log('PASS selected FROST access only, full speed/one paid refundable run, selected/nonselected gate, no timer until leader starts, exact retry preserves expiry');
+}finally{await db.close();}

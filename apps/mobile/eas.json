@@ -68,6 +68,17 @@
       },
       "node": "22.16.0"
     },
+    "party-formation-play-internal": {
+      "extends": "production",
+      "distribution": "store",
+      "android": {
+        "buildType": "app-bundle",
+        "env": {
+          "EXPO_NO_DOTENV": "1",
+          "EXPO_PUBLIC_PARTY_FORMATION_ROUTE_V1": "true"
+        }
+      }
+    },
     "staging": {
       "distribution": "internal",
       "android": {

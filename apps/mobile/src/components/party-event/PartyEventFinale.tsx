@@ -55,13 +55,13 @@ export function PartyEventFinaleCard({event,n,s,gl}:PartyEventShared&{event:Part
    <Text style={s.cardTitle}>{gl('Combat performance')}</Text>
    {contributions.map(row=>{
     const actor=recorded.get(row.accountId),member=event.members.find(candidate=>candidate.accountId===row.accountId);
-    const metrics=[{label:gl('damage'),value:row.damage},{label:gl('absorbed'),value:row.absorbedDamage},{label:gl('healing'),value:row.healing},{label:gl('shield'),value:row.shielding}];
+    const metrics=[{label:gl('damage'),value:row.damage},{label:gl('Damage taken'),value:row.damageTaken},{label:gl('healing'),value:row.healing},{label:gl('shield'),value:row.shielding},{label:gl('absorbed'),value:row.absorbedDamage},{label:gl('interrupts'),value:row.interrupts}];
     return <View key={row.accountId} style={s.lineupDetail}>
      <View style={s.between}><PartyEventClassIdentity classId={actor?.c} companionId={actor?.companionId} size={36}/>
       <View style={s.flex}><Text style={s.optionTitle}>{member?.name??names.get(row.accountId)??gl('Adventurer')}</Text><Text style={s.meta}>{gl(PARTY_EVENT_ROLE_COPY[row.role])}{actor?.companionId?' · '+partyEventCompanionName(actor.companionId):''}</Text></View>
-      <Text style={s.meta}>{n(row.interrupts)} {gl(row.interrupts===1?'interrupt':'interrupts')}</Text>
+
      </View>
-     <View style={s.contributionGrid}>{metrics.map(metric=><View key={metric.label} style={s.contributionCell}><Text style={s.label}>{metric.label}</Text><Text style={s.value}>{Number.isFinite(metric.value)?n(Math.max(0,Math.round(metric.value))):'—'}</Text></View>)}</View>
+     <View style={s.contributionGrid}>{metrics.map(metric=><View key={metric.label} style={s.contributionCell}><Text style={s.label}>{metric.label}</Text><Text style={s.value}>{typeof metric.value==='number'&&Number.isFinite(metric.value)?n(Math.max(0,Math.round(metric.value))):'—'}</Text></View>)}</View>
     </View>;})}
    <Text style={s.meta}>{gl('Absorbed damage is not total damage tanked.')}</Text>
    <Text style={s.meta}>{gl('Companion contributions are not recorded separately.')}</Text>

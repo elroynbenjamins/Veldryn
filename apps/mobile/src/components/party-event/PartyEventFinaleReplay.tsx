@@ -3,7 +3,7 @@ import {countText} from '../../i18n/context-text';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,StyleSheet,Text,View} from 'react-native';
 import {
- PARTY_EVENT_FINALE_TIERS,partyEventClock,partyFinaleReplayTiers,partyFinaleScript,partyEventReplayFormation,partyEventFormationReplay,type PartyEventInstance,type PartyFinaleReplayBeat,type PartyFinaleReplayTier,
+ PARTY_EVENT_FINALE_TIERS,partyEventClock,partyFinaleReplayTiers,partyFinaleScript,partyEventCanonicalClassId,partyEventReplayFormation,partyEventFormationReplay,type PartyEventInstance,type PartyFinaleReplayBeat,type PartyFinaleReplayTier,
 } from '../../core/party-events-live';
 import {PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY,partyEventBossMoveName} from '../../content/party-event-content';
 import {partyEventBossPortraitArt,partyEventFamilyTint,PARTY_EVENT_BANNER_INK as INK} from '../../theme/party-event-art';
@@ -86,7 +86,7 @@ function LegacyPartyEventFinaleReplay({event,visible,onClose,gl,n,encounter}:Rep
  const down=useMemo(()=>new Set(step?.kind==='tier'?[]:beats.slice(0,(step?.kind==='beat'?step.beat:beats.length-1)+1).filter(row=>row.k==='down'&&row.by).map(row=>row.by!)),[beats,step]);
  // The party as it fought this tier; an older record without it falls back to the event's members.
  const field=fight?.party?.length?fight.party:event.members.map(member=>({by:member.accountId,c:undefined as string|undefined,maxHp:0,companionId:undefined}));
- const roleFor=(member:typeof field[number])=>roles.get(member.by)??dungeonCombatAvatar(member.c)?.role;
+ const roleFor=(member:typeof field[number])=>roles.get(member.by)??dungeonCombatAvatar(partyEventCanonicalClassId(member.c))?.role;
  const formation=partyEventReplayFormation(field,roleFor);
  const memberState=(index:number,accountId:string,maxHp:number)=>{
   const share=shown?.p?.[index];

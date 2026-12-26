@@ -5,8 +5,7 @@ import {classEmblemIconArtwork} from '../../theme/class-emblem-assets';
 import {CLASS_ICON_ACCENT} from '../../content/class-icon-colors';
 import {combatCompanionDef} from '../../content/combat-companions';
 import {companionArtSource} from '../../theme/companion-art';
-import type {ClassId} from '../../core/types';
-import type {PartyEventRole} from '../../core/party-events-live';
+import {partyEventCanonicalClassId,type PartyEventRole} from '../../core/party-events-live';
 import {PARTY_EVENT_ROLE_COPY} from '../../content/party-event-content';
 import {partySigilArt} from '../../theme/party-event-art';
 import {useGameTheme} from '../../theme/ThemeContext';
@@ -16,7 +15,7 @@ import {useMemo} from 'react';
 type Shared={gl:(value:string|undefined)=>string;n:(value:number)=>string};
 type Health={hp:number;maxHp:number;hpRatio:number;downed?:boolean};
 type Feedback={text:string;color:string};
-const classKnown=(value:string|undefined):ClassId|undefined=>value&&Object.prototype.hasOwnProperty.call(CLASS_ICON_ACCENT,value)?value as ClassId:undefined;
+const classKnown=partyEventCanonicalClassId;
 export function PartyEventClassIdentity({classId,companionId,size=42}:{classId?:string;companionId?:string|null;size?:number}){
  const C=useGameTheme(),id=classKnown(classId),art=companionId?companionArtSource(companionId):undefined;
  const tint=id?readableAccent(C,CLASS_ICON_ACCENT[id]):C.lineStrong;

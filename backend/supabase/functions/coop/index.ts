@@ -62659,6 +62659,34 @@ function partyEventSnapshotSelectionV2(row) {
     companionId: row.actor.tags?.find((t) => t.startsWith("companion:"))?.slice(10) ?? null
   };
 }
+function partyEventOwnCounterSkillsV1(row) {
+  if (!row?.selection || !row.actor || row.actor.id !== row.selection.characterId) return void 0;
+  const classify = (a) => {
+    const kinds = /* @__PURE__ */ new Set();
+    for (const effect2 of a.effects) {
+      const target2 = effect2.target ?? a.target;
+      if (effect2.kind === "interrupt" && target2 === "interruptible_casting_enemy") kinds.add("interrupt");
+      if (effect2.kind === "cleanse") {
+        kinds.add("cleanse_dot");
+        if (row.actor.combatV2) kinds.add("cleanse_debuff");
+      }
+      if (effect2.kind === "shield" || effect2.kind === "buff" && effect2.tag === "damage_taken" && (effect2.value ?? 0) < 0) {
+        kinds.add("protect");
+        if (target2 === "all_allies") kinds.add("party_protect");
+      }
+      if (effect2.kind === "heal" || effect2.kind === "hot") kinds.add("heal");
+      if (effect2.kind === "debuff" && effect2.tag === "damage_done" && (effect2.value ?? 0) < 0) kinds.add("weaken");
+      if (effect2.kind === "debuff" && effect2.tag === "damage_taken" && (effect2.value ?? 0) > 0) kinds.add("expose");
+    }
+    return [...kinds];
+  };
+  const skills = row.actor.abilities.filter((a) => !a.tags?.includes("combat_companion") && !a.id.endsWith(":assist")).slice(0, 8).map((a) => {
+    const variant = a.id.match(/:v2:([012])$/);
+    return { name: a.name, kinds: classify(a), ...variant ? { variantIndex: Number(variant[1]) } : {} };
+  });
+  const companionId = row.selection.companionId, companion = row.actor.abilities.find((a) => companionId && a.id === row.actor.id + ":" + companionId + ":assist" && a.tags?.includes("combat_companion"));
+  return { skills, ...companion ? { companionKinds: classify(companion) } : {} };
+}
 async function freezeChosenPartyEventLoadoutV2(input) {
   const { accountId, state, revision, ownedIds, intent, nowMs, services } = input;
   if (!ownedIds.includes(intent.characterId) || accountCharacters(state).filter((row) => row.character.id === intent.characterId).length !== 1) return invalid();
@@ -62958,7 +62986,11 @@ function makePartyEventController(services) {
       "party_event_lineup_server_v2",
       { p_account_id: accountId, p_event_id: event.eventId }
     );
-    const byAccount = new Map(lineup.members.map((member) => [member.accountId, partyEventSnapshotSelectionV2(member.snapshot)]));
+    const byAccount = new Map(lineup.members.map((member) => {
+      const selection = partyEventSnapshotSelectionV2(member.snapshot);
+      const counterSetup = member.accountId === accountId ? partyEventOwnCounterSkillsV1(member.snapshot) : void 0;
+      return [member.accountId, selection && counterSetup ? { ...selection, counterSetup } : selection];
+    }));
     const members = event.members.map((member) => ({ ...member, selection: byAccount.get(String(member.accountId)) ?? null }));
     let loadoutOptions;
     if (event.enrolled && event.status === "active") {

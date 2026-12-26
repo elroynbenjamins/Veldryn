@@ -146,6 +146,18 @@ try{
  await ok(A,'POST','loadout',selectB(ALT,'light','UNIT_001'),candidate);
  await ok(B,'POST','loadout',selectB(CB,null,'UNIT_002'),candidate);
  assert.equal((await fromDb(formationEvent,A)).selection.skillMode,'selected');
+ // Own-only counter guidance is projected from the actual alternate selected character's frozen actor.
+ const hintedA=(await ok(A,'GET','',undefined,candidate)).event.members;
+ const ownHintA=hintedA.find(member=>member.accountId===A).selection;
+ assert.equal(ownHintA.characterId,ALT);assert.equal(ownHintA.loadoutId,'light');
+ assert.ok(ownHintA.counterSetup.skills.some(a=>a.name==='Windshot'&&a.variantIndex===0));
+ assert.ok(ownHintA.counterSetup.companionKinds.includes('weaken'));
+ assert.equal(hintedA.find(member=>member.accountId===B).selection.counterSetup,undefined);
+ const hintedB=(await ok(B,'GET','',undefined,candidate)).event.members;
+ assert.ok(hintedB.find(member=>member.accountId===B).selection.counterSetup.skills.length>0);
+ assert.equal(hintedB.find(member=>member.accountId===A).selection.counterSetup,undefined);
+ assert.equal((await fromDb(formationEvent,A)).selection.counterSetup,undefined,'presentation metadata must not change frozen snapshot');
+
  const strategy=(targetOrder,expectedRevision)=>({eventId:formationEvent,targetOrder,expectedRevision});
  assert.equal((await call(B,'POST','strategy',strategy('boss_first',1),candidate)).status,403);
  assert.equal((await ok(A,'POST','strategy',strategy('damage_first',1),candidate)).revision,2);

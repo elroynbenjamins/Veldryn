@@ -103,6 +103,28 @@ export function partyEventSnapshotSelectionV2(row:FrozenPartyBossLoadout|null|un
  return {characterId:row.characterId,name:row.actor.name,classId:row.classId,role:deriveRole(row.classId),level:row.actor.level,
   loadoutId:row.loadoutId==='current'?null:row.loadoutId,loadoutName:null,companionId:row.actor.tags?.find(t=>t.startsWith('companion:'))?.slice(10)??null};
 }
+/** Own status only; derive from the frozen actor, never the active character or mutable preset.
+ * Do not change the durable snapshot/hash or expose anyone else's saved skill choices. */
+export function partyEventOwnCounterSkillsV1(row:FrozenPartyBossLoadout|null|undefined){
+ if(!row?.selection||!row.actor||row.actor.id!==row.selection.characterId)return undefined;
+ const classify=(a:FrozenPartyBossLoadout['actor']['abilities'][number])=>{
+  const kinds=new Set<string>();
+  for(const effect of a.effects){
+   const target=effect.target??a.target;
+   if(effect.kind==='interrupt'&&target==='interruptible_casting_enemy')kinds.add('interrupt');
+   if(effect.kind==='cleanse'){kinds.add('cleanse_dot');if(row.actor.combatV2)kinds.add('cleanse_debuff');}
+   if(effect.kind==='shield'||effect.kind==='buff'&&effect.tag==='damage_taken'&&(effect.value??0)<0){kinds.add('protect');if(target==='all_allies')kinds.add('party_protect');}
+   if(effect.kind==='heal'||effect.kind==='hot')kinds.add('heal');
+   if(effect.kind==='debuff'&&effect.tag==='damage_done'&&(effect.value??0)<0)kinds.add('weaken');
+   if(effect.kind==='debuff'&&effect.tag==='damage_taken'&&(effect.value??0)>0)kinds.add('expose');
+  }
+  return [...kinds];
+ };
+ const skills=row.actor.abilities.filter(a=>!a.tags?.includes('combat_companion')&&!a.id.endsWith(':assist'))
+  .slice(0,8).map(a=>{const variant=a.id.match(/:v2:([012])$/);return {name:a.name,kinds:classify(a),...(variant?{variantIndex:Number(variant[1])}:{})};});
+ const companionId=row.selection.companionId,companion=row.actor.abilities.find(a=>companionId&&a.id===row.actor.id+':'+companionId+':assist'&&a.tags?.includes('combat_companion'));
+ return {skills,...(companion?{companionKinds:classify(companion)}:{})};
+}
 /** Explicit selection is a server-owned copy, never a mutation of either character or its ongoing mission. */
 export async function freezeChosenPartyEventLoadoutV2(input:{
  accountId:string;state:GameState;revision:number;ownedIds:readonly string[];intent:PartyEventSelectionIntentV2;

@@ -13,7 +13,7 @@ import {GameplayError,type GameplayServices} from './gameplay';
 import {encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {coopSavedSkillCompilerAvailableV2} from './coop-loadout';
 import {PARTY_EVENT_FORMATION_VERSION,isPartyEventTargetOrderV1,derivePartyEventFormationV1,revealPartyEventFormationV1,type PartyEventLockedFormationStrategyV1,type PartyEventTargetOrderV1} from '../src/server/party/weekly-party-formation-v1';
-import {freezeChosenPartyEventLoadoutV2,partyEventLoadoutOptionsV2,partyEventSnapshotSelectionV2,type PartyEventSelectionIntentV2} from './party-event-loadout-v4';
+import {freezeChosenPartyEventLoadoutV2,partyEventLoadoutOptionsV2,partyEventSnapshotSelectionV2,partyEventOwnCounterSkillsV1,type PartyEventSelectionIntentV2} from './party-event-loadout-v4';
 import {planServerPartyEvent,type TrustedPartyParticipant} from '../src/server/party/weekly-party-event-planner-v2';
 import {resolvePartyEventDayEightBoss,resolvePartyEventPathEncounter,type FrozenPartyBossLoadout,type VerifiedOrderProgress} from '../src/server/party/weekly-party-boss-v2';
 import type {WeeklyPartyDifficulty,WeeklyPartyFamily} from '../src/server/party/weekly-party-events-v2';
@@ -117,7 +117,11 @@ export function makePartyEventController(services:GameplayServices){
   if(!status.released||!event)return status;
   const lineup=await rpc<{members:{accountId:string;snapshot:FrozenPartyBossLoadout|null}[];locked:boolean}>('party_event_lineup_server_v2',
    {p_account_id:accountId,p_event_id:event.eventId});
-  const byAccount=new Map(lineup.members.map(member=>[member.accountId,partyEventSnapshotSelectionV2(member.snapshot)]));
+  const byAccount=new Map(lineup.members.map(member=>{
+   const selection=partyEventSnapshotSelectionV2(member.snapshot);
+   const counterSetup=member.accountId===accountId?partyEventOwnCounterSkillsV1(member.snapshot):undefined;
+   return [member.accountId,selection&&counterSetup?{...selection,counterSetup}:selection];
+  }));
   const members=(event.members as Row[]).map(member=>({...member,selection:byAccount.get(String(member.accountId))??null}));
   let loadoutOptions;
   if(event.enrolled&&event.status==='active'){

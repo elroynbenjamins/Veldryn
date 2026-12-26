@@ -2,12 +2,13 @@ import {useState} from 'react';
 import {Pressable,ScrollView,Text,View} from 'react-native';
 import {GameButton} from '../GameButton';
 import {GameModalSurface,GameModalHeader} from '../GameModalSurface';
-import type {PartyEventStrategy,PartyEventTargetOrder,PartyEventEnemyRole} from '../../core/party-events-live';
+import type {PartyEventStrategy,PartyEventTargetOrder,PartyEventEnemyRole,PartyEventMember,PartyEventLoadoutOptions} from '../../core/party-events-live';
+import {PartyEventCounterHints} from './PartyEventCounterHints';
 import type {PartyEventShared} from './party-event-styles';
 
 const ORDER:Readonly<Record<PartyEventTargetOrder,string>>={healers_first:'Healers first',buffers_first:'Buffers first',damage_first:'Damage dealers first',boss_first:'Boss first'};
 const ROLE:Readonly<Record<PartyEventEnemyRole,string>>={boss:'Boss',healer:'Healer',buffer:'Buffer',ranger:'Ranger',fighter:'Fighter'};
-export function PartyEventStrategyPanel({strategy,busy,onSave,s,gl,n}:PartyEventShared&{strategy:PartyEventStrategy;busy:boolean;onSave:(order:PartyEventTargetOrder,revision:number)=>Promise<boolean>}){
+export function PartyEventStrategyPanel({strategy,busy,onSave,s,gl,n,members=[],options}:PartyEventShared&{strategy:PartyEventStrategy;members?:readonly PartyEventMember[];options?:PartyEventLoadoutOptions;busy:boolean;onSave:(order:PartyEventTargetOrder,revision:number)=>Promise<boolean>}){
  const [draft,setDraft]=useState<{order:PartyEventTargetOrder;revision:number}|null>(null),[failed,setFailed]=useState(false),[details,setDetails]=useState(false);
  const editable=strategy.canEdit&&!busy;
  const stale=draft!==null&&draft.revision!==strategy.revision;
@@ -19,6 +20,7 @@ export function PartyEventStrategyPanel({strategy,busy,onSave,s,gl,n}:PartyEvent
    <View style={s.between}><Text style={[s.strong,s.flex]}>{gl(enemy.name)}</Text><Text style={s.roleTag}>{gl(ROLE[enemy.role])}</Text></View>
    {details&&enemy.clue?<Text style={s.meta}>{gl(enemy.clue)}</Text>:null}
    {enemy.abilities?.map(ability=><View key={ability.abilityId} style={s.section}><Text style={s.optionTitle}>{gl(ability.name)}</Text>{details?<Text style={s.meta}>{gl(ability.description)}</Text>:null}</View>)}
+   <PartyEventCounterHints {...{enemy,members,options,details,s,gl,n}}/>
   </View>)}
   {strategy.intel.knownEnemies.some(enemy=>enemy.clue||enemy.abilities?.length)?<GameButton compact tone="secondary" title={gl(details?'Hide enemy details':'View enemy details')} onPress={()=>setDetails(value=>!value)}/>:null}
   {strategy.intel.unknownCount>0?<Text style={s.warn}>{gl('{count} undiscovered bodyguards').replace('{count}',n(strategy.intel.unknownCount))}</Text>:null}

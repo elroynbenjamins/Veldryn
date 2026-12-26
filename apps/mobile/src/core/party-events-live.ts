@@ -22,7 +22,7 @@ export function partyEventCanonicalClassId(value:string|undefined):ClassId|undef
  return id&&['IRONWARDEN','BASTION','DREADGUARD','WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER','DAWNKEEPER','STONECALLER'].includes(id)?id as ClassId:undefined;
 }
 export type PartyEventRole='tank'|'damage'|'support';
-export interface PartyEventLoadoutSelection{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadoutId:string|null;loadoutName:string|null;companionId:string|null;skillMode?:'legacy'|'selected'|'default'}
+export interface PartyEventLoadoutSelection{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadoutId:string|null;loadoutName:string|null;companionId:string|null;skillMode?:'legacy'|'selected'|'default';counterSetup?:{skills:readonly {name:string;variantIndex?:number;kinds:readonly string[]}[];companionKinds?:readonly string[]}}
 export interface PartyEventLoadoutCharacter{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadouts:readonly {id:string;name:string}[]}
 export interface PartyEventLoadoutOptions{accountId:string;characters:readonly PartyEventLoadoutCharacter[];companions:readonly {id:string;name?:string}[];locked:boolean;skillMode?:'legacy'|'selected'|'default'}
 export interface PartyEventLoadoutRequest{eventId:string;characterId:string;loadoutId:string|null;companionId:string|null}

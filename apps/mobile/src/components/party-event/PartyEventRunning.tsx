@@ -73,7 +73,7 @@ export function PartyEventRunning({event,status,busy,over,clock,n,s,gl,language,
 
   <PartyEventLineup {...{s,gl,n}} event={event} status={status} busy={busy} over={over} onSave={onRefreshLoadout}/>
 
-  {event.strategy?.version==="party-event-formation-v1"&&event.strategy.intel?.version==="party-event-formation-v1"?<PartyEventStrategyPanel {...{s,gl,n}} strategy={event.strategy} busy={busy||over} onSave={onStrategy}/>:null}
+  {event.strategy?.version==="party-event-formation-v1"&&event.strategy.intel?.version==="party-event-formation-v1"?<PartyEventStrategyPanel {...{s,gl,n}} strategy={event.strategy} members={event.members} options={status.loadoutOptions??undefined} busy={busy||over} onSave={onStrategy}/>:null}
 
   {contracts.length&&!over?<View style={s.card}>
    <View style={s.between}><Text style={s.cardTitle}>{gl('Event goals')}</Text>

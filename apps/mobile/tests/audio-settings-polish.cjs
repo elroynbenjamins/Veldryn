@@ -44,14 +44,16 @@ test('choosing a master level while muted changes the next remembered level',()=
 test('Settings uses the single scrollable per-region Music panel',()=>{
  const component=read('src/components/MusicSettingsPanel.tsx');
  const settings=read('src/screens/SettingsScreen.tsx');
- assert.match(settings,/<MusicSettingsPanel language=\{language\}\/>/);
+ assert.match(settings,/<MusicSettingsPanel language=\{language\} textScale=\{state.settings.textScale\}\/>/);
  assert.doesNotMatch(settings,/<AudioSettingsPanel/);
  assert.match(component,/REGIONS\.map\(regionRow\)/);
  assert.match(component,/const REGIONS:readonly MusicContextId\[\]=\['asterfall','sunscar','frostmarch'\]/);
  assert.doesNotMatch(component,/const REGIONS:[^;]*\['town'/);
  assert.match(component,/const MUSIC_CHOICES=MUSIC_TRACKS;/);
  assert.match(component,/ACTIVITIES\.map\(regionRow\)/);
- assert.match(component,/minHeight:44/);
+ assert.match(component,/minHeight:48/);
+ assert.match(component,/areaHeader:\{flexDirection:'row',alignItems:'stretch',gap:4,minHeight:56\}/);
+ assert.doesNotMatch(component,/hitSlop=\{/,'Adjacent theme picker and switch targets must not overlap');
  assert.match(component,/accessibilityRole="switch"/);
  assert.match(component,/playMusicPreview\(track\?\?id\)/);
  assert.doesNotMatch(component,/<ScrollView/);

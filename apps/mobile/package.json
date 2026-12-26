@@ -60,7 +60,7 @@
     "test:skill-icon-art": "node ../../tools/generate-skill-icon-art-registry.mjs && node ../../tools/validate-skill-icon-art.mjs && node ../../tools/run-mobile-tests.mjs skill-icon-glyphs-v2",
     "test:dungeon-weekly-ui": "node tests/dungeon-weekly-quest-ui.cjs",
     "test:dungeon-social-echo-ui": "node tests/dungeon-social-echo-picker-ui.cjs",
-    "test:audio-settings": "node tests/audio-settings-polish.cjs"
+    "test:audio-settings": "node tests/audio-settings-polish.cjs && node tests/settings-dashboard-interactions.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",

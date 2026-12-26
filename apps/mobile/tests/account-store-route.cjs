@@ -26,7 +26,7 @@ assert(!app.includes("setSettingsSection('store')"),'Account no longer routes St
 assert(!settings.includes("section==='store'"),'Settings has no Store section');
 assert(!settings.includes("sectionDescription('store')"),'Settings has no Store shortcut');
 assert(!settings.includes("GooglePlayCommercePanel"),'Settings does not mount billing');
-assert(settings.includes("setSection('guide')"),'Help & Guide remains available in Settings');
+assert(read('src/components/SettingsDashboard.tsx').includes("onCategory('guide')")&&settings.includes("section==='guide'&&<GameGuidePanel"),'Help & Guide remains available in Settings');
 assert(store.includes('<GooglePlayCommercePanel state={state} onChange={onChange} online={online} onRefreshCommerce={onRefreshCommerce} onCosmeticCommerceReady={setCosmeticCommerce}/>'),'Store preserves account-scoped checkout and purchase refresh');
 assert(store.includes("onRedeemCode(normalized)"),'Store preserves promotional code redemption');
 assert(store.includes("disabled={!code.trim()||redeeming||!onRedeemCode}"),'Code redemption cannot misleadingly submit without online support');

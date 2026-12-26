@@ -244,7 +244,7 @@ console.log('PASS: reused dungeon timeline, exact cue boundary and conservative 
 
 const displaySettings=read('src/screens/SettingsScreen.tsx');
 assert.match(displaySettings,/showCombatEffectSettings=__DEV__&&process.env.EXPO_PUBLIC_COMBAT_FORMATION_V2_REVIEW==='1'/);
-assert.match(displaySettings,/showCombatEffectSettings\?<View>/);
+assert.match(displaySettings,/showCombatEffectSettings\?<SettingsGroup title=\{ui\('Visual effects'\)\}>/);
 assert.match(displaySettings,/combatEffectQuality===quality/);
 assert.match(displaySettings,/setCombatEffectQualityV2\(quality\)/);
 assert.match(displaySettings,/Reduced motion takes priority/);

@@ -27,7 +27,7 @@ ok(planner.includes('Current activity handoff')&&planner.includes('handoffTarget
 const app=read('App.tsx');
 ok(app.includes('handoffGoal:handoff.goal')&&app.includes('handoffTargetId:handoff.targetId'),'Home submits the combined queue command rather than separate mutations');
 const settings=read('src/screens/SettingsScreen.tsx');
-ok(settings.includes('Auto-travel between queued activities')&&settings.includes('disabled={!premiumRegionQueue}')&&settings.includes('autoTravelQueuedActivities:value'),'Paid queue travel has a guarded gameplay settings switch');
+ok(settings.includes('Auto-travel between queued activities')&&settings.includes('disabled={!premiumRegionQueue||savingSettings}')&&settings.includes('autoTravelQueuedActivities:value'),'Paid queue travel has a guarded gameplay settings switch');
 const popup=read('src/components/RewardPopup.tsx');
 const queue=read('src/components/ActionQueuePanel.tsx');
 ok(queue.includes('stackRows=width<480||fontScale>=1.25'),'Phone queue controls must stack below the activity details');

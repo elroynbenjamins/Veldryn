@@ -418,7 +418,7 @@ ok(quests.includes('onOpenWeeklyBoss')&&questApp.includes("monsterId:'FALLEN_KNI
 
 
 const settings=read('src/screens/SettingsScreen.tsx');
-ok(settings.includes('themeChoice:{flex:1,minWidth:0,minHeight:78'),'Theme preview cards must stay compact enough to compare all themes');
+ok(settings.includes("themeChoice:{flexGrow:1,flexBasis:'47%',minWidth:0,minHeight:60")&&read('src/components/SettingsDashboard.tsx').includes('minHeight:56'),'Theme previews and category cards use compact two-column layouts');
 ok(settings.includes('<GameButton compact title={a("Restore gameplay defaults")} tone="secondary" onPress={()=>setConfirmDefaults(true)}')&&settings.includes('onConfirm={()=>{setConfirmDefaults(false);restoreDefaults();}}'),"Settings reset-defaults action must remain secondary and compact");
 
 

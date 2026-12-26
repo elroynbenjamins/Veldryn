@@ -51576,7 +51576,7 @@ function sanitizeCombatCompanionState(state) {
     const def = combatCompanionDef(id2);
     progress[id2] = normalizeProgress(def, migrated.combatCompanionProgress[id2], legacyOwnedCompanionProgress());
   }
-  const cleanCharacter = (character) => {
+  const cleanCharacter2 = (character) => {
     if (!character) return character;
     const id2 = legacyEquippedCombatCompanionId(character), def = id2 ? combatCompanionDef(id2) : void 0;
     const valid = !!id2 && !!def && owned.includes(id2);
@@ -51586,7 +51586,7 @@ function sanitizeCombatCompanionState(state) {
   if (state.account.companionHousingMigratedV1 !== true) {
     for (const [id2, earned] of Object.entries(progress)) housing[id2] = Math.max(housing[id2] ?? 0, companionHousingEarnedTier(earned.level));
   }
-  return { ...state, character: cleanCharacter(state.character), otherCharacters: (state.otherCharacters ?? []).map((entry2) => ({ ...entry2, character: cleanCharacter(entry2.character) })), account: { ...state.account, ...migrated, unlockedCombatCompanionIds: owned, combatCompanionProgress: progress, companionHousingTiers: housing, companionHousingMigratedV1: true } };
+  return { ...state, character: cleanCharacter2(state.character), otherCharacters: (state.otherCharacters ?? []).map((entry2) => ({ ...entry2, character: cleanCharacter2(entry2.character) })), account: { ...state.account, ...migrated, unlockedCombatCompanionIds: owned, combatCompanionProgress: progress, companionHousingTiers: housing, companionHousingMigratedV1: true } };
 }
 function isCombatCompanionMastered(def, progress) {
   const requiredAscension = def.rarity === "standard" || def.rarity === "rare" ? 2 : 3;
@@ -60460,6 +60460,66 @@ function applyQueuedActivityLoadout(state, next) {
   return category ? applyBoundActivityLoadout(state, category) : state;
 }
 
+// ../apps/mobile/src/core/weekly-order-integrations-v41.ts
+function weeklyOrderIdleRuleId(order4) {
+  return `contract:${order4.id}`.slice(0, 80);
+}
+
+// ../apps/mobile/src/core/weekly-order-stop-rules.ts
+function completedWeeklyOrderRules(state, accountId = state.account.longTermAccountScopeId) {
+  const orderIds = /* @__PURE__ */ new Set(), generatedRuleIds = /* @__PURE__ */ new Set(), board = state.account.weeklyOrders;
+  if (!board || board.schemaVersion !== 41 || !Array.isArray(board.orders) || !board.accountId || accountId && board.accountId !== accountId) return { orderIds, generatedRuleIds };
+  for (const order4 of board.orders) {
+    if (!order4 || typeof order4.id !== "string" || !order4.id || order4.weekKey !== board.weekKey || !Number.isSafeInteger(order4.target) || order4.target <= 0 || !Number.isSafeInteger(order4.progress) || order4.progress < order4.target) continue;
+    orderIds.add(order4.id);
+    generatedRuleIds.add(weeklyOrderIdleRuleId(order4));
+  }
+  for (const order4 of board.orders) if (order4 && typeof order4.id === "string" && !orderIds.has(order4.id)) generatedRuleIds.delete(weeklyOrderIdleRuleId(order4));
+  return { orderIds, generatedRuleIds };
+}
+function cleanCharacter(character, complete) {
+  let removedRules = 0, removedConditions = 0;
+  const rules = Array.isArray(character.idleRulesV40) ? character.idleRulesV40 : void 0;
+  if (!complete.orderIds.size) return { character, removedRules, removedConditions, changed: false };
+  const next = (rules ?? []).flatMap((rule) => {
+    if (!rule || !Array.isArray(rule.conditions)) return [rule];
+    const conditions = rule.conditions.filter((condition) => !condition || condition.kind !== "weekly_order_progress" || !condition.targetId || !complete.orderIds.has(condition.targetId));
+    removedConditions += rule.conditions.length - conditions.length;
+    if (complete.generatedRuleIds.has(rule.id) && !conditions.length) {
+      removedRules++;
+      return [];
+    }
+    return conditions.length === rule.conditions.length ? [rule] : [{ ...rule, conditions }];
+  });
+  const active2 = character.activeIdleRuleIdV40;
+  const activeIdleRuleIdV40 = active2 && complete.generatedRuleIds.has(active2) && !next.some((rule) => rule?.id === active2) ? void 0 : active2;
+  const changed = removedRules > 0 || removedConditions > 0 || activeIdleRuleIdV40 !== active2;
+  return { character: changed ? { ...character, idleRulesV40: rules ? next : rules, activeIdleRuleIdV40 } : character, removedRules, removedConditions, changed };
+}
+function activeUncompletedIdleRule(state) {
+  const character = state.character;
+  if (!character?.activeIdleRuleIdV40) return void 0;
+  const clean2 = cleanCharacter(character, completedWeeklyOrderRules(state)).character;
+  return clean2.activeIdleRuleIdV40 && Array.isArray(clean2.idleRulesV40) ? clean2.idleRulesV40.find((rule) => rule?.id === clean2.activeIdleRuleIdV40) : void 0;
+}
+function pruneCompletedWeeklyOrderStopRules(input, accountId = input.account.longTermAccountScopeId) {
+  const complete = completedWeeklyOrderRules(input, accountId);
+  let removedRules = 0, removedConditions = 0, changed = false;
+  const clean2 = (character2) => {
+    const result = cleanCharacter(character2, complete);
+    removedRules += result.removedRules;
+    removedConditions += result.removedConditions;
+    changed ||= result.changed;
+    return result.character;
+  };
+  const character = input.character ? clean2(input.character) : input.character;
+  const otherCharacters = input.otherCharacters?.map((entry2) => {
+    const character2 = clean2(entry2.character);
+    return character2 === entry2.character ? entry2 : { ...entry2, character: character2 };
+  });
+  return { state: changed ? { ...input, character, otherCharacters } : input, changed, removedRules, removedConditions };
+}
+
 // ../apps/mobile/src/core/combat-tactics.ts
 var COMBAT_TACTIC_IDS = ["assault", "balanced", "guarded"];
 var COMBAT_TACTICS = {
@@ -61263,8 +61323,8 @@ function activityCanAdvanceCondition(state, condition) {
   return false;
 }
 function activityQueueHandoffStatus(state, nowMs = Date.now()) {
-  const queue = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state)), next = queue[0], character = state.character, activity = state.activity;
-  const rule = character?.activeIdleRuleIdV40 ? character.idleRulesV40?.find((row) => row.id === character.activeIdleRuleIdV40) : void 0;
+  const queue = normalizeActivityQueue(state.character?.activityQueue, activityQueueCapacity(state)), next = queue[0], activity = state.activity;
+  const rule = activeUncompletedIdleRule(state);
   const nonSafetyApplicable = rule?.conditions.some((condition) => condition.kind !== "food_below" && condition.kind !== "free_slots_below" && activityCanAdvanceCondition(state, condition)) ?? false;
   const completed = activity?.queueGoalCompletedAtMs !== void 0;
   const huntGoal = !completed && activity?.kind === "combat" ? activity.huntGoal : void 0;
@@ -63047,11 +63107,6 @@ function weeklyOrderCandidatesFromCurrentContent(state) {
   return [...bossHunts, ...hunts, ...gathering, ...regionalProblems];
 }
 
-// ../apps/mobile/src/core/weekly-order-integrations-v41.ts
-function weeklyOrderIdleRuleId(order4) {
-  return `contract:${order4.id}`.slice(0, 80);
-}
-
 // ../apps/mobile/src/core/adventurers-journal-v42.ts
 var TIERS = ["novice", "adventurer", "veteran", "master", "grandmaster"];
 var ladder = (category, key2, name, metricKey, targets, descriptions, title2) => targets.map((target2, index) => ({ id: `${key2}_${TIERS[index]}`, category, tier: TIERS[index], title: `${name} \u2014 ${TIERS[index][0].toUpperCase()}${TIERS[index].slice(1)}`, description: descriptions[index], metricKey, target: target2, ...index === 4 && title2 ? { rewardTitleId: title2.id } : {} }));
@@ -63306,7 +63361,7 @@ function cleanWeeklyOrderCharacter(character, activeOrderIds) {
       return keep;
     });
     const generatedContractRule = rule.id.startsWith("contract:");
-    if (generatedContractRule && !conditions.some((condition) => condition.kind === "weekly_order_progress")) {
+    if (generatedContractRule && !conditions.length) {
       removedRules++;
       return [];
     }
@@ -63317,7 +63372,10 @@ function cleanWeeklyOrderCharacter(character, activeOrderIds) {
 }
 function reconcileWeeklyOrderRollover(input, nowMs = Date.now()) {
   const board = weeklyOrderBoardForState(input, nowMs), previousWeekKey = input.account.weeklyOrders?.weekKey;
-  if (previousWeekKey === board.weekKey) return { state: input, changed: false, previousWeekKey, weekKey: board.weekKey, removedGoals: 0, removedRules: 0, removedConditions: 0 };
+  if (previousWeekKey === board.weekKey) {
+    const cleaned = pruneCompletedWeeklyOrderStopRules(input);
+    return { ...cleaned, previousWeekKey, weekKey: board.weekKey, removedGoals: 0 };
+  }
   const activeOrderIds = new Set(board.orders.map((order4) => order4.id));
   let removedGoals = 0, removedRules = 0, removedConditions = 0;
   const active2 = input.character ? cleanWeeklyOrderCharacter(input.character, activeOrderIds) : void 0;
@@ -63469,14 +63527,7 @@ function applyTrustedLongTermProgression(input, events, reward5, nowMs, options)
     }
   }
   state = { ...state, account: { ...state.account, weeklyOrders: weekly, weeklyOrderPendingRewards: pending.slice(-100), longTermMetrics: metrics, professionMasteryByAction: mastery } };
-  if (state.character) {
-    const completedRuleIds = new Set(weekly.orders.filter((o) => o.progress >= o.target).map((o) => weeklyOrderIdleRuleId(o)));
-    if (completedRuleIds.size && (state.character.idleRulesV40 ?? []).some((rule) => completedRuleIds.has(rule.id))) {
-      const idleRulesV40 = (state.character.idleRulesV40 ?? []).filter((rule) => !completedRuleIds.has(rule.id));
-      const activeIdleRuleIdV40 = idleRulesV40.some((rule) => rule.id === state.character.activeIdleRuleIdV40) ? state.character.activeIdleRuleIdV40 : void 0;
-      state = { ...state, character: { ...state.character, idleRulesV40, activeIdleRuleIdV40 } };
-    }
-  }
+  state = pruneCompletedWeeklyOrderStopRules(state, options.accountId).state;
   const cross = ensureCrossSkill(state, options.accountId), crossResult = state.character ? applyCrossSkillSnapshot(cross, state.character.id, { skillLevels: Object.fromEntries(state.skills.map((row) => [row.skillId, row.level])) }, nowMs) : { newlyUnlockedDiscoveryIds: [], grants: [] };
   const knowledge = unique([...state.account.unlockedKnowledgeIds ?? [], ...crossResult.grants.map((row) => row.reward.ref)]);
   const collections = ensureCollectionSets(state, options.accountId), collectionResult = applyCollectionSetSnapshot(collections, collectionOwnershipSnapshotFromGameState(state), nowMs);
@@ -64960,6 +65011,7 @@ function settleOutOfCombatRecovery(state, nowMs) {
   return { ...state, character: { ...state.character, currentHp: nextHp }, outOfCombatSinceMs: nextHp >= maxHp ? void 0 : since + ticks * OUT_OF_COMBAT_REGEN_INTERVAL_MS, outOfCombatRegenRemainder: nextHp >= maxHp ? void 0 : units - gained * 100 };
 }
 function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntGoalId = "open", soloTree) {
+  state = pruneCompletedWeeklyOrderStopRules(state).state;
   state = settleOutOfCombatRecovery(finishClassDrills(state, nowMs), nowMs);
   if (!state.character) throw new Error("Create a character first");
   const m = MONSTERS.find((x) => x.id === monsterId);
@@ -66162,9 +66214,7 @@ function previewStandardActivityRewardWithSupplies(state, effectiveNowMs, rateRe
   return state.character && state.activity?.kind === "combat" ? { ...result, reward: clampClassSkillReward(state.character, result.reward) } : result;
 }
 function activeIdleRuleForState(state) {
-  const character = state.character;
-  if (!character?.activeIdleRuleIdV40) return void 0;
-  let rule = character.idleRulesV40?.find((rule2) => rule2.id === character.activeIdleRuleIdV40);
+  let rule = activeUncompletedIdleRule(state);
   if (rule && state.activity?.queueManaged && state.activity.kind !== "combat") rule = { ...rule, stopIfOutOfFood: false, conditions: rule.conditions.filter((row) => row.kind !== "food_below") };
   if (rule && (state.activity?.queueGoal || state.activity?.queueGoalCompletedAtMs !== void 0)) return { ...rule, conditions: rule.conditions.filter((row) => row.kind === "food_below" || row.kind === "free_slots_below") };
   if (rule && state.activity?.queueManaged) return { ...rule, conditions: rule.conditions.filter((row) => row.kind === "food_below" || row.kind === "free_slots_below" || activityCanAdvanceCondition(state, row)) };
@@ -66702,7 +66752,7 @@ function settleGuardHuntCandidateV2(state, nowMs, boundaryReview, soloTree) {
   if (!a || a.kind !== "combat" || marker?.engine !== "guard-checkpoint-review-v1") throw Error("guard_checkpoint_receipt");
   const end = Math.min(Math.max(a.lastClaimAtMs, nowMs), a.lastClaimAtMs + offlineCapSeconds(state) * 1e3);
   const previous = restoreGuardHuntCheckpointReviewV2(state, marker.checkpoint);
-  const window = a.huntGoal || a.queueGoal || a.queueManaged || state.character?.activeIdleRuleIdV40 || state.character?.activityQueue?.length ? idleRuleSettlementWindow(state, end, void 0, (time) => previewGuardHuntSessionReviewV2(state, time, previous).supply) : void 0;
+  const window = a.huntGoal || a.queueGoal || a.queueManaged || activeUncompletedIdleRule(state) || state.character?.activityQueue?.length ? idleRuleSettlementWindow(state, end, void 0, (time) => previewGuardHuntSessionReviewV2(state, time, previous).supply) : void 0;
   const result = settleGuardHuntCheckpointReviewV2(state, window?.settleAtMs ?? end, marker.checkpoint, window, boundaryReview, soloTree);
   let next = result.state;
   if (result.checkpoint) {
@@ -67009,6 +67059,7 @@ function claimOverflowToBank(state) {
 }
 function startGathering(state, targetId, nowMs) {
   if (HERB_NODES.some((x) => x.id === targetId)) return startHerbalism(state, targetId, nowMs);
+  state = pruneCompletedWeeklyOrderStopRules(state).state;
   state = settleOutOfCombatRecovery(finishClassDrills(state, nowMs), nowMs);
   const g = GATHERING.find((x) => x.id === targetId);
   if (!g) throw new Error("Unknown gathering target");
@@ -67021,6 +67072,7 @@ function startGathering(state, targetId, nowMs) {
   return { ...state, outOfCombatSinceMs: state.activity?.kind === "combat" ? nowMs : state.outOfCombatSinceMs ?? nowMs, outOfCombatRegenRemainder: state.activity?.kind === "combat" ? void 0 : state.outOfCombatRegenRemainder, character: state.character ? { ...state.character, activityQueuePausedReason: void 0 } : null, activity: { explorationGatheringLevel: nextExplorationGatheringLevel(state), earlyPaceTimeScale: earlyActionTimeScale(skill2.level), skillAffinity: captureSkillAffinity(state, g.skillId), kind: g.skillId, targetId, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(targetId, nowMs) } };
 }
 function startHerbalism(state, targetId, nowMs) {
+  state = pruneCompletedWeeklyOrderStopRules(state).state;
   state = settleOutOfCombatRecovery(finishClassDrills(state, nowMs), nowMs);
   const g = HERB_NODES.find((x) => x.id === targetId);
   if (!g) throw new Error("Unknown herbalism node");
@@ -70741,6 +70793,7 @@ function executeGameCommand(previous, value, now, options = {}) {
   const command = validateGameCommand(value), a = command.args ?? {}, activity = previous.activity, contributions = [];
   let state = ensurePersonalSeasonalState(snapshotEarnedLegacySeasonalClaims(structuredClone(previous), now)), reward5, message, won, storyBossBattle, upgrade, forgeResults;
   if (!Number.isSafeInteger(now) || now < previous.createdAtMs) throw new Error("invalid_server_clock");
+  state = pruneCompletedWeeklyOrderStopRules(state, options.accountId ?? state.account.longTermAccountScopeId).state;
   const rolloutSettle = settleCompanionExpeditionsForRollout(state, now);
   state = rolloutSettle.state;
   if (command.type === "companion_assignment_claim" && (state.account.companionRolloutSettledIds ?? []).includes(String(a.id))) return { state, activity, message: void 0, contributions: [] };
@@ -71530,6 +71583,7 @@ function executeGameCommand(previous, value, now, options = {}) {
     default:
       throw new Error("invalid_command");
   }
+  state = pruneCompletedWeeklyOrderStopRules(state, options.accountId ?? state.account.longTermAccountScopeId).state;
   state = recoverOrphanedFaithPractice(state, now);
   if (companionMetricBefore) state = recordCompanionCommandMetrics(state, command.type, companionMetricBefore);
   state = reconcileAccountProfileIcon(recordAccountProgress(reconcileAccountCollections(refreshCompanions(migrateGemPouch(state), now))));
@@ -74954,6 +75008,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
         state = applySettledIronwoodStoryReview(state, accountId, evidence);
       }
       state.account.longTermAccountScopeId = accountId;
+      state = pruneCompletedWeeklyOrderStopRules(state, accountId).state;
       if (!adminQa && loaded.state && state.character && loaded.characterId === state.character.id && accountExplorationProgress(state) && state.quests.some((q2) => q2.questId === "QST_003" && (q2.status === "active" || q2.status === "locked"))) state = refreshQuests(state);
       state.account.guildMember = loaded.guildMember;
       const previousEvent = state.account.liveEvent;

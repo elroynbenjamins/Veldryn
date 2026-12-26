@@ -1,6 +1,7 @@
 import {accountExplorationProgress} from './account-exploration-progress';
 import type {ActivityQueueGoal,GameState,GatheringSkillId,QueuedActivity} from './types';
 import type {IdleStopCondition} from './idle-rules-v40';
+import {activeUncompletedIdleRule} from './weekly-order-stop-rules';
 import {GATHERING,RECIPES} from '../content/skills';
 import {HERB_NODES} from '../content/herbalism';
 import {MONSTERS} from '../content/monsters';
@@ -403,8 +404,8 @@ export function activityCanAdvanceCondition(state:GameState,condition:IdleStopCo
  return false;
 }
 export function activityQueueHandoffStatus(state:GameState,nowMs=Date.now()):ActivityQueueHandoffStatus{
- const queue=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)),next=queue[0],character=state.character,activity=state.activity;
- const rule=character?.activeIdleRuleIdV40?character.idleRulesV40?.find(row=>row.id===character.activeIdleRuleIdV40):undefined;
+ const queue=normalizeActivityQueue(state.character?.activityQueue,activityQueueCapacity(state)),next=queue[0],activity=state.activity;
+ const rule=activeUncompletedIdleRule(state);
  const nonSafetyApplicable=rule?.conditions.some(condition=>condition.kind!=='food_below'&&condition.kind!=='free_slots_below'&&activityCanAdvanceCondition(state,condition))??false;
  const completed=activity?.queueGoalCompletedAtMs!==undefined;
  const huntGoal=!completed&&activity?.kind==='combat'?activity.huntGoal:undefined;

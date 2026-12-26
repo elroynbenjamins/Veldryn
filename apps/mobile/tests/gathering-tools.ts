@@ -5,7 +5,7 @@ import {craftRecipe,createCharacter,equipGatheringTool,unequipGatheringTool,GATH
 import {equippedGatheringTools,gatheringPacing,gatheringToolTimeMultiplier} from '../src/core/gathering-tools';
 import {activityCycleSeconds} from '../src/core/dashboard';
 import {executeGameCommand} from '../src/core/game-commands';
-import {totalXpAtLevel} from '../src/core/progression';
+import {gatheringTotalXpAtLevel,skillLevelFromXp,totalXpAtLevel} from '../src/core/progression';
 import {MONSTERS} from '../src/content/monsters';
 import {FROSTMARCH_CHAPTER_ZONE_NAMES} from '../src/content/world-chapters';
 
@@ -230,5 +230,24 @@ ok(changedWhileActive.character?.herbalismMethodId==='careful','Changing Herbali
 ok(changedWhileActive.activity?.herbalismMethodId==='quick','Active Herbalism session must keep its snapshotted method after preference changes');
 let lockedMethodBlocked=false;try{executeGameCommand(createCharacter(newGame(0),'IRONWARDEN','Low Herbalist'),{type:'herbalism_method',args:{method:'careful'}},0)}catch{lockedMethodBlocked=true}
 ok(lockedMethodBlocked,'Careful Harvest must remain level-gated');
+
+// Gathering skills use their own XP curve. The general curve ends at gathering level 72, so capping there
+// stopped all gathering XP long before level 100.
+for(const [skillId,targetId] of [['mining','GREENFIELDS_COPPER_OUTCROP'],['woodcutting',GATHERING.find(entry=>entry.skillId==='woodcutting')!.id],['fishing',GATHERING.find(entry=>entry.skillId==='fishing')!.id],['herbalism',HERB_NODES[0].id]] as const){
+  const base=createCharacter(newGame(0),'IRONWARDEN','Veteran Gatherer');
+  const claimFrom=(xp:number)=>{
+    const veteran={...base,skills:base.skills.map(row=>row.skillId===skillId?{...row,xp,level:skillLevelFromXp(skillId,xp)}:row)};
+    const claimed=executeGameCommand(startGathering(veteran,targetId,0),{type:'claim'},4*3600000).state;
+    return claimed.skills.find(row=>row.skillId===skillId)!;
+  };
+  const oldCap=totalXpAtLevel(100),cap=gatheringTotalXpAtLevel(100);
+  ok(skillLevelFromXp(skillId,oldCap)<100&&oldCap<cap,'The general cap must sit below gathering level 100');
+  const normal=claimFrom(oldCap-1000000).xp-(oldCap-1000000);
+  ok(normal>0,skillId+' must earn XP in an ordinary session');
+  for(const xp of [oldCap-10,oldCap,oldCap+150000])ok(claimFrom(xp).xp>=xp+normal,skillId+' must keep earning XP past '+xp);
+  const finished=claimFrom(cap-1);
+  ok(finished.xp===cap&&finished.level===100,skillId+' must stop exactly at level 100');
+  ok(claimFrom(cap+50).xp===cap+50,skillId+' XP already above the cap must be kept');
+}
 
 console.log('Gathering tool progression tests passed.');

@@ -66156,7 +66156,7 @@ function previewStandardActivityRewardRaw(state, effectiveNowMs, rateReview, tal
     const skill2 = state.skills.find((x) => x.skillId === g.skillId);
     const xpKey = affinityXpRemainderKey(state.character.id, g.skillId);
     const toolXpMultiplier = tools?.skillXpMultiplier ?? gatheringToolSkillXpMultiplier(state, g.skillId);
-    const gain = settleAffinitySkillXp(actions * g.xp * effect2.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery.xp * affinity.xpMultiplier * seasonalXpMultiplier * gear.xpMultiplier * toolXpMultiplier, state.rewardRemainders?.[xpKey], totalXpAtLevel(100) - (skill2?.xp ?? 0));
+    const gain = settleAffinitySkillXp(actions * g.xp * effect2.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery.xp * affinity.xpMultiplier * seasonalXpMultiplier * gear.xpMultiplier * toolXpMultiplier, state.rewardRemainders?.[xpKey], skillTotalXpAtLevel(g.skillId, 100) - (skill2?.xp ?? 0));
     const xp = gain.xp;
     const supplyXpBase = actions * g.xp * effect2.xpMultiplier * (method?.xpMultiplier ?? 1) * multipliers.skillXpMultiplier * mastery.xp * affinity.xpMultiplier * seasonalActionXpAverage(state, timeline.encounters.map((row) => ({ ...row, candy: false })), "skill") * gear.xpMultiplier * toolXpMultiplier;
     const items = quantity2 ? [{ itemId: g.itemId, quantity: quantity2 }] : [];
@@ -71847,6 +71847,26 @@ async function buildRemembranceFestivalView(input) {
   return { accountId, year: 2026, phase, serverNowMs: context.serverNowMs, claimsEndAtMs: REMEMBRANCE_2026.claimsEndAtMs, remaining, offers, chronicle };
 }
 
+// ../apps/mobile/src/core/app-release-policy.ts
+function compareVersions(a, b) {
+  const parts = (s) => s.trim().split(".").map((part) => Number.parseInt(part.replace(/\D.*$/, ""), 10) || 0);
+  const left = parts(a), right = parts(b);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference) return difference > 0 ? 1 : -1;
+  }
+  return 0;
+}
+function requiredAppVersion(policy, now = Date.now()) {
+  return policy.forceAfterMs !== void 0 && now >= policy.forceAfterMs && compareVersions(policy.latestVersion, policy.minimumVersion) > 0 ? policy.latestVersion : policy.minimumVersion;
+}
+function appPolicyFromRow(data) {
+  if (![data.latest_version, data.minimum_version].every((value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value))) throw new Error("invalid_release_policy");
+  const forceAfterMs = data.force_after ? Date.parse(String(data.force_after)) : void 0;
+  if (forceAfterMs !== void 0 && !Number.isFinite(forceAfterMs)) throw new Error("invalid_release_policy");
+  return { latestVersion: String(data.latest_version), minimumVersion: String(data.minimum_version), forceAfterMs, title: String(data.title ?? data.update_title ?? "VELDRYN has been updated"), message: String(data.message ?? data.update_message ?? "This version is no longer supported. Update to continue your adventure."), maintenanceMode: data.maintenance_mode === true, maintenanceMessage: String(data.maintenance_message ?? "VELDRYN is temporarily unavailable while maintenance is completed.") };
+}
+
 // src/server/combat/skill-selection-contract.ts
 var record2 = (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 var id = (v) => typeof v === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(v) && !["constructor", "prototype", "__proto__"].includes(v);
@@ -74792,7 +74812,7 @@ function compileGameplaySkillSelectionV2(classId, level, raw2) {
   if (!validation.valid) return fail("skill_selection_" + validation.issues.map((x) => x.code).join(","));
   return selected2;
 }
-function compileGameplayCompactSkillsV2(classId, level, raw2) {
+function compileGameplayCompactSkillsV2(classId, level, raw2, options = {}) {
   level = skillUnlockLevelV2(level);
   const selected2 = compileGameplaySkillSelectionV2(classId, level, raw2);
   const baseline = launchPlayer(CLASS_NAMES_V2[classId], level);
@@ -74838,7 +74858,7 @@ function compileGameplayCompactSkillsV2(classId, level, raw2) {
   const b = baseline.stats, s = actor.stats;
   const statBonus = { hp: s.maxHp / b.maxHp - 1, attack: s.attackPower / b.attackPower - 1, defense: s.defense / b.defense - 1, healing: s.healingPower / b.healingPower - 1, accuracy: (s.accuracy - b.accuracy) / 1400, speed: s.haste - b.haste + (s.evasion - b.evasion) / 1400, critChance: s.critChance - b.critChance, critMultiplier: s.critMultiplier - b.critMultiplier };
   const resource = actor.combatV2.resource;
-  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support } : {}, ...support.length || direct.some((s2) => s2.selfShieldCoeff) ? { timedSupport: true } : {}, ...classId === "DAWNKEEPER" && support.some((s2) => s2.name === "Dawn Mend") ? { dawnMendHuntTimeline: true } : {}, statBonus, resource: actor.combatV2.resource, timedSupportModifiers: true, ...["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(classId) ? { offenseCapstoneTimeline: true } : {}, ...classId === "IRONWARDEN" ? { guardTauntTimeline: true } : {}, ...classId === "DREADGUARD" ? { dreadStoryTimeline: true } : {}, ...classId === "BASTION" ? { bastionStoryTimeline: true } : {}, ...["DAWNKEEPER", "STONECALLER"].includes(classId) ? { supportStoryTimeline: true } : {}, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true, knifeTalentTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
+  return assertCompactSkillsV2({ version: COMPACT_SKILL_VERSION_V2, classId, direct, ...support.length ? { support } : {}, ...support.length || direct.some((s2) => s2.selfShieldCoeff) ? { timedSupport: true } : {}, ...options.dawnMendHunt !== false && classId === "DAWNKEEPER" && support.some((s2) => s2.name === "Dawn Mend") ? { dawnMendHuntTimeline: true } : {}, statBonus, resource: actor.combatV2.resource, timedSupportModifiers: true, ...["WAYFINDER", "HEXWEAVER", "RAVAGER"].includes(classId) ? { offenseCapstoneTimeline: true } : {}, ...classId === "IRONWARDEN" ? { guardTauntTimeline: true } : {}, ...classId === "DREADGUARD" ? { dreadStoryTimeline: true } : {}, ...classId === "BASTION" ? { bastionStoryTimeline: true } : {}, ...["DAWNKEEPER", "STONECALLER"].includes(classId) ? { supportStoryTimeline: true } : {}, ...classId === "KNIFE_DANCER" ? { rhythmEvadeTimeline: true, knifeTalentTimeline: true } : {}, passiveRanks: Object.fromEntries(Object.entries(actor.combatV2.passiveRanks ?? {}).filter(([id2]) => !compactStaticTalentV2(classId, id2))), ...actor.combatV2.capstoneId ? { capstoneId: actor.combatV2.capstoneId } : {}, selectedIds: actor.abilities.map((a) => a.id), unresolved }, classId);
 }
 function gameplayCompactSkillCompilerAvailableV2() {
   return CLASSES.every((c) => Object.hasOwn(CLASS_NAMES_V2, c.id)) && CLASSES.length === 9;
@@ -74920,6 +74940,10 @@ reportHuntRepairsV2((reason) => {
   huntRepairLoggedAt.set(reason, now);
   console.warn("gameplay_hunt_value_repaired", { reason });
 });
+var readsDawnMendHuntV1 = (request) => {
+  const version = request.headers.get("x-app-version") ?? "";
+  return /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version) && compareVersions(version, "2.0.7") >= 0;
+};
 function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
   const accountId = await services2.authenticate(token);
   return accountId ? { accountId, adminQa: false } : null;
@@ -75163,7 +75187,7 @@ function gameplayHandler(services2, authenticatePlayer2 = async (token) => {
           failureStage = "combat_tree_read";
           const saved = await readGameplayTreeV2(services2.rpc, accountId, state, loaded.version, compactEnabled && (explicitCombat || queuedCombat || storyBossActive));
           failureStage = "combat_tree_compile";
-          const compactSkills = compactEnabled && saved?.skills ? compileGameplayCompactSkillsV2(state.character.classId, state.character.level, saved.skills) : void 0;
+          const compactSkills = compactEnabled && saved?.skills ? compileGameplayCompactSkillsV2(state.character.classId, state.character.level, saved.skills, { dawnMendHunt: readsDawnMendHuntV1(request) }) : void 0;
           const projection2 = saved ? { ...saved, ...compactSkills ? { compactSkills } : {} } : void 0;
           if (needsSolo && projection2) soloTree = { activeFromMs: services2.soloStatTreeAuthorityFromMs, projection: projection2, ...needsLiveStatRefresh ? { liveStatRefresh: true } : {}, ...(command.type === "start" && command.args?.kind === "combat" || queuedCombat) && compactEnabled && services2.guardCheckpointReviewAccountId === accountId ? { guardCheckpointReview: true } : {} };
           if (storyBossActive && projection2) storyBossTree = { activeFromMs: services2.statTreeAuthorityFromMs, projection: projection2 };
@@ -75410,26 +75434,6 @@ function supportStopAllHandler(services2, serviceKey2, enabled) {
     }, job);
     return json2(result, result.status === "interrupted" ? 409 : 200);
   };
-}
-
-// ../apps/mobile/src/core/app-release-policy.ts
-function compareVersions(a, b) {
-  const parts = (s) => s.trim().split(".").map((part) => Number.parseInt(part.replace(/\D.*$/, ""), 10) || 0);
-  const left = parts(a), right = parts(b);
-  for (let i = 0; i < Math.max(left.length, right.length); i++) {
-    const difference = (left[i] ?? 0) - (right[i] ?? 0);
-    if (difference) return difference > 0 ? 1 : -1;
-  }
-  return 0;
-}
-function requiredAppVersion(policy, now = Date.now()) {
-  return policy.forceAfterMs !== void 0 && now >= policy.forceAfterMs && compareVersions(policy.latestVersion, policy.minimumVersion) > 0 ? policy.latestVersion : policy.minimumVersion;
-}
-function appPolicyFromRow(data) {
-  if (![data.latest_version, data.minimum_version].every((value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value))) throw new Error("invalid_release_policy");
-  const forceAfterMs = data.force_after ? Date.parse(String(data.force_after)) : void 0;
-  if (forceAfterMs !== void 0 && !Number.isFinite(forceAfterMs)) throw new Error("invalid_release_policy");
-  return { latestVersion: String(data.latest_version), minimumVersion: String(data.minimum_version), forceAfterMs, title: String(data.title ?? data.update_title ?? "VELDRYN has been updated"), message: String(data.message ?? data.update_message ?? "This version is no longer supported. Update to continue your adventure."), maintenanceMode: data.maintenance_mode === true, maintenanceMessage: String(data.maintenance_message ?? "VELDRYN is temporarily unavailable while maintenance is completed.") };
 }
 
 // online/release-gate.ts

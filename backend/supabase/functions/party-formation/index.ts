@@ -59644,6 +59644,26 @@ var CHRONICLE_SNAPSHOT_KEYS = ["charactersOwned", "highestCombatLevel", "petsOwn
 var metricKeys = /* @__PURE__ */ new Set(["monstersDefeated", "foodEaten", "oreMined", "woodCollected", "fishCaught", "herbsGathered", "itemsCrafted", "professionActions", "estimatedOnlineSeconds", "activitySeconds", "activeDays", "recordedActiveDays", "longestActiveStreak", "charactersCreated", "craftingActions", "scoutingClaims", "explorationRoutesCompleted", "explorationSurveysCompleted", "companionMissionsCompleted", "companionTrainingCompleted", "dungeonCompletions", ...CHRONICLE_DURATION_KEYS, ...CHRONICLE_SNAPSHOT_KEYS]);
 var snapshotKeys = new Set(CHRONICLE_SNAPSHOT_KEYS);
 
+// ../apps/mobile/src/core/app-release-policy.ts
+function compareVersions(a, b) {
+  const parts = (s2) => s2.trim().split(".").map((part) => Number.parseInt(part.replace(/\D.*$/, ""), 10) || 0);
+  const left = parts(a), right = parts(b);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference) return difference > 0 ? 1 : -1;
+  }
+  return 0;
+}
+function requiredAppVersion(policy2, now = Date.now()) {
+  return policy2.forceAfterMs !== void 0 && now >= policy2.forceAfterMs && compareVersions(policy2.latestVersion, policy2.minimumVersion) > 0 ? policy2.latestVersion : policy2.minimumVersion;
+}
+function appPolicyFromRow(data) {
+  if (![data.latest_version, data.minimum_version].every((value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value))) throw new Error("invalid_release_policy");
+  const forceAfterMs = data.force_after ? Date.parse(String(data.force_after)) : void 0;
+  if (forceAfterMs !== void 0 && !Number.isFinite(forceAfterMs)) throw new Error("invalid_release_policy");
+  return { latestVersion: String(data.latest_version), minimumVersion: String(data.minimum_version), forceAfterMs, title: String(data.title ?? data.update_title ?? "VELDRYN has been updated"), message: String(data.message ?? data.update_message ?? "This version is no longer supported. Update to continue your adventure."), maintenanceMode: data.maintenance_mode === true, maintenanceMessage: String(data.maintenance_message ?? "VELDRYN is temporarily unavailable while maintenance is completed.") };
+}
+
 // src/server/combat/skill-selection-contract.ts
 var record = (v) => !!v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 var id2 = (v) => typeof v === "string" && /^[A-Za-z0-9_:-]{1,128}$/.test(v) && !["constructor", "prototype", "__proto__"].includes(v);
@@ -65441,7 +65461,7 @@ async function routePartyEvent(controller, accountId, request, path, json3) {
 // online/party-formation-production.ts
 var PARTY_FORMATION_ROUTE_VERSION = "party-formation-route-v1";
 var PARTY_FORMATION_PRODUCTION_ORIGIN = "https://nyjwigipamnvpdvpauuv.supabase.co";
-var partyFormationProductionHost = (host) => host === new URL(PARTY_FORMATION_PRODUCTION_ORIGIN).host || host === "edge-runtime.supabase.com";
+var partyFormationProductionHost = (host) => host === new URL(PARTY_FORMATION_PRODUCTION_ORIGIN).host || /^(?:[a-z0-9-]+\.)?edge-runtime\.supabase\.com$/.test(host);
 var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var routes = /^(?:\/functions\/v1)?\/party-formation\/v1\/(capability|status|start|loadout|strategy|test)$/;
 var partyFormationProductionPath = (path) => routes.exec(path)?.[1];
@@ -65556,26 +65576,6 @@ function partyFormationProductionHandler(services, enabled2, testControlsEnabled
       return status === null ? json({ error: "party_formation_unavailable" }, 503) : json({ error: message.toLowerCase() }, status);
     }
   };
-}
-
-// ../apps/mobile/src/core/app-release-policy.ts
-function compareVersions(a, b) {
-  const parts = (s2) => s2.trim().split(".").map((part) => Number.parseInt(part.replace(/\D.*$/, ""), 10) || 0);
-  const left = parts(a), right = parts(b);
-  for (let i = 0; i < Math.max(left.length, right.length); i++) {
-    const difference = (left[i] ?? 0) - (right[i] ?? 0);
-    if (difference) return difference > 0 ? 1 : -1;
-  }
-  return 0;
-}
-function requiredAppVersion(policy2, now = Date.now()) {
-  return policy2.forceAfterMs !== void 0 && now >= policy2.forceAfterMs && compareVersions(policy2.latestVersion, policy2.minimumVersion) > 0 ? policy2.latestVersion : policy2.minimumVersion;
-}
-function appPolicyFromRow(data) {
-  if (![data.latest_version, data.minimum_version].every((value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value))) throw new Error("invalid_release_policy");
-  const forceAfterMs = data.force_after ? Date.parse(String(data.force_after)) : void 0;
-  if (forceAfterMs !== void 0 && !Number.isFinite(forceAfterMs)) throw new Error("invalid_release_policy");
-  return { latestVersion: String(data.latest_version), minimumVersion: String(data.minimum_version), forceAfterMs, title: String(data.title ?? data.update_title ?? "VELDRYN has been updated"), message: String(data.message ?? data.update_message ?? "This version is no longer supported. Update to continue your adventure."), maintenanceMode: data.maintenance_mode === true, maintenanceMessage: String(data.maintenance_message ?? "VELDRYN is temporarily unavailable while maintenance is completed.") };
 }
 
 // online/release-gate.ts

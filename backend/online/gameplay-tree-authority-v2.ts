@@ -64,8 +64,10 @@ export function compileGameplaySkillSelectionV2(classId:ClassId,level:number,raw
 }
 /** Compile from the canonical server catalog, not client-provided coefficients.
  * The server compiler remains the source of truth; the compact profile carries
- * only validated authored data into the deterministic local hunt loop. */
-export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:unknown):CompactSkillProfileV2{
+ * only validated authored data into the deterministic local hunt loop.
+ * `dawnMendHunt:false` withholds the timed Dawn Mend from ordinary hunts. Apps before 2.0.7
+ * cannot read its saved cooldown and replace the whole game with their recovery screen. */
+export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:unknown,options:{dawnMendHunt?:boolean}={}):CompactSkillProfileV2{
  level=skillUnlockLevelV2(level);
  const selected=compileGameplaySkillSelectionV2(classId,level,raw);
  const baseline=launchPlayer(CLASS_NAMES_V2[classId],level);
@@ -117,7 +119,7 @@ export function compileGameplayCompactSkillsV2(classId:ClassId,level:number,raw:
  // Explicitly record the remaining split-lane hunt limitation rather than
  // pretending mixed incoming/outgoing class resources already have parity.
  const resource=actor.combatV2!.resource;
- return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support}:{}),...(support.length||direct.some(s=>s.selfShieldCoeff)?{timedSupport:true as const}:{}),...(classId==='DAWNKEEPER'&&support.some(s=>s.name==='Dawn Mend')?{dawnMendHuntTimeline:true as const}:{}),statBonus,resource:actor.combatV2!.resource,timedSupportModifiers:true,...(['WAYFINDER','HEXWEAVER','RAVAGER'].includes(classId)?{offenseCapstoneTimeline:true as const}:{}),...(classId==='IRONWARDEN'?{guardTauntTimeline:true as const}:{}),...(classId==='DREADGUARD'?{dreadStoryTimeline:true as const}:{}),...(classId==='BASTION'?{bastionStoryTimeline:true as const}:{}),...(['DAWNKEEPER','STONECALLER'].includes(classId)?{supportStoryTimeline:true as const}:{}),...(classId==='KNIFE_DANCER'?{rhythmEvadeTimeline:true as const,knifeTalentTimeline:true as const}:{}),passiveRanks:Object.fromEntries(Object.entries(actor.combatV2!.passiveRanks??{}).filter(([id])=>!compactStaticTalentV2(classId,id))),...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
+ return assertCompactSkillsV2({version:COMPACT_SKILL_VERSION_V2,classId,direct,...(support.length?{support}:{}),...(support.length||direct.some(s=>s.selfShieldCoeff)?{timedSupport:true as const}:{}),...(options.dawnMendHunt!==false&&classId==='DAWNKEEPER'&&support.some(s=>s.name==='Dawn Mend')?{dawnMendHuntTimeline:true as const}:{}),statBonus,resource:actor.combatV2!.resource,timedSupportModifiers:true,...(['WAYFINDER','HEXWEAVER','RAVAGER'].includes(classId)?{offenseCapstoneTimeline:true as const}:{}),...(classId==='IRONWARDEN'?{guardTauntTimeline:true as const}:{}),...(classId==='DREADGUARD'?{dreadStoryTimeline:true as const}:{}),...(classId==='BASTION'?{bastionStoryTimeline:true as const}:{}),...(['DAWNKEEPER','STONECALLER'].includes(classId)?{supportStoryTimeline:true as const}:{}),...(classId==='KNIFE_DANCER'?{rhythmEvadeTimeline:true as const,knifeTalentTimeline:true as const}:{}),passiveRanks:Object.fromEntries(Object.entries(actor.combatV2!.passiveRanks??{}).filter(([id])=>!compactStaticTalentV2(classId,id))),...(actor.combatV2!.capstoneId?{capstoneId:actor.combatV2!.capstoneId}:{}),selectedIds:actor.abilities.map(a=>a.id),unresolved},classId);
 }
 /** The legacy Edge isolation plugin intentionally exports an empty class
  * catalogue. Never call a throwing compiler shim merely because an old

@@ -47,7 +47,7 @@ import {commitMealActivityTime,mealSpeedFactor,retimeReservedMealCraft} from './
 import {activeDungeonCandyBonus,tickDungeonCandy} from './dungeon-candy';
 import {autoEatFoodOrder,advanceAutoEatFoodSelection,queuedFoodQuantity} from './food-queue';
 export {setAutoEatFoodQueue} from './food-queue';
-import {characterLevelFromXp,characterTotalXpAtLevel,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,gatheringLevelFromXp,totalXpAtLevel,gatheringTotalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
+import {characterLevelFromXp,characterTotalXpAtLevel,legacyCharacterLevelFromXp,rebasedCombatLevelFromLegacyLevel,levelFromXp,gatheringLevelFromXp,totalXpAtLevel,gatheringTotalXpAtLevel,skillTotalXpAtLevel,classCombatSkillLevelFromXp} from './progression';
 import {random01} from './rng';
 import {characterNameError,normalizeCharacterName} from './character-creation';
 import {noviceItemId,noviceSetFor} from '../content/novice-sets';
@@ -1717,7 +1717,7 @@ function previewStandardActivityRewardRaw(state:GameState,effectiveNowMs:number,
     const skill=state.skills.find(x=>x.skillId===g.skillId);
     const xpKey=affinityXpRemainderKey(state.character.id,g.skillId);
     const toolXpMultiplier=tools?.skillXpMultiplier??gatheringToolSkillXpMultiplier(state,g.skillId);
-    const gain=settleAffinitySkillXp(actions*g.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*multipliers.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*seasonalXpMultiplier*gear.xpMultiplier*toolXpMultiplier,state.rewardRemainders?.[xpKey],totalXpAtLevel(100)-(skill?.xp??0));
+    const gain=settleAffinitySkillXp(actions*g.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*multipliers.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*seasonalXpMultiplier*gear.xpMultiplier*toolXpMultiplier,state.rewardRemainders?.[xpKey],skillTotalXpAtLevel(g.skillId,100)-(skill?.xp??0));
     const xp=gain.xp;
     const supplyXpBase=actions*g.xp*effect.xpMultiplier*(method?.xpMultiplier??1)*multipliers.skillXpMultiplier*mastery.xp*affinity.xpMultiplier*seasonalActionXpAverage(state,timeline.encounters.map(row=>({...row,candy:false})),'skill')*gear.xpMultiplier*toolXpMultiplier;
     const items:ItemStack[]=quantity?[{itemId:g.itemId,quantity}]:[];

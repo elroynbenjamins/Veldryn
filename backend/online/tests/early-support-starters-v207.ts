@@ -7,6 +7,9 @@ import {assertCompactSkillsV2,projectCompactRuntimeSupportV2} from '../../../app
 import {compileGameplayCompactSkillsV2,compileGameplayTreeV2,readGameplayTreeV2} from '../gameplay-tree-authority-v2';
 import {completeUnlockedSkillSlotsV2,validateBuildV2} from '../../src/server/combat/v2/build-contract';
 import {serverBuildCatalogV2,SKILL_IDENTITIES_V2} from '../../src/server/combat/v2/skill-catalog';
+import {gameplayHandler,type GameplayServices} from '../gameplay';
+import type {LoadoutSkillsV2} from '../../src/server/combat/skill-selection-contract';
+import type {GameState} from '../../../apps/mobile/src/core/types';
 import {skillsV2PreviewFor} from '../../../apps/mobile/src/content/skills-v2-preview';
 const at=1798250400000,accountId='early-review',catalog=serverBuildCatalogV2({},{});
 const empty={specializationId:null,capstoneId:null,activeSkills:[],talentRanks:{},signaturePassiveIds:[]};
@@ -116,4 +119,52 @@ async function main(){
  }
  console.log('PASS',cases,'starter hunt stock/no-food cases, strict persisted support migration, new vs historical support snapshot, actual delayed healing and claim/reload');
 }
-void main().catch(e=>{console.error(e);process.exitCode=1;});
+/** The 2.0.6 app rejects a saved Dawn Mend cooldown and shows its recovery screen instead of the
+ * game. The server must therefore not start such a hunt for an app that cannot read it. */
+async function olderAppHunts(){
+ const ownerId='early-review-http',characterId='22222222-2222-4222-8222-222222222222';
+ const verified={classId:'DAWNKEEPER' as const,level:10,ownedInstanceIds:new Set<string>()};
+ const skills:LoadoutSkillsV2=completeUnlockedSkillSlotsV2<LoadoutSkillsV2>(empty,verified,catalog);
+ assert.ok(skills.activeSkills.some(s=>s.skillId===slot('DAWNKEEPER','Dawn Mend').skillId),'Dawn Mend is part of the level 10 default');
+ const run=async(appVersion:string|undefined,queued:boolean)=>{
+  const init=setup('DAWNKEEPER',10);
+  let state:GameState={...init,account:{...init.account,longTermAccountScopeId:ownerId},character:{...init.character,id:characterId,activityQueue:[]},activity:null,inventory:{...init.inventory,stacks:[]}};
+  state.character!.currentHp=Math.floor(effectiveStats(state).hp*.45);
+  let version=7,clock=at;
+  const services:GameplayServices={
+   authenticate:async()=>ownerId,randomId:()=>characterId,randomRoll:()=>.25,soloStatTreeAuthorityFromMs:1,compactSkillTreeAuthorityFromMs:1,
+   rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+    if(name==='load_online_game_server_v1')return {state:JSON.parse(JSON.stringify(state)),version,serverNow:clock,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+    if(name==='read_gameplay_tree_server_v2')return {accountId:ownerId,characterId,gameRevision:version,buildRevision:1,classId:'DAWNKEEPER',characterLevel:10,policyVersion:CONSTELLATION_POLICY_VERSION_V2,slotEmpty:false,nodes:[],skills} as T;
+    if(name==='commit_online_game_guild_pve_v1'){const response=JSON.parse(JSON.stringify(args.p_response)) as {state:GameState;version:number};state=response.state;version=response.version;return response as T;}
+    return null as T;
+   },
+  };
+  const handler=gameplayHandler(services);
+  let n=0;
+  const post=async(command:unknown)=>{
+   const response=await handler(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer t',...(appVersion?{'x-app-version':appVersion}:{})},body:JSON.stringify({command,requestId:'dawn-version-'+String(++n).padStart(4,'0'),expectedVersion:version})}));
+   assert.equal(response.status,200,await response.clone().text());
+  };
+  if(queued){
+   await post({type:'queue_add',args:{kind:'combat',id:'ROADSIDE_BOAR'}});
+   if(!state.activity)await post({type:'queue_start'});
+  }else await post({type:'start',args:{kind:'combat',id:'ROADSIDE_BOAR'}});
+  assert.equal(state.activity?.kind,'combat');
+  const marker=state.activity?.soloHuntTreeV2?.compactSkills?.dawnMendHuntTimeline;
+  let saved=false;
+  for(let i=0;i<40;i++){
+   clock+=1500;await post({type:'claim'});
+   saved||=JSON.stringify([state.activity?.compactSupportCooldownsV2,state.activity?.compactTimedSupportV2]).includes('DK_HEAL');
+  }
+  return {marker,saved};
+ };
+ assert.deepEqual(await run('2.0.7',false),{marker:true,saved:true},'2.0.7 plays the timed heal');
+ assert.deepEqual(await run('2.10.0',false),{marker:true,saved:true},'later versions keep it');
+ for(const older of ['2.0.6','1.9.9','2.0.7-beta','',undefined])assert.deepEqual(await run(older,false),{marker:undefined,saved:false},'withheld for '+String(older));
+ // The queue launches its next hunt inside an ordinary command, so it follows the same rule.
+ assert.deepEqual(await run('2.0.7',true),{marker:true,saved:true},'2.0.7 queued hunt');
+ assert.deepEqual(await run('2.0.6',true),{marker:undefined,saved:false},'2.0.6 queued hunt');
+ console.log('PASS Dawn Mend hunts are withheld from apps that cannot read them');
+}
+void main().then(olderAppHunts).catch(e=>{console.error(e);process.exitCode=1;});

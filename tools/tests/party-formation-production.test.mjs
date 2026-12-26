@@ -76,7 +76,7 @@ try{
  }
  assert.equal(trace.length,before,'local compiled encounter checks issue no live requests');
  assert.equal((await handler(new Request('https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/party-formation/v1/capability',{headers:{authorization:'Bearer valid-fixture'}}))).status,404);
- for(const other of ['http://edge-runtime.supabase.com.evil.test','http://edge-runtime.supabase.com:8080','http://localhost:9999'])assert.equal((await handler(new Request(other+'/party-formation/v1/capability',{headers:{authorization:'Bearer valid-fixture'}}))).status,404);
+ for(const other of ['http://edge-runtime.supabase.com.evil.test','http://eu-west-2.edge-runtime.supabase.com.evil.test','http://evil-edge-runtime.supabase.com','http://a.b.edge-runtime.supabase.com','http://edge-runtime.supabase.com:8080','http://localhost:9999'])assert.equal((await handler(new Request(other+'/party-formation/v1/capability',{headers:{authorization:'Bearer valid-fixture'}}))).status,404);
  for(const suffix of ['unknown','coop/entry','status/extra','../coop/party-event']){const denied=await handler(request(suffix));assert.equal(denied.status,404);}
  assert.equal(trace.length,before,'unrelated paths rejected before Auth/RPC');
  assert.equal((await handler(request('capability','GET',undefined,''))).status,401);
@@ -85,7 +85,7 @@ try{
  selected=false;let r=await handler(request('capability'));assert.equal((await r.json()).available,false);selected=true;
  r=await handler(request('capability'));assert.deepEqual(await r.json(),{version:'party-formation-route-v1',available:true,eventId,ready:true,testControls:false});
  // What a hosted function really receives: an internal host and no /functions/v1 prefix.
- for(const inside of ['http://edge-runtime.supabase.com','https://edge-runtime.supabase.com','http://nyjwigipamnvpdvpauuv.supabase.co']){
+ for(const inside of ['http://edge-runtime.supabase.com','https://edge-runtime.supabase.com','http://eu-west-2.edge-runtime.supabase.com','https://eu-west-2.edge-runtime.supabase.com','http://nyjwigipamnvpdvpauuv.supabase.co']){
   const hosted=(suffix,token='valid-fixture')=>new Request(inside+'/party-formation/v1/'+suffix,{headers:{...(token?{authorization:'Bearer '+token}:{}),'x-app-version':'2.0.7','x-app-platform':'android'}});
   r=await handler(hosted('capability'));assert.equal(r.status,200,inside);assert.equal((await r.json()).available,true,inside);
   assert.equal((await handler(hosted('capability',''))).status,401,inside);assert.equal((await handler(hosted('coop/entry'))).status,404,inside);

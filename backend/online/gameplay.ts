@@ -16,6 +16,7 @@ import {withoutDeletedProfileCosmetics} from '../../apps/mobile/src/core/deleted
 import {newGame,refreshQuests} from '../../apps/mobile/src/core/game';
 import {pruneCompletedWeeklyOrderStopRules} from '../../apps/mobile/src/core/weekly-order-stop-rules';
 import {accountExplorationProgress} from '../../apps/mobile/src/core/account-exploration-progress';
+import {compareVersions} from '../../apps/mobile/src/core/app-release-policy';
 import {compileGameplayCompactSkillsV2,encounterTreeAuthorityActiveV2,readGameplayTreeV2} from './gameplay-tree-authority-v2';
 import type {SoloHuntTreeContextV2} from '../../apps/mobile/src/core/stat-tree-stat-projection-v2';
 import {WINTER_HEARTH_GUILD_RELEASED} from '../../apps/mobile/src/core/release-flags';
@@ -126,6 +127,12 @@ reportHuntRepairsV2(reason=>{
  const now=Date.now();if(now-(huntRepairLoggedAt.get(reason)??-Infinity)<60_000)return;
  huntRepairLoggedAt.set(reason,now);console.warn('gameplay_hunt_value_repaired',{reason});
 });
+/** Older apps, and requests without a version, cannot open a hunt that saved a Dawn Mend cooldown.
+ * The header is compatibility metadata only; it grants nothing. */
+const readsDawnMendHuntV1=(request:Request)=>{
+ const version=request.headers.get('x-app-version')??'';
+ return /^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(version)&&compareVersions(version,'2.0.7')>=0;
+};
 export function gameplayHandler(services:GameplayServices,authenticatePlayer:AuthenticatePlayer=async token=>{
  const accountId=await services.authenticate(token);
  return accountId?{accountId,adminQa:false}:null;
@@ -374,7 +381,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
     failureStage='combat_tree_read';
     const saved=await readGameplayTreeV2(services.rpc,accountId,state,loaded.version,compactEnabled&&(explicitCombat||queuedCombat||storyBossActive));
     failureStage='combat_tree_compile';
-    const compactSkills=compactEnabled&&saved?.skills?compileGameplayCompactSkillsV2(state.character.classId,state.character.level,saved.skills):undefined;
+    const compactSkills=compactEnabled&&saved?.skills?compileGameplayCompactSkillsV2(state.character.classId,state.character.level,saved.skills,{dawnMendHunt:readsDawnMendHuntV1(request)}):undefined;
     const projection=saved?{...saved,...(compactSkills?{compactSkills}:{})}:undefined;
     if(needsSolo&&projection)soloTree={activeFromMs:services.soloStatTreeAuthorityFromMs!,projection,...(needsLiveStatRefresh?{liveStatRefresh:true as const}:{}),...((command.type==='start'&&command.args?.kind==='combat'||queuedCombat)&&compactEnabled&&services.guardCheckpointReviewAccountId===accountId?{guardCheckpointReview:true as const}:{})};
     if(storyBossActive&&projection)storyBossTree={activeFromMs:services.statTreeAuthorityFromMs!,projection};

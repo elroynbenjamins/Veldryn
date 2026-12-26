@@ -1,4 +1,4 @@
-import type {CharacterState,GameState} from './types';
+import type {CharacterState,GameState,SkillId} from './types';
 
 // Fast early skill progression; the long grind comes from later levels, mastery and rare goals.
 const SKILL_XP_SCALE = 1.6;
@@ -101,5 +101,10 @@ export function rebaseCombatGameState(state:GameState):GameState{
 export function classCombatSkillProgressWithinLevel(totalXp:number,level:number){const floor=classCombatSkillTotalXpAtLevel(level);return{current:Math.max(0,totalXp-floor),need:classCombatSkillXpForNextLevel(level)};}
 export function progressWithinLevel(totalXp:number,level:number){const floor=totalXpAtLevel(level);return{current:Math.max(0,totalXp-floor),need:skillXpForNextLevel(level)};}
 export function gatheringProgressWithinLevel(totalXp:number,level:number){const floor=gatheringTotalXpAtLevel(level);return{current:Math.max(0,totalXp-floor),need:gatheringSkillXpForNextLevel(level)};}
+/** Gathering professions use a steeper curve. Anything that handles "some skill" must pick the curve by id. */
+const GATHERING_CURVE_SKILLS:ReadonlySet<string>=new Set<SkillId>(['mining','woodcutting','fishing','herbalism']);
+export function skillLevelFromXp(skillId:SkillId,totalXp:number):number{return GATHERING_CURVE_SKILLS.has(skillId)?gatheringLevelFromXp(totalXp):levelFromXp(totalXp);}
+export function skillTotalXpAtLevel(skillId:SkillId,level:number):number{return GATHERING_CURVE_SKILLS.has(skillId)?gatheringTotalXpAtLevel(level):totalXpAtLevel(level);}
+export function skillProgressWithinLevel(skillId:SkillId,totalXp:number,level:number){return GATHERING_CURVE_SKILLS.has(skillId)?gatheringProgressWithinLevel(totalXp,level):progressWithinLevel(totalXp,level);}
 export function characterProgressWithinLevel(totalXp:number,level:number){const floor=characterTotalXpAtLevel(level);return{current:Math.max(0,totalXp-floor),need:characterXpForNextLevel(level)};}
 export const XP_SCALING={skill:SKILL_XP_SCALE,character:CHARACTER_XP_SCALE};

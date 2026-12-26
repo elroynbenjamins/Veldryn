@@ -65441,6 +65441,7 @@ async function routePartyEvent(controller, accountId, request, path, json3) {
 // online/party-formation-production.ts
 var PARTY_FORMATION_ROUTE_VERSION = "party-formation-route-v1";
 var PARTY_FORMATION_PRODUCTION_ORIGIN = "https://nyjwigipamnvpdvpauuv.supabase.co";
+var partyFormationProductionHost = (host) => host === new URL(PARTY_FORMATION_PRODUCTION_ORIGIN).host || host === "edge-runtime.supabase.com";
 var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var routes = /^(?:\/functions\/v1)?\/party-formation\/v1\/(capability|status|start|loadout|strategy|test)$/;
 var partyFormationProductionPath = (path) => routes.exec(path)?.[1];
@@ -65693,6 +65694,6 @@ var handler = withReleaseGate(partyFormationProductionHandler({
 }, enabled, tests), releasePolicyLoader(url, anonKey));
 Deno.serve(async (request) => {
   const ingress = new URL(request.url);
-  if (ingress.origin !== PARTY_FORMATION_PRODUCTION_ORIGIN || !partyFormationProductionPath(ingress.pathname)) return new Response(JSON.stringify({ error: "party_formation_route_only" }), { status: 404, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  if (!partyFormationProductionHost(ingress.host) || !partyFormationProductionPath(ingress.pathname)) return new Response(JSON.stringify({ error: "party_formation_route_only" }), { status: 404, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   return handler(request);
 });

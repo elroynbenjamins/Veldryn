@@ -76,6 +76,7 @@ try{
  }
  assert.equal(trace.length,before,'local compiled encounter checks issue no live requests');
  assert.equal((await handler(new Request('https://iqfmmpvwanvvmxcftfxw.supabase.co/functions/v1/party-formation/v1/capability',{headers:{authorization:'Bearer valid-fixture'}}))).status,404);
+ for(const other of ['http://edge-runtime.supabase.com.evil.test','http://edge-runtime.supabase.com:8080','http://localhost:9999'])assert.equal((await handler(new Request(other+'/party-formation/v1/capability',{headers:{authorization:'Bearer valid-fixture'}}))).status,404);
  for(const suffix of ['unknown','coop/entry','status/extra','../coop/party-event']){const denied=await handler(request(suffix));assert.equal(denied.status,404);}
  assert.equal(trace.length,before,'unrelated paths rejected before Auth/RPC');
  assert.equal((await handler(request('capability','GET',undefined,''))).status,401);
@@ -83,6 +84,12 @@ try{
  auth=false;assert.equal((await handler(request('capability'))).status,401);auth=true;
  selected=false;let r=await handler(request('capability'));assert.equal((await r.json()).available,false);selected=true;
  r=await handler(request('capability'));assert.deepEqual(await r.json(),{version:'party-formation-route-v1',available:true,eventId,ready:true,testControls:false});
+ // What a hosted function really receives: an internal host and no /functions/v1 prefix.
+ for(const inside of ['http://edge-runtime.supabase.com','https://edge-runtime.supabase.com','http://nyjwigipamnvpdvpauuv.supabase.co']){
+  const hosted=(suffix,token='valid-fixture')=>new Request(inside+'/party-formation/v1/'+suffix,{headers:{...(token?{authorization:'Bearer '+token}:{}),'x-app-version':'2.0.7','x-app-platform':'android'}});
+  r=await handler(hosted('capability'));assert.equal(r.status,200,inside);assert.equal((await r.json()).available,true,inside);
+  assert.equal((await handler(hosted('capability',''))).status,401,inside);assert.equal((await handler(hosted('coop/entry'))).status,404,inside);
+ }
  readyEvent=false;trace=[];r=await handler(request('capability'));const lobby=await r.json();assert.equal(lobby.available,true);assert.equal(lobby.eventId,null);assert.equal(lobby.lobby.released,true);assert.equal(lobby.lobby.event,null);assert.equal(lobby.lobby.formationAvailable,true);assert.equal(lobby.lobby.formationTestControlsAvailable,false);assert.deepEqual(trace.filter(p=>p.includes('/rpc/')).map(p=>p.split('/').at(-1)),['party_event_status_server_v1','party_event_formation_status_server_v1'],'selected lobby uses only two scoped reads');
  selected=false;trace=[];const forged=request('capability');forged.headers.set('x-party-formation-authority','true');r=await handler(forged);assert.equal((await r.json()).lobby,undefined);assert.deepEqual(trace.filter(p=>p.includes('/rpc/')).map(p=>p.split('/').at(-1)),['party_event_status_server_v1']);assert.equal((await handler(request('start','POST',{difficulty:'standard',formationVersion:'party-event-formation-v1'}))).status,400);
  selected=true;readyEvent=true;legacy=true;r=await handler(request('capability'));assert.equal((await r.json()).lobby,undefined,'legacy event cannot become a B lobby');legacy=false;

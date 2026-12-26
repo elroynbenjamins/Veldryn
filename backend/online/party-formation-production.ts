@@ -9,6 +9,10 @@ import {GameplayError,type GameplayServices} from './gameplay';
 import {PARTY_EVENT_FORMATION_VERSION} from '../src/server/party/weekly-party-formation-v1';
 export const PARTY_FORMATION_ROUTE_VERSION='party-formation-route-v1' as const;
 export const PARTY_FORMATION_PRODUCTION_ORIGIN='https://nyjwigipamnvpdvpauuv.supabase.co';
+/** The hosted runtime terminates TLS and routes internally, so request.url is not the public
+ * origin: its host is the project's or edge-runtime.supabase.com, usually over http. The project
+ * itself is pinned by SUPABASE_URL at startup. */
+export const partyFormationProductionHost=(host:string)=>host===new URL(PARTY_FORMATION_PRODUCTION_ORIGIN).host||host==='edge-runtime.supabase.com';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const routes=/^(?:\/functions\/v1)?\/party-formation\/v1\/(capability|status|start|loadout|strategy|test)$/;
 export const partyFormationProductionPath=(path:string)=>routes.exec(path)?.[1];

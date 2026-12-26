@@ -1,6 +1,6 @@
 /** Production-only dedicated Party formation function. Never add this entry
  * to canonical co-op build or the private staging rehearsal tool. */
-import {partyFormationProductionHandler,partyFormationProductionPath,PARTY_FORMATION_PRODUCTION_ORIGIN} from './party-formation-production';
+import {partyFormationProductionHandler,partyFormationProductionHost,partyFormationProductionPath,PARTY_FORMATION_PRODUCTION_ORIGIN} from './party-formation-production';
 import {withReleaseGate,releasePolicyLoader} from './release-gate';
 import {GameplayError} from './gameplay';
 import {RequestSingleflight} from '../../apps/mobile/src/core/request-singleflight';
@@ -26,6 +26,6 @@ const handler=withReleaseGate(partyFormationProductionHandler({
 },enabled,tests),releasePolicyLoader(url,anonKey));
 Deno.serve(async(request:Request)=>{
  const ingress=new URL(request.url);
- if(ingress.origin!==PARTY_FORMATION_PRODUCTION_ORIGIN||!partyFormationProductionPath(ingress.pathname))return new Response(JSON.stringify({error:'party_formation_route_only'}),{status:404,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+ if(!partyFormationProductionHost(ingress.host)||!partyFormationProductionPath(ingress.pathname))return new Response(JSON.stringify({error:'party_formation_route_only'}),{status:404,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  return handler(request);
 });

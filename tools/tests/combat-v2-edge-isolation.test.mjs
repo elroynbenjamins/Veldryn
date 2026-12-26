@@ -37,6 +37,28 @@ for(const [path,exportName] of [
   assert.equal(resolve({path:imported,importer})?.namespace,'live-edge-v2-disabled');
 }
 
+// Formation target authority may only enter production as the same
+// inert module at its two reviewed import sites.
+const targetShim=resolve({path:'./v2/party-event-target-authority-v1',importer:engine});
+assert.equal(targetShim?.path,'legacy-blocked-party-formation-target');
+assert.deepEqual(resolve({path:'../combat/v2/party-event-target-authority-v1',importer:'/repo/backend/src/server/party/weekly-party-formation-v1.ts'}),targetShim);
+assert.equal(resolve({path:'../combat/v2/party-event-target-authority-v1',importer:unrelated}),undefined);
+const targetSource=load({path:targetShim.path,namespace:targetShim.namespace});
+const targetModule=await import('data:text/javascript;base64,'+Buffer.from(targetSource.contents,'utf8').toString('base64'));
+assert.equal(targetModule.isPartyEventTargetOrderV1('healers_first'),true);
+assert.equal(targetModule.isPartyEventTargetOrderV1('anything_else'),false);
+assert.equal(targetModule.authorizePartyEventTargetOrderV1({},undefined),undefined);
+assert.equal(targetModule.readPartyEventMitigationV1(undefined),undefined);
+assert.equal(targetModule.partyEventOrderedEnemyV1({},[],undefined),undefined);
+assert.equal(targetModule.capturePartyEventHealthFrameV1(undefined),undefined);
+for(const token of [{},null,false,0]){
+ assert.throws(()=>targetModule.authorizePartyEventTargetOrderV1({},token),/not_available_in_live/);
+ assert.throws(()=>targetModule.readPartyEventMitigationV1(token),/not_available_in_live/);
+ assert.throws(()=>targetModule.partyEventOrderedEnemyV1({},[],token),/not_available_in_live/);
+ assert.throws(()=>targetModule.capturePartyEventHealthFrameV1(token),/not_available_in_live/);
+}
+assert.throws(()=>targetModule.issuePartyEventTargetAuthorityV1({},'healers_first',{}),/not_available_in_live/);
+assert.throws(()=>targetModule.readPartyEventHealthFramesV1({}),/not_available_in_live/);
 assert.throws(()=>resolve({path:'./v2/unexpected-new-runtime',importer:engine}),
  /unexpected_combat_v2_legacy_shim/,'A new experimental hook must fail closed');
 for(const path of [
@@ -126,6 +148,7 @@ const fake=(input,body='// only released engine')=>({
 assert.deepEqual(assertLegacyEdgeIsolation(fake('backend/src/server/combat/engine.ts'),'coop').entry,'coop');
 for(const secret of [
  'backend/src/server/combat/v2/resource-runtime.ts',
+ 'backend/src/server/combat/v2/party-event-target-authority-v1.ts',
  'backend/src/server/combat/v2/equipment-trait-engine-authority.ts',
  'backend/src/server/combat/v2/equipment-trait-engine-runtime.ts',
  'backend/src/server/combat/v2/solo-encounter-persistence.ts',
@@ -140,7 +163,7 @@ for(const secret of [
  assert.throws(()=>assertLegacyEdgeIsolation(fake(secret),'gameplay'),
   /private_runtime_in_bundle/);
 }
-for(const leak of ['issueEnemyV2EngineAuthority','combat_v2_solo_test',
+for(const leak of ['party_event_formation_invalid_target_authority','party_event_formation_frame_limit','PartyEventTargetAuthorityV1','issueEnemyV2EngineAuthority','combat_v2_solo_test',
  'enemy-v2-prototype-1','SoloEncounterPersistenceServiceV2',
  'issueEquipmentV2TraitAuthority','compileExactEquipmentTraitSourceV2','issuePartySyncAuthorityV2','party_sync_authority_',
  'issuePersistedPartyEquipmentV2TraitAuthority','party-v2-run-binding-review-1',

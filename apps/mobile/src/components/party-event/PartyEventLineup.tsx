@@ -64,7 +64,7 @@ export function PartyEventLoadoutPicker({event,options,selected,busy,onSave,onCl
  const confirm=async()=>{if(!canSave)return;setFailed(false);if(await onSave({eventId:event.eventId,characterId,loadoutId,companionId}))onClose();else setFailed(true);};
  return <GameModalSurface visible={true} onClose={()=>{if(!busy)onClose()}} presentation="dialog" dismissOnBackdrop={!busy}>
   <GameModalHeader title={gl('Choose your finale character')} closeDisabled={busy} onClose={onClose}/>
-  <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:10,paddingBottom:8}} keyboardShouldPersistTaps="handled">
+  <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:10,paddingBottom:8}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    <Text style={s.copy}>{gl('Only your own characters. Role is based on class.')}</Text>
    {options.characters.map(row=>{const on=characterId===row.characterId,col=readableAccent(C,CLASS_ICON_ACCENT[partyEventCanonicalClassId(row.classId)!]??C.text);
     return <Pressable key={row.characterId} accessibilityRole="radio" accessibilityState={{selected:on,disabled:busy||locked}} disabled={busy||locked} onPress={()=>chooseCharacter(row.characterId)} style={[s.option,on&&s.optionOn]}>

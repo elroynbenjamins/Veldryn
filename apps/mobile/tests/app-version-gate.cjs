@@ -81,6 +81,8 @@ async function main(){
   '../core/compact-gameplay-wire-v1':{COMPACT_WIRE_MODE_V1:'compact-v1',COMPACT_WIRE_HEADER_V1:'x-compact-wire',COMPACT_WIRE_TOKEN_HEADER_V1:'x-compact-token',decodeWireSnapshotV1:()=>null},
   // Real implementation: it is pure and has no imports of its own.
   '../core/stored-json':load('src/core/stored-json.ts',{}),
+  // Use the real pure Party formation transport; the release gate must test the actual co-op client import graph.
+  '../core/party-formation-transport-v1':load('src/core/party-formation-transport-v1.ts',{}),
   '../core/session-pending-store':{SessionPendingStore:class{constructor(storage){this.storage=storage;}read(){return this.storage.read();}write(value){return this.storage.write(value);}}},
  };
  const gameplay=load('src/online/gameplay.ts',{...services,'../core/online-game-repository':{OnlineCommandError:CommandError,OnlineGameRepository:class{constructor(account,transport){this.transport=transport;}}}});

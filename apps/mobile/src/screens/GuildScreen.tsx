@@ -13,7 +13,7 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {IdentityArtwork} from '../components/SocialIdentity';
 import {GuildIdentitySummary} from '../components/GuildIdentitySummary';
 import {cloneElement,isValidElement,useCallback,useEffect,useRef,useState,type ReactNode,type ElementRef,useMemo} from 'react';
-import {ActivityIndicator,AppState,Image,ImageBackground,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {ActivityIndicator,AppState,BackHandler,Image,ImageBackground,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameModalSurface} from '../components/GameModalSurface';
 import {GuildDiscoveryFlow} from '../components/GuildDiscoveryFlow';
 import {SectionGuide} from '../components/SectionGuide';
@@ -98,7 +98,7 @@ const GUILD_BANK_RESOURCES=[
  {itemId:'TORN_OATHCLOTH',label:'Torn Oathcloth'},
 ] as const;
 const GUILD_PROJECT_COST={MOSS_FIBER:200,GREENWOOD_LOG:120,IRONWOOD_LOG:60,ASTER_IRON_INGOT:20};
-export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineProjects,onlinePve,onlineHall,onlineChat,onlineCustomize,onlineChatUnread=0,onlineChatMentions=0,onOpenChat,onRecruitment,online=false,membershipRevision=0,onTokenRewardsChanged,initialPve=false,onInitialPveHandled,initialWinterHearth=false,onInitialWinterHearthHandled,initialNavigation,onNavigationChange,onRankings,onEventPageChange,onOpenEventCrafting,eventGameplayBusy=false,onRefreshEventInventory}:{onRankings?:()=>void;eventGameplayBusy?:boolean;onRefreshEventInventory?:()=>Promise<void>;onEventPageChange?:(open:boolean)=>void;onOpenEventCrafting?:(skill:'smithing'|'tailoring')=>void;initialNavigation?:GuildNavigationState;onNavigationChange?:(state:GuildNavigationState)=>void;onOpenChat?:()=>void;onRecruitment?:()=>void;onTokenRewardsChanged?:()=>void|Promise<unknown>;online?:boolean;membershipRevision?:number;state:GameState;onChange:(next:GameState)=>void;onlineManagement?:ReactNode;onlineBoard?:ReactNode;onlineProjects?:ReactNode;onlinePve?:ReactNode;onlineHall?:ReactNode;onlineChat?:ReactNode;onlineCustomize?:ReactNode;onlineChatUnread?:number;onlineChatMentions?:number;initialPve?:boolean;onInitialPveHandled?:()=>void;initialWinterHearth?:boolean;onInitialWinterHearthHandled?:()=>void}){
+export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineProjects,onlinePve,onlineHall,onlineChat,onlineCustomize,onAppearanceDirtyChange,onlineChatUnread=0,onlineChatMentions=0,onOpenChat,onRecruitment,online=false,membershipRevision=0,onTokenRewardsChanged,initialPve=false,onInitialPveHandled,initialWinterHearth=false,onInitialWinterHearthHandled,initialNavigation,onNavigationChange,onRankings,onEventPageChange,onOpenEventCrafting,eventGameplayBusy=false,onRefreshEventInventory}:{onRankings?:()=>void;eventGameplayBusy?:boolean;onRefreshEventInventory?:()=>Promise<void>;onEventPageChange?:(open:boolean)=>void;onOpenEventCrafting?:(skill:'smithing'|'tailoring')=>void;initialNavigation?:GuildNavigationState;onNavigationChange?:(state:GuildNavigationState)=>void;onOpenChat?:()=>void;onRecruitment?:()=>void;onTokenRewardsChanged?:()=>void|Promise<unknown>;online?:boolean;membershipRevision?:number;state:GameState;onChange:(next:GameState)=>void;onlineManagement?:ReactNode;onlineBoard?:ReactNode;onlineProjects?:ReactNode;onlinePve?:ReactNode;onlineHall?:ReactNode;onlineChat?:ReactNode;onlineCustomize?:ReactNode;onAppearanceDirtyChange?:(dirty:boolean)=>void;onlineChatUnread?:number;onlineChatMentions?:number;initialPve?:boolean;onInitialPveHandled?:()=>void;initialWinterHearth?:boolean;onInitialWinterHearthHandled?:()=>void}){
  const st=useSocialText();
   const {gl}=useGameplayText();
   const language=useGameLanguage();
@@ -112,9 +112,17 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   const [bankReturnSkills,setBankReturnSkills]=useState(Boolean(initialNavigation?.bankReturnSkills));
   const [bankReturnSkillId,setBankReturnSkillId]=useState<string|undefined>(initialNavigation?.bankReturnSkillId);
   const [rosterSection,setRosterSection]=useState<'Members'|'Requests'|'Safety'>('Members');
+  const [appearanceDirty,setAppearanceDirty]=useState(false),[appearanceRevision,setAppearanceRevision]=useState(0);
+  const [pendingRequests,setPendingRequests]=useState<number|null>(null);
+  const [eventParent,setEventParent]=useState<'Home'|'Activities'>('Home');
+  useEffect(()=>{onAppearanceDirtyChange?.(appearanceDirty)},[appearanceDirty,onAppearanceDirtyChange]);
+  useEffect(()=>()=>onAppearanceDirtyChange?.(false),[onAppearanceDirtyChange]);
+  const refreshAppearance=useCallback(()=>setAppearanceRevision(value=>value+1),[]);
   const previousHallSection=initialNavigation?.hallSection as string|undefined;
   const initialHallSection:GuildNavigationState['hallSection']=previousHallSection==='Facilities'?'Overview':previousHallSection==='Trophies'?'Legacy':(['Overview','Construction','Bank','Skills','Legacy','Shop'].includes(previousHallSection??'')?previousHallSection as GuildNavigationState['hallSection']:'Overview');
   const [section,setSection]=useState<GuildSection>(initialPve?'PvE':'Home'),[onlineSection,setOnlineSection]=useState<OnlineGuildSection>(initialPve?'PvE':initialNavigation?.section==='Activities'&&initialNavigation.activityView==='Projects'?'Progress':initialNavigation?.section??'Home'),[hallSection,setHallSection]=useState<GuildNavigationState['hallSection']>(initialHallSection);
+  const confirmAppearanceLeave=(next:()=>void)=>{if(onlineSection==='Appearance'&&appearanceDirty){gameAlert.alert(guildNavigationText(language,"Discard unsaved guild changes?"),guildNavigationText(language,"Unsaved appearance and tag changes will be lost."),[{text:st('Cancel'),style:'cancel'},{text:guildNavigationText(language,"Discard changes"),style:'destructive',onPress:()=>{setAppearanceDirty(false);next()}}]);}else next()};
+  useEffect(()=>{if(!online||onlineSection!=='Appearance'||!appearanceDirty)return;const subscription=BackHandler.addEventListener('hardwareBackPress',()=>{confirmAppearanceLeave(()=>setOnlineSection('Manage'));return true});return()=>subscription.remove()},[online,onlineSection,appearanceDirty,language]);
   useEffect(()=>{if(initialPve){setSection('PvE');setOnlineSection('PvE');onInitialPveHandled?.()}},[initialPve,onInitialPveHandled]);
   // Older Hall/Skills links open the dedicated Progress → Skills screen.
   useEffect(()=>{if(online&&onlineSection==='Hall'&&hallSection==='Skills'){
@@ -194,7 +202,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
    :onlineSection==='Progress'&&progressTab==='Projects'?'Projects'
    :onlineSection==='PvE'?'PvE'
    :onlineSection==='Hall'&&hallSection==='Overview'?'Hall':null;
-  const openGuildGuideSection=(destination:string)=>{
+  const openGuildGuideSection=(destination:string)=>confirmAppearanceLeave(()=>{
    if(guildMembership!=='member')return;
    switch(destination){
     case 'Home':setOnlineSection('Home');break;
@@ -212,15 +220,15 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
     default:return;
    }
    guildScroll.current?.scrollTo({y:0,animated:false});
-  };
-  const navigateGuildTutorial=(destination:GuildTutorialDestination)=>{
+  });
+  const navigateGuildTutorial=(destination:GuildTutorialDestination)=>confirmAppearanceLeave(()=>{
    if(destination==='Muster'){setActivityView('Muster');setOnlineSection('Activities')}
    else if(destination==='Projects'){setProgressTab('Projects');setOnlineSection('Progress')}
    else if(destination==='PvE')setOnlineSection('PvE');
    else if(destination==='Hall'){setHallSection('Overview');setOnlineSection('Hall')}
    else setOnlineSection('Home');
    guildScroll.current?.scrollTo({y:0,animated:false});
-  };
+  });
   const goTo=(next:OnlineGuildSection)=>{setOnlineSection(next);guildScroll.current?.scrollTo({y:0,animated:false})};
   const goProjects=()=>{setProgressTab('Projects');goTo('Progress')};
   const goMuster=()=>{setActivityView('Muster');goTo('Activities')};
@@ -231,22 +239,22 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   const goSkillBank=()=>{setBankReturnSkills(true);setBankReturnSkillId(progressSkillId);setHallTemplateId(undefined);setHallSection('Bank');goTo('Hall')};
   const goMembers=(view:'Members'|'Requests'|'Safety'='Members')=>{setRosterSection(view);goTo('Roster')};
   const goChat=()=>{if(onOpenChat)onOpenChat();else goTo('Chat')};
-  const selectGuildPrimary=(next:GuildPrimarySection)=>{
+  const selectGuildPrimary=(next:GuildPrimarySection)=>confirmAppearanceLeave(()=>{
    if(next==='Hall')goHall('Overview');
    else if(next==='Activities')goActivityHome();
    else if(next==='Roster')goMembers();
    else if(next==='PvE')goTo('PvE');
    else goTo('Home');
-  };
+  });
   const progression=onlineSection==='Hall'||(onlineSection==='Progress'&&progressTab==='Skills');
   const progressionTab=onlineSection==='Progress'?'Skills':hallSection==='Construction'?'Construction':hallSection==='Overview'?'Overview':'Other';
   const identityScope=JSON.stringify([session?.user.id??'',eventGuildId,membershipRevision]);
   if(winterHearthVisible&&session?.user.id&&eventGuildId&&onRefreshEventInventory)return <GuildErrorBoundary key={JSON.stringify(['winter',session.user.id,eventGuildId,membershipRevision,state.character?.id])} onHome={()=>{setWinterHearthOpen(false);setOnlineSection('Home')}}><WinterHearthGuildScreen key={session.user.id+':'+eventGuildId+':'+state.character?.id} state={state} accountId={session.user.id} guildId={eventGuildId} gameplayBusy={eventGameplayBusy} onRefreshInventory={onRefreshEventInventory} endsAtMs={Math.min(state.account.liveEvent?.endsAtMs??WINTER_HEARTH_2026_END_MS,WINTER_HEARTH_2026_END_MS)} scope={String(session?.user.id??'')+':'+membershipRevision} onClose={()=>setWinterHearthOpen(false)} onOpenCrafting={onOpenEventCrafting}/></GuildErrorBoundary>;
-  if(online)return <View style={{flex:1,minHeight:0}}><GuildIdentityHeader guildId={eventGuildId} role={guildRole} scope={identityScope} onRoster={()=>goMembers()}/><GuildNavigation value={onlineSection} progressTab={progressTab} voteReminder={weeklyVotePending} chatUnread={onlineChatUnread} onChange={selectGuildPrimary}/><ScrollView ref={guildScroll} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+  if(online)return <View style={{flex:1,minHeight:0}}><GuildIdentityHeader guildId={eventGuildId} role={guildRole} scope={identityScope+':'+appearanceRevision} onRoster={()=>confirmAppearanceLeave(()=>goMembers())}/><GuildNavigation value={onlineSection} progressTab={progressTab} voteReminder={weeklyVotePending} chatUnread={onlineChatUnread} onChange={selectGuildPrimary}/><ScrollView ref={guildScroll} contentContainerStyle={s.root} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
     <GuildTutorial role={guildRole} autoStart={guildTourJustJoined} reduceMotion={state.settings.reduceMotion} home={onlineSection==='Home'}
       destination={tutorialDestination} onNavigate={navigateGuildTutorial}
       onReveal={()=>guildScroll.current?.scrollTo({y:0,animated:false})} onShortcutReady={handleShortcutReady}/>
-    {/* No back button: the guild tab bar sits directly above every secondary page. */}
+    {/* Contextual returns supplement the permanent primary navigation. */}
     {(['Roster','Manage'] as const).some(section=>section===onlineSection)?<GuildSectionHeader label={st('Guild')} title={onlineSection==='Roster'?guildNavigationText(language,'Guild Members'):gl('Manage Guild')} copy={gl(onlineSection==='Roster'?'Roster, activity and membership.':'Guild identity and recruitment.')} action={headerGuide}/>:null}
 
 
@@ -255,38 +263,38 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
       <GuildSectionHeader label={st('Guild')} title={guildNavigationText(language,'Progression')} copy='' action={headerGuide}/>
       <BoardTabs<'Overview'|'Skills'|'Construction'|'Other'> compact label={guildNavigationText(language,'Progression')} items={[{id:'Overview',label:guildNavigationText(language,'All upgrades')},{id:'Skills',label:st('Skills')},{id:'Construction',label:guildNavigationText(language,'Construction')}]} value={progressionTab} onChange={next=>{if(next==='Skills')goSkills();else if(next==='Overview'||next==='Construction')goHall(next)}}/>
     </View>:null}
-    {onlineSection==='Events'?<GuildEventHub key={String(session?.user.id??'')+':'+eventGuildId+':'+membershipRevision+':'+state.character?.id} characterId={state.character?.id} live={winterHearthAvailable} canOpen={Boolean(eventGuildId&&session?.user.id&&onRefreshEventInventory)} reduceMotion={state.settings.reduceMotion} onOpen={()=>setWinterHearthOpen(true)}/>:null}
-    {onlineSection==='Home'?<GuildOnlineHome eventAction={<Pressable accessibilityRole="button" accessibilityLabel={gl('Guild Events')+(winterHearthAvailable?' · '+gl('Winter Hearth · Guild Christmas Market'):'')} onPress={()=>{setOnlineSection('Events');guildScroll.current?.scrollTo({y:0,animated:false})}} style={({pressed})=>[s.guildEventShortcut,winterHearthAvailable&&s.guildEventActive,pressed&&s.pressed]}>{winterHearthAvailable?<ImageBackground accessible={false} source={winterHearthMarketSource(0)} resizeMode="cover" style={s.guildEventArt}><View pointerEvents="none" style={s.guildEventShade}/><View style={s.guildEventCopy}><Text style={s.guildEventKicker}>{contentText(language,'Frostfall 2026')}</Text><Text style={s.guildEventTitle}>{gl('Winter Hearth')}</Text><Text style={s.guildEventSubtitle}>{gl('Guild Events')} ›</Text></View></ImageBackground>:<View style={s.guildEventQuiet}><ThemedIcon name="events" size={20}/><Text style={s.guildEventShortcutText}>{gl('Guild Events')} ›</Text></View>}</Pressable>} focus={<GuildFocusPanel scope={identityScope} active={onlineSection==='Home'} playerState={state} onRefreshInventory={onTokenRewardsChanged} onOpenFocus={(kind,id)=>kind==='skill'?goSkills(id):goHall('Construction',id)} reduceMotion={state.settings.reduceMotion}/>}  onRankings={onRankings} characterId={raidCharacterId} votePending={weeklyVotePending} onNavigateProjectVote={goProjects} onNavigateMuster={goMuster} onNavigateQuests={goQuests} onNavigateShop={()=>goHall('Shop')} onNavigateBank={()=>goHall('Bank')} onNavigateProgression={()=>goHall('Overview')} onRewardsChanged={onTokenRewardsChanged} onGuide={()=>setGuideLibraryOpen(true)} guideStartAction={guideStartAction} onNavigate={goTo} board={onlineBoard}/>:null}
+    {onlineSection==='Events'?<View style={s.sectionStack}><GameButton compact style={{minHeight:48}} tone="secondary" title={gl('Back')+' · '+guildNavigationText(language,eventParent==='Home'?'Hub':'Activities')} onPress={()=>eventParent==='Home'?goTo('Home'):goActivityHome()}/><GuildEventHub key={String(session?.user.id??'')+':'+eventGuildId+':'+membershipRevision+':'+state.character?.id} characterId={state.character?.id} live={winterHearthAvailable} canOpen={Boolean(eventGuildId&&session?.user.id&&onRefreshEventInventory)} reduceMotion={state.settings.reduceMotion} onOpen={()=>setWinterHearthOpen(true)}/></View>:null}
+    {onlineSection==='Home'?<GuildOnlineHome eventAction={<Pressable accessibilityRole="button" accessibilityLabel={gl('Guild Events')+(winterHearthAvailable?' · '+gl('Winter Hearth · Guild Christmas Market'):'')} onPress={()=>{setEventParent('Home');setOnlineSection('Events');guildScroll.current?.scrollTo({y:0,animated:false})}} style={({pressed})=>[s.guildEventShortcut,winterHearthAvailable&&s.guildEventActive,pressed&&s.pressed]}>{winterHearthAvailable?<ImageBackground accessible={false} source={winterHearthMarketSource(0)} resizeMode="cover" style={s.guildEventArt}><View pointerEvents="none" style={s.guildEventShade}/><View style={s.guildEventCopy}><Text style={s.guildEventKicker}>{contentText(language,'Frostfall 2026')}</Text><Text style={s.guildEventTitle}>{gl('Winter Hearth')}</Text><Text style={s.guildEventSubtitle}>{gl('Guild Events')} ›</Text></View></ImageBackground>:<View style={s.guildEventQuiet}><ThemedIcon name="events" size={20}/><Text style={s.guildEventShortcutText}>{gl('Guild Events')} ›</Text></View>}</Pressable>} focus={<GuildFocusPanel scope={identityScope} active={onlineSection==='Home'} playerState={state} onRefreshInventory={onTokenRewardsChanged} onOpenFocus={(kind,id)=>kind==='skill'?goSkills(id):goHall('Construction',id)} reduceMotion={state.settings.reduceMotion}/>}  onRankings={onRankings} characterId={raidCharacterId} votePending={weeklyVotePending} onNavigateProjectVote={goProjects} onNavigateMuster={goMuster} onNavigateQuests={goQuests} onNavigateShop={()=>goHall('Shop')} onNavigateBank={()=>goHall('Bank')} onNavigateProgression={()=>goHall('Overview')} onRewardsChanged={onTokenRewardsChanged} onGuide={()=>setGuideLibraryOpen(true)} guideStartAction={guideStartAction} onNavigate={goTo} board={onlineBoard}/>:null}
     {onlineSection==='Roster'?<View style={s.sectionStack}>
       <GuildMemberShortcut title={st('Guild Chat')} detail={onlineChatUnread>0?[st('{count} unread',{count:onlineChatUnread}),onlineChatMentions>0?st('{count} mentions',{count:onlineChatMentions}):undefined].filter(Boolean).join(' · '):undefined} onPress={goChat}/>
-      {isValidElement<{initialView?:'Members'|'Requests'|'Safety';compactNavigation?:boolean}>(onlineManagement)?cloneElement(onlineManagement,{initialView:rosterSection,compactNavigation:true,key:JSON.stringify([session?.user.id??'',eventGuildId,state.character?.id,membershipRevision])}):onlineManagement}
       {canCustomize?<View style={s.sectionStack}>
        <SectionHeadingV2 domain="social">{guildNavigationText(language,'Leadership tools')}</SectionHeadingV2>
-       <GuildMemberShortcut title={st('Requests')} detail={st('Recruitment & members')} onPress={()=>goMembers('Requests')}/>
+       <GuildMemberShortcut title={st('Requests')} detail={pendingRequests===null?st('Recruitment & members'):st('{count} pending',{count:pendingRequests})} onPress={()=>goMembers('Requests')}/>
        {onRecruitment?<GuildMemberShortcut title={st('Guild recruitment')} onPress={onRecruitment}/>:null}
        <GuildMemberShortcut title={st('Manage Guild')} detail={gl('Roster, activity and membership.')} onPress={()=>goTo('Manage')}/>
        <GuildMemberShortcut title={st('Guild Appearance')} detail={st('Identity & appearance')} onPress={()=>goTo('Appearance')}/>
       </View>:null}
       <GuildMemberShortcut title={gl('Membership & leadership safety')} onPress={()=>goMembers('Safety')}/>
+      {isValidElement<{initialView?:'Members'|'Requests'|'Safety';compactNavigation?:boolean;onPendingRequestsChange?:(count:number|null)=>void}>(onlineManagement)?cloneElement(onlineManagement,{initialView:rosterSection,compactNavigation:true,onPendingRequestsChange:setPendingRequests,key:JSON.stringify([session?.user.id??'',eventGuildId,state.character?.id,membershipRevision])}):onlineManagement}
     </View>:null}
     {onlineSection==='Activities'?<View style={s.sectionStack}>
-      {activityView==='Overview'?<GuildActivityDirectory characterId={raidCharacterId} onProjects={goProjects} onQuests={goQuests} onMuster={goMuster} onPve={()=>goTo('PvE')} onEvents={()=>goTo('Events')} seasonalLabel={winterHearthAvailable?gl('Winter Hearth'):gl('No active guild events.')}/>:<>
+      {activityView==='Overview'?<GuildActivityDirectory characterId={raidCharacterId} onProjects={goProjects} onQuests={goQuests} onMuster={goMuster} onPve={()=>goTo('PvE')} onEvents={()=>{setEventParent('Activities');goTo('Events')}} seasonalLabel={winterHearthAvailable?gl('Winter Hearth'):gl('No active guild events.')}/>:<>
        <GuildSectionHeader label={st('Guild')} title={gl('Guild Activity Board')} copy={gl('Shared objectives and daily participation.')} action={headerGuide}/>
        <BoardTabs variant="underline" accent={gameplayAccentV2(C,'quests')} label={gl('Guild activity boards')} items={[{id:'Quests',label:gl('Quests')},{id:'Muster',label:gl('Muster')}] as const} value={activityView} onChange={setActivityView}/>
        {activityView==='Quests'?<><GuildActivitySummaryPanel compact/><GuildQuestPanel/></>:null}
        {activityView==='Muster'?<><GuildSectionHeader label={st("DAILY & WEEKLY")} title={st("Muster & Rally")} copy={guildTutorialText(language,'Track your daily effort and weekly Guild Rally progress.')}/><OnlineGuildMusterPanel onOpenRaid={()=>goTo('PvE')}/></>:null}
       </>}
     </View>:null}
-    {onlineSection==='Progress'?<GuildProgressPanel compactNavigation={true} headerHelp={progressTab==='Projects'?headerGuide:undefined} tab={progressTab} onChange={setProgressTab} projects={onlineProjects} initialSkillId={progressSkillId} onSkillSelected={id=>setProgressSkillId(id??undefined)} playerState={state} onRefreshInventory={onTokenRewardsChanged} onViewBank={goSkillBank}/>:null}
+    {onlineSection==='Progress'?<View style={s.sectionStack}>{progressTab==='Projects'?<GameButton compact style={{minHeight:48}} tone="secondary" title={gl('Back')+' · '+guildNavigationText(language,'Activities')} onPress={goActivityHome}/>:null}<GuildProgressPanel compactNavigation={true} headerHelp={progressTab==='Projects'?headerGuide:undefined} tab={progressTab} onChange={setProgressTab} projects={onlineProjects} initialSkillId={progressSkillId} onSkillSelected={id=>setProgressSkillId(id??undefined)} playerState={state} onRefreshInventory={onTokenRewardsChanged} onViewBank={goSkillBank}/></View>:null}
     {onlineSection==='PvE'?(isValidElement<{headerHelp?:ReactNode;raidScope?:string}>(onlinePve)?cloneElement(onlinePve,{headerHelp:headerGuide,raidScope:JSON.stringify([session?.user.id??'',eventGuildId,raidCharacterId??'']),key:`${session?.user.id??''}:${eventGuildId}:${raidCharacterId??''}:${membershipRevision}`}):onlinePve):null}
     {onlineSection==='Hall'?<View style={s.sectionStack}>
-      {hallSection==='Bank'&&bankReturnSkills?<GameButton compact tone="secondary" title={gl('Back')+' · '+guildNavigationText(language,'Guild Skills')} onPress={()=>goSkills(bankReturnSkillId)}/>:null}
-      {isValidElement<{playerState?:GameState;activeSection?:'Overview'|'Construction'|'Bank'|'Skills'|'Legacy'|'Shop';onSectionChange?:(section:GuildNavigationState['hallSection'])=>void;onTokenRewardsChanged?:()=>void|Promise<unknown>;headerHelp?:ReactNode;compactNavigation?:boolean;onOpenSkills?:(skillId?:string)=>void;initialTemplateId?:string}>(onlineHall)
-       ?cloneElement(onlineHall,{key:JSON.stringify([session?.user.id??'',eventGuildId,state.character?.id,membershipRevision]),activeSection:hallSection,compactNavigation:true,onOpenSkills:goSkills,initialTemplateId:hallTemplateId,playerState:state,onTokenRewardsChanged,headerHelp:undefined,onSectionChange:next=>{if(next==='Skills')goSkills();else{if(next!=='Bank'){setBankReturnSkills(false);setBankReturnSkillId(undefined);}setHallSection(next);}guildScroll.current?.scrollTo({y:0,animated:false})}})
+      {hallSection==='Bank'&&bankReturnSkills?<GameButton compact style={{minHeight:48}} tone="secondary" title={gl('Back')+' · '+guildNavigationText(language,'Guild Skills')} onPress={()=>goSkills(bankReturnSkillId)}/>:null}
+      {isValidElement<{playerState?:GameState;activeSection?:'Overview'|'Construction'|'Bank'|'Skills'|'Legacy'|'Shop';onSectionChange?:(section:GuildNavigationState['hallSection'])=>void;onTokenRewardsChanged?:()=>void|Promise<unknown>;headerHelp?:ReactNode;compactNavigation?:boolean;onOpenSkills?:(skillId?:string)=>void;initialTemplateId?:string;externalBankReturn?:boolean}>(onlineHall)
+       ?cloneElement(onlineHall,{key:JSON.stringify([session?.user.id??'',eventGuildId,state.character?.id,membershipRevision]),activeSection:hallSection,compactNavigation:true,onOpenSkills:goSkills,initialTemplateId:hallTemplateId,externalBankReturn:bankReturnSkills,playerState:state,onTokenRewardsChanged,headerHelp:undefined,onSectionChange:next=>{if(next==='Skills')goSkills();else{if(next!=='Bank'){setBankReturnSkills(false);setBankReturnSkillId(undefined);}setHallSection(next);}guildScroll.current?.scrollTo({y:0,animated:false})}})
        :onlineHall}
     </View>:null}
     {onlineSection==='Chat'?onlineChat:null}
-    {onlineSection==='Appearance'&&canCustomize?<View style={s.sectionStack}><GameButton compact title={st('Manage Guild')} tone="secondary" onPress={()=>setOnlineSection('Manage')}/><GuildSectionHeader label={st("IDENTITY")} title={st("Guild Appearance")} copy={st("Manage the Guild tag, banner, border, colors, nameplate and motto with role-based permissions.")} action={headerGuide}/>{onlineCustomize}</View>:null}
+    {onlineSection==='Appearance'&&canCustomize?<View style={s.sectionStack}><GameButton compact style={{minHeight:48}} title={st('Manage Guild')} tone="secondary" onPress={()=>confirmAppearanceLeave(()=>setOnlineSection('Manage'))}/><GuildSectionHeader label={st("IDENTITY")} title={st("Guild Appearance")} copy={st("Manage the Guild tag, banner, border, colors, nameplate and motto with role-based permissions.")} action={headerGuide}/>{isValidElement<{onDirtyChange?:(dirty:boolean)=>void;onAppearanceSaved?:()=>void}>(onlineCustomize)?cloneElement(onlineCustomize,{onDirtyChange:setAppearanceDirty,onAppearanceSaved:refreshAppearance}):onlineCustomize}</View>:null}
     {onlineSection==='Manage'?<View style={s.sectionStack}>{canCustomize?<><Panel><SectionHeadingV2 domain="social">{st('Identity & appearance')}</SectionHeadingV2><Text style={s.sub}>{st('Manage the Guild tag, banner, border, colors, nameplate and motto with role-based permissions.')}</Text><GameButton title={st('Guild Appearance')} onPress={()=>setOnlineSection('Appearance')}/></Panel><Panel><SectionHeadingV2 domain="social">{st('Recruitment & members')}</SectionHeadingV2><GameButton title={st('Requests')} tone="secondary" onPress={()=>{setRosterSection('Requests');setOnlineSection('Roster')}}/>{onRecruitment?<GameButton title={st('Guild recruitment')} tone="secondary" onPress={onRecruitment}/>:null}</Panel></>:null}<GameButton compact title={gl('Membership & leadership safety')} tone="secondary" onPress={()=>{setRosterSection('Safety');setOnlineSection('Roster')}}/></View>:null}
     </GuildErrorBoundary>
   </ScrollView><GuildGuideLibrary visible={guideLibraryOpen} onClose={()=>setGuideLibraryOpen(false)} role={guildRole} onOpenSection={openGuildGuideSection}/></View>;

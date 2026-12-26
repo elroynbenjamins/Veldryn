@@ -4,6 +4,7 @@ import {gatheringToolBonusLabel} from './src/core/gathering-tool-rolls';
 import {newInventoryScreenState,type InventoryScreenState} from './src/core/inventory-screen-state';
 import {GameAlertHost} from './src/components/GameAlertHost';
 import {gameAlert,gameAlerts} from './src/core/game-alerts';
+import {guildNavigationText} from './src/i18n/guild-navigation-ui';
 import {SavedLoadoutsPanel} from './src/components/SavedLoadoutsPanel';
 import {type ComponentType,useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore,type ReactNode} from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -398,6 +399,7 @@ function VeldrynApp(){
   const [masteryNotices,setMasteryNotices]=useState<RewardProgressionMoment[]>([]);
   const [preparationNotices,setPreparationNotices]=useState<RecipePreparationTransitionNotice[]>([]);
   const [profileCustomizeDirty,setProfileCustomizeDirty]=useState(false);
+  const [guildAppearanceDirty,setGuildAppearanceDirty]=useState(false);
   const [profileDiscardAction,setProfileDiscardAction]=useState<(()=>void)|null>(null);
   const [profileCustomizeSection,setProfileCustomizeSection]=useState<'Look'|'Identity'|'Showcase'>('Look');
   const [tutorialCompleted,setTutorialCompleted]=useState<FirstSessionTutorialId[]>([]);
@@ -539,9 +541,10 @@ function VeldrynApp(){
   // Signed-out startup shows the account entry screen. Only explicit Continue as guest creates an anonymous account.
   const profileAttentionScope=auth.session?.user.id?`account:${auth.session.user.id}`:state?`local:${state.createdAtMs}`:'local:pending';
   const confirmProfileCustomizeExit=useCallback((action:()=>void)=>{
+    if(tab==='Guild'&&guildAppearanceDirty){const language=languageRef.current;gameAlert.alert(guildNavigationText(language,'Discard unsaved guild changes?'),guildNavigationText(language,'Unsaved appearance and tag changes will be lost.'),[{text:guildNavigationText(language,'Cancel'),style:'cancel'},{text:guildNavigationText(language,'Discard changes'),style:'destructive',onPress:()=>{setGuildAppearanceDirty(false);action()}}]);return;}
     if(tab!=='ProfileCustomize'||!profileCustomizeDirty){action();return;}
     setProfileDiscardAction(()=>action);
-  },[tab,profileCustomizeDirty]);
+  },[tab,profileCustomizeDirty,guildAppearanceDirty]);
   // History remembers the subpage and selection that produced a navigation.
   const navigationContext=useMemo<NavigationContext>(()=>({
     skillsMode,selectedSkill,goalActionId,goalRecipeId,questMode,questFocusOrderId,
@@ -1498,6 +1501,7 @@ const next=normalizeProfileIcon(migrateGemPouch(migrateRetiredStoryRewards(expli
      {(tab==='Recruitment'||tab==='Social')&&<RecruitmentScreen characterLevel={state.character?.level??0} partyUnlocked={earlyFeatureUnlocked(state,'party')} initialArea={socialInitialTab==='guild'?'guild':'party'} onAreaChange={setSocialInitialTab} onParty={()=>setTab('Party')} onGuild={()=>setTab('Guild')} onAccount={()=>setTab('Settings')} onInvitationsChanged={()=>void refreshSocialNotifications()}/>}
     {tab==='Events'&&<EventScreen state={state} remembranceViewStale={remembrance.stale} remembranceView={(remembrance.view??undefined) as RemembranceFestivalView|undefined} onRefreshRemembrance={remembrance.refresh?async()=>{await online.refreshAfterExternalWrite();await remembrance.refresh!();}:undefined} onChange={commit} onRefreshExchange={serverGameplayEnabled?online.refreshAfterExternalWrite:undefined} exchangeGameplayBusy={online.busy||online.pending} onCommand={serverGameplayEnabled?command=>perform(command,false).then(Boolean):undefined} authoritativeGuildPve={serverGameplayEnabled} onOpenEventActivity={source=>{if(source==='combat'){setTab('Combat');return;}setSelectedSkill(undefined);setSkillsMode(source==='gathering'?'gathering':'crafting');setTab('Skills')}} onOpenGuildEventBoss={()=>{setGuildInitialWinterHearth(false);setGuildInitialPve(true);setTab('Guild')}} onOpenSeasonalExpedition={coopOnlineConfigured?(liveEventId,prelaunchPractice)=>{setPendingEventLiveId(liveEventId);setPendingEventPractice(prelaunchPractice);setTab('Coop')}:undefined}/>}
     {tab==='Guild'&&<GuildErrorBoundary onRetry={()=>{setGuildMembershipRevision(v=>v+1)}}><GuildScreen
+      onAppearanceDirtyChange={setGuildAppearanceDirty}
       onEventPageChange={setGuildEventPageOpen}
       eventGameplayBusy={online.busy||online.pending} onRefreshEventInventory={online.refreshAfterExternalWrite}
       onOpenEventCrafting={skill=>{setSelectedSkill(skill);setSkillsMode('crafting');setTab('Skills')}}

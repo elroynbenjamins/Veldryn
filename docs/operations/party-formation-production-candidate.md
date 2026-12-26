@@ -31,6 +31,90 @@ node tools/run-mobile-core-tests.mjs --match party-formation --match party-event
 
 Run the strict backend online compiler, the disposable `backend/tests/party-event-selected-lineup-v2.mjs` fixture and the independent real PostgreSQL locking/retry audit. The build tool emits the dedicated bundle and prints exact SHA256/byte size; it contains no credential handling beyond the normal runtime configuration and performs no network/deployment work. The test verifies pinned project and inbound origin, wrong-project denial, old version, Auth, gate off, selected denial, scoped status, hidden intel, default-disabled tester controls and no canonical byte changes. The disposable selected-lineup fixture loads the actual generated dedicated artifact, mocks Auth only and runs service RPCs against PostgreSQL. It advances fixture time through the ordinary path-open/finale-due workers with player tester controls off; enrollment, donation receipt replay, daily encounter and reward repeat exercise the real split transport.
 
+## Selected Android internal-test build (not a public release)
+
+The Android-only `party-formation-play-internal` profile extends the existing
+production profile to retain the real project, application ID, production
+release channel and Google linking. It opts in to the dedicated Party route
+only in Android platform env, disables dotenv, and selects **store AAB**.
+Do not confuse Google Play Internal testing with EAS internal distribution
+(APK); the latter may have an upload/signature incompatible with an existing
+Play-installed app. Public/default EAS profiles and app marketing version
+remain unchanged, and there is no corresponding auto-submit profile. iOS,
+including the first public iOS release, remains unchanged. This is not a
+TestFlight invitation or iOS build instruction.
+
+No command below starts a signed build unless explicitly approved. On the exact
+reviewed private commit (verify clean checkout, combined source SHA, and the
+private Party tree/artifact), run these local checks first after installing the
+existing frozen dependencies:
+
+```sh
+node tools/tests/party-formation-internal-profile.test.mjs
+node tools/run-mobile-core-tests.mjs --match party-formation --match party-event
+node tools/tests/party-formation-production.test.mjs
+node tools/build-party-formation-production.mjs I_UNDERSTAND_PARTY_FORMATION_PRODUCTION_CANDIDATE_ONLY --check
+node tools/validate-app-build.mjs
+```
+
+With owner-approved Expo and Play Console access, verify the existing EAS
+project/application ID and signing credentials (do not create a replacement
+keystore), current EAS remote Android version code, and highest version code
+already assigned or uploaded on **all** Play tracks, including Sunday 2.0.7.
+The next auto-incremented code must exceed both. The marketing version remains
+2.0.7; do not modify any public required/minimum release policy. Use only a
+read-only version check before owner approval for the build:
+
+```sh
+cd apps/mobile
+npx eas-cli@23.2.0 whoami
+npx eas-cli@23.2.0 build:version:get --platform android --profile party-formation-play-internal
+```
+
+If the remote counter lags Play, stop and have the owner approve reconciling
+it; do not overwrite or guess a build code. Check build quota, expected
+production environment and profile resolution before submitting an EAS job.
+Only after separate approval and a clean exact checkout, issue an Android
+build without automatic submission:
+
+```sh
+npx eas-cli@23.2.0 build --platform android --profile party-formation-play-internal --non-interactive
+```
+
+Record EAS build ID, exact commit and built native version/code, signed AAB hash,
+and confirm the embedded source fingerprint and route opt-in. A completed EAS
+build is not a Play test release. After explicit approval, manually upload
+that exact AAB to **Google Play Console > Testing > Internal testing** only,
+select the intended tester list and verify the resulting track/release;
+never promote it to production or use `--auto-submit`. Distribution and
+server authorization are independent: even someone obtaining this binary must
+pass the existing selected account and party gates, private formation switch,
+authenticated dedicated service, and prospective mitigation policy.
+
+After installing from the internal Play testing track, verify the signed app
+build details, selected leader/member and non-selected account status, release
+policy, auth and production-host gateway registration; a hosted GET capability
+must reach the real dedicated route. Verify ordinary legacy Party and World
+Boss flows and no B controls for denied users. Keep tester reset controls off,
+verify regular live-time daily paths/replay/claims, do not advance production
+time artificially. Monday's timer is only safe after exact hosted migration,
+function and client evidence and separately approved intended selected scope.
+The existing migration and drain steps below still apply. If the gateway
+or signed smoke fails, leave formation creation off and do not start a timer
+that needs this unverified client.
+
+Play testers with a higher internal version code generally cannot downgrade
+in place when leaving the test; wait for a later eligible public code to catch
+up, and finish/safely drain active B events before leaving the internal lane.
+Do not uninstall the app as a rollback or revoke tester scope mid-event
+without confirmed server synchronization and separately approved recovery.
+No signed EAS build, Play upload, profile promotion, live migration, function
+deploy or flag mutation was performed in this preparation.
+
+References: [Expo build profiles](https://docs.expo.dev/build/eas-json/),
+[Android AAB vs APK](https://docs.expo.dev/build-reference/apk/),
+[Android store submission](https://docs.expo.dev/submit/android/).
+
 ## Ordered rollout, only after further owner approval
 
 1. Consolidate and verify the exact private Party candidate, canonical parity, signed client build and independent real PostgreSQL migrations/locking audit. Keep Sunday 2.0.7 separate. Assess the exact deployed DB migration chain, including `20261226130621_party_event_selected_lineup_v2.sql`, `20261226131728_party_event_formation_strategy_v1.sql`, `20261226152000_party_event_mitigation_policy_v1.sql`, their pre-existing Party Event foundation/tester gates, and the real multi-session lock-order repair `20261226152100_party_event_start_strategy_lock_order_v1.sql`. See [the PostgreSQL migration, race and soft-drain runbook](../../backend/supabase/release-candidates/party_event_formation_production_readiness.md). Confirm the selected members' gate/window will remain active throughout the trial and reward claim period. No migration or flag activation is authorized by this document.

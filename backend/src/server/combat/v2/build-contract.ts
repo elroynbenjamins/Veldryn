@@ -75,10 +75,23 @@ export const talentPointsAtLevelV2=(level:number):number=>
   BUILD_RULES_V2.talentPointLevels.filter(x=>level>=x).length;
 
 /** Complete vacant, unlocked slots in a trusted persisted selection (or a new
- * default). Never replace an equipped skill/variant or silently drop a bad ID.
+ * default). Never replace an equipped skill/variant except the explicitly
+ * versioned former starter default below; never silently drop a bad ID.
  * Callers still validate the result. Do not use this to sanitize client writes. */
 export function completeUnlockedSkillSlotsV2<T extends Omit<BuildSelectionV2,'equipment'>>(selected:T,verified:VerifiedCharacterV2,catalog:BuildCatalogV2,progressionOnly=false):T {
  const {classId,level}=verified;
+ // Trusted pre-v2.0.7 L1–9 selections only. Old starter default variants
+ // migrate to the newly unlocked attack in-place; earned L10+ skills remain
+ // unchanged. Bad variants, duplicates and foreign IDs still fail validation.
+ if(progressionOnly&&level<10&&(classId==='DAWNKEEPER'||classId==='STONECALLER')){
+  const stem='v2:skill:'+classId.toLowerCase()+':';
+  const previous=catalog.skillsById[stem+(classId==='DAWNKEEPER'?'dawn_mend':'resonant_armor')];
+  const next=catalog.skillsById[stem+(classId==='DAWNKEEPER'?'sun_smite':'thunder_totem')];
+  if(previous?.unlockLevel===10&&next?.unlockLevel===1&&selected.activeSkills.filter(s=>s.skillId===previous.id).length===1&&!selected.activeSkills.some(s=>s.skillId===next.id)){
+   const activeSkills=selected.activeSkills.map(s=>s.skillId===previous.id&&s.variantId===previous.defaultVariantId?{skillId:next.id,variantId:next.defaultVariantId}:s);
+   if(activeSkills.some((s,i)=>s!==selected.activeSkills[i]))selected={...selected,activeSkills};
+  }
+ }
  const slots=level>=BUILD_RULES_V2.specializationLevel?BUILD_RULES_V2.activeSlots:BUILD_RULES_V2.earlyActiveSlots;
  // Existing deliberately partial builds remain readable until their next
  // explicit skill save. Only the normal two-to-three unlock is auto-filled.

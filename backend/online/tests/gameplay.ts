@@ -606,7 +606,8 @@ function verifiedGameplaySkillSelection(){
  for(const lane of ['hunt','story'] as const)assertCompactRuntimeSupportV2(rupture,lane);
  assert.deepEqual(compileGameplayCompactSkillsV2('WAYFINDER',1,{...early,activeSkills:[]}).direct,[]);
  const dawn={specializationId:null,capstoneId:null,activeSkills:[{skillId:'v2:skill:dawnkeeper:dawn_mend',variantId:'v2:skill:dawnkeeper:dawn_mend:mercy'}],talentRanks:{},signaturePassiveIds:[]};
- const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn);
+ assert.throws(()=>compileGameplayCompactSkillsV2('DAWNKEEPER',1,dawn),/skill_locked/);
+ const dawnProfile=compileGameplayCompactSkillsV2('DAWNKEEPER',10,{...dawn,specializationId:'v2:spec:dawnkeeper:lightbringer'});
  assert.deepEqual(dawnProfile.unresolved,[],'support cast timing and restoration are compact-runtime representable');
  assert.equal(dawnProfile.direct.length,0);
  assert.ok(dawnProfile.support?.some(a=>a.id.startsWith('DK_HEAL')&&a.effects.some(e=>e.kind==='heal')));

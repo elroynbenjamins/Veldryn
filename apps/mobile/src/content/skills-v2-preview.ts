@@ -69,9 +69,9 @@ export function skillsV2PreviewFor(classId:ClassId):ClassV2Preview{
     theme:detail.specializations[index]?.theme??'',
     earlyStyle:CLASS_STYLE_V2[classId][index]??'',
     capstoneDescription:detail.specializations[index]?.capstone??''})),
-  skills:c.a.map(([skill,cooldownSeconds,variants],index)=>({name:skill,cooldownSeconds,variants,
+  skills:(classId==='DAWNKEEPER'||classId==='STONECALLER'?[2,1,0,3,4,5]:[0,1,2,3,4,5]).map(index=>{const [skill,cooldownSeconds,variants]=c.a[index];return {name:skill,cooldownSeconds,variants,
     description:detail.skills[index]?.description??'',
-    variantEffects:detail.skills[index]?.variantEffects??[]})),
+    variantEffects:detail.skills[index]?.variantEffects??[]};}),
   branches:c.p.map((nodes,index)=>({name:BRANCHES[classId][index],nodes,
     nodeDescriptions:detail.passiveBranches[index]?.descriptions??[]})),
  };

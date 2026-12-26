@@ -84,7 +84,7 @@ for(const {id,name,role,...base} of CLASSES){
  for(const [label,stat] of Object.entries(key)){const effect=best[stat]-(['attack','hp','defense','classHealing'].includes(stat)?1:0);assert.equal(total[label]??0,percent(effect),`${id} ${label} at level 100`);}
  // Abilities: names, cooldowns, levels and resource as the server has them
  const {SKILL_CONCEPT_IDENTITY_V2,SKILLS_V2}=server('v2/skill-catalog.ts'),concept=SKILL_CONCEPT_IDENTITY_V2[name],preview=skillsV2PreviewFor(id);
- assert.deepEqual(preview.skills.map(row=>[row.name,row.cooldownSeconds]),concept.a.map(row=>[row[0],row[1]]));
+ assert.deepEqual(preview.skills.map(row=>[row.name,row.cooldownSeconds]),(id==='DAWNKEEPER'||id==='STONECALLER'?[2,1,0,3,4,5]:[0,1,2,3,4,5]).map(i=>[concept.a[i][0],concept.a[i][1]]));
  assert.deepEqual(preview.specializations.map(row=>[row.name,row.capstone]),concept.s.map(row=>[...row]));
  assert.deepEqual([...SKILL_UNLOCK_LEVELS_V2],SKILLS_V2.filter(row=>row.classId===id).map(row=>row.unlockLevel));
  const {RESOURCE_CAP_V2,RESOURCE_BY_CLASS_V2,RESOURCE_NAME_V2}=src('core/class-resource-policy-v2.ts'),resource=RESOURCE_BY_CLASS_V2[id];

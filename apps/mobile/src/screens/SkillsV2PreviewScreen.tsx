@@ -289,7 +289,7 @@ export function SkillsV2PreviewScreen({
    </View>
    <View style={s.resource}>
     <ClassResourceMeterV2 value={{label:say(data.resource),current:0,max:data.cap}} preview/>
-    <Text style={s.mutedSmall}>{tx('Early spender: {spender} · up to 1 stack',{spender:say(data.coreSpender)})}</Text>
+    <Text style={s.mutedSmall}>{tx('Early spender: {spender} · up to 1 stack',{spender:say(data.coreSpender)})}{classId==='DAWNKEEPER'||classId==='STONECALLER'?' · '+tx('LV {level}',{level:10}):''}</Text>
     <DisclosureV2 title={tx('How the resource works')} expanded={resourceOpen} onToggle={()=>setResourceOpen(v=>!v)}>
      <Text style={s.helper}>{tx('Gain stacks: {gain}',{gain:tx(resourceHelp[classId].gain)})}</Text>
      <Text style={s.helper}>{tx('Advanced spenders: {spend}',{spend:tx(resourceHelp[classId].spend)})}</Text>

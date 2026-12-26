@@ -16,7 +16,7 @@ export type CompactModifierV2={subject:'self'|'enemy';tag:'damage_done'|'damage_
 export type CompactSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;damage:readonly CompactDamageV2[];selfHealCoeff?:number;selfShieldCoeff?:number;lifestealPct?:number;consumeOwnedDotFraction?:number;dots?:readonly CompactDotV2[];modifiers?:readonly CompactModifierV2[];interrupt?:true;interruptOnly?:true;taunt?:true;totem?:true;resourceSpend?:CompactSpendV2};
 export type CompactSupportEffectV2={kind:'heal'|'shield'|'hot';coeff:number;reflectPct?:number;partyShield?:true;belowHpPct?:number;bonus?:number;durationMs?:number;tickMs?:number};
 export type CompactSupportSkillV2={id:string;name:string;cooldownMs:number;priority:number;castTimeMs?:number;condition:'always'|'below50'|'below80'|'threatened';effects:readonly CompactSupportEffectV2[];modifiers?:readonly CompactModifierV2[];resourceSpend?:CompactSpendV2};
-export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;offenseCapstoneTimeline?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;dreadStoryTimeline?:true;bastionStoryTimeline?:true;supportStoryTimeline?:true;timedSupportModifiers?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
+export type CompactSkillProfileV2={version:typeof VERSION;classId:ClassId;direct:readonly CompactSkillV2[];support?:readonly CompactSupportSkillV2[];timedSupport?:true;dawnMendHuntTimeline?:true;offenseCapstoneTimeline?:true;rhythmEvadeTimeline?:true;knifeTalentTimeline?:true;guardTauntTimeline?:true;dreadStoryTimeline?:true;bastionStoryTimeline?:true;supportStoryTimeline?:true;timedSupportModifiers?:true;statBonus?:CompactStatBonusV2;resource?:CombatV2Resource;passiveRanks?:Readonly<Record<string,number>>;capstoneId?:string;selectedIds:readonly string[];unresolved:readonly string[]};
 export const COMPACT_SKILL_VERSION_V2=VERSION;
 const channels=new Set(['physical','fire','ice','shadow','arcane','nature']);
 const validTiming=(duration:unknown,tick:unknown)=>typeof duration==='number'&&Number.isSafeInteger(duration)&&duration>=500&&duration<=60000&&typeof tick==='number'&&Number.isSafeInteger(tick)&&tick>=500&&tick<=duration&&Math.floor(duration/tick)<=60;
@@ -55,6 +55,7 @@ export function assertCompactSkillsV2(profile:CompactSkillProfileV2,classId:stri
  if(profile.knifeTalentTimeline&&Object.entries(profile.passiveRanks??{}).some(([id,rank])=>!id.startsWith('v2:passive:knife_dancer:')||!Number.isSafeInteger(rank)||rank<1||rank>3))throw Error('invalid_compact_knife_talents');
  if(profile.offenseCapstoneTimeline!==undefined&&(profile.offenseCapstoneTimeline!==true||!['WAYFINDER','HEXWEAVER','RAVAGER'].includes(profile.classId)))throw Error('invalid_compact_offense_capstone_timeline');
  if(profile.timedSupportModifiers!==undefined&&profile.timedSupportModifiers!==true)throw Error('invalid_compact_support_modifier_timeline');
+ if(profile.dawnMendHuntTimeline!==undefined&&(profile.dawnMendHuntTimeline!==true||profile.classId!=='DAWNKEEPER'||!profile.timedSupport||!profile.supportStoryTimeline))throw Error('invalid_compact_dawn_mend_hunt_timeline');
  if(profile.timedSupport!==undefined&&profile.timedSupport!==true)throw Error('invalid_compact_support_profile');
  if(profile.support!==undefined){
   if(!Array.isArray(profile.support)||profile.support.length+profile.direct.length>3||new Set([...profile.direct,...profile.support].map(s=>s.id)).size!==profile.direct.length+profile.support.length)throw Error('invalid_compact_support_profile');
@@ -94,6 +95,7 @@ function compactOffenseCapstoneSupportedV2(profile:CompactSkillProfileV2,lane:'h
  return profile.classId==='WAYFINDER'&&profile.resource==='focus'&&['v2:capstone:wayfinder:perfect_aim','v2:capstone:wayfinder:unbroken_trail'].includes(profile.capstoneId??'')||profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&profile.capstoneId==='v2:capstone:hexweaver:void_surge';
 }
 
+const reviewedHuntSupportCastV2=(profile:CompactSkillProfileV2,skill:CompactSupportSkillV2)=>profile.dawnMendHuntTimeline===true&&skill.name==='Dawn Mend'&&/^DK_HEAL:v2:[0-2]$/.test(skill.id)&&skill.castTimeMs===500&&skill.condition==='below50'&&skill.effects.every(e=>e.kind==='heal'||e.kind==='hot');
 export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane:'hunt'|'story'){
  assertCompactSkillsV2(profile,profile.classId);
  const unsupported=(reason:string):never=>{throw Error('combat_v2_compact_unsupported_'+reason);};
@@ -115,9 +117,11 @@ export function assertCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lane
  // party engine retains its authored threat coefficient. Ability-scoped
  // Tempered Edge and Rune Sparks are already baked into the compiled effects.
  if(Object.entries(profile.passiveRanks??{}).some(([id,rank])=>rank>0&&!(wayfinderSingleHit&&id==='v2:passive:wayfinder:relentless_arrows'&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.classId==='WAYFINDER'&&profile.offenseCapstoneTimeline===true&&id==='v2:passive:wayfinder:trail_sense'&&Number.isSafeInteger(rank)&&rank<=3)&&!(storyHpTalent&&Number.isSafeInteger(rank)&&rank<=3&&(profile.classId==='WAYFINDER'&&profile.resource==='focus'&&id==='v2:passive:wayfinder:second_wind'||profile.classId==='HEXWEAVER'&&profile.resource==='threads'&&id==='v2:passive:hexweaver:calm_mind'))&&!(dreadStory&&['pain_dividend','scar_pact','oppressive_gaze','unbroken_will','predator','dark_presence'].some(n=>id==='v2:passive:dreadguard:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(bastionStory&&['immovability','seismic_guard','unbroken_line','heavy_presence'].some(n=>id==='v2:passive:bastion:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(supportStory&&profile.classId==='STONECALLER'&&['echo_flow','harmonic_circle'].some(n=>id==='v2:passive:stonecaller:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(furyStory&&['adrenaline','relentless','unchained'].some(n=>id==='v2:passive:ravager:'+n)&&Number.isSafeInteger(rank)&&rank<=3)&&!(hexThreadTimeline&&['v2:passive:hexweaver:thread_focus','v2:passive:hexweaver:void_memory'].includes(id)&&Number.isSafeInteger(rank)&&rank<=3)&&!(profile.knifeTalentTimeline&&reviewedKnifeTalents.has(id))&&!((ironStory||ironDirectHunt||ironSupportHunt&&['firm_challenge','tempered_edge','rune_sparks','steady_guard','last_bastion'].some(n=>id==='v2:passive:ironwarden:'+n))&&reviewedIronTalents.has(id))))unsupported('reactive_or_conditional_passive');
- // Direct casts use a real completion window in both planners. Hunt support
- // casts still need a shared HP-aware action clock before release.
- if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0)&&(lane==='hunt'||!profile.timedSupport))unsupported('cast_time');
+ // Direct casts use a real completion window in both planners. Dawn Mend
+ // uses the reviewed delayed HP-aware support completion clock in new hunts;
+ // other cast types retain the existing review gate and frozen profiles keep
+ // their old behavior.
+ if((profile.support??[]).some(skill=>(skill.castTimeMs??0)>0&&(!profile.timedSupport||lane==='hunt'&&!reviewedHuntSupportCastV2(profile,skill))))unsupported('cast_time');
  if(lane==='hunt'){
   if(profile.direct.some(s=>s.totem))unsupported('totem_timeline');
   if(profile.support?.some(s=>s.modifiers?.length))unsupported('support_modifier_timeline');
@@ -181,9 +185,9 @@ export function projectCompactRuntimeSupportV2(profile:CompactSkillProfileV2,lan
     for(const id of next.unresolved)omitted.push('effect:'+id);
     next={...next,unresolved:[]};
    }else if(reason==='cast_time'){
-    const dropped=(next.support??[]).filter(s=>(s.castTimeMs??0)>0);
+    const dropped=(next.support??[]).filter(s=>(s.castTimeMs??0)>0&&(!next.timedSupport||lane==='hunt'&&!reviewedHuntSupportCastV2(next,s)));
     for(const s of dropped)omitted.push('support_cast:'+s.id);
-    next={...next,support:(next.support??[]).filter(s=>!(s.castTimeMs??0))};
+    next={...next,support:(next.support??[]).filter(s=>!dropped.includes(s))};
    }else if(reason==='support_modifier_timeline'){
     for(const s of next.support??[])if(s.modifiers?.length)omitted.push('support_modifier:'+s.id);
     next={...next,support:(next.support??[]).map(({modifiers,...rest})=>rest)};

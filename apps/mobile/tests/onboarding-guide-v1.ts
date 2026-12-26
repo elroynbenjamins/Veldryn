@@ -107,7 +107,7 @@ equal(gameGuideStepAction('coop_dungeons',0,false),undefined,'Locked dungeon pre
 // the thing players act on, rather than the single sentence that used to carry it.
 equal(GAME_GUIDE_STEPS.coop_dungeons[0].includes('suggested but not enforced'),true,'Solo CP is advisory');
 equal(GAME_GUIDE_STEPS.coop_dungeons[1].includes('enforce minimum Combat Power'),true,'Live CP is enforced');
-equal(GAME_GUIDE_STEPS.guilds[1].includes('Open Progress for Projects and Guild Skills'),true,'Guild guide reflects current navigation');
+equal(GAME_GUIDE_STEPS.guilds[1].includes('Guild Projects. Open Progression for Guild Skills'),true,'Guild guide reflects current navigation');
 console.log('PASS dungeon and guild actionable help routes');
 
 // The regional story gate now has its own step instead of riding along in the

@@ -47,3 +47,8 @@ export type GuildNavigationLabel=keyof typeof labels;
 export function guildNavigationText(language:Language,key:GuildNavigationLabel):string{
  return labels[key][SUPPORTED_LANGUAGES.indexOf(language)]??labels[key][0];
 }
+
+/** Authored tutorial and guide sentences also flow through shared content lookups. Keep generic UI labels scoped to Guild navigation. */
+export function guildNavigationContentText(language:Language,source:string):string{
+ return /[.?!]$/.test(source)&&Object.prototype.hasOwnProperty.call(labels,source)?guildNavigationText(language,source as GuildNavigationLabel):source;
+}

@@ -1,3 +1,4 @@
+import {guildNavigationContentText} from './guild-navigation-ui';
 import {useCallback} from 'react';
 import {accountText} from './account';
 import {storeComparisonText} from './store-comparison';
@@ -38,6 +39,7 @@ const contentName:Lookup=(language,source)=>{
 const gearContent:Lookup=(language,source)=>gearName(language,source)??source;
 /** Asked in this order. Companion copy is last because it also rewrites upper-case labels. */
 const LOOKUPS:readonly Lookup[]=[
+ guildNavigationContentText,
  localizeGameplay,itemContent,(language,source)=>craftingDetailContent(language,source,value=>value??''),
  storePackageText,storeComparisonText,accountText,progressionText,profileText,journalAchievementDisplayTitle,textA,textB,textC,textD,creationText,questJournalText,socialLabel,contentName,gearContent,companionContent,
 ];

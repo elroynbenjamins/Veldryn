@@ -6,15 +6,13 @@ import {useGameLanguage} from '../i18n/GameLanguageProvider';
 import {profileT,profileText} from '../i18n/profile';
 import {localizedItemName} from '../i18n/starter-item-names';
 import {ITEMS,type ItemDef} from '../content/items';
-import {displaySetBonusText,displayStatPrecise} from '../core/stat-display';
+import {profileGearSlotText,profileGearBonusStatText,profileGearSetText,profileGearStatNumber,profileGearStatLabel,profileGearPercentText,profileGearTileAccessibility} from '../i18n/profile-equipment-ui';
 import {useGameplayText} from '../i18n/gameplay';
-import {itemDetailContent,itemDetailText} from '../i18n/item-details';
 import {gemDisplayIdentityV2} from '../theme/gem-assets-v2';
 import {equipmentPouchText} from '../i18n/equipment-pouch-ui';
-import {weaponBonusStatText} from '../i18n/weapon-bonus-ux';
 import {GemArtwork} from './GemArtwork';
 import type {GearSlot} from '../core/types';
-import {PROFILE_GEAR_SLOTS,profileGearColumnCount,profileItemStats,profileItemSockets,profileBonusPercent,profileBonusRollDetails,type ProfileEquippedGear} from '../core/profile-equipped-gear';
+import {PROFILE_GEAR_SLOTS,profileGearColumnCount,profileItemStats,profileItemSockets,profileBonusRollDetails,type ProfileEquippedGear} from '../core/profile-equipped-gear';
 import {itemRarity,rarityMeta,rarityNameColor} from '../core/item-rarity';
 import {radii,type ThemeColors} from '../theme/theme';
 import {useGameTheme} from '../theme/ThemeContext';
@@ -26,11 +24,6 @@ import {EquipmentSetStripes} from './EquipmentSetStripes';
 import {isLiveSixPieceBonus} from '../core/equipment-set-runtime';
 
 const byItemId=new Map(ITEMS.map(item=>[item.id,item]));
-const slotLabels:Record<GearSlot,string>={
- helmet:'Helmet',chest:'Chest',gloves:'Gloves',legs:'Legs',boots:'Boots',
- weapon:'Weapon',offhand:'Offhand',cape:'Cape',amulet:'Amulet',ring:'Ring',
-};
-
 function GearIcon({item,rarity,unknown=false,size=38,profileWeaponFit=false}:{item?:ItemDef;rarity?:ProfileEquippedGear['rarity'];unknown?:boolean;size?:number;profileWeaponFit?:boolean}){
  const C=useGameTheme();
  return item?<EquipmentArtwork item={item} rarity={rarity??itemRarity(item)} size={size} framed={false} profileWeaponFit={profileWeaponFit}/>:
@@ -66,7 +59,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
  const bonusRolls=useMemo(()=>selected?profileBonusRollDetails(selected):[],[selected]);
  const trait=item?.passive;
  const stats=selected?profileItemStats(selected):undefined;
- const baseStats=stats?[{label:'ATK',value:stats.attack},{label:'DEF',value:stats.defense},{label:'HP',value:stats.hp}].filter(row=>row.value!==0):[];
+ const baseStats=stats?([{label:'ATK',value:stats.attack},{label:'DEF',value:stats.defense},{label:'HP',value:stats.hp}] as const).filter(row=>row.value!==0):[];
  const sockets=selected?profileItemSockets(selected):[];
  const unknownGemIds=selected?[...new Set([selected.statGemId,selected.effectGemId,...(selected.gemIds??[])].filter((id):id is string=>!!id))].filter(id=>!sockets.some(socket=>socket.id===id)):[];
  const selectedTier=item?/^T([1-9])_/.exec(item.equipmentSetId??'')?.[1]||(item.equipmentTier?String(item.equipmentTier):undefined):undefined;
@@ -92,10 +85,10 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
    {PROFILE_GEAR_SLOTS.map(slot=>{
     const entry=equipped.get(slot),def=entry?byItemId.get(entry.itemId):undefined;
     const meta=def?rarityMeta(entry?.rarity??itemRarity(def)):undefined;
-    const name=profileText(language,slotLabels[slot]);
+    const name=profileGearSlotText(language,slot);
     const hasFooter=!!(entry?.rank||entry?.statGemId||entry?.effectGemId||entry?.gemIds?.some(id=>id!==entry.statGemId&&id!==entry.effectGemId));
     const description=entry?(def?localizedItemName(language,def.id):entry.itemId):profileT(language,'Empty');
-    return <Pressable key={slot} accessibilityRole={entry?'button':'text'} accessibilityLabel={name+': '+description}
+    return <Pressable key={slot} accessibilityRole={entry?'button':'text'} accessibilityLabel={profileGearTileAccessibility(language,slot,description,entry)}
      disabled={!entry} onPress={()=>setSelectedSlot(slot)}
      style={({pressed})=>[s.slot,{width:tileWidth},pressed&&s.pressed]}>
      <View style={[s.slotFrame,{width:tileWidth,height:tileWidth},meta&&{borderColor:meta.color,backgroundColor:meta.surface}]}>
@@ -119,7 +112,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
     <View style={s.inspectHead}>
      {item?<EquipmentArtwork item={item} rarity={selected.rarity??itemRarity(item)} size={62} framed/>:<GearIcon unknown/>}
      <View style={s.inspectCopy}>
-      <Text style={s.detailSlot}>{profileText(language,slotLabels[selected.slot])}{selectedTier?' · T'+selectedTier:''}</Text>
+      <Text style={s.detailSlot}>{profileGearSlotText(language,selected.slot)}{selectedTier?' · T'+selectedTier:''}</Text>
       {rarity?<Text style={[s.rarity,{color:rarity.color}]}>{rarity.symbol} {profileText(language,rarity.label)}</Text>:null}
       {selected.quality!==undefined?<View style={s.qualityBlock}>
        <Text style={s.qualityValue}>{gt('Quality')} Q{selected.quality}/100</Text>
@@ -127,20 +120,20 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
       </View>:null}
      </View>
     </View>
-    {baseStats.length>0?<View style={s.statIconRow}>{baseStats.map(row=><View key={row.label} style={s.statIconItem} accessible accessibilityLabel={itemDetailText(language,row.label)+': '+displayStatPrecise(row.value)}>
+    {baseStats.length>0?<View style={s.statIconRow}>{baseStats.map(row=><View key={row.label} style={s.statIconItem} accessible accessibilityLabel={profileGearStatLabel(language,row.label)+': '+profileGearStatNumber(language,row.value)}>
      <View style={[s.statGlyph,row.label==='ATK'?s.statGlyphAtk:row.label==='DEF'?s.statGlyphDef:s.statGlyphHp]}><Text style={[s.statGlyphText,row.label==='ATK'?s.statGlyphAtkText:row.label==='DEF'?s.statGlyphDefText:s.statGlyphHpText]}>{row.label==='ATK'?'⚔':row.label==='DEF'?'⛊':'♥'}</Text></View>
-     <Text style={s.statIconValue}>{displayStatPrecise(row.value)}</Text>
+     <Text style={s.statIconValue}>{profileGearStatNumber(language,row.value)}</Text>
     </View>)}</View>:null}
     {!stats?<Text style={s.help}>{profileT(language,'Equipment details unavailable')}</Text>:null}
     {bonusRolls.length>0?<View style={s.statBlock}>
      <Text style={s.detailCaption}>{equipmentPouchText(language,'RANDOM BONUS ROLLS')} · {bonusRolls.length}</Text>
      <View style={s.bonusPanel}>{bonusRolls.map(roll=><View key={roll.stat} style={s.bonusCompactGroup}>
       <View style={s.bonusRow}>
-       <Text style={s.bonusLabel}>{weaponBonusStatText(language,roll.stat)}</Text>
-       <Text accessibilityLabel={profileBonusPercent(roll.percent)+(roll.rollQuality?' · '+profileText(language,rarityMeta(roll.rollQuality).label):'')} style={[s.bonusValue,roll.rollQuality?{color:rarityNameColor(roll.rollQuality,C.dark,C.muted)}:undefined]}>{profileBonusPercent(roll.percent)}</Text>
+       <Text style={s.bonusLabel}>{profileGearBonusStatText(language,roll.stat)}</Text>
+       <Text accessibilityLabel={profileGearPercentText(language,roll.percent)+(roll.rollQuality?' · '+profileText(language,rarityMeta(roll.rollQuality).label):'')} style={[s.bonusValue,roll.rollQuality?{color:rarityNameColor(roll.rollQuality,C.dark,C.muted)}:undefined]}>{profileGearPercentText(language,roll.percent)}</Text>
       </View>
       {roll.rollProgress!==undefined?<View style={s.rollTrack} accessible={false}><View style={[s.rollFill,{width:`${roll.rollProgress}%`,backgroundColor:roll.rollQuality?rarityNameColor(roll.rollQuality,C.dark,C.text):C.info}]}/></View>:null}
-      {roll.range?<Text style={s.rollRange}>{gt('Bonus range')}: +{(roll.range[0]/100).toFixed(1)}%–+{(roll.range[1]/100).toFixed(1)}%{roll.rollQuality?' · '+profileText(language,rarityMeta(roll.rollQuality).label):''}</Text>:null}
+      {roll.range?<Text style={s.rollRange}>{gt('Bonus range')}: {profileGearPercentText(language,roll.range[0]/100,true)}–{profileGearPercentText(language,roll.range[1]/100,true)}{roll.rollQuality?' · '+profileText(language,rarityMeta(roll.rollQuality).label):''}</Text>:null}
      </View>)}</View>
     </View>:null}
     {trait?<View style={s.statBlock}><Text style={s.detailCaption}>{equipmentPouchText(language,'INNATE TRAIT')}</Text><Text style={s.gemLine}>{contentText(language,trait)}</Text></View>:null}
@@ -170,7 +163,7 @@ export function ProfileEquippedGearShowcase({gear,reduceMotion=false}:{gear:Prof
       const active=row.pieces<=setCount&&!pending;
       return <View key={row.pieces} style={s.setBonusRow}>
        <Text style={[s.bonusLabel,{color:active?C.good:pending?C.warning:C.muted}]}>{contentText(language,'{count} pieces',{count:row.pieces})} · {profileText(language,row.pieces>setCount?'Locked':pending?'Not active yet':active?'Active':'Locked')}</Text>
-       <Text style={s.detailSlot}>{profileText(language,displaySetBonusText(row.text))}</Text>
+       <Text style={s.detailSlot}>{profileGearSetText(language,row.text)}</Text>
       </View>;
      }):null}
     </View>:null}

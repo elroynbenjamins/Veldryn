@@ -364,7 +364,7 @@ export interface PartyBossTierResult {
 export interface PartyBossResolution {
   ruleset:typeof PARTY_EVENT_BOSS_RULESET;
   /** B is separately versioned and only present with an immutable event-level strategy. */
-  formationStrategy?:PartyEventLockedFormationStrategyV1;
+  formationStrategy?:Omit<PartyEventLockedFormationStrategyV1,'formationSeed'>;
   completedAtMs:number;tiersCleared:number;highestTierReached:number;
   totalBossDamage:number;totalPossibleBossHp:number;
   /** Every eligible member shares the party's earned boss reward band. */
@@ -463,9 +463,12 @@ export function resolvePartyEventDayEightBoss(input:{
   assertFrozenPartyLoadouts(input.frozen,input.savedWindow?.fromMs??input.eventStartsAtMs,input.savedWindow?.untilMs??input.eventEndsAtMs);
   const strategy=input.formationStrategy;
   if(strategy!==undefined&&(!strategy||strategy.formationVersion!==PARTY_EVENT_FORMATION_VERSION||!isPartyEventTargetOrderV1(strategy.targetOrder)||
-    Object.keys(strategy).sort().join(',')!=='formationVersion,targetOrder'))
+    Object.keys(strategy).some(key=>!['formationVersion','targetOrder','formationSeed'].includes(key))||
+    strategy.formationSeed!==undefined&&(!Number.isSafeInteger(strategy.formationSeed)||strategy.formationSeed<0)))
     throw new Error('party_event_formation_invalid_strategy');
-  const formation=strategy?derivePartyEventFormationV1({eventId:input.eventId,family:input.family,seed:input.seed}):undefined;
+  // The trusted lock supplies the base event seed; the tester rerun seed
+  // may differ for actual combat actions but cannot change discovered intel.
+  const formation=strategy?derivePartyEventFormationV1({eventId:input.eventId,family:input.family,seed:strategy.formationSeed??input.seed}):undefined;
   const actors=input.frozen.map(x=>structuredClone(x.actor));
   const levels=actors.map(actor=>actor.level);
   const medianLevel=partyEventRosterMedianLevel(levels);
@@ -552,7 +555,7 @@ export function resolvePartyEventDayEightBoss(input:{
   const last=tiers[tiers.length-1]!;
   const fractional=last.cleared?0:(last.formationDamage??last.partyDamage)/Math.max(1,last.formationMaxHp??last.bossMaxHp);
   const rewardBand=Math.min(6,Math.floor((tiersCleared+fractional)/2)+1);
-  return {ruleset:PARTY_EVENT_BOSS_RULESET,...(strategy?{formationStrategy:{...strategy}}:{}),completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
+  return {ruleset:PARTY_EVENT_BOSS_RULESET,...(strategy?{formationStrategy:{formationVersion:strategy.formationVersion,targetOrder:strategy.targetOrder}}:{}),completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
     totalBossDamage:Math.round(totalBossDamage),totalPossibleBossHp:Math.round(totalPossibleBossHp),
     rewardBand,preparation,path,contributions,tiers,
     replay:{version:PARTY_FINALE_REPLAY_VERSION,tiers:fights.map((fight,index)=>index===fights.length-1?fight.full:fight.brief)}};

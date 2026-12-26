@@ -10,7 +10,7 @@ import {buildPartyFormationReplayV1} from '../weekly-party-formation-replay-v1';
 import {partyEventTierBoss,freezePartyEventBossLoadout,resolvePartyEventDayEightBoss,PARTY_EVENT_BOSS_SETTLEMENT_GRACE_MS} from '../weekly-party-boss-v2';
 import type {WeeklyPartyFamily} from '../weekly-party-events-v2';
 const families:readonly WeeklyPartyFamily[]=['broken_caravan','nightfall_hunt','broken_wards','lost_reliquary'];
-const seen=new Set<string>();
+const seen=new Set<string>(),allKits=new Map<string,string>();
 for(const family of families){
  const variations=new Set<string>();
  for(let seed=0;seed<64;seed++){
@@ -19,10 +19,28 @@ for(const family of families){
   assert.deepEqual(formation,derivePartyEventFormationV1(input));
   assert.equal(formation.enemies.length,3);assert.equal(new Set(formation.enemies.map(e=>e.enemyId)).size,3);
   assert.equal(new Set(formation.enemies.map(e=>e.role)).size,3);
+  const boss=partyEventTierBoss(family,2,25,1,'standard');
+  const actors=buildPartyEventFormationEnemiesV1(boss,formation);
+  for(const [index,descriptor] of formation.enemies.entries()){
+   if(descriptor.role==='boss'){assert.equal(descriptor.abilities,undefined);continue;}
+   const authored=actors[index]!.abilities[0]!,preview=descriptor.abilities?.[0]!;
+   assert.ok(descriptor.artKey&&descriptor.clue&&preview?.description);
+   assert.equal(preview.abilityId,authored.id);assert.equal(preview.name,authored.name);
+   assert.equal(preview.cooldownMs,authored.cooldownMs);assert.equal(preview.castTimeMs,authored.castTimeMs);assert.equal(preview.target,authored.target);
+   assert.ok(authored.interruptible);
+   // Normalize bodyguard position IDs only; every family+role has truly
+   // distinct action timing/target/effects rather than cosmetic names.
+   const signature=JSON.stringify({cooldownMs:authored.cooldownMs,castTimeMs:authored.castTimeMs,target:authored.target,effects:authored.effects});
+   allKits.set(family+'/'+descriptor.role,signature);
+  }
+
   const hidden=revealPartyEventFormationV1(formation,[]);
   assert.equal(hidden.knownEnemies.length,1);assert.equal(hidden.unknownCount,2);
   assert.ok(!JSON.stringify(hidden).includes('PARTY_EVENT_GUARD'));
   assert.ok(!JSON.stringify(hidden).includes(formation.enemies[1].name));
+  assert.ok(!JSON.stringify(hidden).includes(formation.enemies[1].abilities![0].name));
+  assert.ok(!JSON.stringify(hidden).includes(formation.enemies[1].artKey!));
+  assert.ok(!JSON.stringify(hidden).includes(formation.enemies[1].clue!));
   const clue=revealPartyEventFormationV1(formation,['cache']);
   assert.deepEqual(clue.knownEnemies,formation.enemies.slice(0,2));assert.equal(clue.unknownCount,1);
   assert.ok(!JSON.stringify(clue).includes(formation.enemies[2].name));
@@ -33,6 +51,8 @@ for(const family of families){
  assert.ok(variations.size>=3,family+' has multiple real compositions');
 }
 assert.deepEqual([...seen].sort(),['boss','buffer','fighter','healer','ranger']);
+assert.equal(allKits.size,16,'all 16 named family-role kits exist in seeded compositions');
+assert.equal(new Set(allKits.values()).size,16,'all 16 signatures differ in actual combat mechanics');
 assert.throws(()=>derivePartyEventFormationV1({eventId:'x',family:'broken_caravan',seed:-1}),/invalid_identity/);
 const family='broken_caravan' as const,eventId='formation-battle';
 const seed=Array.from({length:64},(_,i)=>i).find(i=>derivePartyEventFormationV1({eventId,family,seed:i}).enemies.some(e=>e.role==='healer'))!;
@@ -111,6 +131,25 @@ for(const family of families){
   assert.ok(casts.length<=7,'rally cannot stack indefinitely');
  }
 }
+// Exercise each of the sixteen authored signatures in the real engine.
+// A durable party lets each guard act without inventing combat events.
+for(const family of families)for(const role of ['healer','buffer','ranger','fighter'] as const){
+ const eventId='kit-'+family+'-'+role,seed=Array.from({length:64},(_,i)=>i).find(i=>derivePartyEventFormationV1({eventId,family,seed:i}).enemies.some(e=>e.role===role))!;
+ const formation=derivePartyEventFormationV1({eventId,family,seed});
+ const guard=formation.enemies.find(e=>e.role===role)!,ability=guard.abilities![0]!;
+ const boss=partyEventTierBoss(family,2,25,1,'standard');
+ const players=['Ironwarden','Wayfinder'].map((cls,i)=>{const a=launchPlayer(cls,25);return {...a,id:'kit-p'+i,stats:{...a.stats,maxHp:a.stats.maxHp*10,attackPower:a.stats.attackPower*2}};});
+ const enemies=buildPartyEventFormationEnemiesV1(boss,formation);
+ const result=simulatePartyEventFormationV1({seed:eventId,players,enemies,maxDurationMs:90000},formation,'boss_first');
+ const applied=result.events.filter(e=>e.actorId===guard.enemyId&&e.abilityId===ability.abilityId);
+ assert.ok(applied.some(e=>e.type==='cast_complete'),family+'/'+role+' signature actually casts');
+ if(role==='healer'){
+  const healing=applied.filter(e=>e.type==='heal'||e.type==='hot_tick');
+  assert.ok(healing.some(e=>(e.amount??0)>0),ability.name+' actually heals an ally');
+  assert.ok(healing.reduce((sum,e)=>sum+(e.amount??0),0)<=boss.stats.maxHp*.12,ability.name+' finite healing budget');
+ }else if(role==='buffer')assert.ok(applied.some(e=>e.type==='status_apply'||e.type==='shield'));
+ else assert.ok(applied.some(e=>e.type==='damage'||e.type==='dot_tick'),ability.name+' actually attacks');
+}
 const start=1794182400000,end=start+7*86400000;
 const records=new Map<string,AuthoritativeLoadoutRecord>();
 for(const [i,classId] of ['Ironwarden','Wayfinder','Dawnkeeper','Ravager'].entries()){
@@ -157,6 +196,14 @@ for(const size of [2,4] as const){
  const strongResult=resolvePartyEventDayEightBoss({...input,frozen:strongFrozen,formationStrategy:{formationVersion:PARTY_EVENT_FORMATION_VERSION,targetOrder:'boss_first'}});
  assert.ok(strongResult.tiersCleared>0,'strong '+size+' member roster clears real B tiers');
  for(const tier of strongResult.tiers.filter(t=>t.cleared)){assert.equal(tier.formationRemainingHp,0);assert.equal(tier.formationDamage,tier.formationMaxHp);}
+ // A retry can use another battle seed, never a different formation.
+ const lockedStrategy={formationVersion:PARTY_EVENT_FORMATION_VERSION,targetOrder:'boss_first' as const,formationSeed:seed};
+ const locked=resolvePartyEventDayEightBoss({...input,formationStrategy:lockedStrategy});
+ const retried=resolvePartyEventDayEightBoss({...input,seed:seed+100,formationStrategy:lockedStrategy});
+ assert.deepEqual(locked.replay.tiers[0]!.formation!.enemies.map(({enemyId,name,role,abilities})=>({enemyId,name,role,abilities})),retried.replay.tiers[0]!.formation!.enemies.map(({enemyId,name,role,abilities})=>({enemyId,name,role,abilities})));
+ assert.deepEqual(locked.formationStrategy,{formationVersion:PARTY_EVENT_FORMATION_VERSION,targetOrder:'boss_first'});
+ assert.ok(!JSON.stringify(locked.formationStrategy).includes('formationSeed'));
+ assert.throws(()=>resolvePartyEventDayEightBoss({...input,formationStrategy:{...lockedStrategy,formationSeed:-1}}),/invalid_strategy/);
  assert.throws(()=>resolvePartyEventDayEightBoss({...input,formationStrategy:{formationVersion:'wrong',targetOrder:'boss_first'} as never}),/invalid_strategy/);
  assert.throws(()=>resolvePartyEventDayEightBoss({...input,formationStrategy:{formationVersion:PARTY_EVENT_FORMATION_VERSION,targetOrder:'boss_first',enemies:[]} as never}),/invalid_strategy/);
 }

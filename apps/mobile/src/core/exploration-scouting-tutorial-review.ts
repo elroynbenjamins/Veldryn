@@ -80,7 +80,7 @@ export function scoutingGuide(input:{state:ScoutState;receipts:readonly ScoutRec
   const nextZone=zoneName(next.zoneId);
   const unlocks=routeUnlockSummary(next);
   if(ownKnown.length===0)return step('scouting2_dispatch','Scout '+nextZone,'Send your first companion to '+nextZone+'. '+next.name+' discovers '+unlocks+'. Route discoveries are guaranteed.','Open Skills → Exploration and dispatch your scout.','Choose scout','scouting-dispatch',next.id);
-  return step('scouting2_next','Discover '+nextZone,''+next.name+' is now available. Completing it discovers '+unlocks+'. One available companion is enough; if equipped, stop combat assistance first.','Requires Exploration level '+next.requiredExplorationLevel+' and character level '+next.legacyCharacterLevel+'. Review the duration before dispatch.','Scout '+nextZone,'scouting-dispatch',next.id);
+  return step('scouting2_next','Discover '+nextZone,''+next.name+' is now available. Completing it discovers '+unlocks+'. One available companion is enough; if equipped, stop combat assistance first.','Requires Exploration level '+next.requiredExplorationLevel+'. Your character’s travel and combat requirements are separate.','Scout '+nextZone,'scouting-dispatch',next.id);
  }
  const practice=SCOUT_ROUTES.filter(r=>r.released&&scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.xp/b.seconds-a.xp/a.seconds)[0];
  const future=SCOUT_ROUTES.find(r=>r.released&&!scoutingPrerequisiteMet(state,r.legacyId));
@@ -142,3 +142,14 @@ export function starterStoryZoneSuggestion(state:ScoutState,host:FirstSessionTut
 export const SCOUTING_STORY_COPY={questId:'QST_003',description:'Send a companion to Greenfields and collect their report.',story:'Discover new routes and encounters while your character keeps training. Collect the first report to finish this quest; later discoveries remain separate.',objectiveRouteId:'SCOUT_GREENFIELDS'} as const;
 export const SCOUTING_COMPANION_TOUR=COMPANION_TOUR_STEPS.map(s=>s.section==='Expeditions'?{...s,section:'Scouting' as const,title:'Send companions scouting',body:'Exploration and Expeditions now share a scouting board. Assign idle companions to routes and surveys while your character trains.',hint:'Open Skills → Exploration. Review availability, duration and rewards before dispatching; collect reports there.',action:'Open Exploration'}:s.section==='Sanctuary'?{...s,body:'Build facilities for daily XP, weekly Essence and scouting capacity. Housing improves individual companions.'}:s);
 export const SCOUTING_GAME_GUIDE={title:'Exploration & Companion Scouting',destination:'Skills',steps:['Open Skills → Exploration → Explore and choose an illustrated zone.','Send an idle companion; your character may continue other activities.','Open Assignments and collect the report to earn Exploration XP and record discoveries.','Train for quick Exploration XP, survey mapped routes for potential rare discoveries, or send Expeditions for companion rewards.','Discoveries do not bypass separate travel, profession or combat access requirements.']} as const;
+
+/** An inspectable early route or reachable practice, not a dispatch or quest grant. */
+export function earlyScoutingGuidance(state:ScoutState,host:FirstSessionTutorialHost){
+ if(!host.character||!['QST_001','QST_002'].every(id=>host.quests.some(q=>q.questId===id&&q.status==='claimed')))return;
+ const early=['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'];
+ const next=early.map(id=>SCOUT_ROUTES.find(r=>r.legacyId===id&&r.released)).find(r=>r&&!scoutingPrerequisiteMet(state,r.legacyId));
+ if(!next)return;
+ const availability=scoutingAvailability(state,next,'route');
+ const practice=availability==='exploration_level'?SCOUT_ROUTES.filter(r=>r.released&&early.includes(r.legacyId)&&scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.requiredExplorationLevel-a.requiredExplorationLevel)[0]:undefined;
+ return {next,availability,practice};
+}

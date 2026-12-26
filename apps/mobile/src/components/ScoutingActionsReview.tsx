@@ -39,7 +39,10 @@ import {ZoneSceneArtwork} from './ZoneSceneArtwork';
 import {WORLD_ZONES} from '../content/world-map';
 import {WORLD_CHAPTER_GROUPS} from '../content/world-chapters';
 import {currentRegionId} from '../core/combat-region';
-import {starterStoryZoneSuggestion,scoutingStoryRecovery} from '../core/exploration-scouting-tutorial-review';
+import {regionTravelLockReason} from '../core/world-navigation';
+import {progressionTravelReason} from '../i18n/progression';
+import {earlyScoutingCopy} from '../i18n/early-scouting-guide';
+import {starterStoryZoneSuggestion,scoutingStoryRecovery,earlyScoutingGuidance} from '../core/exploration-scouting-tutorial-review';
 
 // Never discard an uncertain nonce without an authoritative response.
 const queue=createScoutActionQueue(AsyncStorage,scoutingClient,randomUUID);
@@ -113,6 +116,10 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
  const scout:ScoutState={accountId:scope.accountId,characterId:scope.characterId,explorationLevel:accountExplorationLevelFromXp(snapshot.account.xp),explorationXp:snapshot.account.xp,discoveredRouteIds:snapshot.character.discoveredRouteIds,visitedZoneIds:snapshot.character.retainedRegionIds,retainedPrerequisiteRouteIds:snapshot.character.retainedPrerequisiteRouteIds};
  const routes=SCOUT_ROUTES.filter(r=>r.released);
  const storySuggestion=storyRecovery.status==='choose_route'?starterStoryZoneSuggestion(scout,state):undefined;
+ const nextGuide=owns&&snapshotFresh&&!recruitmentRequired&&!trainingBusy?earlyScoutingGuidance(scout,state):undefined;
+ const guideCopy=earlyScoutingCopy[language];
+ const guideZone=WORLD_ZONES.find(z=>z.id===nextGuide?.next.zoneId);
+ const guideTravelLock=guideZone?regionTravelLockReason(state,guideZone):undefined;
  const mappedCount=routes.filter(r=>snapshot.account.creditedDiscoveryIds.includes(r.legacyId)).length;
  const route=routes.find(r=>r.id===selected);
  const here=currentRegionId(state);
@@ -267,7 +274,14 @@ function ScopedActions({state,scope,snapshot,snapshotFresh=true,nowMs,onRefresh,
    {snapshot.landmarks?.map(m=><View key={m.id} style={[s.report,{borderColor:C.line,backgroundColor:C.panel}]}><Text style={[s.heading,{color:C.good}]}>{contentText(language,m.name)}</Text><Text style={{color:C.muted}}>{contentText(language,m.description)}</Text></View>)}
   </View>:null}
   {visibleTab==='Explore'&&page==='zones'?<View style={s.root}>
-   {storySuggestion?<Pressable accessibilityRole="button" disabled={busy} onPress={()=>{const target=routes.find(r=>r.id===storySuggestion.routeId);const group=WORLD_CHAPTER_GROUPS.find(g=>target&&g.regionIds.includes(target.zoneId));if(group)setChapterId(group.id);openRoute(storySuggestion.routeId);}} style={[s.selector,{borderWidth:1,borderRadius:8,borderColor:C.selectionLine,backgroundColor:C.panel}]}><LineworkIcon name="quests" size={22} tint={C.accent}/><View style={s.selectorText}><Text style={[s.heading,{color:C.accent}]}>{nav('storyNext')}</Text><Text style={[s.body,{color:C.text}]}>{contentText(language,routes.find(r=>r.id===storySuggestion.routeId)?.name)} · {copy.dispatch}</Text></View><LineworkIcon name="next" size={18} tint={C.info}/></Pressable>:null}
+   {nextGuide?<View style={[s.report,{borderColor:C.selectionLine,backgroundColor:C.panel}]}>
+    <Text style={[s.heading,{color:C.accent}]}>{storySuggestion?nav('storyNext'):guideCopy.next} · {contentText(language,nextGuide.next.name)}</Text>
+    <Text style={[s.body,{color:C.muted}]}>{guideCopy.remote} · {nav('level')} {nextGuide.next.requiredExplorationLevel}</Text>
+    {guideTravelLock?<Text style={[s.body,{color:C.muted}]}>{guideCopy.travel}: {progressionTravelReason(language,guideTravelLock)}</Text>:null}
+    <Pressable accessibilityRole="button" disabled={busy} onPress={()=>{const target=nextGuide.practice??nextGuide.next;const group=WORLD_CHAPTER_GROUPS.find(g=>g.regionIds.includes(target.zoneId));if(group)setChapterId(group.id);openRoute(target.id);if(nextGuide.practice){setTrainingKind('practice');setShowSetup(true);}}} style={[s.selector,{borderWidth:1,borderRadius:8,borderColor:C.line}]}>
+     <View style={s.selectorText}><Text style={[s.heading,{color:C.info}]}>{nextGuide.practice?guideCopy.practice:nextGuide.availability==='available'?copy.dispatch:guideCopy.details}</Text>{nextGuide.practice?<Text style={[s.body,{color:C.muted}]}>{contentText(language,nextGuide.practice.name)}</Text>:null}</View><LineworkIcon name="next" size={18} tint={C.info}/>
+    </Pressable>
+   </View>:null}
    <View style={s.chapterRow}>
     <View style={s.selectorText}><Text accessibilityRole="header" style={[s.routeTitle,{color:C.text}]}>{contentText(language,chapter?.name)}</Text><Text style={[s.body,{color:C.muted}]}>{chapterRoutes.filter(r=>snapshot.account.creditedDiscoveryIds.includes(r.legacyId)).length}/{chapterRoutes.length} · {copy.mapped}</Text></View>
     {[-1,1].map(delta=>{const next=chapters[chapterIndex+delta];return <Pressable key={delta} accessibilityRole="button" accessibilityLabel={contentText(language,next?.name??(delta<0?'‹':'›'))} accessibilityState={{disabled:!next||busy}} disabled={!next||busy} onPress={()=>{if(next)setChapterId(next.id);}} style={[s.chapterArrow,{borderColor:C.line},(!next||busy)&&s.disabled]}><Text style={{fontSize:23,color:C.info}}>{delta<0?'‹':'›'}</Text></Pressable>})}

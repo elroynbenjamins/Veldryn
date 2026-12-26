@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {accountExplorationLevelFromXp} from '../src/core/progression';
 import {reserveScout,scoutClaimPreview,SCOUT_ROUTES,type ScoutAuthority,type ScoutState,type ScoutReceipt} from '../src/core/exploration-scouting-review';
-import {starterStoryZoneSuggestion,firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,scoutingStoryRecovery,scoutingStarterChoiceReview,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
+import {earlyScoutingGuidance,starterStoryZoneSuggestion,firstSessionScoutingReview,scoutingGuide,scoutingContextualGuide,scoutingStoryRecovery,scoutingStarterChoiceReview,normalizeScoutingGuideAcknowledgements,SCOUT_TUTORIAL_RELEASED,SCOUTING_COMPANION_TOUR} from '../src/core/exploration-scouting-tutorial-review';
 import {firstSessionTutorialStep,type FirstSessionTutorialHost} from '../src/core/first-session-tutorial';
 import {tutorialActionV2} from '../src/core/contextual-guidance-v2';
 const authority:ScoutAuthority={owned:{},legacyAssignments:[],equipped:new Set(),trialLocked:new Set(),unavailable:new Set()};
@@ -165,3 +165,14 @@ assert.equal(practiceGuide.id,'scouting2_practice');
 assert.match(practiceGuide.title,/Old Mines/,'scouting2_practice title names the target zone');
 assert.match(practiceGuide.hint,/Old Mines/,'scouting2_practice hint names the target zone');
 console.log('PASS zone-aware guide text names specific zones, routes and requirements');
+
+const routeChain=['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'];
+for(let i=0;i<routeChain.length;i++){
+ const known=routeChain.slice(0,i);
+ const next=earlyScoutingGuidance({...initial,explorationLevel:10,discoveredRouteIds:known},host);
+ assert.equal(next?.next.legacyId,routeChain[i]);assert.equal(next?.availability,'available','remote mapping uses exploration, not host level');
+}
+const low=earlyScoutingGuidance({...initial,discoveredRouteIds:routeChain.slice(0,2)},host);
+assert.equal(low?.next.legacyId,'SCOUT_IRONWOOD');assert.equal(low?.availability,'exploration_level');assert.equal(low?.practice?.legacyId,'SCOUT_GREENFIELDS');
+assert.equal(earlyScoutingGuidance({...initial,explorationLevel:10,discoveredRouteIds:[],retainedPrerequisiteRouteIds:routeChain},host),undefined,'returning retained chain is not forced to remap');
+assert.equal(earlyScoutingGuidance({...initial,discoveredRouteIds:routeChain},host),undefined,'complete chain has no prompt');

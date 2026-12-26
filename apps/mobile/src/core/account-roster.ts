@@ -86,6 +86,12 @@ export function characterCreationError(state:GameState){
  if(count>=unlockedCharacterSlots(state))return `Requires ${CHARACTER_SLOT_THRESHOLDS[count]} account skill levels to unlock the next character slot.`;
  return undefined;
 }
+/** Persistent account-wide creation attention, derived from the exact roster gate.
+ * No acknowledgement flag: the ready slot remains available until actually filled. */
+export function readyCharacterSlot(state:GameState):number|undefined{
+ if(!state.character||characterCreationError(state))return undefined;
+ return accountCharacters(state).length+1;
+}
 export function projectCharacter(state:GameState,id:string){
  state=restoreCumulativeMonsterUnlocks(ensurePersonalSeasonalState(state));
  if(state.character?.id===id)return state;

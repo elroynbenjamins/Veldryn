@@ -1,5 +1,5 @@
 import {equipCraftedGearInstance} from './crafted-gear-ownership';
-import {effectiveStats,equipItem,equipItemFromEquipmentPouch} from './game';
+import {soloHuntEffectiveStats,equipItem,equipItemFromEquipmentPouch} from './game';
 import type {GameCommand} from './game-commands';
 import type {GameState} from './types';
 
@@ -20,7 +20,7 @@ export function previewCombatEquipmentCommand(state:GameState,command:GameComman
    if(typeof id!=='string')return null;
    const next=equipCraftedGearInstance(state,id);
    // Swapping equipment cannot heal a hunter by rebuilding Max HP.
-   return {...next,character:{...next.character!,currentHp:Math.min(state.character.currentHp,effectiveStats(next).hp)}};
+   return {...next,character:{...next.character!,currentHp:Math.min(state.character.currentHp,soloHuntEffectiveStats(next).hp)}};
   }
   if(command.type==='equip'){
    const id=command.args?.id;

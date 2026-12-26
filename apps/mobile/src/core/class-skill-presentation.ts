@@ -1,4 +1,4 @@
-import {characterClassEffects,characterClassSkills,MAX_CLASS_SKILL_XP} from './class-skills';
+import {legacyCharacterClassEffects,characterClassSkills,MAX_CLASS_SKILL_XP} from './class-skills';
 import type {CharacterState} from './types';
 
 /** Isolate one discipline using the same multipliers as combat, not its flavor text. */
@@ -6,7 +6,7 @@ export function classSkillBonuses(character:CharacterState,skillId:string){
  const skills=characterClassSkills(character);
  const selected=skills.find(row=>row.skillId===skillId);
  if(!selected)return [];
- const effects=(xp:number)=>characterClassEffects({...character,classSkills:skills.map(row=>({...row,xp:row.skillId===skillId?xp:0}))});
+ const effects=(xp:number)=>legacyCharacterClassEffects({...character,classSkills:skills.map(row=>({...row,xp:row.skillId===skillId?xp:0}))});
  const current=effects(selected.xp),maximum=effects(MAX_CLASS_SKILL_XP);
  // Multiplier stats have baseline 1; secondary rating bonuses use baseline 0.
  // Accuracy and dodge are displayed as percentage-point increases.

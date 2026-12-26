@@ -49891,6 +49891,10 @@ function combatLevelFromXpV2(xp) {
   while (level < COMBAT_LEVEL_CAP_V2 && F[level + 1] <= xp) level++;
   return level;
 }
+function combatTotalXpForLevelV2(level) {
+  if (level < 1 || level > COMBAT_LEVEL_CAP_V2) return 0;
+  return F[level];
+}
 function combatXpProgressV2(xp) {
   const level = combatLevelFromXpV2(xp), maxed = level === COMBAT_LEVEL_CAP_V2;
   const floor = F[level], next = maxed ? floor : F[level + 1];
@@ -49900,6 +49904,8 @@ function combatXpProgressV2(xp) {
 
 // ../apps/mobile/src/core/class-skills.ts
 var MAX_CLASS_SKILL_XP = classCombatSkillTotalXpAtLevel(100);
+var MAX_COMBINED_CLASS_XP = combatTotalXpForLevelV2(COMBAT_LEVEL_CAP_V2);
+var combinedClassXpRaw = (c) => characterClassSkills(c).reduce((sum, row) => sum + row.xp, 0);
 function normalizeClassSkills(id6, raw2) {
   const rows2 = Array.isArray(raw2) ? raw2 : [];
   return classSkillsFor(id6).map((d) => {
@@ -49910,7 +49916,7 @@ function normalizeClassSkills(id6, raw2) {
 }
 var characterClassSkills = (c) => normalizeClassSkills(c.classId, c.classSkills);
 function combinedClassCombatSkillProgress(c) {
-  const xp = characterClassSkills(c).reduce((sum, s) => sum + Math.max(0, s.xp), 0);
+  const xp = Math.min(MAX_COMBINED_CLASS_XP, combinedClassXpRaw(c));
   return combatXpProgressV2(xp);
 }
 

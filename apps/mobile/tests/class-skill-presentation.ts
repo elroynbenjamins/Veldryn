@@ -1,6 +1,6 @@
 import {CLASS_SKILLS} from '../src/content/class-skills';
 import {createCharacter,newGame} from '../src/core/game';
-import {characterClassEffects,characterClassSkills,MAX_CLASS_SKILL_XP} from '../src/core/class-skills';
+import {legacyCharacterClassEffects,characterClassSkills,MAX_CLASS_SKILL_XP} from '../src/core/class-skills';
 import {classSkillBonuses,classSkillBonusLabel} from '../src/core/class-skill-presentation';
 import {totalXpAtLevel} from '../src/core/progression';
 import type {ClassId} from '../src/core/types';
@@ -12,7 +12,7 @@ for(const classId of Object.keys(CLASS_SKILLS) as ClassId[]){
  for(const level of [1,2,50,100]){
   const character={...base,classSkills:characterClassSkills(base).map(row=>({...row,xp:totalXpAtLevel(level)}))};
   const bonuses=CLASS_SKILLS[classId].flatMap(skill=>classSkillBonuses(character,skill.id));
-  const actual=characterClassEffects(character);
+  const actual=legacyCharacterClassEffects(character);
   for(const stat of ['attack','hp','defense','accuracy','evasion','haste','ward','penetration','potency','classHealing'] as const){
    const sum=bonuses.filter(row=>row.stat===stat).reduce((sum,row)=>sum+row.currentPercent,0);
    const baseline=['attack','hp','defense','classHealing'].includes(stat)?1:0;
@@ -66,7 +66,7 @@ for(const id of new Set(Object.values(CLASS_SKILLS).flat().map(row=>row.id))){
 }
 const screen=fs.readFileSync('src/screens/SkillsScreen.tsx','utf8');
 ok(screen.includes("isDiscipline?classSkillIcon(entry.id.slice('class:'.length))")&&!screen.includes('classEmblemIconArtwork'),'Skill Navigator rows use dedicated discipline art, never duplicate class emblems');
-ok(screen.includes('classSkillBonuses')&&screen.includes('AT LEVEL 100'),'Skill popup exposes runtime-backed bonus values');
-ok(screen.includes("selectedBonuses.map(bonus=>gl(bonus.label)).join(' · ')")&&!screen.includes('{gl(selectedDefinition.theme)}'),
+ok(screen.includes('codexClassPassives')&&!screen.includes('AT LEVEL 100'),'Skill popup exposes unified level-60 bonus values');
+ok(screen.includes('classCodexText(language,row.label)')&&!screen.includes('{gl(selectedDefinition.theme)}'),
  'Class skill popup summary always uses runtime stat labels, not potentially mismatched authored flavor text');
 console.log('PASS: all nine classes show accurate skill bonuses, early-level gains and dedicated skill artwork');

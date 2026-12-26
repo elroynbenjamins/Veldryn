@@ -78,7 +78,9 @@ for(const {id,name,role,...base} of CLASSES){
  // Class skills: the sum of what both show is what combat applies at level 100
  const best=characterClassEffects({classId:id,classSkills:classSkillsFor(id).map(row=>({skillId:row.id,xp:MAX_CLASS_SKILL_XP}))});
  const key={Attack:'attack','Max HP':'hp',Defense:'defense',Accuracy:'accuracy','Dodge chance':'evasion',Speed:'haste',Ward:'ward',Penetration:'penetration','Hunt damage':'potency',Healing:'classHealing'},total={};
- for(const skill of guide.codexClassSkills(id)){assert(skill.bonuses.length,skill.name+' has a bonus');for(const row of skill.bonuses)total[row.label]=(total[row.label]??0)+row.percent;}
+ for(const row of guide.codexClassPassives(id))total[row.label]=row.percent;
+ shows(id+' Overview','Class passives');shows(id+' Overview','One Combat skill improves these bonuses up to level 60.');
+ assert(!english[id+' Overview'].some(text=>text.includes('level 100')));
  for(const [label,stat] of Object.entries(key)){const effect=best[stat]-(['attack','hp','defense','classHealing'].includes(stat)?1:0);assert.equal(total[label]??0,percent(effect),`${id} ${label} at level 100`);}
  // Abilities: names, cooldowns, levels and resource as the server has them
  const {SKILL_CONCEPT_IDENTITY_V2,SKILLS_V2}=server('v2/skill-catalog.ts'),concept=SKILL_CONCEPT_IDENTITY_V2[name],preview=skillsV2PreviewFor(id);

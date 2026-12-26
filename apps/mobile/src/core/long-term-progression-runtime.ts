@@ -1,3 +1,4 @@
+import {combinedClassCombatSkillProgress} from './class-skills';
 import {profileIconCollection} from './profile-icons';
 import type {GameState,RewardBundle} from './types';
 import {grantProfessionMastery,professionMasteryRank,type ProfessionMasteryRecord} from './profession-mastery-v40';
@@ -136,8 +137,8 @@ export function collectionOwnershipSnapshotFromGameState(state:GameState):Collec
  return {ownedKeys:Object.fromEntries([...keys].map(key=>[key,true]))};
 }
 function combinedAccountSkillLevels(state:GameState){
- const active=state.skills.reduce((sum,row)=>sum+row.level,0)+(state.character?.classSkills??[]).reduce((sum,row)=>sum+row.level,0);
- return active+(state.otherCharacters??[]).reduce((sum,row)=>sum+row.skills.reduce((a,b)=>a+b.level,0)+(row.character.classSkills??[]).reduce((a,b)=>a+b.level,0),0);
+ const active=state.skills.reduce((sum,row)=>sum+row.level,0)+(state.character?combinedClassCombatSkillProgress(state.character).level:0);
+ return active+(state.otherCharacters??[]).reduce((sum,row)=>sum+row.skills.reduce((a,b)=>a+b.level,0)+combinedClassCombatSkillProgress(row.character).level,0);
 }
 /** A companion of a closed shop counts only once it is owned, so the collection can be completed without it. */
 function companionCollectionPercent(state:GameState){const ids=state.account.unlockedCombatCompanionIds,total=COMBAT_COMPANIONS.filter(def=>PARTY_SIGIL_COMPANIONS_DISCOVERABLE||!PARTY_EVENT_COMPANION_IDS.has(def.id)||!!ids?.includes(def.id)).length,owned=ids?.length??0;return total?Math.min(100,Math.round(owned/total*100)):100}

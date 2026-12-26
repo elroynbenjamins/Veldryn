@@ -1,3 +1,4 @@
+import {combinedClassCombatSkillProgress} from './class-skills';
 import type {GameState} from './types';
 import {isCombatCompanionMastered} from './combat-companions';
 import {combatCompanionDef} from '../content/combat-companions';
@@ -64,7 +65,7 @@ export function applyLocalBalanceSnapshot(state:GameState,nowMs=Date.now()):Game
   const prestige=companionIds.filter(id=>combatCompanionDef(id)?.rarity==='prestige').length,eventOwned=companionIds.filter(id=>combatCompanionDef(id)?.origin.type==='event').length;
   const roleSet=new Set(companionIds.map(id=>combatCompanionDef(id)?.role).filter(Boolean)),trialRolesReady=['tank','damage','support'].every(role=>roleSet.has(role as any));
   const trial=state.account.companionTrialProgress?.lifetime,activeAssignments=(state.account.companionAssignments??[]).filter(row=>row.status==='active').length;
-  const activeSkillLevels=state.skills.reduce((sum,row)=>sum+row.level,0)+(character?.classSkills??[]).reduce((sum,row)=>sum+row.level,0);
+  const activeSkillLevels=state.skills.reduce((sum,row)=>sum+row.level,0)+(character?combinedClassCombatSkillProgress(character).level:0);
   const fallen=state.defeatedBossIds.includes('FALLEN_KNIGHT');
 
   metrics[BALANCE_METRIC_KEYS.characterLevel]=level;

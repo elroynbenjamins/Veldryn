@@ -34,7 +34,8 @@ assert.match(screen,/<GameModalSurface visible=\{!!overviewSkill\}/,'fallback ov
 assert.match(core,/return 'other';/,'unknown profession ids stay visible in Other rather than disappearing');
 assert.doesNotMatch(core,/talents?.*?:.*?profession|abilities?.*?:.*?profession/i,'2.0 abilities are not masquerading as XP professions');
 assert.match(screen,/onCommand\(\{type:'companion_training'\}\)/,'Companion Training claim preserved');
-assert.match(screen,/classSkillBonuses\(state\.character,classSkillId\)/,'class discipline detail remains available');
+assert.match(screen,/codexClassPassives\(state.character.classId\)/,'unified class passive detail remains available');
+assert.doesNotMatch(screen,/AT LEVEL 100|class-discipline-/,'no obsolete separate discipline levels');
 for(const label of ['Filter','Other','No matching skills','Account-wide companion skill','Sanctuary facility','Skill overview','This skill has no dedicated activity screen. Its earned XP and levels are still tracked.']){
  const start=copy.indexOf("'"+label+"':{");
  assert.ok(start>=0,'Missing localized navigator label '+label);
@@ -56,7 +57,7 @@ console.log('PASS: Other skill routing and shared gameplay category accents');
 assert.match(screen,/forceGroupsOpen=searchQuery\.trim\(\)\.length>0/,'search reveals matching groups');
 assert.match(screen,/expanded=forceGroupsOpen\|\|!collapsedGroups\[group\.id\]/);
 assert.match(screen,/accessibilityState=\{\{expanded,disabled:forceGroupsOpen\}\}/);
-assert.match(screen,/const classRows=!combatV2&&state\.character/,'activated host suppresses legacy disciplines');
+assert.doesNotMatch(screen,/classRows|characterClassSkills/,'all hosts suppress obsolete discipline levels');
 assert.match(screen,/combatV2&&!combinedCombat\?'—':total\.toLocaleString/,'unverified migration never invents a total');
 assert.match(screen,/if\(scope\)action\.open\?\.\(scope\)/,'tree actions carry current scope');
 assert.match(screen,/disabled=!scope\|\|!action\.open/,'unverified or unwired tree actions are disabled');

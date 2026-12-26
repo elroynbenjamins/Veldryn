@@ -40,6 +40,7 @@ export interface PartyFinaleReplayBeat {
 export interface PartyFinaleReplayMember {
   /** Account id. */ by:string;
   /** Combat class, for the portrait. */ c?:string;
+  companionId?:string;
   maxHp:number;
 }
 export interface PartyFinaleReplayTier {
@@ -60,7 +61,7 @@ export function buildPartyFinaleReplayTier(input:{
   /** characterId -> accountId for every party member. */
   members:ReadonlyMap<string,string>;
   /** The party as it entered the fight, in a stable order. */
-  party:readonly {characterId:string;accountId:string;classId?:string;maxHp:number}[];
+  party:readonly {characterId:string;accountId:string;classId?:string;companionId?:string;maxHp:number}[];
   /** Boss abilities that hit the whole party rather than one member. */
   partyWideAbilityIds?:ReadonlySet<string>;
   /** How many beats to keep. */
@@ -143,5 +144,5 @@ export function buildPartyFinaleReplayTier(input:{
   }
   return {tier:input.tier,cleared:input.cleared,reason:input.reason,durationMs:Math.round(input.durationMs),
     clockMs:input.clockMs,bossMaxHp:Math.round(maxHp),
-    party:input.party.map(member=>({by:member.accountId,...(member.classId?{c:member.classId}:{}),maxHp:Math.round(Math.max(1,member.maxHp))})),beats:kept};
+    party:input.party.map(member=>({by:member.accountId,...(member.classId?{c:member.classId}:{}),...(member.companionId?{companionId:member.companionId}:{}),maxHp:Math.round(Math.max(1,member.maxHp))})),beats:kept};
 }

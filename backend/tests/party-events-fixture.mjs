@@ -7,9 +7,9 @@ import {createRequire} from 'node:module';
 
 const folder=new URL('../supabase/migrations/',import.meta.url);
 /** The nine private foundation migrations, the shared tester list with its refund, the live service and the tester controls, in order. */
-export function partyEventMigrations(){
+export function partyEventMigrations({selectedLineup=false}={}){
  const foundation=readdirSync(folder).filter(name=>/^20261108\d+_party_/.test(name)).sort();
- return [...foundation,'20261224165000_live_mode_testers_v1.sql','20261224180000_party_events_live_service_v1.sql','20261224180100_party_events_tester_controls_v1.sql']
+ return [...foundation,'20261224165000_live_mode_testers_v1.sql','20261224180000_party_events_live_service_v1.sql','20261224180100_party_events_tester_controls_v1.sql',...(selectedLineup?['20261226130621_party_event_selected_lineup_v2.sql']:[])]
   .map(name=>({name,sql:readFileSync(new URL(name,folder),'utf8')}));
 }
 export const PARTY_EVENT_ROLLBACK=()=>readFileSync(new URL('../supabase/release-candidates/party_events_live_service_v1.rollback.sql',import.meta.url),'utf8');

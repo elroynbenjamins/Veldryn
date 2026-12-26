@@ -79,6 +79,11 @@ export const PARTY_EVENT_BOSS_TUNING:PartyEventBossTuning=Object.freeze({
  difficulty:Object.freeze({standard:1,veteran:1.20,heroic:1.40}),
 });
 
+export interface PartyEventSavedSelectionV2 {
+  characterId:string;name:string;classId:string;role:'tank'|'damage'|'support';level:number;
+  loadoutId:string|null;loadoutName:string|null;companionId:string|null;
+  skillMode?:'legacy'|'selected';buildRevision?:number|null;
+}
 export interface FrozenPartyBossLoadout {
   accountId:string;
   characterId:string;
@@ -90,6 +95,7 @@ export interface FrozenPartyBossLoadout {
   /** Gems 2.0 effect families the saved Stat Tree's keystones grant. Present
    * only when the loadout record carries them, and covered by snapshotHash. */
   statTreeEffectFamilies?:readonly string[];
+  selection?:PartyEventSavedSelectionV2;
   snapshotHash:string;
   savedAtMs:number;
 }
@@ -164,6 +170,7 @@ export function freezePartyEventBossLoadout(input:{
   eventStartsAtMs:number;
   eventEndsAtMs:number;
   nowMs:number;
+  selected?:PartyEventSavedSelectionV2;
 }):FrozenPartyBossLoadout {
   const {selection,repository,nowMs,eventStartsAtMs,eventEndsAtMs}=input;
   if(!Number.isFinite(nowMs)||nowMs<eventStartsAtMs||nowMs>=eventEndsAtMs)
@@ -186,6 +193,7 @@ export function freezePartyEventBossLoadout(input:{
   const payload={accountId:record.accountId,characterId:record.characterId,
     classId:record.classId,loadoutId:record.loadoutId,revision:record.revision,
     actor,savedAtMs:nowMs,
+    ...(input.selected?{selection:input.selected}:{}),
     ...(record.statTreeEffectFamilies?.length
       ?{statTreeEffectFamilies:[...new Set(record.statTreeEffectFamilies)].sort()}:{})};
   return {...payload,snapshotHash:createHash('sha256').update(canonical(JSON.parse(JSON.stringify(payload)))).digest('hex')};
@@ -376,9 +384,27 @@ export interface PartyBossResolution {
  * without one may still save it after the week ends, so a party is not left without its finale. */
 export interface PartyBossSavedWindow {fromMs:number;untilMs:number}
 /** A saved loadout is only fought with when it is exactly what the server froze, during this event. */
+/** Read the real companion assist, not a mutable account selection or display name. */
+export function partyEventFrozenCompanionV2(row:FrozenPartyBossLoadout):string|null{
+  const ids=(row.actor.tags??[]).filter(tag=>tag.startsWith('companion:')).map(tag=>tag.slice(10));
+  if(ids.length>1)throw new Error('party_event_invalid_frozen_snapshot');
+  const id=ids[0]??null;
+  if(row.selection&&row.selection.companionId!==id)throw new Error('party_event_invalid_frozen_snapshot');
+  return id;
+}
 function assertFrozenPartyLoadouts(frozen:readonly FrozenPartyBossLoadout[],eventStartsAtMs:number,eventEndsAtMs:number):void{
+  const selectedCompanions=new Set<string>();
+  const isSelected=frozen.some(row=>row.selection!==undefined);
   for(const row of frozen){
     const {snapshotHash,...payload}=row;
+    const companion=partyEventFrozenCompanionV2(row);
+    if(row.selection&&(row.selection.characterId!==row.characterId||row.selection.classId!==row.classId||
+      row.selection.role!==deriveRole(row.classId)||row.actor.role!==row.selection.role||
+      row.selection.level!==row.actor.level||row.selection.name!==row.actor.name||
+      (row.selection.loadoutId??'current')!==row.loadoutId))
+      throw new Error('party_event_invalid_frozen_snapshot');
+    if(isSelected&&companion&&selectedCompanions.has(companion))throw new Error('party_event_companion_already_selected');
+    if(companion)selectedCompanions.add(companion);
     if(row.savedAtMs<eventStartsAtMs||row.savedAtMs>=eventEndsAtMs
       ||row.actor.team!=='players'||row.actor.id!==row.characterId
       ||row.actor.role==='enemy'
@@ -422,7 +448,7 @@ export function resolvePartyEventPathEncounter(input:{
     replay:buildPartyFinaleReplayTier({tier,cleared:result.victory,reason:result.reason,durationMs:result.durationMs,clockMs:PARTY_EVENT_BOSS_MAX_FIGHT_MS,
       bossId:enemy.id,bossMaxHp:enemy.stats.maxHp,members:accounts,events:result.events,
       partyWideAbilityIds:new Set(enemy.abilities.filter(ability=>ability.target==='all_enemies').map(ability=>ability.id)),
-      party:players.map(player=>({characterId:player.id,accountId:accounts.get(player.id)!,...(player.classId?{classId:player.classId}:{}),maxHp:player.stats.maxHp})),
+      party:players.map(player=>({characterId:player.id,accountId:accounts.get(player.id)!,...(player.classId?{classId:player.classId}:{}),companionId:player.tags?.find(tag=>tag.startsWith('companion:'))?.slice(10),maxHp:player.stats.maxHp})),
       maxBeats:PARTY_FINALE_REPLAY_MAX_BEATS})};
 }
 
@@ -493,7 +519,7 @@ export function resolvePartyEventDayEightBoss(input:{
       bossId:enemy.id,bossMaxHp:enemy.stats.maxHp,members:memberAccounts,events:result.events,
       partyWideAbilityIds:new Set(enemy.abilities.filter(ability=>ability.target==='all_enemies').map(ability=>ability.id)),
       party:players.map(player=>({characterId:player.id,accountId:memberAccounts.get(player.id)!,
-        ...(player.classId?{classId:player.classId}:{}),maxHp:player.stats.maxHp}))};
+        ...(player.classId?{classId:player.classId}:{}),companionId:player.tags?.find(tag=>tag.startsWith('companion:'))?.slice(10),maxHp:player.stats.maxHp}))};
     fights.push({full:buildPartyFinaleReplayTier({...recorded,maxBeats:PARTY_FINALE_REPLAY_MAX_BEATS}),
       brief:buildPartyFinaleReplayTier({...recorded,maxBeats:PARTY_FINALE_REPLAY_EARLY_BEATS})});
     for(const player of result.players){

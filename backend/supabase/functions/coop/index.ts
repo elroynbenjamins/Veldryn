@@ -45490,6 +45490,48 @@ var SUNSCAR_CHAPTER_IDS = /* @__PURE__ */ new Set(["SAFFRON_GATE", "SCORCHWIND_F
 var FROSTMARCH_CHAPTER_IDS = /* @__PURE__ */ new Set(["THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE"]);
 var SUNSCAR_CHAPTER_ZONE_NAMES = /* @__PURE__ */ new Set(["Saffron Gate", "Scorchwind Flats", "Mirage Basin", "Tyrant's Crown"]);
 var FROSTMARCH_CHAPTER_ZONE_NAMES = /* @__PURE__ */ new Set(["Thawgate", "Whitepine Reach", "Shiverlake", "Wyrmspine"]);
+var WORLD_CHAPTER_GROUPS = [
+  {
+    id: "ASTERFALL_HEARTLANDS",
+    name: "Asterfall Heartlands",
+    numeral: "I",
+    artRegionId: "ASTERFALL_HEARTLANDS",
+    regionIds: ["GREENFIELDS", "SILVERBROOK", "IRONWOOD", "OLD_MINES", "KINGS_ROAD"],
+    description: "The first roads, forests, mines and the Fallen Knight."
+  },
+  {
+    id: "SUNSCAR",
+    name: "Sunscar",
+    numeral: "II",
+    artRegionId: "SAFFRON_GATE",
+    regionIds: ["SAFFRON_GATE", "SCORCHWIND_FLATS", "MIRAGE_BASIN", "TYRANTS_CROWN"],
+    description: "Glass deserts and buried royal ruins."
+  },
+  {
+    id: "FROSTMARCH",
+    name: "Frostmarch",
+    numeral: "III",
+    artRegionId: "THAWGATE",
+    regionIds: ["THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE"],
+    description: "Frozen passes and the lair of the Frost Wyrm."
+  },
+  {
+    id: "ASHLANDS",
+    name: "Ashlands",
+    numeral: "IV",
+    artRegionId: "ASHLANDS",
+    regionIds: ["ASHLANDS"],
+    description: "Blackglass marshes and the crucible."
+  },
+  {
+    id: "VEILLANDS",
+    name: "The Veillands",
+    numeral: "V",
+    artRegionId: "VEILLANDS",
+    regionIds: ["VEILLANDS"],
+    description: "A reality-thin frontier beyond the known road."
+  }
+];
 
 // ../apps/mobile/src/content/monsters.ts
 var MONSTERS_RAW = [
@@ -45589,6 +45631,16 @@ var REGIONAL_25_LEVEL_REBALANCE = {
   CHOIR_HUNTER: { level: 70, hp: 2540, attack: 153, defense: 99, xp: 1880, gold: 98, secondsPerKill: 59, unlockLevel: 69 },
   WYRMSPINE_GUARDIAN: { level: 73, hp: 2890, attack: 165, defense: 115, xp: 2180, gold: 114, secondsPerKill: 63, unlockLevel: 72 }
 };
+var REGIONAL_CHAPTER_NEW_MONSTER_IDS = /* @__PURE__ */ new Set([
+  "DUSTVEIL_RUNNER",
+  "SANDPLATE_JUGGERNAUT",
+  "PRISM_HEXER",
+  "CROWN_EXECUTIONER",
+  "RIME_BERSERKER",
+  "FROSTNEEDLE_BROOD",
+  "CHOIR_DEFILER",
+  "STORMGLASS_COLOSSUS"
+]);
 var PREPARED_MONSTERS = MONSTERS_RAW.map((monster) => ({
   ...monster,
   ...REGIONAL_25_LEVEL_REBALANCE[monster.id] ?? {},
@@ -46015,6 +46067,54 @@ var MASTERY_XP = totalXpAtLevel(100);
 
 // ../apps/mobile/src/core/equipment-vendor-value.ts
 var forgeGoldCostByItemId = new Map(V33_EQUIPMENT_RECIPES.map((recipe2) => [recipe2.output.itemId, recipe2.gold]));
+
+// ../apps/mobile/src/core/personal-seasonal-state.ts
+var periods = ["daily", "weekly", "monthly"];
+var SEASONAL_ACTIVITY_TAGS = ["combat", "gathering", "crafting", "exploration", "faith", "boss", "cooking", "alchemy", "smithing", "tailoring", "enchanting", "event"];
+var SEASONAL_QUEST_COUNTS = { daily: 3, weekly: 4, monthly: 5 };
+var activityTags = SEASONAL_ACTIVITY_TAGS;
+function normalizeSeasonalProgress(raw2) {
+  const result2 = {};
+  if (!raw2 || typeof raw2 !== "object") return result2;
+  for (const period of periods) {
+    const row = raw2[period];
+    if (!row || typeof row.key !== "string" || row.key.length > 32) continue;
+    const counts = {};
+    for (const tag of activityTags) {
+      const value = row.counts?.[tag];
+      if (typeof value === "number" && Number.isFinite(value) && value >= 0) counts[tag] = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(value));
+    }
+    const tags = Array.isArray(row.tags) && (row.tags.length === SEASONAL_QUEST_COUNTS[period] || row.tags.length === SEASONAL_QUEST_COUNTS[period] - 1) && row.tags.every((tag) => typeof tag === "string" && activityTags.includes(tag)) && new Set(row.tags).size === row.tags.length ? row.tags : void 0;
+    result2[period] = { key: row.key, counts, ...tags ? { tags: [...tags] } : {} };
+  }
+  return result2;
+}
+function normalizePersonalSeasonalState(raw2) {
+  const row = raw2 && typeof raw2 === "object" ? raw2 : {};
+  const claimIds = Array.isArray(row.claimIds) ? [...new Set(row.claimIds.filter((id2) => typeof id2 === "string" && /^(DAILY|WEEKLY|MONTHLY)_.{1,48}_[0-9]+$/.test(id2)))].slice(-120) : [];
+  const choices = row.rewardChoices && typeof row.rewardChoices === "object" && !Array.isArray(row.rewardChoices) ? Object.fromEntries(Object.entries(row.rewardChoices).filter(([id2, choice]) => claimIds.includes(id2) && typeof choice === "string" && choice.length <= 100)) : {};
+  return { progress: normalizeSeasonalProgress(row.progress), claimIds, rewardChoices: choices };
+}
+function normalizePersonalSeasonalClaimLedger(raw2) {
+  if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) return {};
+  return Object.fromEntries(Object.entries(raw2).filter(([id2, characters]) => /^(DAILY|WEEKLY|MONTHLY)_.{1,48}_[0-9]+$/.test(id2) && Array.isArray(characters)).slice(-240).map(([id2, characters]) => [id2, [...new Set(characters.filter((value) => typeof value === "string" && value.length > 0 && value.length <= 100))].slice(0, 5)]));
+}
+function personalSeasonalAccountView(account2, character) {
+  const data = normalizePersonalSeasonalState(character?.personalSeasonal);
+  return { ...account2, seasonalContractProgress: data.progress, seasonalContractClaimIds: data.claimIds, seasonalContractRewardChoices: data.rewardChoices };
+}
+function ensurePersonalSeasonalState(state) {
+  if (!state.character) return state;
+  const source = state.character.personalSeasonal ?? {
+    progress: state.account.seasonalContractProgress,
+    claimIds: state.account.seasonalContractClaimIds,
+    rewardChoices: state.account.seasonalContractRewardChoices
+  };
+  const personalSeasonal = normalizePersonalSeasonalState(source);
+  const character = { ...state.character, personalSeasonal };
+  const ledger = state.account.personalSeasonalClaimLedger ? normalizePersonalSeasonalClaimLedger(state.account.personalSeasonalClaimLedger) : Object.fromEntries(personalSeasonal.claimIds.map((id2) => [id2, [character.id]]));
+  return { ...state, character, account: { ...personalSeasonalAccountView(state.account, character), personalSeasonalClaimLedger: ledger } };
+}
 
 // ../apps/mobile/src/core/monthly-quest-milestones.ts
 init_progression();
@@ -47776,6 +47876,9 @@ var MATCHED = Object.freeze({ xpMultiplier: CLASS_AFFINITY_XP_MULTIPLIER, speedM
 
 // ../apps/mobile/src/content/world-map.ts
 init_progression();
+function worldZoneInDevelopment(zone) {
+  return zone.availability === "inDevelopment";
+}
 var SUNSCAR_FROSTMARCH_REGION_IDS = /* @__PURE__ */ new Set(["SAFFRON_GATE", "SCORCHWIND_FLATS", "MIRAGE_BASIN", "TYRANTS_CROWN", "THAWGATE", "WHITEPINE_REACH", "SHIVERLAKE", "WYRMSPINE"]);
 var WORLD_ZONES = [
   { availability: "released", id: "GREENFIELDS", name: "Greenfields", subtitle: "First hunts and a tougher return encounter", minLevel: 1, maxLevel: 20, x: 0.18, y: 0.76, accent: "#79b88a", symbol: "\u2726" },
@@ -51722,8 +51825,86 @@ var BATCH_CAP = WINTER_HEARTH_WEEKLY_LIGHT_CRAFT_CAP / WINTER_HEARTH_LIGHTS_PER_
 init_meal_buffs();
 
 // ../apps/mobile/src/core/world-navigation.ts
+var FIRST_CHAPTER_BOSS_ID = "FALLEN_KNIGHT";
 var POST_CHAPTER_ONE_REGIONS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS, "ASHLANDS"]);
+var REGION_SCOUT_REQUIREMENTS = {
+  OLD_MINES: "SCOUT_IRONWOOD",
+  KINGS_ROAD: "SCOUT_OLD_MINES",
+  SAFFRON_GATE: "SCOUT_KINGS_ROAD",
+  SCORCHWIND_FLATS: "SCOUT_SUNSCAR",
+  MIRAGE_BASIN: "SCOUT_SUNSCAR_SCORCHWIND",
+  TYRANTS_CROWN: "SCOUT_SUNSCAR_MIRAGE",
+  THAWGATE: "SCOUT_SUNSCAR_CROWN",
+  WHITEPINE_REACH: "SCOUT_FROSTMARCH",
+  SHIVERLAKE: "SCOUT_FROSTMARCH_WHITEPINE",
+  WYRMSPINE: "SCOUT_FROSTMARCH_SHIVERLAKE",
+  ASHLANDS: "SCOUT_FROSTMARCH_WYRMSPINE"
+};
 var RETAINED_VISIT_IDS = /* @__PURE__ */ new Set([...SUNSCAR_CHAPTER_IDS, ...FROSTMARCH_CHAPTER_IDS]);
+function retainedRegionalVisit(state, zone) {
+  if (!RETAINED_VISIT_IDS.has(zone.id)) return false;
+  const order = (id2) => WORLD_ZONES.findIndex((row) => row.id === id2);
+  const here = WORLD_CHAPTER_GROUPS.find((chapter) => chapter.id === state.currentRegionId)?.regionIds[0] ?? state.currentRegionId;
+  if (here === zone.id) return true;
+  const position = order(here);
+  if (position >= 0 && position > order(zone.id)) return true;
+  return MONSTERS.some((monster) => monster.zone === zone.name && (state.unlockedMonsterIds ?? []).includes(monster.id));
+}
+function regionTravelLockReason(state, zone) {
+  if (worldZoneInDevelopment(zone)) return zone.name + " is still in development";
+  const level = state.character?.level ?? 1;
+  const retainedVisit = retainedRegionalVisit(state, zone);
+  if (level < zone.minLevel && !retainedVisit) return `Reach Level ${zone.minLevel} to travel to ${zone.name}`;
+  if (POST_CHAPTER_ONE_REGIONS.has(zone.id) && !(state.defeatedBossIds ?? []).includes(FIRST_CHAPTER_BOSS_ID) && !retainedVisit) return `Defeat the Fallen Knight to unlock ${zone.name}`;
+  const routeId = REGION_SCOUT_REQUIREMENTS[zone.id];
+  if (routeId && !(state.exploredRouteIds ?? []).includes(routeId) && !retainedVisit) {
+    const source = routeId.replace(/^SCOUT_/, "").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+    return `Complete ${source} scouting to discover the route to ${zone.name}`;
+  }
+  return void 0;
+}
+function regionTravelAvailability(state, zone) {
+  if (worldZoneInDevelopment(zone)) return "inDevelopment";
+  return regionTravelLockReason(state, zone) ? "locked" : "available";
+}
+function furthestUnlockedCombatZone(state) {
+  if (!state.character) return void 0;
+  const released = WORLD_ZONES.filter((zone) => !worldZoneInDevelopment(zone));
+  let highest = 0;
+  const consider = (id2) => {
+    const index = released.findIndex((zone) => zone.id === id2);
+    if (index > highest) highest = index;
+  };
+  for (const zone of released) {
+    if (regionTravelAvailability(state, zone) === "available") consider(zone.id);
+  }
+  consider(state.currentRegionId);
+  const known3 = new Set(state.unlockedMonsterIds ?? []);
+  if (state.activity?.kind === "combat") known3.add(state.activity.targetId);
+  for (const monster of MONSTERS) {
+    if (!monster.boss && known3.has(monster.id)) {
+      const zone = released.find((zone2) => zone2.name === monster.zone);
+      if (zone) consider(zone.id);
+    }
+  }
+  return released[highest];
+}
+function cumulativeMonsterUnlockIds(state) {
+  const furthest = furthestUnlockedCombatZone(state);
+  const original = state.unlockedMonsterIds ?? [];
+  if (!furthest) return original;
+  const released = WORLD_ZONES.filter((zone) => !worldZoneInDevelopment(zone));
+  const chapterIds = SUNSCAR_CHAPTER_IDS.has(furthest.id) ? SUNSCAR_CHAPTER_IDS : FROSTMARCH_CHAPTER_IDS.has(furthest.id) ? FROSTMARCH_CHAPTER_IDS : void 0;
+  const maxIndex = released.reduce((highest, zone, index) => zone.id === furthest.id || chapterIds?.has(zone.id) ? Math.max(highest, index) : highest, -1);
+  const level = state.character?.level ?? 0;
+  const eligible = MONSTERS.filter((monster) => !monster.boss && (!REGIONAL_CHAPTER_NEW_MONSTER_IDS.has(monster.id) || level >= monster.unlockLevel) && released.some((zone, index) => index <= maxIndex && zone.name === monster.zone)).map((monster) => monster.id);
+  return [.../* @__PURE__ */ new Set([...original, ...eligible])];
+}
+function restoreCumulativeMonsterUnlocks(state) {
+  const ids2 = cumulativeMonsterUnlockIds(state);
+  const old = state.unlockedMonsterIds ?? [];
+  return ids2.length === old.length && ids2.every((id2, index) => id2 === old[index]) ? state : { ...state, unlockedMonsterIds: ids2 };
+}
 
 // ../apps/mobile/src/core/working-toward.ts
 var gatherDefs = [...GATHERING, ...HERB_NODES];
@@ -52775,6 +52956,66 @@ function combinedClassCombatSkillProgress(c) {
 
 // ../apps/mobile/src/core/account-roster.ts
 init_progression();
+
+// ../apps/mobile/src/core/character-world-progress.ts
+var COMPLETED = /* @__PURE__ */ new Set(["complete", "claimed"]);
+function hasCompletedQuest(entry2, questId) {
+  return entry2.quests.some((quest) => quest.questId === questId && COMPLETED.has(quest.status));
+}
+function snapshotCharacterWorldProgress(state) {
+  return {
+    outOfCombatSinceMs: state.outOfCombatSinceMs,
+    outOfCombatRegenRemainder: state.outOfCombatRegenRemainder,
+    unlockedMonsterIds: [...state.unlockedMonsterIds],
+    exploredRouteIds: [...state.exploredRouteIds ?? []],
+    defeatedBossIds: [...state.defeatedBossIds]
+  };
+}
+function legacyWorldProgress(entry2) {
+  const routes = /* @__PURE__ */ new Set();
+  const region = entry2.currentRegionId;
+  const inSunscar = region === "SUNSCAR" || region === "SAFFRON_GATE" || region === "SCORCHWIND_FLATS" || region === "MIRAGE_BASIN" || region === "TYRANTS_CROWN";
+  const inFrostmarch = region === "FROSTMARCH" || region === "THAWGATE" || region === "WHITEPINE_REACH" || region === "SHIVERLAKE" || region === "WYRMSPINE";
+  if (hasCompletedQuest(entry2, "QST_003") || ["OLD_MINES", "KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch) routes.add("SCOUT_IRONWOOD");
+  if (["KINGS_ROAD"].includes(region) || inSunscar || inFrostmarch || ["QST_012", "QST_013", "QST_014"].some((id2) => hasCompletedQuest(entry2, id2))) routes.add("SCOUT_OLD_MINES");
+  if (inSunscar || inFrostmarch || hasCompletedQuest(entry2, "QST_010")) routes.add("SCOUT_KINGS_ROAD");
+  if (inFrostmarch) routes.add("SCOUT_SUNSCAR");
+  const defeatedBossIds = hasCompletedQuest(entry2, "QST_014") ? ["FALLEN_KNIGHT"] : [];
+  const unlocked = /* @__PURE__ */ new Set(["MOSS_RAT"]);
+  for (const quest of QUESTS) {
+    if (quest.kind === "kills" && quest.targetId && hasCompletedQuest(entry2, quest.id)) unlocked.add(quest.targetId);
+  }
+  for (const route of EXPLORATION_ROUTES) {
+    if (routes.has(route.id) && route.unlockMonsterId) unlocked.add(route.unlockMonsterId);
+  }
+  return { unlockedMonsterIds: [...unlocked], exploredRouteIds: [...routes], defeatedBossIds };
+}
+function restoreCharacterWorldProgress(entry2) {
+  const legacy = legacyWorldProgress(entry2);
+  return {
+    outOfCombatSinceMs: entry2.outOfCombatSinceMs,
+    outOfCombatRegenRemainder: entry2.outOfCombatRegenRemainder,
+    unlockedMonsterIds: Array.isArray(entry2.unlockedMonsterIds) ? [...entry2.unlockedMonsterIds] : legacy.unlockedMonsterIds,
+    exploredRouteIds: Array.isArray(entry2.exploredRouteIds) ? [...entry2.exploredRouteIds] : legacy.exploredRouteIds,
+    defeatedBossIds: Array.isArray(entry2.defeatedBossIds) ? [...entry2.defeatedBossIds] : legacy.defeatedBossIds
+  };
+}
+
+// ../apps/mobile/src/core/account-roster.ts
+function accountCharacters(state) {
+  return [{ character: state.character }, ...state.otherCharacters ?? []].filter((entry2) => entry2.character);
+}
+function projectCharacter(state, id2) {
+  state = restoreCumulativeMonsterUnlocks(ensurePersonalSeasonalState(state));
+  if (state.character?.id === id2) return state;
+  const index = (state.otherCharacters ?? []).findIndex((x) => x.character.id === id2);
+  if (index < 0) throw new Error("Character is not owned.");
+  const active3 = { character: structuredClone(state.character), inventory: structuredClone(state.inventory), overflow: structuredClone(state.overflow), activity: structuredClone(state.activity), skills: structuredClone(state.skills), quests: structuredClone(state.quests), currentRegionId: state.currentRegionId, ...snapshotCharacterWorldProgress(state) };
+  const target2 = state.otherCharacters[index];
+  const rest = state.otherCharacters.slice();
+  rest[index] = active3;
+  return restoreCumulativeMonsterUnlocks({ ...state, ...restoreCharacterWorldProgress(target2), character: target2.character, inventory: target2.inventory, overflow: target2.overflow, activity: target2.activity, skills: target2.skills, quests: target2.quests, currentRegionId: target2.currentRegionId, otherCharacters: rest, account: personalSeasonalAccountView(state.account, target2.character) });
+}
 
 // ../apps/mobile/src/core/offline-cap.ts
 var BASE_OFFLINE_CAP_HOURS = 8;
@@ -56195,18 +56436,18 @@ function activityBuildStateV1(state, activity) {
   if (!character?.activityLoadoutAutoSwitch || !character.activityLoadoutBindings?.length) return worn;
   try {
     const slotCount = characterLoadoutSlotCount(state);
-    const presets = normalizeCharacterLoadouts(character.savedLoadouts, character.classId, slotCount);
+    const presets2 = normalizeCharacterLoadouts(character.savedLoadouts, character.classId, slotCount);
     const route = resolveActivityLoadoutRoute({
       slotCount,
       autoSwitch: true,
       activity,
       bindings: character.activityLoadoutBindings,
-      availablePresets: presets.map((preset) => ({ id: preset.id, slotIndex: preset.slotIndex }))
+      availablePresets: presets2.map((preset) => ({ id: preset.id, slotIndex: preset.slotIndex }))
     });
     if (route.decision === "missing" || route.decision === "locked") return { ...worn, problem: "missing" };
     if (route.decision !== "candidate" || !route.presetId) return worn;
     const { state: dressed, skipped } = applyCharacterLoadoutFullWithReport({ ...structuredClone(state), activity: null }, route.presetId);
-    const chosen = presets.find((preset) => preset.id === route.presetId);
+    const chosen = presets2.find((preset) => preset.id === route.presetId);
     return {
       ...skipped.some((id2) => id2 !== chosen?.foodId) ? { problem: "incomplete" } : {},
       state: { ...dressed, activity: state.activity },
@@ -61481,7 +61722,7 @@ function buildPartyFinaleReplayTier(input) {
     durationMs: Math.round(input.durationMs),
     clockMs: input.clockMs,
     bossMaxHp: Math.round(maxHp),
-    party: input.party.map((member) => ({ by: member.accountId, ...member.classId ? { c: member.classId } : {}, maxHp: Math.round(Math.max(1, member.maxHp)) })),
+    party: input.party.map((member) => ({ by: member.accountId, ...member.classId ? { c: member.classId } : {}, ...member.companionId ? { companionId: member.companionId } : {}, maxHp: Math.round(Math.max(1, member.maxHp)) })),
     beats: kept
   };
 }
@@ -61741,6 +61982,7 @@ function freezePartyEventBossLoadout(input) {
     revision: record3.revision,
     actor,
     savedAtMs: nowMs,
+    ...input.selected ? { selection: input.selected } : {},
     ...record3.statTreeEffectFamilies?.length ? { statTreeEffectFamilies: [...new Set(record3.statTreeEffectFamilies)].sort() } : {}
   };
   return { ...payload, snapshotHash: createHash9("sha256").update(canonical2(JSON.parse(JSON.stringify(payload)))).digest("hex") };
@@ -61919,9 +62161,23 @@ function partyEventPathEnemy(family, elite3, partySize, medianLevel, tier, diffi
     }]
   };
 }
+function partyEventFrozenCompanionV2(row) {
+  const ids2 = (row.actor.tags ?? []).filter((tag) => tag.startsWith("companion:")).map((tag) => tag.slice(10));
+  if (ids2.length > 1) throw new Error("party_event_invalid_frozen_snapshot");
+  const id2 = ids2[0] ?? null;
+  if (row.selection && row.selection.companionId !== id2) throw new Error("party_event_invalid_frozen_snapshot");
+  return id2;
+}
 function assertFrozenPartyLoadouts(frozen, eventStartsAtMs, eventEndsAtMs) {
+  const selectedCompanions = /* @__PURE__ */ new Set();
+  const isSelected = frozen.some((row) => row.selection !== void 0);
   for (const row of frozen) {
     const { snapshotHash, ...payload } = row;
+    const companion = partyEventFrozenCompanionV2(row);
+    if (row.selection && (row.selection.characterId !== row.characterId || row.selection.classId !== row.classId || row.selection.role !== deriveRole(row.classId) || row.actor.role !== row.selection.role || row.selection.level !== row.actor.level || row.selection.name !== row.actor.name || (row.selection.loadoutId ?? "current") !== row.loadoutId))
+      throw new Error("party_event_invalid_frozen_snapshot");
+    if (isSelected && companion && selectedCompanions.has(companion)) throw new Error("party_event_companion_already_selected");
+    if (companion) selectedCompanions.add(companion);
     if (row.savedAtMs < eventStartsAtMs || row.savedAtMs >= eventEndsAtMs || row.actor.team !== "players" || row.actor.id !== row.characterId || row.actor.role === "enemy" || createHash9("sha256").update(canonical2(JSON.parse(JSON.stringify(payload)))).digest("hex") !== snapshotHash)
       throw new Error("party_boss_invalid_frozen_loadout");
   }
@@ -61956,7 +62212,7 @@ function resolvePartyEventPathEncounter(input) {
       members: accounts,
       events: result2.events,
       partyWideAbilityIds: new Set(enemy4.abilities.filter((ability3) => ability3.target === "all_enemies").map((ability3) => ability3.id)),
-      party: players.map((player2) => ({ characterId: player2.id, accountId: accounts.get(player2.id), ...player2.classId ? { classId: player2.classId } : {}, maxHp: player2.stats.maxHp })),
+      party: players.map((player2) => ({ characterId: player2.id, accountId: accounts.get(player2.id), ...player2.classId ? { classId: player2.classId } : {}, companionId: player2.tags?.find((tag) => tag.startsWith("companion:"))?.slice(10), maxHp: player2.stats.maxHp })),
       maxBeats: PARTY_FINALE_REPLAY_MAX_BEATS
     })
   };
@@ -62037,6 +62293,7 @@ function resolvePartyEventDayEightBoss(input) {
         characterId: player2.id,
         accountId: memberAccounts.get(player2.id),
         ...player2.classId ? { classId: player2.classId } : {},
+        companionId: player2.tags?.find((tag) => tag.startsWith("companion:"))?.slice(10),
         maxHp: player2.stats.maxHp
       }))
     };
@@ -62118,22 +62375,104 @@ function verifyPartyEventEquippedCopyOwnershipV4(state) {
     throw error;
   }
 }
-function freezeTrustedPartyEventLoadoutV4(input) {
-  const { accountId, serverLoadedState, serverGameVersion, expectedGameVersion, characterId } = input;
-  if (!accountId || !Number.isSafeInteger(serverGameVersion) || serverGameVersion < 1 || serverGameVersion !== expectedGameVersion) throw new Error("party_event_game_version_mismatch");
-  if (!characterId || serverLoadedState.character?.id !== characterId)
-    throw new Error("party_event_character_not_owned");
-  verifyPartyEventEquippedCopyOwnershipV4(serverLoadedState);
-  const record3 = deriveOnlineCoopLoadout(accountId, serverLoadedState, serverGameVersion);
-  if (!record3.legalEquipment) throw new Error("party_event_illegal_equipment");
-  const repository = { getOwnedLoadout: (a, c, loadoutId) => a === accountId && c === characterId && loadoutId === "current" ? record3 : void 0 };
-  const frozen = freezePartyEventBossLoadout({ selection: {
-    accountId,
-    characterId,
-    loadoutId: "current",
-    expectedRevision: serverGameVersion
-  }, repository, eventStartsAtMs: input.eventStartsAtMs, eventEndsAtMs: input.eventEndsAtMs, nowMs: input.nowMs });
-  return { frozen, onlineLoadoutHash: onlineCoopLoadoutHash(record3), verifiedGameVersion: serverGameVersion };
+var invalid = () => {
+  throw new Error("party_event_invalid_selection");
+};
+var presets = (state) => normalizeCharacterLoadouts(state.character.savedLoadouts, state.character.classId, characterLoadoutSlotCount(state)).filter((p) => p.slotIndex < characterLoadoutSlotCount(state));
+var allowedCompanion = (state, id2) => Boolean(companionOwned(state)[id2] && validateCompanionLoadout({
+  classId: state.character.classId,
+  companionId: id2,
+  ownedCompanionIds: state.account.unlockedCombatCompanionIds ?? [],
+  combatMode: "event_boss"
+}).ok);
+function partyEventLoadoutOptionsV2(accountId, state, ownedIds, locked, skillMode = "legacy") {
+  return { accountId, locked, skillMode, characters: accountCharacters(state).filter((row) => ownedIds.includes(row.character.id)).map(({ character }) => {
+    const active3 = projectCharacter(structuredClone(state), character.id);
+    return {
+      characterId: character.id,
+      name: character.name,
+      classId: character.classId,
+      role: deriveRole(character.classId),
+      level: characterLevelFromXp(character.xp),
+      loadouts: presets(active3).map((p) => ({ id: p.id, name: p.name }))
+    };
+  }), companions: state.character ? Object.keys(companionOwned(state)).filter((id2) => allowedCompanion(state, id2)).map((id2) => ({ id: id2 })) : [] };
+}
+function partyEventSnapshotSelectionV2(row) {
+  if (row?.selection) return row.selection;
+  if (!row?.actor || !row.characterId || !row.classId) return null;
+  return {
+    characterId: row.characterId,
+    name: row.actor.name,
+    classId: row.classId,
+    role: deriveRole(row.classId),
+    level: row.actor.level,
+    loadoutId: row.loadoutId === "current" ? null : row.loadoutId,
+    loadoutName: null,
+    companionId: row.actor.tags?.find((t) => t.startsWith("companion:"))?.slice(10) ?? null
+  };
+}
+async function freezeChosenPartyEventLoadoutV2(input) {
+  const { accountId, state, revision, ownedIds, intent, nowMs, services } = input;
+  if (!ownedIds.includes(intent.characterId) || accountCharacters(state).filter((row) => row.character.id === intent.characterId).length !== 1) return invalid();
+  let working = projectCharacter(structuredClone(state), intent.characterId);
+  if (!working.character || working.character.id !== intent.characterId) return invalid();
+  let slot = null, loadoutName = null;
+  if (intent.loadoutId !== null) {
+    const found = presets(working).filter((p) => p.id === intent.loadoutId);
+    if (found.length !== 1) return invalid();
+    const preset = found[0];
+    if (preset.id === "current" || preset.id.length > 120) return invalid();
+    slot = preset.slotIndex;
+    loadoutName = preset.name;
+    working.character.savedLoadouts = presets(working).map((p) => p.id === preset.id ? { ...p, companionId: void 0 } : p);
+    let report2;
+    try {
+      report2 = applyCharacterLoadoutFullWithReport({ ...working, activity: null }, preset.id);
+    } catch {
+      return invalid();
+    }
+    if (report2.skipped.some((id2) => id2 !== preset.foodId)) return invalid();
+    if (Object.entries(preset.equipment).some(([gear, id2]) => report2.state.character?.equipment[gear] !== id2) || Object.entries(preset.equipmentInstanceIds ?? {}).some(([gear, id2]) => report2.state.character?.equipmentInstanceIds?.[gear] !== id2)) return invalid();
+    working = { ...report2.state, activity: working.activity };
+  }
+  if (intent.companionId !== null && !allowedCompanion(working, intent.companionId)) return invalid();
+  working = {
+    ...working,
+    character: { ...working.character, equippedCombatCompanionId: intent.companionId ?? void 0 },
+    account: { ...working.account, companionAssignments: [] }
+  };
+  verifyPartyEventEquippedCopyOwnershipV4(working);
+  let buildRevision;
+  const authority = { ...services, rpc: async (name, args) => {
+    const selected3 = name === "read_gameplay_tree_server_v2";
+    const value = await services.rpc(selected3 ? "party_event_read_selected_build_server_v2" : name, selected3 ? { ...args, p_slot: slot } : args);
+    if (selected3) buildRevision = value.buildRevision;
+    return value;
+  } };
+  const record0 = await deriveOnlineCoopSavedLoadout(authority, accountId, working, revision, nowMs, null);
+  if (!record0.legalEquipment) return invalid();
+  const loadoutId = intent.loadoutId ?? "current", record3 = { ...record0, loadoutId };
+  const selected2 = {
+    ...intent,
+    name: working.character.name,
+    classId: record3.classId,
+    role: deriveRole(record3.classId),
+    level: record3.characterLevel,
+    loadoutName,
+    skillMode: record3.stats.combatV2 ? "selected" : "legacy",
+    ...buildRevision === void 0 ? {} : { buildRevision }
+  };
+  const repository = { getOwnedLoadout: (a, c, l) => a === accountId && c === intent.characterId && l === loadoutId ? record3 : void 0 };
+  const frozen = freezePartyEventBossLoadout({
+    selection: { accountId, characterId: intent.characterId, loadoutId, expectedRevision: revision },
+    repository,
+    eventStartsAtMs: input.eventStartsAtMs,
+    eventEndsAtMs: input.eventEndsAtMs,
+    nowMs,
+    selected: selected2
+  });
+  return { frozen, onlineLoadoutHash: onlineCoopLoadoutHash(record3), verifiedGameVersion: revision };
 }
 
 // src/server/party/weekly-party-event-planner-v2.ts
@@ -62297,38 +62636,61 @@ function makePartyEventController(services) {
     if (typeof value !== "string" || !REQUEST.test(value)) throw new GameplayError("invalid_party_event_request");
     return value;
   };
-  async function saveLoadout(accountId, event) {
-    const eventId = String(event.eventId);
-    const source = await rpc(
-      "party_event_loadout_source_server_v1",
-      { p_account_id: accountId, p_event_id: eventId }
-    );
-    const nowMs = Date.now();
-    const snapshot = freezeTrustedPartyEventLoadoutV4({
+  const sourceFor = (accountId, eventId) => rpc("party_event_loadout_source_server_v1", { p_account_id: accountId, p_event_id: eventId });
+  async function saveLoadout(accountId, event, explicit) {
+    const eventId = String(event.eventId), source = await sourceFor(accountId, eventId), nowMs = Date.now();
+    const previous = partyEventSnapshotSelectionV2(source.snapshot);
+    const intent = explicit ?? (previous ? { characterId: previous.characterId, loadoutId: previous.loadoutId, companionId: previous.companionId } : { characterId: source.characterId, loadoutId: null, companionId: null });
+    if (!source.currentMember) throw new GameplayError("party_event_member_not_in_party");
+    if (source.locked) throw new GameplayError("party_event_loadout_frozen");
+    const snapshot = await freezeChosenPartyEventLoadoutV2({
       accountId,
-      serverLoadedState: source.state,
-      serverGameVersion: source.revision,
-      expectedGameVersion: source.revision,
-      characterId: source.characterId,
-      // Until when a character can be saved is the database's rule; it is checked again on save.
-      eventStartsAtMs: Math.min(nowMs, Date.parse(String(event.startsAt))),
-      eventEndsAtMs: Math.max(nowMs + 1, Date.parse(String(event.endsAt))),
-      nowMs
+      state: source.state,
+      revision: source.revision,
+      ownedIds: source.ownedCharacterIds,
+      intent,
+      services,
+      nowMs,
+      eventStartsAtMs: Date.parse(source.startsAt),
+      eventEndsAtMs: Math.max(nowMs + 1, Date.parse(source.endsAt))
     });
-    if (snapshot.frozen.snapshotHash === source.savedHash) return false;
-    await rpc("party_event_loadout_save_server_v1", {
+    const result2 = await rpc("party_event_loadout_save_server_v2", {
       p_event_id: eventId,
       p_account_id: accountId,
-      p_character_id: source.characterId,
+      p_character_id: intent.characterId,
       p_loadout_id: snapshot.frozen.loadoutId,
       p_revision: source.revision,
       p_snapshot_hash: snapshot.frozen.snapshotHash,
-      p_snapshot: snapshot.frozen
+      p_snapshot: snapshot.frozen,
+      p_expected_snapshot_hash: source.savedHash,
+      p_explicit: explicit !== void 0
     });
-    return true;
+    return result2.changed === true;
+  }
+  async function lineupStatus(accountId, status) {
+    const event = status.event;
+    if (!status.released || !event) return status;
+    const lineup = await rpc(
+      "party_event_lineup_server_v2",
+      { p_account_id: accountId, p_event_id: event.eventId }
+    );
+    const byAccount = new Map(lineup.members.map((member) => [member.accountId, partyEventSnapshotSelectionV2(member.snapshot)]));
+    const members = event.members.map((member) => ({ ...member, selection: byAccount.get(String(member.accountId)) ?? null }));
+    let loadoutOptions;
+    if (event.enrolled && event.status === "active") {
+      const source = await sourceFor(accountId, String(event.eventId)).catch(() => null);
+      if (source) loadoutOptions = partyEventLoadoutOptionsV2(
+        accountId,
+        source.state,
+        source.ownedCharacterIds,
+        source.locked,
+        encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services.coopSkillTreeAuthorityFromMs }, Date.now()) ? "selected" : "legacy"
+      );
+    }
+    return { ...status, event: { ...event, members }, ...loadoutOptions ? { loadoutOptions } : {} };
   }
   async function resolveFinale(eventId) {
-    const locked = await rpc("party_event_finale_lock_server_v1", { p_event_id: eventId });
+    const locked = await rpc("party_event_finale_lock_server_v2", { p_event_id: eventId });
     const resolution = resolvePartyEventDayEightBoss({
       eventId,
       family: locked.family,
@@ -62342,10 +62704,10 @@ function makePartyEventController(services) {
       orders: locked.orders,
       path: locked.path ?? []
     });
-    await rpc("party_event_finale_record_server_v1", { p_event_id: eventId, p_result: resolution });
+    await rpc("party_event_finale_record_server_v2", { p_event_id: eventId, p_lineup_attempt: locked.lineupAttempt, p_result: resolution });
   }
   async function resolveEncounter(eventId, day) {
-    const source = await rpc("party_event_path_encounter_source_server_v1", { p_event_id: eventId, p_day: day });
+    const source = await rpc("party_event_path_encounter_source_server_v2", { p_event_id: eventId, p_day: day });
     if (!source.pending) return;
     const fight = resolvePartyEventPathEncounter({
       eventId,
@@ -62359,7 +62721,7 @@ function makePartyEventController(services) {
       savedWindow: savedWindow(source),
       frozen: source.roster ?? []
     });
-    await rpc("party_event_path_encounter_record_server_v1", { p_event_id: eventId, p_day: day, p_result: fight });
+    await rpc("party_event_path_encounter_record_server_v2", { p_event_id: eventId, p_day: day, p_lineup_attempt: source.lineupAttempt, p_result: fight });
   }
   async function saveAllLoadouts(event, accountIds) {
     for (const accountId of accountIds) try {
@@ -62402,7 +62764,7 @@ function makePartyEventController(services) {
         }
       }
       if (notes.loadoutSaved || notes.finaleResolved || notes.encounterResolved) status = await rpc("party_event_status_server_v1", { p_account_id: accountId });
-      return { ...status, ...notes };
+      return { ...await lineupStatus(accountId, status), ...notes };
     },
     /** The party leader starts this week's event at a difficulty. Supply orders are sized here from
      * the members' real gathering levels. */
@@ -62447,12 +62809,19 @@ function makePartyEventController(services) {
       if (!Number.isInteger(day) || Number(day) < 1 || Number(day) > 6 || !Number.isInteger(slot) || Number(slot) < 1 || Number(slot) > 3) throw new GameplayError("invalid_party_event_path_vote");
       return rpc("party_event_path_vote_server_v1", { p_account_id: accountId, p_event_id: uuid2(eventId, "invalid_party_event_path_vote"), p_day: day, p_slot: slot });
     },
-    /** Re-freezes the caller's finale loadout after they change gear, skills or companion. */
-    async refreshLoadout(accountId) {
+    /** Explicit selections belong to the caller; an old empty request refreshes its previous choice. */
+    async refreshLoadout(accountId, input = {}) {
       const status = await rpc("party_event_status_server_v1", { p_account_id: accountId });
       const event = status.event;
       if (!event || event.status !== "active" || !event.enrolled) throw new GameplayError("party_event_member_not_enrolled");
-      return { changed: await saveLoadout(accountId, event) };
+      let intent;
+      if (Object.keys(input).length) {
+        const { eventId, characterId, loadoutId, companionId } = input;
+        if (uuid2(eventId, "party_event_invalid_selection") !== event.eventId || !(loadoutId === null || typeof loadoutId === "string" && loadoutId.length > 0 && loadoutId.length <= 120 && loadoutId !== "current") || !(companionId === null || typeof companionId === "string" && /^[A-Z0-9_]{1,80}$/.test(companionId)))
+          throw new GameplayError("party_event_invalid_selection");
+        intent = { characterId: uuid2(characterId, "party_event_invalid_selection"), loadoutId, companionId };
+      }
+      return { changed: await saveLoadout(accountId, event, intent) };
     },
     /** Chooses (once) and pays (once) the caller's Day 8 reward. */
     async claim(accountId, eventId, choice, professionSkill) {
@@ -62561,8 +62930,8 @@ async function routePartyEvent(controller, accountId, request, path, json5) {
         only("eventId", "day", "slot");
         return json5(await controller.pathVote(accountId, input.eventId, input.day, input.slot));
       case "loadout":
-        only();
-        return json5(await controller.refreshLoadout(accountId));
+        only("eventId", "characterId", "loadoutId", "companionId");
+        return json5(await controller.refreshLoadout(accountId, input));
       case "reward":
         only("eventId", "choice", "professionSkill");
         return json5(await controller.claim(accountId, input.eventId, input.choice, input.professionSkill));

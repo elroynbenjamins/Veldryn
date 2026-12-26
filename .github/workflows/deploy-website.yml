@@ -17,14 +17,71 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - name: Deploy website to Cloudflare Pages
+      - name: Verify static website configuration
+        run: |
+          set -euo pipefail
+          jq -e '.name == "veldryn"
+            and .workers_dev == true
+            and .routes == [{"pattern":"playveldryn.com","custom_domain":true}]
+            and .build == {"command":"bash website/build-assets.sh"}
+            and .assets == {"directory":"./website","not_found_handling":"404-page"}
+            and ((keys - ["name","compatibility_date","workers_dev","routes","build","assets"]) | length == 0)' wrangler.jsonc >/dev/null
+          test -d website
+          test ! -e website/_worker.js
+          test ! -e website/functions
+
+      - name: Verify existing Cloudflare production Worker and custom domain
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test "$CLOUDFLARE_ACCOUNT_ID" = "0d16b0202ec575917330354639d19f54"
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers"
+          # Fail closed: never adopt an absent, differently routed, or ambiguous Worker.
+          curl --silent --show-error --fail --max-time 30 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "$api/domains?service=veldryn" |
+            jq -e '.success == true and (.result | type == "array") and
+              (.result | length == 1) and ((.result_info.total_pages // 1) == 1) and
+              (.result[0] | .hostname == "playveldryn.com" and .service == "veldryn"
+                and .environment == "production" and .enabled == true)' >/dev/null
+          # Refuse a Worker that has runtime bindings unrelated to static assets.
+          curl --silent --show-error --fail --max-time 30 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "$api/scripts/veldryn/settings" |
+            jq -e '.success == true and (.result.bindings | type == "array")
+              and all(.result.bindings[]; .type == "assets")' >/dev/null
+          echo "Verified existing production website Worker and its sole custom domain."
+
+      - name: Deploy existing static website Worker
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy website --project-name=veldryn --branch=main
+          command: deploy --config wrangler.jsonc
+
+      - name: Verify public class guide matches deployed source
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if curl --silent --show-error --fail --max-time 20 \
+              "https://playveldryn.com/guides/classes?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/classes.html" &&
+              curl --silent --show-error --fail --max-time 20 \
+              "https://playveldryn.com/guides/classes.css?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/classes.css" &&
+              cmp -s website/guides/classes.html "$RUNNER_TEMP/classes.html" &&
+              cmp -s website/guides/classes.css "$RUNNER_TEMP/classes.css"; then
+                echo "Public guide bytes match the deployed source."
+                exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Public website still does not match the deployed guide source."
+          exit 1

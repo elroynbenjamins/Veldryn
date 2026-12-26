@@ -38,16 +38,23 @@ export function loadScoutingGameReview(s:GameState,account:AccountExploration,ch
  const active=s.character?.id;
  if(!s.character||!active||!characters[active]||s.account.longTermAccountScopeId&&s.account.longTermAccountScopeId!==account.accountId||history.version!==1)return fail('owner_mismatch');
  const roster=[s.character,...(s.otherCharacters??[]).map(r=>r.character)];
- if(new Set(roster.map(c=>c.id)).size!==roster.length||roster.some(c=>!characters[c.id])||Object.keys(characters).length!==roster.length)return fail('roster_reconciliation_required');
+ // The canonical migration intentionally retains access for deleted characters.
+ // Require every live character's own access row, but keep historical rows
+ // separate: they are only evidence for exact receipt recovery, never access.
+ const ids=new Set(roster.map(c=>c.id));
+ if(ids.size!==roster.length||roster.some(c=>!characters[c.id])||Object.entries(characters).some(([id,row])=>row.accountId!==account.accountId||row.characterId!==id))return fail('roster_reconciliation_required');
+ const liveCharacters=Object.fromEntries(roster.map(c=>[c.id,characters[c.id]]));
+ const historicalCharacters=Object.fromEntries(Object.entries(characters).filter(([id])=>!ids.has(id)));
+ const liveAreas=Object.fromEntries(roster.map(c=>[c.id,areas[c.id]??[]]));
  const equipped=new Set(roster.flatMap(c=>c.equippedCombatCompanionId?[c.equippedCombatCompanionId]:[]));
  const trialLocked=new Set(s.account.companionTrialProgress?.season.activeRun?.teamCompanionIds??[]);
  if(s.account.companionTrialProjection?.activeRunId)for(const id of s.account.companionTrialProjection.teamCompanionIds??[])trialLocked.add(id);
- const ledger:ScoutLedger={...history.ledger,specialMissions:history.ledger.specialMissions??[],specialClaims:history.ledger.specialClaims??[],account,characters,wallets:{[active]:canonicalScoutingWallet(s,walletGold)},
+ const ledger:ScoutLedger={...history.ledger,specialMissions:history.ledger.specialMissions??[],specialClaims:history.ledger.specialClaims??[],account,characters:liveCharacters,wallets:{[active]:canonicalScoutingWallet(s,walletGold)},
   authority:{owned:companionOwned(s),legacyAssignments:s.account.companionAssignments??[],equipped,trialLocked,unavailable:new Set()},
   pensLevel:s.account.companionSanctuary?.expeditionPensLevel??0,essence:amount(s.account.companionEssence??0),bondstones:amount(s.account.bondstones??0),
   bondstoneWeek:s.account.companionAssignmentBondstoneWeek?{week:s.account.companionAssignmentBondstoneWeek,used:amount(s.account.companionAssignmentBondstones??0)}:undefined,
   companionOverflow:s.account.companionOverflow,companionMasteryXp:s.account.companionMasteryXp,housingTiers:s.account.companionHousingTiers,bondHallLevel:s.account.companionSanctuary?.bondHallLevel,companionUnlockProgress:s.account.companionUnlockProgress};
- return {activeCharacterId:active,retainedAreaIdsByCharacter:areas,ledger,surveys:history.surveys,surveyOutcomes:history.surveyOutcomes,claims:history.claims,claimRequests:history.claimRequests,cancelledRequests:history.cancelledRequests??[],...(history.rolloutSettlement?{rolloutSettlement:history.rolloutSettlement}:{})};
+ return {activeCharacterId:active,retainedAreaIdsByCharacter:liveAreas,historicalCharacters,ledger,surveys:history.surveys,surveyOutcomes:history.surveyOutcomes,claims:history.claims,claimRequests:history.claimRequests,cancelledRequests:history.cancelledRequests??[],...(history.rolloutSettlement?{rolloutSettlement:history.rolloutSettlement}:{})};
 }
 export function applyScoutingGameReview(game:GameState,before:ScoutingTransactionState,after:ScoutingTransactionState,now:number):GameState{
  const id=game.character?.id,b=before.ledger,a=after.ledger;

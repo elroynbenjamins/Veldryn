@@ -34,7 +34,7 @@ function dispatchCampOrSpecial(s:ScoutingTransactionState,accountId:string,chara
 type SurveyTerms=Omit<FrozenEliteSurvey,'settled'> & {secret:string};
 type PublicClaim={assignmentId:string;explorationXpAwarded:number;reward:Record<string,unknown>|null};
 type ClaimIdentity={requestId:string;characterId:string;assignmentId:string};
-export type ScoutingTransactionState={ledger:ScoutLedger;activeCharacterId?:string;retainedAreaIdsByCharacter?:Record<string,string[]>;surveys:Record<string,SurveyTerms>;surveyOutcomes:Record<string,EliteDiscoveryEvidence|null>;claims:Record<string,PublicClaim>;claimRequests:ClaimIdentity[];cancelledRequests?:{characterId:string;action:ScoutingResolveCommand}[];rolloutSettlement?:ScoutingRolloutMark};
+export type ScoutingTransactionState={ledger:ScoutLedger;activeCharacterId?:string;retainedAreaIdsByCharacter?:Record<string,string[]>;/** Deleted-character access is read-only receipt evidence, not live authority. */historicalCharacters?:Record<string,ScoutLedger['characters'][string]>;surveys:Record<string,SurveyTerms>;surveyOutcomes:Record<string,EliteDiscoveryEvidence|null>;claims:Record<string,PublicClaim>;claimRequests:ClaimIdentity[];cancelledRequests?:{characterId:string;action:ScoutingResolveCommand}[];rolloutSettlement?:ScoutingRolloutMark};
 export type ScoutingTransactionStore={transact<T>(accountId:string,work:(state:ScoutingTransactionState,serverNowMs:number)=>{state:ScoutingTransactionState;value:T}):Promise<T>};
 const cancelled=(s:ScoutingTransactionState,operation:'dispatch'|'claim',requestId:string)=>s.cancelledRequests?.find(r=>r.action.operation===operation&&r.action.requestId===requestId);
 const nonce=(id:string)=>/^[A-Za-z0-9_-]{8,128}$/.test(id);
@@ -140,7 +140,11 @@ export class ScoutingSettlementTransactionReview{
    // Only the active character can authorize recovery. The original character
    // must belong to this same account; its identity remains part of the receipt.
    const origin=originCharacterId??characterId;
-   if(s.ledger.characters[origin]?.accountId!==accountId||s.ledger.characters[origin]?.characterId!==origin)throw Error('owner_mismatch');
+   const historical=s.historicalCharacters?.[origin],originState=s.ledger.characters[origin]??historical;
+   if(originState?.accountId!==accountId||originState.characterId!==origin)throw Error('owner_mismatch');
+   // Historical identity can only prove an already committed receipt; never
+   // use it to start or cancel an uncommitted request for a deleted character.
+   const replayState=historical?{...s,ledger:{...s.ledger,characters:{...s.ledger.characters,[origin]:historical}}}:s;
    const prior=cancelled(s,action.operation,action.requestId);
    if(prior){
     if(prior.characterId!==origin||!isDeepStrictEqual(prior.action,action))throw Error('nonce_conflict');
@@ -152,14 +156,15 @@ export class ScoutingSettlementTransactionReview{
     if(existing){
      if(existing.characterId!==origin)throw Error('owner_mismatch');
      // Reuse the canonical replay validation; existing receipts never debit or draw again.
-     if(action.command.kind==='camp')dispatchCampOrSpecial(s,accountId,origin,action.command,action.requestId,now,()=>{throw Error('unexpected_resolution_draw')});
-     else dispatchTrainingReview(s.ledger,accountId,origin,{...action.command,requestId:action.requestId},now);
+     if(action.command.kind==='camp')dispatchCampOrSpecial(replayState,accountId,origin,action.command,action.requestId,now,()=>{throw Error('unexpected_resolution_draw')});
+     else dispatchTrainingReview(replayState.ledger,accountId,origin,{...action.command,requestId:action.requestId},now);
      committed=true;
     }
    }else{
     const binding=s.claimRequests.find(r=>r.requestId===action.requestId);
     if(binding){if(binding.characterId!==origin||binding.assignmentId!==action.assignmentId||!Object.hasOwn(s.claims,action.assignmentId))throw Error('claim_request_conflict');committed=true;}
    }
+   if(historical&&!committed)throw Error('owner_mismatch');
    const next=committed?s:{...s,cancelledRequests:[...(s.cancelledRequests??[]),{characterId:origin,action}]};
    return {state:next,value:{requestId:action.requestId,operation:action.operation,outcome:committed?'committed':'cancelled',snapshot:projectScoutingTransactionReview(next,accountId,characterId,now,this.rotatingExpeditions)}};
   });

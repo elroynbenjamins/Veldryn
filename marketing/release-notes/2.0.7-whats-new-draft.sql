@@ -16,16 +16,16 @@ INSERT INTO public.app_release_notes
 SELECT platform,'2.0.7','Frostmarch & Leaderboards',
  $notes$[
   "Challenge the level-45 Sand Tyrant, unlock the Frostmarch dungeon and explore 26 leaderboards.",
-  "Combat passives now progress through one visible level 1–60 skill, with earned legacy effects protected, expanded Class Codex, improved support starter skills and more gradual leveling to level 25.",
+  "Combat passives now progress through one visible level 1–60 skill, with earned legacy effects protected, expanded Class Codex, clearer stat tree limits, improved support starter skills and more gradual leveling to level 25.",
   "Eligible healing and shielding companions can actively assist in normal hunts; equipped companions can still go Scouting.",
   "Unified full-height equipment inspection and Compare & Swap, clearer Forge requirements, repaired T5 salvage, improved gem rerolls and bank potion support.",
   "Sunscar and later Herbalism cycles are twice as fast, yielding twice as many ordinary materials with essentially unchanged XP per hour.",
-  "Redesigned Guild hub, progression, activities, Raid and leadership appearance, including direct skill and construction donations.",
+  "Redesigned Guild hub, progression, activities, Raid, Bank and leadership appearance, including direct skill and construction donations.",
   "Hours-based Activity Queue with a compact Home timeline and eligible unlocked-region gathering and optional auto-travel.",
   "Compact Settings and character creation preferences, refreshed Profile customization and streamlined Store with direct code redemption.",
   "Permanent event candy has a shared Inventory tab. Unused candy is preserved and can be used after festivals.",
   "World Bosses, Party Events and Player Market remain restricted tests for selected eligible accounts and parties; public access remains closed.",
-  "Expanded language and chat options, improved first-hunt and scouting guidance, character unlock notices, mission-based Trail Survey quests, gathering/crafting balance and more reliable purchases, claims and activity recovery.",
+  "Expanded language and chat options, improved tutorial and scouting guidance, a Dungeon Handbook, updated Party screens, character unlock notices and more reliable purchases, claims and activity recovery.",
   {
     "kind": "detailed-patch-notes-v1",
     "sections": [
@@ -60,7 +60,8 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
           "Ordinary character combat XP from enemies at levels 4–25 is adjusted for more gradual progression toward level 25. Earned XP and levels, previously earned hunt progress, class-skill XP, loot, early level 1–3 enemies, level 26+ enemies and boss XP rates are preserved.",
           "Dawn Mend now heals during ordinary hunts using its actual delayed cast timing; existing frozen activity snapshots retain their original settlement behavior.",
           "Existing earned class passive benefits are protected by a legacy floor; saved XP is preserved. Already-started hunts settle under their original snapshot while new activities use the unified rules.",
-          "Eligible restorative companions can trigger a bounded heal or shield on real incoming hits during ordinary hunts. Their actual healing and shielding are shown in combat feedback; passive recovery and food rules remain separate."
+          "Eligible restorative companions can trigger a bounded heal or shield on real incoming hits during ordinary hunts. Their actual healing and shielding are shown in combat feedback; passive recovery and food rules remain separate.",
+          "Stat Tree Speed has one 40% tree cap, while overall combat Speed remains capped at 50%. Allocation and refund previews show effective capped bonuses and warn when additional points would not increase those bonuses."
         ]
       },
       {
@@ -79,7 +80,8 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
           "Sunscar and later Herbalism nodes, including equipment fibres, take half as long per harvest and give roughly half the XP per action. XP/hour stays within 0.4% of the previous rate before bonuses; ordinary materials/hour double and per-completion rare rolls happen more often. Restart an existing harvest to use the new pace.",
           "The Workshop material summary, readiness, costs and crafting button now use the same charged recipe and available storage as the Forge. T5 capstone costs display correctly (for example 14 Salt-Tempered Plates, rather than the unscaled 7).",
           "Crafted T5 equipment now returns eligible ordinary processed recipe components at existing salvage rates. Rare trophies and intentional dust-only dropped gear stay excluded; small refunds may still round down to dust only.",
-          "Reserved crafting materials are returned safely to the entitled original storage owner when applicable. Bulk favorites do not needlessly settle activities; item-lock changes still follow the existing safety checks."
+          "Reserved crafting materials are returned safely to the entitled original storage owner when applicable. Bulk favorites do not needlessly settle activities; item-lock changes still follow the existing safety checks.",
+          "Gathering progress, monthly quest milestones and eligible Party Event skill rewards now use the correct gathering-specific XP curve. Existing above-cap XP is not removed by a new reward."
         ]
       },
       {
@@ -99,7 +101,8 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
           "Owners of a Premium set can wear its name color without VIP+ or Supporter.",
           "Compare & Swap is now consistent across Character equipment, Inventory and Gear Pouch, with exact owned-copy selection and accessible side-by-side or stacked layout.",
           "The full-height equipment detail sheet uses a compact consistent hierarchy, clear current-versus-new stats, expandable bonus details and contextual equip, transfer or disposal actions.",
-          "Equipment comparisons keep real rolled ranges and exact stats without the separate six-lane rarity-roll chart."
+          "Equipment comparisons keep real rolled ranges and exact stats without the separate six-lane rarity-roll chart.",
+          "Other players' profile gear uses the existing read-only inspection flow, with localized equipment and set descriptions, socket information, upgrade marks and regional number formatting."
         ]
       },
       {
@@ -121,7 +124,12 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
           "Limited World Boss testing: distinct War Camp icons for Fortifications, Field Provisions and Siegecraft complement the actual resource donation requirements.",
           "Limited Player Market testing starts with resources and equipment. Equipment uses compact Slot, Tier, Class and Sort dialogs with a three-by-three class-icon selection; sort by highest/lowest price, rarity, newest or oldest. Resource availability and owned filters, price context, trade expiry and claims are clearer.",
           "A reviewed optional Market policy supports 5% buyer and 5% seller fees with explicit quote breakdowns and receipt protection. It remains disabled until its separately approved activation conditions are met; this is not a public Market release.",
-          "Additional receipt-based dungeon and Exploration achievement medals are prepared behind a separate inactive server gate. Existing earned achievements, historical rewards and player records are retained."
+          "Additional receipt-based dungeon and Exploration achievement medals are prepared behind a separate inactive server gate. Existing earned achievements, historical rewards and player records are retained.",
+          "Limited Party Event testing: a seven-day team adventure uses saved individual character/loadout selections, distinct companions, daily scouting clues and a preselected enemy attack priority. Fights resolve automatically without live targeting.",
+          "Limited Party Event testing: different enemy support, damage, healing and guard roles create tactical counter choices. The combat replay and end summary show recorded character performance, damage taken, effective healing and shielding; rankings sort by tiers cleared, damage and earliest result.",
+          "Selected party access remains bound to the approved party and its approved members. Historical event receipts and rewards stay protected; this is not public activation.",
+          "Frostfall shows account-wide daily limits for eligible crafting (100 recipes), rewarded expedition clears (2), and gift claims. Once a limit is reached, the corresponding activity's normal eligible rate remains visible, and failed expeditions do not consume a rewarded clear.",
+          "Future festival editions can omit additional event reward drops and post-cap bonus caches; existing Frostfall and Veilbreak rewards, claims and historical progress are retained."
         ]
       },
       {
@@ -157,7 +165,11 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
           "Home Activity Queue shows the current handoff, waiting jobs, durations and blockers in one compact section, with a direct route to manage the queue.",
           "Profile showcases remove settlement-batching and maximum-AFK-style records from public pin selection. Private history and already-earned rewards remain intact.",
           "Store has direct Redeem Code access at the top, keyboard-safe input and reward receipts, compact membership rows and an expandable benefits comparison underneath Supporter.",
-          "Membership details use centered value-first tiles with actual prices, plans and benefits, including permanent VIP+ custom RGB/HEX names, active Supporter animated gradients, eligible queue travel and additional Forge capacity where applicable."
+          "Membership details use centered value-first tiles with actual prices, plans and benefits, including permanent VIP+ custom RGB/HEX names, active Supporter animated gradients, eligible queue travel and additional Forge capacity where applicable.",
+          "A collapsed Stat Tree Limits section shows current effective tree bonuses alongside each relevant cap, highlighting only capped stats. These are tree limits rather than total character limits.",
+          "Guild Bank uses compact Gold and material views, clear contribution limits, focused donation confirmation and a grouped transaction history. Direct contribution and contextual return actions are preserved.",
+          "The ordinary Party screens have a cleaner roster, recruitment, invitation and member-action flow, with an Event shortcut only when eligible.",
+          "The in-game Dungeon Handbook explains regional entry requirements, suggested class compositions, useful companion counters, tonics, healing and boss mechanics, with direct navigation to party preparation."
         ]
       },
       {
@@ -200,7 +212,8 @@ SELECT platform,'2.0.7','Frostmarch & Leaderboards',
           "Regenerated Tailoring, Cooking, Enchanting and Alchemy skill icons to remove stray artwork and keep all icon sizes clean.",
           "Historical World Boss Shop purchases keep their exact receipt replay and refund protection even though new utility purchases are unavailable.",
           "Fixed lingering chat overlays on immersive event and patch-note screens. World Boss chat is confined to Rankings.",
-          "Fixed a crash when selecting an owned pet before the pet feature unlocks. The collection stays viewable, with the unlock requirement shown instead of closing the game."
+          "Fixed a crash when selecting an owned pet before the pet feature unlocks. The collection stays viewable, with the unlock requirement shown instead of closing the game.",
+          "Four Party Event themes now have distinct encounter, boss and minion illustrations, path icons and collection frames, without enabling future equipment rewards."
         ]
       }
     ]

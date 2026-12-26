@@ -159,7 +159,11 @@ ok(chatPlayer.includes('reduceMotion={reduceMotion}'),'Chat player profile prese
 const petBonus=read('src/screens/PetBonusOverviewScreen.tsx');
 ok(petBonus.includes('useGameTheme')&&petBonus.includes('makeStyles(C:ThemeColors)'),'Pet Bonus Overview must use the active theme instead of the static palette');
 ok(petBonus.includes('GameModalHeader')&&petBonus.includes('GameModalSurface'),'Active Pet selection must use the shared safe modal shell');
-ok(petBonus.includes('accessibilityRole="radio"')&&petBonus.includes('accessibilityState={{selected:row.selected}}'),'Active Pet choices must expose single-selection semantics');
+const petTree=ts.createSourceFile('PetBonusOverviewScreen.tsx',petBonus,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+const petPicker=findUiNode(petTree,node=>jsxName(node)==='GameModalSurface'&&jsxValue(node,'visible')==='pickerOpen');
+const petRadio=findUiNode(petPicker,node=>jsxName(node)==='Pressable'&&jsxValue(node,'accessibilityRole')==='radio'&&jsxValue(node,'onPress')==='()=>choose(row.id)');
+const petRadioState=jsxValue(petRadio,'accessibilityState');
+ok(Boolean(petRadio)&&jsxValue(petRadio,'disabled')==='!state.character'&&Boolean(petRadioState?.slice(1,-1).split(',').includes('selected:row.selected'))&&Boolean(petRadioState?.slice(1,-1).split(',').includes('disabled:!state.character')),'Active Pet choices must expose single-selection semantics and announce when selection is disabled');
 
 const characterManage=read('src/screens/ActivityOverviewScreen.tsx');
 ok(characterManage.includes('<GameModalSurface')&&characterManage.includes('<ScrollView ref={modalScrollRef} style={s.modalScroll}'),'Character management must keep long destructive-flow content inside reachable scroll content');

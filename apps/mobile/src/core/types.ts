@@ -129,7 +129,9 @@ export interface CraftedGearInstance{
   quality?:number;
   /** Individual per-copy disposal protection. */
   locked?:boolean;
-  acquireSource:'craft'|'world_boss_chest';
+  acquireSource:'craft'|'world_boss_chest'|'party_event_chest';
+  /** Only versioned Party Sigil chest receipts, never inferred for legacy copies. */
+  partyGearMintVersion?:typeof import('../content/party-event-gear-affix-v1').PARTY_EVENT_GEAR_MINT_VERSION;
   sourceReceiptKey:string;
   createdAtMs:number;
   enhancement:GearEnhancementState;

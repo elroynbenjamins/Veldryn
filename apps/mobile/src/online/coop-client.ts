@@ -112,7 +112,7 @@ export const coopClient={
  partyEventShop:()=>request<PartySigilShopSnapshot>('/coop/party-event/shop'),
  partyEventAction:<T>(action:'start'|'enroll'|'path'|'loadout'|'reward'|'test'|'strategy',body:object)=>action==='start'||action==='loadout'||action==='strategy'||action==='test'?partyFormationTransport.action<T>(action,body as Record<string,unknown>):request<T>('/coop/party-event/'+action,'POST',body),
  partyEventDonate:(orderId:string,quantity:number,requestId:string)=>mutatePartyEvent<{donated?:number}>('/coop/party-event/donate',{orderId,quantity,requestId}),
- partyEventPurchase:(offerId:string,requestId:string)=>mutatePartyEvent<{status:'purchased'|'already_owned';rewardId:string|null;sigils:number}>('/coop/party-event/shop',{offerId,requestId}),
+ partyEventPurchase:(offerId:string,requestId:string)=>mutatePartyEvent<{status:'purchased'|'already_purchased'|'already_owned';rewardId:string|null;sigils:number;storedIn?:'inventory'|'bank'|'account';gearCopy?:import('../core/types').CraftedGearInstance}>('/coop/party-event/shop',{offerId,requestId}),
  purchaseChest:(region:string,requestId:string)=>mutate<{status:'granted'|'already_granted';requestId:string}>('/coop/chests',{action:'purchase',region,requestId}),
  openChest:(region:string,requestId:string)=>mutate<ChestOpenResult>('/coop/chests',{action:'open',region,requestId}),
  openChestBulk:(region:string,count:number)=>mutate<ChestOpenResult[]>('/coop/chests',{action:'open_bulk',region,count,requestId:coopRequestId()}),

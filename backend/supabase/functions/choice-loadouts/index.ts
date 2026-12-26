@@ -45396,6 +45396,7 @@ var PARTY_EVENT_PIECES = [
   }))))
 ];
 var byId = new Map(PARTY_EVENT_PIECES.map((piece) => [piece.id, piece]));
+var partyEventPieceById = (id6) => byId.get(id6);
 
 // ../apps/mobile/src/content/equipment-v2-dungeon-weapons.ts
 var DUNGEONS = [
@@ -46917,6 +46918,35 @@ function normalizeEquipmentBonuses(itemId, rarity2, raw2, version) {
   return result;
 }
 
+// ../apps/mobile/src/content/party-event-gear-affix-v1.ts
+var PARTY_EVENT_GEAR_MINT_VERSION = "party-event-gear-v1";
+var weapons = {
+  IRONWARDEN: { 2: "ward", 3: "haste", 5: "armor" },
+  BASTION: { 2: "armor", 3: "maxHp", 5: "ward" },
+  DREADGUARD: { 2: "maxHp", 3: "critDamage", 5: "penetration" },
+  WAYFINDER: { 2: "accuracy", 3: "critRate", 5: "penetration" },
+  RAVAGER: { 2: "penetration", 3: "critDamage", 5: "maxHp" },
+  HEXWEAVER: { 2: "abilityDamage", 3: "critRate", 5: "ward" },
+  KNIFE_DANCER: { 2: "haste", 3: "critRate", 5: "penetration" },
+  DAWNKEEPER: { 2: "abilityDamage", 3: "haste", 5: "ward" },
+  STONECALLER: { 2: "maxHp", 3: "haste", 5: "abilityDamage" }
+};
+var sets = {
+  wayfarers_pact: { boots: "haste", gloves: "abilityDamage", cape: "maxHp" },
+  smugglers_guile: { ring: "penetration", amulet: "accuracy" },
+  moonfang_pursuit: { boots: "haste", gloves: "critDamage", cape: "critRate" },
+  predators_mark: { ring: "accuracy", amulet: "penetration" },
+  runebound_vigil: { boots: "armor", gloves: "maxHp", cape: "ward" },
+  wardens_seal: { ring: "armor", amulet: "ward" },
+  echoheart_vestment: { boots: "haste", gloves: "abilityDamage", cape: "maxHp" },
+  curators_oath: { ring: "critRate", amulet: "abilityDamage" }
+};
+function partyEventPreferredAffixV1(itemId) {
+  const p = partyEventPieceById(itemId);
+  if (!p) return void 0;
+  return p.kind === "weapon" && p.classId && p.tier !== 4 ? weapons[p.classId][p.tier] : p.setKey ? sets[p.setKey]?.[p.slot] : void 0;
+}
+
 // ../apps/mobile/src/core/gathering-tool-rolls.ts
 var GATHERING_TOOL_STORED_SPEED_RANGE_BPS = [200, 800];
 var GATHERING_TOOL_RARITY_RANGE_BPS = [200, 500];
@@ -47037,6 +47067,7 @@ function normalizeCraftedGearInstances(raw2) {
       const version = isWeaponBonusRollVersion(row.weaponBonusRollVersion) ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       const quality = isValidCraftedGearQuality(row.quality) ? row.quality : void 0;
       const gatheringRoll = normalizeWorldBossGatheringRoll(item.id, rarity2, quality, row.gatheringRoll);
+      const partyMint = row.acquireSource === "party_event_chest" && row.partyGearMintVersion === PARTY_EVENT_GEAR_MINT_VERSION && partyEventPreferredAffixV1(item.id) !== void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -47050,7 +47081,8 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity2, row.equipmentBonuses, row.equipmentBonusRollVersion),
         equipmentBonusRollVersion: isEquipmentBonusRollVersion(row.equipmentBonusRollVersion) ? row.equipmentBonusRollVersion : void 0,
-        acquireSource: row.acquireSource === "world_boss_chest" && isWorldBossGatheringItemId(item.id) ? "world_boss_chest" : "craft",
+        acquireSource: partyMint ? "party_event_chest" : row.acquireSource === "world_boss_chest" && isWorldBossGatheringItemId(item.id) ? "world_boss_chest" : "craft",
+        ...partyMint ? { partyGearMintVersion: PARTY_EVENT_GEAR_MINT_VERSION } : {},
         ...gatheringRoll ? { gatheringRoll } : {},
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -50485,6 +50517,8 @@ var OUT_OF_COMBAT_REGEN_FRACTION_PER_MINUTE = OUT_OF_COMBAT_REGEN_FRACTION / 5;
 var gatherDefs = [...GATHERING, ...HERB_NODES];
 
 // ../apps/mobile/src/core/crafted-gear-ownership.ts
+var legacyPartyRawIds = new Set(PARTY_EVENT_PIECES.map((p) => p.id));
+var legacyPartyRawUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 var empty = () => ({ linked: [], unlocatedInstanceIds: [], unmarkedPhysicalCopies: 0, problems: [], unknownItemCopies: [], consistent: false });
 function auditCraftedGearOwnership(state) {
   const audit = empty();
@@ -50508,6 +50542,15 @@ function auditCraftedGearOwnership(state) {
   const register = (instanceId, itemId, place, holderCharacterId, slot) => {
     const record5 = byId2.get(instanceId);
     if (!record5) {
+      if (legacyPartyRawIds.has(itemId) && legacyPartyRawUuid.test(instanceId)) {
+        if (observed.has(instanceId)) {
+          audit.problems.push(`Duplicate physical copy marker: ${instanceId}`);
+          return;
+        }
+        observed.set(instanceId, { instanceId, itemId, place, holderCharacterId, slot });
+        audit.unmarkedPhysicalCopies++;
+        return;
+      }
       audit.problems.push(`Unrecognized crafted instance marker: ${instanceId}`);
       return;
     }

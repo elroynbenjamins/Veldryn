@@ -32,6 +32,7 @@ if(keystoneRequested&&!keystoneAuthority)console.warn('coop_keystone_authority_d
 const authReads=new RequestSingleflight<string|null>();
 Deno.serve(withReleaseGate(coopHandler({
  achievementReceiptsEnabled:Deno.env.get('ACHIEVEMENTS_RECEIPTS_ENABLED')==='true',
+ partySigilGearSecretV1:Deno.env.get('PARTY_SIGIL_GEAR_SECRET_V1'),
  statTreeAuthorityFromMs:treeAuthority?treeFrom:undefined,
  coopSkillTreeAuthorityFromMs:skillAuthority?treeFrom:undefined,
  coopKeystoneAuthorityFromMs:keystoneAuthority?treeFrom:undefined,

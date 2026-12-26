@@ -128,11 +128,11 @@ export interface CraftedCopyRoll{
   /** Share of crafts of the same rarity that come out strictly worse. */
   luck?:number;
 }
-/** Undefined for everything the Forge did not mint: a plain stack, starter or dungeon gear without a
+/** Undefined for gear without a Forge or versioned Party chest mint: a plain stack, starter or dungeon gear without a
  * copy record, World Boss gathering gear (its rolls scale gathering speed by another table, never
  * these stats) and a retired item id. */
 export function craftedCopyRoll(copy:Pick<CraftedGearInstance,'itemId'|'rarity'|'quality'|'acquireSource'>|undefined):CraftedCopyRoll|undefined{
-  if(!copy||copy.acquireSource!=='craft'||isWorldBossGatheringItemId(copy.itemId))return undefined;
+  if(!copy||!['craft','party_event_chest'].includes(copy.acquireSource)||isWorldBossGatheringItemId(copy.itemId))return undefined;
   try{
     if(!isRollQuality(copy.quality))return {rarity:copy.rarity,multiplier:craftedRarityStatMultiplier(copy.itemId,copy.rarity)};
     return {rarity:copy.rarity,multiplier:rollOutcomeMultiplier(copy.itemId,copy.rarity,copy.quality),

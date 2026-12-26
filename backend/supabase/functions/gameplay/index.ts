@@ -47558,15 +47558,16 @@ function weaponBonusConfig(itemId, rarity, version = WEAPON_BONUS_ROLL_VERSION) 
   const pool = version === 11 ? WEAPON_BONUS_CURRENT_POOL : version === 10 ? WEAPON_BONUS_V10_POOL : version === 9 ? WEAPON_BONUS_V9_POOL : version === 8 ? ABILITY_POWER_BONUS_STATS : version === 7 ? LAUNCH_SAFE_BONUS_STATS : version === 6 ? LAUNCH_SAFE_ROLE_POOL[role] : version === 5 ? ROLE_POOL[role] : version === 4 ? V4_ROLE_POOL[role] : version === 3 ? V3_ROLE_POOL[role] : LEGACY_ROLE_POOL[role];
   return { tier, role, count, pool };
 }
-function rollWeaponBonuses(itemId, rarity, receiptKey, trustedRoll) {
+function rollWeaponBonuses(itemId, rarity, receiptKey, trustedRoll, preferred) {
   if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid trusted weapon roll");
   const cfg = weaponBonusConfig(itemId, rarity);
   if (!cfg) return void 0;
+  if (preferred !== void 0 && !cfg.pool.includes(preferred)) throw new Error("Invalid preferred weapon affix");
   const pool = [...cfg.pool], out = [];
   const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for (let index = 0; index < cfg.count; index++) {
     const statUnit = deterministicCraftRarityRoll(`weapon-affix:v9:stat:${seed}:${index}`);
-    const position = Math.min(pool.length - 1, Math.floor(statUnit * pool.length));
+    const position = index === 0 && preferred !== void 0 ? pool.indexOf(preferred) : Math.min(pool.length - 1, Math.floor(statUnit * pool.length));
     const [stat] = pool.splice(position, 1);
     const valueUnit = deterministicCraftRarityRoll(`weapon-affix:v9:value:${seed}:${index}`);
     const range = weaponBonusRange(cfg.tier, stat, WEAPON_BONUS_ROLL_VERSION, rarity);
@@ -47696,17 +47697,18 @@ function equipmentBonusRange(tier, stat, slot, rarity = "uncommon", version = EQ
   const max2 = Math.max(min + STEP_BPS3, Math.floor(base[1] * factor / STEP_BPS3) * STEP_BPS3);
   return version === 1 ? [min, max2] : rarityAdjustedBonusRange([min, max2], rarity);
 }
-function rollEquipmentBonuses(itemId, rarity, receiptKey, trustedRoll) {
+function rollEquipmentBonuses(itemId, rarity, receiptKey, trustedRoll, preferred) {
   if (!Number.isFinite(trustedRoll) || trustedRoll < 0 || trustedRoll >= 1) throw new Error("Invalid trusted equipment roll");
   const version = equipmentBonusMintVersion(itemId);
   const cfg = equipmentBonusConfig(itemId, rarity, version);
   if (!cfg) return void 0;
+  if (preferred !== void 0 && (!cfg.pool.includes(preferred) || version === 8)) throw new Error("Invalid preferred equipment affix");
   if (version === 8) return rollSharedOffhandBonuses(itemId, rarity, receiptKey, trustedRoll);
   const available = [...cfg.pool], result = [];
   const seed = `${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for (let index = 0; index < cfg.count; index++) {
     const choice = deterministicCraftRarityRoll(`equipment-affix:v9:stat:${seed}:${index}`);
-    const [stat] = available.splice(Math.min(available.length - 1, Math.floor(choice * available.length)), 1);
+    const [stat] = available.splice(index === 0 && preferred !== void 0 ? available.indexOf(preferred) : Math.min(available.length - 1, Math.floor(choice * available.length)), 1);
     const [minimum, maximum] = equipmentBonusRange(cfg.tier, stat, cfg.slot, rarity, version);
     const steps = (maximum - minimum) / STEP_BPS3;
     const roll = deterministicCraftRarityRoll(`equipment-affix:v9:value:${seed}:${index}`);
@@ -47748,6 +47750,35 @@ function normalizeEquipmentBonuses(itemId, rarity, raw2, version) {
     result.push({ stat, basisPoints });
   }
   return result;
+}
+
+// ../apps/mobile/src/content/party-event-gear-affix-v1.ts
+var PARTY_EVENT_GEAR_MINT_VERSION = "party-event-gear-v1";
+var weapons = {
+  IRONWARDEN: { 2: "ward", 3: "haste", 5: "armor" },
+  BASTION: { 2: "armor", 3: "maxHp", 5: "ward" },
+  DREADGUARD: { 2: "maxHp", 3: "critDamage", 5: "penetration" },
+  WAYFINDER: { 2: "accuracy", 3: "critRate", 5: "penetration" },
+  RAVAGER: { 2: "penetration", 3: "critDamage", 5: "maxHp" },
+  HEXWEAVER: { 2: "abilityDamage", 3: "critRate", 5: "ward" },
+  KNIFE_DANCER: { 2: "haste", 3: "critRate", 5: "penetration" },
+  DAWNKEEPER: { 2: "abilityDamage", 3: "haste", 5: "ward" },
+  STONECALLER: { 2: "maxHp", 3: "haste", 5: "abilityDamage" }
+};
+var sets = {
+  wayfarers_pact: { boots: "haste", gloves: "abilityDamage", cape: "maxHp" },
+  smugglers_guile: { ring: "penetration", amulet: "accuracy" },
+  moonfang_pursuit: { boots: "haste", gloves: "critDamage", cape: "critRate" },
+  predators_mark: { ring: "accuracy", amulet: "penetration" },
+  runebound_vigil: { boots: "armor", gloves: "maxHp", cape: "ward" },
+  wardens_seal: { ring: "armor", amulet: "ward" },
+  echoheart_vestment: { boots: "haste", gloves: "abilityDamage", cape: "maxHp" },
+  curators_oath: { ring: "critRate", amulet: "abilityDamage" }
+};
+function partyEventPreferredAffixV1(itemId) {
+  const p = partyEventPieceById(itemId);
+  if (!p) return void 0;
+  return p.kind === "weapon" && p.classId && p.tier !== 4 ? weapons[p.classId][p.tier] : p.setKey ? sets[p.setKey]?.[p.slot] : void 0;
 }
 
 // ../apps/mobile/src/core/gathering-tool-rolls.ts
@@ -48070,6 +48101,7 @@ function normalizeCraftedGearInstances(raw2) {
       const version = isWeaponBonusRollVersion(row.weaponBonusRollVersion) ? row.weaponBonusRollVersion : row.weaponBonusRollVersion === void 0 && Array.isArray(row.weaponBonuses) ? 1 : void 0;
       const quality = isValidCraftedGearQuality(row.quality) ? row.quality : void 0;
       const gatheringRoll = normalizeWorldBossGatheringRoll(item.id, rarity, quality, row.gatheringRoll);
+      const partyMint = row.acquireSource === "party_event_chest" && row.partyGearMintVersion === PARTY_EVENT_GEAR_MINT_VERSION && partyEventPreferredAffixV1(item.id) !== void 0;
       return [{
         id: String(row.id).slice(0, 180),
         itemId: item.id,
@@ -48083,7 +48115,8 @@ function normalizeCraftedGearInstances(raw2) {
         weaponBonusRollVersion: version,
         equipmentBonuses: normalizeEquipmentBonuses(item.id, rarity, row.equipmentBonuses, row.equipmentBonusRollVersion),
         equipmentBonusRollVersion: isEquipmentBonusRollVersion(row.equipmentBonusRollVersion) ? row.equipmentBonusRollVersion : void 0,
-        acquireSource: row.acquireSource === "world_boss_chest" && isWorldBossGatheringItemId(item.id) ? "world_boss_chest" : "craft",
+        acquireSource: partyMint ? "party_event_chest" : row.acquireSource === "world_boss_chest" && isWorldBossGatheringItemId(item.id) ? "world_boss_chest" : "craft",
+        ...partyMint ? { partyGearMintVersion: PARTY_EVENT_GEAR_MINT_VERSION } : {},
         ...gatheringRoll ? { gatheringRoll } : {},
         sourceReceiptKey: String(row.sourceReceiptKey ?? row.id).slice(0, 200),
         createdAtMs: Math.max(0, Math.floor(Number(row.createdAtMs) || 0)),
@@ -48154,8 +48187,8 @@ function effectiveOwnedGearRarity(state, itemId, ownerCharacterId = state.charac
 }
 function draftCraftedGearInstance(args) {
   const rarity = craftedGearRarity(args.itemId, args.roll, args.forgeRarityBonusPercent);
-  const weaponBonuses = rollWeaponBonuses(args.itemId, rarity, args.jobId, args.roll);
-  const equipmentBonuses = rollEquipmentBonuses(args.itemId, rarity, args.jobId, args.roll);
+  const weaponBonuses = rollWeaponBonuses(args.itemId, rarity, args.jobId, args.roll, args.preferredBonusStat);
+  const equipmentBonuses = rollEquipmentBonuses(args.itemId, rarity, args.jobId, args.roll, args.preferredBonusStat);
   return {
     id: `gear:${args.ownerCharacterId}:${args.jobId}`,
     itemId: args.itemId,
@@ -58723,6 +58756,8 @@ function workingTowardInventoryProtectionMap(state) {
 }
 
 // ../apps/mobile/src/core/crafted-gear-ownership.ts
+var legacyPartyRawIds = new Set(PARTY_EVENT_PIECES.map((p) => p.id));
+var legacyPartyRawUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 var empty = () => ({ linked: [], unlocatedInstanceIds: [], unmarkedPhysicalCopies: 0, problems: [], unknownItemCopies: [], consistent: false });
 function auditCraftedGearOwnership(state) {
   const audit = empty();
@@ -58746,6 +58781,15 @@ function auditCraftedGearOwnership(state) {
   const register = (instanceId, itemId, place, holderCharacterId, slot) => {
     const record4 = byId2.get(instanceId);
     if (!record4) {
+      if (legacyPartyRawIds.has(itemId) && legacyPartyRawUuid.test(instanceId)) {
+        if (observed.has(instanceId)) {
+          audit.problems.push(`Duplicate physical copy marker: ${instanceId}`);
+          return;
+        }
+        observed.set(instanceId, { instanceId, itemId, place, holderCharacterId, slot });
+        audit.unmarkedPhysicalCopies++;
+        return;
+      }
       audit.problems.push(`Unrecognized crafted instance marker: ${instanceId}`);
       return;
     }
@@ -62153,7 +62197,7 @@ function activeEquipmentSetRuntime(state) {
   return { stats: total, activeSets: activeSets.sort((a, b) => b.pieces - a.pieces || a.setId.localeCompare(b.setId)) };
 }
 function activeEquipmentBuildStats(state) {
-  const sets = activeEquipmentSetRuntime(state).stats;
+  const sets2 = activeEquipmentSetRuntime(state).stats;
   const gems = equippedCanonicalStatGemBonusesV1(state);
   const weapon = equippedWeaponBonusStats(state);
   const equipment = equippedEquipmentBonusStats(state);
@@ -62161,23 +62205,23 @@ function activeEquipmentBuildStats(state) {
   const p = gems.statPercent, pp = gems.statPercentagePoints;
   const multiplied = (bonus, percent) => (1 + bonus) * (1 + (percent ?? 0)) - 1;
   return {
-    maxHp: multiplied(sets.maxHp, p.maxHp) + rolled("maxHp"),
-    armor: multiplied(sets.armor, p.armor) + rolled("armor"),
-    ward: multiplied(sets.ward, p.ward) + rolled("ward"),
-    tenacity: multiplied(sets.tenacity, p.tenacity) + rolled("tenacity"),
-    haste: multiplied(sets.haste, p.haste) + rolled("haste"),
-    power: sets.power + rolled("power"),
+    maxHp: multiplied(sets2.maxHp, p.maxHp) + rolled("maxHp"),
+    armor: multiplied(sets2.armor, p.armor) + rolled("armor"),
+    ward: multiplied(sets2.ward, p.ward) + rolled("ward"),
+    tenacity: multiplied(sets2.tenacity, p.tenacity) + rolled("tenacity"),
+    haste: multiplied(sets2.haste, p.haste) + rolled("haste"),
+    power: sets2.power + rolled("power"),
     // Power still belongs to sets/affixes; there is no Power Stat Gem in 2.0.
-    attack: multiplied(sets.attack, p.attack) + rolled("attack"),
-    accuracy: sets.accuracy + (pp.accuracy ?? 0) + rolled("accuracy"),
-    penetration: sets.penetration + (pp.penetration ?? 0) + rolled("penetration"),
-    potency: multiplied(sets.potency, p.potency) + rolled("potency"),
-    critRate: sets.critRate + (pp.critRate ?? 0) + rolled("critRate"),
-    critDamage: (0.5 + sets.critDamage) * (1 + (p.critDamage ?? 0)) - 0.5 + rolled("critDamage"),
-    evasion: sets.evasion + (pp.evasion ?? 0) + rolled("evasion"),
+    attack: multiplied(sets2.attack, p.attack) + rolled("attack"),
+    accuracy: sets2.accuracy + (pp.accuracy ?? 0) + rolled("accuracy"),
+    penetration: sets2.penetration + (pp.penetration ?? 0) + rolled("penetration"),
+    potency: multiplied(sets2.potency, p.potency) + rolled("potency"),
+    critRate: sets2.critRate + (pp.critRate ?? 0) + rolled("critRate"),
+    critDamage: (0.5 + sets2.critDamage) * (1 + (p.critDamage ?? 0)) - 0.5 + rolled("critDamage"),
+    evasion: sets2.evasion + (pp.evasion ?? 0) + rolled("evasion"),
     // Ability power stats only scale the class-skill share of output; cap each at +50%.
-    abilityDamage: Math.min(0.5, sets.abilityDamage + rolled("abilityDamage")),
-    healingPower: Math.min(0.5, sets.healingPower + rolled("healingPower"))
+    abilityDamage: Math.min(0.5, sets2.abilityDamage + rolled("abilityDamage")),
+    healingPower: Math.min(0.5, sets2.healingPower + rolled("healingPower"))
   };
 }
 function equipmentSetCombatModifiers(state, baseCritChance = 0.05, baseAccuracy = 0.84) {

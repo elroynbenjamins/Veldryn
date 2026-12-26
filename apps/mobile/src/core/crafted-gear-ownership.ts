@@ -5,6 +5,7 @@ import type {GameState,GearSlot,ItemStack,CraftedGearInstance,GatheringToolTier}
 import {craftedGearInstances,unknownItemCopyRecords,withCraftedGearInstances} from './crafted-gear-instances';
 import {entitlementStorageCapacity} from './account-entitlements';
 import {itemDef} from '../content/items';
+import {PARTY_EVENT_PIECES} from '../content/party-event-equipment';
 import {equipmentSalvageReward,equipmentSalvageRewards,inventoryWithSalvageRewards} from './equipment-salvage';
 import {equipmentPouch,equipmentPouchForCharacter} from './equipment-pouch';
 import {workingTowardInventoryProtectionMap} from './working-toward-inventory';
@@ -32,6 +33,8 @@ export interface CraftedGearOwnershipAudit{
   consistent:boolean;
 }
 
+const legacyPartyRawIds=new Set(PARTY_EVENT_PIECES.map(p=>p.id));
+const legacyPartyRawUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const empty=():CraftedGearOwnershipAudit=>({linked:[],unlocatedInstanceIds:[],unmarkedPhysicalCopies:0,problems:[],unknownItemCopies:[],consistent:false});
 
 /**
@@ -62,7 +65,18 @@ export function auditCraftedGearOwnership(state:GameState):CraftedGearOwnershipA
   const observedGatheringTools=new Set<string>();
   const register=(instanceId:string,itemId:string,place:VerifiedGearPlace,holderCharacterId?:string,slot?:GearSlot)=>{
     const record=byId.get(instanceId);
-    if(!record){audit.problems.push(`Unrecognized crafted instance marker: ${instanceId}`);return;}
+    if(!record){
+      // Pre-exact-mint Party v1 used a random UUID on a raw gear stack and
+      // stored no rarity/quality receipt. Preserve that existing physical
+      // identity, but never invent a rolled copy or make it selectable.
+      if(legacyPartyRawIds.has(itemId)&&legacyPartyRawUuid.test(instanceId)){
+        if(observed.has(instanceId)){audit.problems.push(`Duplicate physical copy marker: ${instanceId}`);return;}
+        observed.set(instanceId,{instanceId,itemId,place,holderCharacterId,slot});
+        audit.unmarkedPhysicalCopies++;
+        return;
+      }
+      audit.problems.push(`Unrecognized crafted instance marker: ${instanceId}`);return;
+    }
     if(record.itemId!==itemId){audit.problems.push(`Item definition mismatch for ${instanceId}`);return;}
     if(observed.has(instanceId)){audit.problems.push(`Duplicate physical copy marker: ${instanceId}`);return;}
     const location:VerifiedGearLocation={instanceId,itemId,place,holderCharacterId,slot};

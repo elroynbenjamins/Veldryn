@@ -139,17 +139,18 @@ export function equipmentBonusRange(tier:number,stat:EquipmentBonusStat,slot:Gea
 }
 
 /** Repeating the same trusted Forge claim returns exactly the same two unique stats. */
-export function rollEquipmentBonuses(itemId:string,rarity:ItemRarity,receiptKey:string,trustedRoll:number):EquipmentBonusRoll[]|undefined{
+export function rollEquipmentBonuses(itemId:string,rarity:ItemRarity,receiptKey:string,trustedRoll:number,preferred?:EquipmentBonusStat):EquipmentBonusRoll[]|undefined{
   if(!Number.isFinite(trustedRoll)||trustedRoll<0||trustedRoll>=1)throw new Error('Invalid trusted equipment roll');
   const version=equipmentBonusMintVersion(itemId);
   const cfg=equipmentBonusConfig(itemId,rarity,version);
   if(!cfg)return undefined;
+  if(preferred!==undefined&&(!cfg.pool.includes(preferred)||version===8))throw new Error('Invalid preferred equipment affix');
   if(version===8)return rollSharedOffhandBonuses(itemId,rarity,receiptKey,trustedRoll);
   const available=[...cfg.pool],result:EquipmentBonusRoll[]=[];
   const seed=`${trustedRoll.toFixed(12)}:${receiptKey}:${itemId}`;
   for(let index=0;index<cfg.count;index++){
     const choice=deterministicCraftRarityRoll(`equipment-affix:v9:stat:${seed}:${index}`);
-    const [stat]=available.splice(Math.min(available.length-1,Math.floor(choice*available.length)),1);
+    const [stat]=available.splice(index===0&&preferred!==undefined?available.indexOf(preferred):Math.min(available.length-1,Math.floor(choice*available.length)),1);
     const [minimum,maximum]=equipmentBonusRange(cfg.tier,stat,cfg.slot,rarity,version)!;
     const steps=(maximum-minimum)/STEP_BPS;
     const roll=deterministicCraftRarityRoll(`equipment-affix:v9:value:${seed}:${index}`);

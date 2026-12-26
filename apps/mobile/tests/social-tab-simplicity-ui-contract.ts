@@ -59,13 +59,13 @@ ok(!partyPostComposer.includes('More options')&&!partyPostComposer.includes('Mai
 ok(recruitmentFilters.includes("['casual','regular','active','hardcore'] as RecruitmentActivityLevel[]")&&!recruitmentFilters.includes("partyMode?['casual','active','hardcore']"),'Party Recruitment filters must offer all four activity levels');
 ok(recruitmentListing.includes('recruitmentContextLabels(card)')&&recruitmentFilters.includes("level==='hardcore'?'Tryhard'"),'Recruitment cards distinguish Regular, Active and Tryhard correctly');
 ok(['activityKind','goal','startMode','scheduledAt','sessionMinutes'].every(key=>partyPostComposer.includes(key+':undefined')),'Unused old advert metadata is not published');
-ok(party.includes("if(props.dedicated){props.onOpenRecruitment?.();}else{setBrowseMode('players');setSection('find');}}} style={({pressed})=>[s.emptySlots"),'The empty Party slot Recruit action must open the dedicated Recruitment route rather than a hidden embedded section');
+ok(party.includes("props.dedicated?props.onOpenRecruitment?.():(setBrowseMode('players'),setSection('find'))")&&party.includes('canManageParty&&openSpots>0'),'The single eligible recruiting action opens the dedicated route');
 ok(shared.includes('PartyRecruitmentComposer')&&shared.includes("post('party_recruiting')"),'Party creation can continue directly to simplified recruiting');
 ok(partyBackend.includes("'create_party_named_v1'")&&partyBackend.includes("'update_party_preferences_v1'")&&partyBackend.includes("'party_social_state_v18'")&&partyBackend.includes("'join_party_auto_role_v1'"),'Party preferences and joins are backed by authenticated RPCs');
 ok(party.includes('onEditPreferences')&&party.includes('Edit Party preferences'),'Party leaders can edit preferences without disbanding the team');
 
 ok(shared.includes('respondPartyInvitation(invite.id,true,character())')&&shared.includes('respondPartyInvitation(invite.id,false)')&&shared.includes('cancelPartyInvitation(invite.id)'),'Party invitations must preserve verified accept, decline and cancel paths');
-ok(shared.includes('partyInvitations={partyInvitations} invitationCount=')&&party.includes('GameModalSurface visible={showSettings&&inParty}'),'Invitations and Party management must remain accessible in the focused Party Options sheet');
+ok(shared.includes('partyInvitations={partyInvitations} invitationCount=')&&party.includes('props.onOpenInvitations')&&shared.includes('visible={showInvitations&&!!social.accountId}'),'Invitations open directly in their own dialog, with Party options retained');
 ok(shared.includes('transferPartyLeadership(')&&shared.includes('removePartyMember(')&&shared.includes('disbandParty('),'Party leadership, removal and disband must retain server-authoritative commands');
 ok(party.includes('props.dedicated')&&party.includes('props.onOpenRecruitment?.()')&&party.includes("!props.dedicated&&(section==='find'||!inParty)"),'Dedicated Party must link to Recruitment without duplicating its full board');
 ok(party.includes('GameModalSurface visible={!!focusedMember&&inParty}')&&party.includes('partyMemberManagement('),'Member actions must remain a role-restricted modal');
@@ -74,7 +74,7 @@ ok(shared.includes('claimPartyContractReward(id,character())')&&shared.includes(
 ok(chat.includes('expanded={expanded}')&&chatLog.includes('expanded&&s.expandedLog'),'Private Party Chat must render at full height when selected');
 ok(partyEvents.includes('props.onOpenLeaderboard?<Pressable')&&partyEvents.includes('props.onClaimPersonalMilestone&&'),'Party events may show only actions with real callbacks');
 
-ok(recruitment.includes("(['party','guild'] as const)")&&recruitment.includes("(['groups','players'] as const)")&&recruitment.includes("(['browse','posts'] as const)"),'Recruitment must offer Party/Guild, Groups/Players, Browse/My Posts');
+ok(recruitment.includes("(['party','guild'] as const)")&&recruitment.includes("(['groups','players'] as const)")&&recruitment.includes("setView(view==='posts'?'browse':'posts')"),'Recruitment must offer Party/Guild, Groups/Players, Browse/My Posts');
 ok(recruitment.includes('<RecruitmentFiltersPanel')&&recruitment.includes('<RecruitmentListing')&&recruitment.includes('filterRecruitmentCards('),'Recruitment search and cards must use existing filter and listing models');
 ok(recruitment.includes('GameModalSurface visible={showCreate}')&&recruitment.includes('guildMembershipKnown&&!inGuild')&&recruitment.includes('partyUnlocked&&!inParty'),'Advert-type sheet must respect Party unlocks and confirmed Guild membership');
 ok(recruitment.includes('canRecruitGuild')&&recruitment.includes('partyLeader&&partyOpenSpots>0'),'Only eligible Guild officers or Party leaders may create recruiting adverts');

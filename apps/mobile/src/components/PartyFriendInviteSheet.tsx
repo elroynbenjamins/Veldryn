@@ -53,10 +53,10 @@ export function PartyFriendInviteSheet({visible,partyId,openSpots,pendingAccount
   }catch(reason){setError(gameErrorText(language,reason,'Could not send the invitation.'));}
   finally{setBusyId(null);}
  };
- return <GameModalSurface visible={visible} presentation="sheet" onClose={onClose} dismissOnBackdrop={!busyId}>
-  <GameModalHeader domain="social" eyebrow={st('PRIVATE PARTY INVITATIONS')} title={st('Invite friends')} onClose={onClose} closeDisabled={!!busyId}/>
-  <Text style={s.hint}>{st('Choose a friend to send a Party invitation. It appears with their Party invites, not in public chat. Expires after 24 hours.')}</Text>
+ return <GameModalSurface visible={visible} presentation="dialog" onClose={()=>{if(!busyId)onClose()}} dismissOnBackdrop={!busyId}>
+  <GameModalHeader domain="social" title={st('Invite friends')} onClose={onClose} closeDisabled={!!busyId}/>
   <Text style={s.status}>{openSpots===1?st('{count} open slot',{count:openSpots}):st('{count} open slots',{count:openSpots})} · {st('Party leader only')}</Text>
+  <Text style={s.hint}>{st('Choose a friend to send a Party invitation. It appears with their Party invites, not in public chat. Expires after 24 hours.')}</Text>
   {loading?<View style={s.loading}><ActivityIndicator color={C.accent}/><Text style={s.hint}>{st('Loading friends…')}</Text></View>:null}
   {!loading&&rows.length>0?<GameTextInput accessibilityLabel={st('Search friends for Party invites')} placeholder={st('Search friends')} placeholderTextColor={C.muted} value={search} onChangeText={setSearch} style={s.search}/>:null}
   {!!error?<Text accessibilityRole="alert" style={s.error}>{socialLabel(language,error)}</Text>:null}
@@ -66,12 +66,11 @@ export function PartyFriendInviteSheet({visible,partyId,openSpots,pendingAccount
    {shown.map(friend=>{
     const invited=sentIds.includes(friend.account_id)||pendingAccountIds.includes(friend.account_id);
     return <View key={friend.account_id} style={s.friendRow}>
-      <View style={s.identity}><CompactPlayerIdentity accountId={friend.account_id} name={friend.display_name} characterName={friend.character_name} className={friend.class_id} badges={friend.player_badges} guildTag={friend.guild_tag} guildTagColorId={friend.guild_tag_color_id} avatarSize={38}/></View>
+      <View style={s.identity}><CompactPlayerIdentity accountId={friend.account_id} name={friend.display_name} characterName={friend.character_name} className={friend.class_id} badges={friend.player_badges} guildTag={friend.guild_tag} guildTagColorId={friend.guild_tag_color_id} avatarSize={38} classEmblem/></View>
       <GameButton compact title={invited?st('Invited'):st('Invite')} tone={invited?'secondary':undefined} disabled={!!busyId||invited||openSpots<1||!partyId} loading={busyId===friend.account_id} onPress={()=>void send(friend)}/>
      </View>;
    })}
   </ScrollView>
-  <GameButton compact title={st('Done')} tone="secondary" disabled={!!busyId} onPress={onClose}/>
  </GameModalSurface>;
 }
 function makeStyles(C:ThemeColors){return StyleSheet.create({
@@ -80,7 +79,7 @@ function makeStyles(C:ThemeColors){return StyleSheet.create({
  search:{minHeight:44,borderRadius:radii.md,borderWidth:1,borderColor:C.line,backgroundColor:C.inputBg,color:C.text,paddingHorizontal:12,marginBottom:8},
  list:{maxHeight:340,minHeight:50,flexShrink:1},
  listContent:{paddingBottom:spacing.sm,gap:4},
- friendRow:{minHeight:62,flexDirection:'row',alignItems:'center',gap:8,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.line,paddingVertical:6},
+ friendRow:{minHeight:53,flexDirection:'row',alignItems:'center',gap:8,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:C.line,paddingVertical:6},
  identity:{flex:1,minWidth:0},
  loading:{minHeight:65,flexDirection:'row',alignItems:'center',gap:10},
  error:{color:C.bad,fontSize:11,lineHeight:16,paddingVertical:5},

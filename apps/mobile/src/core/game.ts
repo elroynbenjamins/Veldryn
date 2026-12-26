@@ -11,7 +11,7 @@ import {assertCompactRuntimeSupportV2,projectCompactRuntimeSupportV2,assertCompa
 import {classScaledOffense,classScaledPower,classWeightedGearStats} from './class-stat-identity';
 import {combatTimeline} from './combat-timing';
 import {huntBasePlayerHit,huntHitEvents,huntHitsBetween,huntEnemyHpAt,regionalHuntHits} from './combat-hit-timeline';
-import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents} from './hunt-active-abilities';
+import {HUNT_CLASS_TECHNIQUES,huntActiveDamageEvents,huntSupportHealEvents,huntTankGuardEvents,resolveHuntCompanionHeal} from './hunt-active-abilities';
 import {huntClassSurvivalEvents} from './hunt-class-identity';
 import {ordinaryHuntProgressionModifiers,regionalHuntPlan,usesDamageDrivenHunts} from './ordinary-hunt';
 import {createGuardEncounterV2,advanceGuardWallClockV2,guardReviewClockV2,guardReviewAnchoredClockV2,type GuardEncounterInputV2,type GuardEncounterStateV2,type GuardReviewCandyV2} from './compact-guard-encounter-v2';
@@ -82,7 +82,7 @@ import type {CompactHuntSettlementObservationV2,CompactHuntSettlementObserverV2,
 import {projectNativeSustenanceV2,createNativeSustenanceV2} from './native-solo-sustenance-v2';
 import {projectNativeSoloDefenseV2,createNativeSoloDefenseV2,nativeWardDamageRatioV2} from './native-solo-defense-v2';
 import {readCompactSupportCooldownsV2,readCompactTimedSupportV2,readSoloHuntRetaliationV2,readNativeSoloSupportCheckpointV2,readNativeSoloDefenseCheckpointV2,readNativeSustenanceCheckpointV2,noteHuntRepairV2,savedNativeSoloSupportV2,savedTimedSupportV2} from './hunt-checkpoint-repair-v2';
-import {companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
+import {companionAbilityValue,companionCombatContribution,reconcileCombatCompanionUnlocks,grantCompanionEssence,grantBondstones} from './combat-companions';
 import {awardCompanionRematchBondstone,companionRematchBondstoneStatus,recordCompanionActivity} from './companion-runtime';
 import {monsterMasteryCombatBonuses,recordMonsterMastery} from './monster-mastery';
 import {awardClassSkillXp,awardCombatClassXp,characterClassEffects,characterClassSkills,CLASS_DRILL_BASE_XP,settleClassDrills} from './class-skills';
@@ -991,7 +991,12 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
    // order, but assumes a surviving character, as all sustain forecasts do.
    const hasLifesteal=runtime.compactSkills?.direct.some(skill=>skill.lifestealPct)===true;
    const offensive=runtime.tree.retaliation>0&&!runtime.compactSkills||hasLifesteal?huntActiveDamageEvents(hits,{...timing,classId:runtime.c.classId,classSkillLevel,abilityDamageBonus:runtime.stats.abilityDamage,skipLegacyClass:!!runtime.compactSkills,...(hasLifesteal&&equippedGuardCompanion?{companion:{id:equippedGuardCompanion.id,name:equippedGuardCompanion.name,abilityId:equippedGuardCompanion.activeAbility.id,abilityName:equippedGuardCompanion.activeAbility.name,role:equippedGuardCompanion.role,cooldownSeconds:equippedGuardCompanion.activeAbility.cooldownSeconds,contributionPct:Math.max(0,1-1/runtime.companion.outputMultiplier)}}:{})}):hits;
-   const guarded=huntTankGuardEvents(offensive,{...timing,companion:equippedGuardCompanion?{
+   const forecastCompanionProgress=equippedGuardCompanion?state.account.combatCompanionProgress?.[equippedGuardCompanion.id]:undefined;
+   const healed=huntSupportHealEvents(offensive,{...timing,maxHp:runtime.stats.hp,companion:equippedGuardCompanion?{
+    id:equippedGuardCompanion.id,name:equippedGuardCompanion.name,abilityId:equippedGuardCompanion.activeAbility.id,abilityName:equippedGuardCompanion.activeAbility.name,role:equippedGuardCompanion.role,activeKind:equippedGuardCompanion.activeAbility.effect.kind,cooldownSeconds:equippedGuardCompanion.activeAbility.cooldownSeconds,
+    activeValue:forecastCompanionProgress?companionAbilityValue(equippedGuardCompanion,forecastCompanionProgress):equippedGuardCompanion.activeAbility.scaling.baseValue,
+   }:undefined});
+   const guarded=huntTankGuardEvents(healed,{...timing,companion:equippedGuardCompanion?{
     id:equippedGuardCompanion.id,name:equippedGuardCompanion.name,
     abilityId:equippedGuardCompanion.activeAbility.id,abilityName:equippedGuardCompanion.activeAbility.name,
     role:equippedGuardCompanion.role,activeKind:equippedGuardCompanion.activeAbility.effect.kind,
@@ -1033,7 +1038,9 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
      if(hit.actor==='enemy'&&!hit.missed)compactIronHuntAfterDamageV2(runtime.compactSkills,forecastTimed,hitClock,forecastHp-hit.damage,runtime.stats.hp,lost);
      const survived=forecastHp>hit.damage;
      forecastHp=survived?Math.min(runtime.stats.hp,forecastHp-hit.damage+hit.healing):1;
-     damage+=hit.damage;healing+=hit.healing;
+     const activeHeal=survived?resolveHuntCompanionHeal(hit,forecastHp,runtime.stats.hp):0;
+     forecastHp+=activeHeal;
+     damage+=hit.damage;healing+=hit.healing+activeHeal;
      if(!survived||hit.actor!=='enemy'||hit.missed||hit.damage<=0)continue;
      const atMs=hit.fraction*plan.cycleSeconds*1000;
      while(history.length&&atMs-history[0].atMs>=5000)history.shift();
@@ -1042,7 +1049,7 @@ function averagedRegionalHunt(state:GameState,monsterId:string,runtime:ReturnTyp
     }
    }else{
     damage+=cast.filter(hit=>hit.actor!=='player').reduce((sum,hit)=>sum+hit.damage,0);
-    healing+=cast.filter(hit=>hit.actor!=='player').reduce((sum,hit)=>sum+hit.healing,0);
+    healing+=cast.filter(hit=>hit.actor!=='player').reduce((sum,hit)=>sum+hit.healing+(hit.supportAbility?.amount??0),0);
    }
    onKillHealing+=exchange.onKillHealing;
    encounterStart+=plan.cycleSeconds*1000;
@@ -1242,11 +1249,13 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
  const equippedAbilityCompanion=prepared.companion.contributionPct>0
   ?COMBAT_COMPANIONS.find(def=>def.id===c.equippedCombatCompanionId):undefined;
  const classTechniqueInput={classId:c.classId,classSkillLevel:characterClassSkills(c)[0]?.level??1};
+ const equippedAbilityProgress=equippedAbilityCompanion?state.account.combatCompanionProgress?.[equippedAbilityCompanion.id]:undefined;
  const commonCompanion=equippedAbilityCompanion?{
   id:equippedAbilityCompanion.id,name:equippedAbilityCompanion.name,
   abilityId:equippedAbilityCompanion.activeAbility.id,abilityName:equippedAbilityCompanion.activeAbility.name,
   role:equippedAbilityCompanion.role,activeKind:equippedAbilityCompanion.activeAbility.effect.kind,
-  cooldownSeconds:equippedAbilityCompanion.activeAbility.cooldownSeconds}:undefined;
+  cooldownSeconds:equippedAbilityCompanion.activeAbility.cooldownSeconds,
+  activeValue:equippedAbilityProgress?companionAbilityValue(equippedAbilityCompanion,equippedAbilityProgress):equippedAbilityCompanion.activeAbility.scaling.baseValue}:undefined;
  const hitsFor=(runtime:ReturnType<typeof combatRuntimeDetails>,index:number,champion:boolean,attackCadenceSeconds=runtime.killCycleSeconds,isPrepared=false,encounterStartedAtMs=startsAtMs)=>{
    let hits;
    if(runtime.huntOptions){
@@ -1262,8 +1271,8 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
    const cooldownTiming={combatStartedAtMs:activity.startedAtMs??startsAtMs,encounterStartedAtMs,cycleSeconds:runtime.killCycleSeconds};
    const offensive=huntActiveDamageEvents(hits,{...classTechniqueInput,...cooldownTiming,abilityDamageBonus:runtime.stats.abilityDamage,skipLegacyClass:!!runtime.compactSkills,
      companion:commonCompanion?{...commonCompanion,contributionPct:Math.max(0,1-1/runtime.companion.outputMultiplier)}:undefined});
-   const heals=huntSupportHealEvents(offensive,{...cooldownTiming,
-     companion:commonCompanion?{...commonCompanion,healingPctPerHour:runtime.companion.directHealingPctPerHour}:undefined});
+   const heals=huntSupportHealEvents(offensive,{...cooldownTiming,maxHp:runtime.stats.hp,
+     companion:runtime.companion.contributionPct>0?commonCompanion:undefined});
    const guarded=huntTankGuardEvents(heals,{...cooldownTiming,
      companion:commonCompanion?{...commonCompanion,incomingDamageMultiplier:runtime.companion.incomingDamageMultiplier}:undefined});
    return runtime.compactSkills?guarded:huntClassSurvivalEvents(guarded,{...classTechniqueInput,...cooldownTiming,classHealingMultiplier:runtime.stats.classHealing});
@@ -1440,12 +1449,12 @@ function simulateCombat(state:GameState,monsterId:string,elapsed:number,nowMs=Da
          const classPortion=appliedBaseHealing*classBase/(companionBase+classBase||1);
          if(classPortion>1e-5)recordSkillEffect({atMs:hitAtMs,name:runtime.style.name,kind:'recovery',amount:classPortion,source:'class'});
        }
-       if(appliedBaseHealing>0&&hit.supportAbility){
-         const companionHeal=runtime.stats.hp*runtime.companion.directHealingPctPerHour*runtime.killCycleSeconds/3600;
-         const classHeal=runtime.stats.attack*(runtime.style.onKillAttackHealPct??0);
-         const share=companionHeal/(companionHeal+classHeal||1);
-         const credited=Math.min(appliedBaseHealing,appliedBaseHealing*share);
-         if(credited>0.00001)recordSkillEffect({atMs:hitAtMs,name:hit.supportAbility.name,kind:'heal',amount:credited,source:'companion'});
+       // An independent companion cast: native class/gem/talent hooks
+       // above cannot prime from it, and only surviving HP can be restored.
+       const activeCompanionHeal=hpAfterDamage>1?resolveHuntCompanionHeal(hit,hp,runtime.stats.hp):0;
+       if(activeCompanionHeal>1e-6){
+         hp+=activeCompanionHeal;
+         recordSkillEffect({atMs:hitAtMs,name:hit.supportAbility!.name,kind:'heal',amount:activeCompanionHeal,source:'companion'});
        }
        // Retaliate only to a real enemy hit the character survived. Food,
        // fatigue, missed attacks and fully prevented damage cannot trigger it.

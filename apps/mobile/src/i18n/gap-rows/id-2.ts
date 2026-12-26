@@ -4570,4 +4570,8 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Refresh Party Event status before trying another test action.":"Perbarui status event grup sebelum mencoba tindakan uji lainnya.",
  "Party formation status changed. Refresh it.":"Status formasi grup berubah. Perbarui.",
  "Could not confirm Party formation action.":"Tindakan formasi grup tidak dapat dikonfirmasi.",
+ "{rate} avg. per eligible recipe":"Rata-rata {rate} per resep yang memenuhi syarat",
+ "{rate}% chance per eligible recipe":"Peluang {rate}% per resep yang memenuhi syarat",
+ "Bonus event caches are unavailable for this event.":"Peti bonus event tidak tersedia untuk event ini.",
+ "Open spots only":"Hanya yang memiliki slot kosong",
 };

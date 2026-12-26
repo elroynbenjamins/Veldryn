@@ -5220,4 +5220,8 @@ export const IT_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Refresh Party Event status before trying another test action.":"Aggiorna lo stato dell’evento del gruppo prima di provare un’altra azione di test.",
  "Party formation status changed. Refresh it.":"Lo stato della formazione del gruppo è cambiato. Aggiornalo.",
  "Could not confirm Party formation action.":"Impossibile confermare l’azione della formazione del gruppo.",
+ "{rate} avg. per eligible recipe":"Media {rate} per ricetta valida",
+ "{rate}% chance per eligible recipe":"{rate}% per ricetta valida",
+ "Bonus event caches are unavailable for this event.":"I forzieri evento bonus non sono disponibili per questo evento.",
+ "Open spots only":"Solo posti liberi",
 };

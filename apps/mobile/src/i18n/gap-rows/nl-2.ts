@@ -5207,4 +5207,9 @@ export const NL_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Refresh Party Event status before trying another test action.":"Vernieuw de status van het groepsevenement voordat je nog een testactie probeert.",
  "Party formation status changed. Refresh it.":"De status van de groepsopstelling is gewijzigd. Vernieuw deze.",
  "Could not confirm Party formation action.":"De actie voor de groepsopstelling kon niet worden bevestigd.",
+ "{rate} avg. per eligible recipe":"Gemiddeld {rate} per geldig recept",
+ "{rate}% chance per eligible recipe":"{rate}% kans per geldig recept",
+ "Bonus event caches are unavailable for this event.":"Extra evenementkisten zijn niet beschikbaar voor dit evenement.",
+ "Open spots only":"Alleen vrije plekken",
+ "Crafting":"Crafting",
 };

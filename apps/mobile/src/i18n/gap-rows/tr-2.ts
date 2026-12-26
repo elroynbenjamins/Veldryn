@@ -5379,4 +5379,8 @@ export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Refresh Party Event status before trying another test action.":"Başka bir test işlemi denemeden önce grup etkinliği durumunu yenile.",
  "Party formation status changed. Refresh it.":"Grup dizilimi durumu değişti. Yenile.",
  "Could not confirm Party formation action.":"Grup dizilimi işlemi doğrulanamadı.",
+ "{rate} avg. per eligible recipe":"Uygun tarif başına ort. {rate}",
+ "{rate}% chance per eligible recipe":"Uygun tarif başına %{rate} şans",
+ "Bonus event caches are unavailable for this event.":"Bu etkinlikte bonus sandıklar kullanılamıyor.",
+ "Open spots only":"Yalnızca boş yeri olanlar",
 };

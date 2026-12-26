@@ -5051,4 +5051,8 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Refresh Party Event status before trying another test action.":"Обновите состояние группового события, прежде чем выполнять другое тестовое действие.",
  "Party formation status changed. Refresh it.":"Состояние построения группы изменилось. Обновите его.",
  "Could not confirm Party formation action.":"Не удалось подтвердить действие с построением группы.",
+ "{rate} avg. per eligible recipe":"В среднем {rate} за подходящий рецепт",
+ "{rate}% chance per eligible recipe":"Шанс {rate}% за подходящий рецепт",
+ "Bonus event caches are unavailable for this event.":"Бонусные сундуки недоступны для этого события.",
+ "Open spots only":"Только со свободными местами",
 };

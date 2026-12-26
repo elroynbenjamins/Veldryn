@@ -2981,4 +2981,8 @@ export const ZH_ROWS_6:Readonly<Record<string,string>>={
  "Refresh Party Event status before trying another test action.":"请先刷新队伍活动状态，再尝试其他测试操作。",
  "Party formation status changed. Refresh it.":"队伍阵型状态已变化，请刷新。",
  "Could not confirm Party formation action.":"无法确认队伍阵型操作。",
+ "{rate} avg. per eligible recipe":"每个合格配方平均 {rate}",
+ "{rate}% chance per eligible recipe":"每个合格配方 {rate}% 概率",
+ "Bonus event caches are unavailable for this event.":"本活动无法领取额外活动宝箱。",
+ "Open spots only":"仅显示有空位的队伍",
 };

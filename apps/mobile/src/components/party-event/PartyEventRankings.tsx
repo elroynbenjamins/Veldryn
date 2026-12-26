@@ -1,4 +1,6 @@
 import {placeText} from '../../i18n/context-text';
+import {useState} from 'react';
+import {GameModalSurface,GameModalHeader} from '../GameModalSurface';
 import {ActivityIndicator,Pressable,Text,View} from 'react-native';
 import {useGameTheme} from '../../theme/ThemeContext';
 import {
@@ -14,17 +16,20 @@ import type {PartyEventShared} from './party-event-styles';
 export function PartyEventRankings({board,difficulty,metric,onDifficulty,onMetric,s,gl,n}:PartyEventShared&{board:Board|null;difficulty:PartyEventDifficulty;metric:PartyEventRankingMetric;
  onDifficulty:(value:PartyEventDifficulty)=>void;onMetric:(value:PartyEventRankingMetric)=>void}){
  const language=useGameLanguage();
- const C=useGameTheme();
+ const C=useGameTheme(),[filter,setFilter]=useState<'difficulty'|'metric'|null>(null);
+ const own=board?.rows.find(row=>row.partyId===board.ownPartyId);
  return <View style={s.body}>
-  <View style={s.segments} accessibilityRole="radiogroup" accessibilityLabel={gl('Difficulty')}>{PARTY_EVENT_DIFFICULTIES.map((item,index)=>
-   <Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:difficulty===item}} onPress={()=>onDifficulty(item)} style={[s.segment,index>0&&s.segmentDivider,difficulty===item&&s.segmentOn]}>
-    <Text style={[s.tabText,difficulty===item&&s.tabTextOn]}>{gl(PARTY_EVENT_DIFFICULTY_COPY[item].name)}</Text></Pressable>)}</View>
-  <View style={s.section}>
-   <Text style={s.label}>{gl('Ranked by')}</Text>
-   <View style={s.metrics} accessibilityRole="radiogroup" accessibilityLabel={gl('Ranked by')}>{PARTY_EVENT_RANKING_METRICS.map(item=>
-    <Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:metric===item}} onPress={()=>onMetric(item)} style={[s.metric,metric===item&&s.metricOn]}>
-     <Text style={[s.tabText,metric===item&&s.tabTextOn]}>{gl(PARTY_EVENT_METRIC_COPY[item].name)}</Text></Pressable>)}</View>
+
+  <View style={s.actions}>
+   <Pressable accessibilityRole="button" onPress={()=>setFilter('difficulty')} style={[s.option,s.flex]}><View style={s.flex}><Text style={s.label}>{gl('Difficulty')}</Text><Text style={s.optionTitle}>{gl(PARTY_EVENT_DIFFICULTY_COPY[difficulty].name)} ▾</Text></View></Pressable>
+   <Pressable accessibilityRole="button" onPress={()=>setFilter('metric')} style={[s.option,s.flex]}><View style={s.flex}><Text style={s.label}>{gl('Ranked by')}</Text><Text style={s.optionTitle}>{gl(PARTY_EVENT_METRIC_COPY[metric].name)} ▾</Text></View></Pressable>
   </View>
+  <GameModalSurface visible={filter!==null} onClose={()=>setFilter(null)} presentation="dialog">
+   <GameModalHeader title={gl(filter==='difficulty'?'Difficulty':'Ranked by')} onClose={()=>setFilter(null)}/>
+   <View style={s.section}>{filter==='difficulty'?PARTY_EVENT_DIFFICULTIES.map(item=><Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:item===difficulty}} style={[s.option,item===difficulty&&s.optionOn]} onPress={()=>{onDifficulty(item);setFilter(null)}}><Text style={s.optionTitle}>{gl(PARTY_EVENT_DIFFICULTY_COPY[item].name)}</Text></Pressable>)
+   :PARTY_EVENT_RANKING_METRICS.map(item=><Pressable key={item} accessibilityRole="radio" accessibilityState={{selected:item===metric}} style={[s.option,item===metric&&s.optionOn]} onPress={()=>{onMetric(item);setFilter(null)}}><Text style={s.optionTitle}>{gl(PARTY_EVENT_METRIC_COPY[item].name)}</Text></Pressable>)}</View>
+  </GameModalSurface>
+  {own?<View style={[s.card,s.rowOwn]}><Text style={s.cardTitle}>{gl('Your party')} · #{own.rank}</Text><Text style={s.meta}>{own.partyName}</Text></View>:null}
   {board?.test?<Text style={s.warn}>{gl('Test runs only. Players never see this board.')}</Text>:null}
   {!board?<ActivityIndicator color={C.accent}/>:board.rows.length===0?<Text style={s.copy}>{gl('No finale results on this board yet. Rankings fill in after Day 8.')}</Text>
    :<View style={s.section}>{board.rows.map(row=>{

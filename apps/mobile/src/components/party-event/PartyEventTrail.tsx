@@ -5,6 +5,7 @@ import {localizedItemName} from '../../i18n/starter-item-names';
 import {PARTY_EVENT_DAYS,partyEventTrail,type PartyEventInstance,type PartyEventPathFork} from '../../core/party-events-live';
 import {PARTY_EVENT_PATH_NODE_COPY,partyEventPathGuide,partyEventPathNodeName,partyEventPathSign,partyEventPathOutcome} from '../../content/party-event-content';
 import {PartyEventFinaleReplay} from './PartyEventFinaleReplay';
+import {GameButton} from '../GameButton';
 import {PartyEventGuide,PartyEventHelpButton} from './PartyEventGuide';
 import type {PartyEventShared} from './party-event-styles';
 
@@ -31,7 +32,7 @@ function TrailLine({from,to,color,width=2,dash=0}:{from:Point;to:Point;color:str
 export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVote}:PartyEventShared&{event:PartyEventInstance;busy:boolean;over:boolean;
  clock:(until:string|null)=>string;language:Language;onPathVote:(day:number,slot:number)=>void}){
  const C=useGameTheme();
- const [guide,setGuide]=useState(false),[watching,setWatching]=useState<PartyEventPathFork|null>(null),[width,setWidth]=useState(0),[forkHeight,setForkHeight]=useState<number>(MAP.forkLabels);
+ const [guide,setGuide]=useState(false),[expanded,setExpanded]=useState(false),[watching,setWatching]=useState<PartyEventPathFork|null>(null),[width,setWidth]=useState(0),[forkHeight,setForkHeight]=useState<number>(MAP.forkLabels);
  const trail=partyEventTrail(event);
  if(!trail)return null;
  const outcome=(fork:PartyEventPathFork)=>{
@@ -92,11 +93,19 @@ export function PartyEventTrail({event,busy,over,clock,s,gl,n,language,onPathVot
   <View style={s.between}><Text style={s.cardTitle}>{gl('Party path')}</Text>
    <View style={s.trailHead}><Text style={s.meta}>{gl('Day {day} of {days}').replace('{day}',n(trail.day)).replace('{days}',n(PARTY_EVENT_DAYS))}</Text>
     <PartyEventHelpButton s={s} gl={gl} onPress={()=>setGuide(true)}/></View></View>
-  <View style={{height:top+MAP.finale}} onLayout={event=>setWidth(event.nativeEvent.layout.width)}>
+
+  {!expanded&&open?<View style={s.section}><View style={s.actions} accessibilityRole="radiogroup">{open.options.map(option=>{
+   const mine=open.ownSlot===option.slot,sign=partyEventPathSign(event.family,option.sign);
+   return <Pressable key={option.slot} disabled={busy} accessibilityRole="radio" accessibilityState={{selected:mine,disabled:busy}} onPress={()=>onPathVote(open.day,option.slot)} style={[s.trailCol,s.option,mine&&s.optionOn,{flexDirection:'column',padding:6,minHeight:72}]}>
+    <Text style={s.trailChoiceText}>{sign.mark}</Text><Text style={s.trailSign}>{gl(sign.word)}</Text><Text style={mine?s.trailMine:s.meta}>{mine?gl('Your vote'):votes(option.votes)}</Text>
+   </Pressable>;})}</View><Text style={s.meta}>{gl('Closes in')} {clock(open.closesAt)}</Text></View>:null}
+  {!expanded&&waiting?<Text style={s.meta}>{gl('The next fork opens tomorrow')}</Text>:null}
+  <GameButton compact tone="secondary" title={gl(expanded?'Hide full path':'View full path')} onPress={()=>setExpanded(value=>!value)}/>
+  {expanded?<View style={{height:top+MAP.finale}} onLayout={event=>setWidth(event.nativeEvent.layout.width)}>
    {width>0?<>{lines}{nodes}</>:null}
-  </View>
+  </View>:null}
   {/* What the walked nodes did, as short chips under the map. */}
-  {trail.walked.length?<View style={s.trailChips}>{trail.walked.map(fork=>{const node=PARTY_EVENT_PATH_NODE_COPY[fork.node!],good=node.good&&fork.outcome?.won!==false,fight=!!fork.outcome?.replay;
+  {expanded&&trail.walked.length?<View style={s.trailChips}>{trail.walked.map(fork=>{const node=PARTY_EVENT_PATH_NODE_COPY[fork.node!],good=node.good&&fork.outcome?.won!==false,fight=!!fork.outcome?.replay;
    const fightNode=fork.node==='encounter'||fork.node==='elite',name=gl(partyEventPathNodeName(event.family,fork.node!));
    const words=<Text style={s.meta}><Text style={[s.trailDotText,{color:good?C.good:C.bad}]}>{node.mark}  </Text>{fightNode?<Text style={s.strong}>{name} · </Text>:null}{outcome(fork)}{fight?<Text style={s.trailMine}>{'  '+gl('Watch')+' ▸'}</Text>:null}</Text>;
    return fight?<Pressable key={fork.day} accessibilityRole="button" accessibilityLabel={name+', '+outcome(fork)+', '+gl('Watch the fight')} onPress={()=>setWatching(fork)}

@@ -13,7 +13,12 @@ export const PARTY_EVENT_FULL_REWARD_POINTS=15;
 export const PARTY_EVENT_PARTICIPATION_POINTS=5;
 export const PARTY_EVENT_FINALE_TIERS=12;
 
-export interface PartyEventMember{accountId:string;name:string;activityPoints:number;specialPoints:number;loadoutSaved:boolean}
+export type PartyEventRole='tank'|'damage'|'support';
+export interface PartyEventLoadoutSelection{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadoutId:string|null;loadoutName:string|null;companionId:string|null;skillMode?:'legacy'|'selected'}
+export interface PartyEventLoadoutCharacter{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadouts:readonly {id:string;name:string}[]}
+export interface PartyEventLoadoutOptions{accountId:string;characters:readonly PartyEventLoadoutCharacter[];companions:readonly {id:string;name?:string}[];locked:boolean;skillMode?:'legacy'|'selected'}
+export interface PartyEventLoadoutRequest{eventId:string;characterId:string;loadoutId:string|null;companionId:string|null}
+export interface PartyEventMember{accountId:string;name:string;activityPoints:number;specialPoints:number;loadoutSaved:boolean;selection?:PartyEventLoadoutSelection|null}
 export interface PartyEventSupplyOrder{orderId:string;stage:1|2|3;kind:'required'|'optional';preparation:string|null;itemId:string;
  category:string;tier:string;targetQuantity:number;donatedQuantity:number}
 export interface PartyEventContribution{accountId:string;role:'tank'|'damage'|'support';damage:number;healing:number;shielding:number;
@@ -30,11 +35,21 @@ export interface PartyFinaleReplayBeat{/** Milliseconds into the tier. */t:numbe
  /** Ability or phase id. */a?:string;/** Account id of the member involved. */by?:string;/** boss_cast: the member it was aimed at; absent when it hits the whole party. */to?:string;/** Damage of a strike or size of a shield. */n?:number;
  /** strike: the damage each member dealt in it, in the order of the tier's party. */s?:number[];
  /** Each member's health after this beat, in thousandths, in the order of the tier's party. */p?:number[]}
-export interface PartyFinaleReplayMember{/** Account id. */by:string;/** Combat class. */c?:string;maxHp:number}
-export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;bossMaxHp:number;party?:PartyFinaleReplayMember[];beats:PartyFinaleReplayBeat[]}
+export interface PartyFinaleReplayMember{/** Account id. */by:string;/** Combat class. */c?:string;maxHp:number;companionId?:string|null}
+export type PartyEventTargetOrder='healers_first'|'buffers_first'|'damage_first'|'boss_first';
+export type PartyEventEnemyRole='boss'|'healer'|'buffer'|'ranger'|'fighter';
+export interface PartyEventEnemyAbility{abilityId:string;name:string;kind:'heal'|'shield'|'buff'|'damage'|'debuff';description:string;cooldownMs:number;castTimeMs:number;target:string}
+export interface PartyEventIntelEnemy{enemyId:string;name:string;role:PartyEventEnemyRole;position:number;artKey?:string;abilities?:PartyEventEnemyAbility[]}
+export interface PartyEventStrategy{version:"party-event-formation-v1";targetOrder:PartyEventTargetOrder;revision:number;canEdit:boolean;intel:{version:"party-event-formation-v1";knownEnemies:PartyEventIntelEnemy[];unknownCount:number}}
+export interface PartyEventFormationEnemy{enemyId:string;name:string;role:PartyEventEnemyRole;position:0|1|2;maxHp:number;finalHp:number;artKey?:string;abilities?:PartyEventEnemyAbility[]}
+export type PartyEventFormationBeatKind='damage'|'dot_tick'|'heal'|'hot_tick'|'shield'|'cast_complete'|'phase'|'interrupt'|'death'|'down'|'combat_end';
+export interface PartyEventFormationBeat{t:number;k:PartyEventFormationBeatKind;actorId?:string;targetId?:string;abilityId?:string;amount?:number;enemyHp:number[];partyHp:number[]}
+export interface PartyEventFormationReplay{version:'party-event-formation-v1';targetOrder:PartyEventTargetOrder;enemies:PartyEventFormationEnemy[];partyActorIds:string[];beats:PartyEventFormationBeat[]}
+export interface PartyFinaleReplayTier{tier:number;cleared:boolean;reason:'victory'|'wipe'|'timeout';durationMs:number;clockMs:number;bossMaxHp:number;party?:PartyFinaleReplayMember[];beats:PartyFinaleReplayBeat[];formation?:PartyEventFormationReplay|null}
 export interface PartyEventInstance{
  eventId:string;partyId:string;startsAt:string;endsAt:string;family:PartyEventFamily;variation:string;difficulty:PartyEventDifficulty;
  memberCount:number;stage:1|2|3;eventPoints:number;targetPoints:number;status:'active'|'completed'|'expired';enrolled:boolean;
+ strategy?:PartyEventStrategy;
  members:PartyEventMember[];supplyOrders:PartyEventSupplyOrder[];
  /** Party contracts of all three stages. Absent on a server that predates them. */contracts?:PartyEventContract[]|null;
  /** The party path. Absent on a server that predates it. */path?:PartyEventPath|null;
@@ -54,7 +69,7 @@ export interface PartyEventStatus{
  party:{partyId:string;isLeader:boolean;/** Members who can take part. */memberCount:number;/** Everyone in the party. More than memberCount only while testing. */partySize?:number}|null;
  test?:PartyEventTesting|null;
  event:PartyEventInstance|null;
- loadoutSaved?:boolean;loadoutError?:string;finaleResolved?:boolean;finaleError?:string;
+ formationAvailable?:boolean;loadoutOptions?:PartyEventLoadoutOptions|null;loadoutSaved?:boolean;loadoutError?:string;finaleResolved?:boolean;finaleError?:string;
 }
 export interface PartyEventRankingRow{rank:number;partyId:string;partyName:string;family:PartyEventFamily;partySize:number;tiersCleared:number;
  bossDamage:number;teamSupport:number;teamAbsorbed:number;teamInterrupts:number;score:number}
@@ -183,6 +198,8 @@ export function partyEventErrorText(code:string):string{
   party_event_leader_required:'Only the party leader can start the event.',
   party_event_already_started:'Your party already started this event.',
   party_event_member_not_enrolled:'Join the event first.',
+  party_event_companion_already_selected:'Another party member already selected that companion. Choose a different one.',
+  party_event_invalid_selection:'That character, loadout or companion is unavailable. Refresh and choose again.',
   insufficient_party_sigils:'Not enough Party Sigils.',
   party_sigil_storage_full:'Your bag and Bank are full. Free a slot first.',
   party_sigil_reward_already_owned:'You already own this.',
@@ -407,4 +424,37 @@ export function partyEventSupplyCount(state:{inventory:{stacks:readonly {itemId:
 /** The last trail fight that was fought and can be fought again in a test event. */
 export function partyEventLastFight(event:PartyEventInstance):PartyEventPathFork|null{
  return [...(event.path?.forks??[])].reverse().find(fork=>fork.status==='resolved'&&(fork.node==='encounter'||fork.node==='elite')&&fork.outcome?.fought===true)??null;
+}
+
+/** Recorded actors stay tied to their authoritative HP and damage array index, even when laid out tank-first. */
+export function partyEventReplayFormation<T extends {by:string}>(field:readonly T[],roleFor:(member:T)=>PartyEventRole|undefined):{front:{member:T;index:number}[];rear:{member:T;index:number}[]}{
+ const indexed=field.map((member,index)=>({member,index}));
+ const tanks=indexed.filter(row=>roleFor(row.member)==='tank');
+ if(!tanks.length)return {front:indexed.slice(0,2),rear:indexed.slice(2)};
+ const front=tanks.slice(0,2),frontIds=new Set(front.map(row=>row.member.by));
+ return {front,rear:indexed.filter(row=>!frontIds.has(row.member.by))};
+}
+/** The server is authoritative on uniqueness. This only disables visibly occupied choices before a request. */
+export function partyEventCompanionOwners(members:readonly PartyEventMember[],ownAccountId:string):ReadonlyMap<string,string>{
+ const occupied=new Map<string,string>();
+ for(const member of members)if(member.accountId!==ownAccountId&&member.selection?.companionId)occupied.set(member.selection.companionId,member.name);
+ return occupied;
+}
+
+/** Only an actual, complete, versioned server formation may activate the multi-enemy replay. */
+export function partyEventFormationReplay(tier:PartyFinaleReplayTier):PartyEventFormationReplay|null{
+ const f=tier.formation,party=tier.party??[];
+ if(!f||f.version!=='party-event-formation-v1'||!['healers_first','buffers_first','damage_first','boss_first'].includes(f.targetOrder))return null;
+ if(!Array.isArray(f.enemies)||f.enemies.length!==3||!Array.isArray(f.partyActorIds)||f.partyActorIds.length!==party.length||party.length<2||party.length>4)return null;
+ const ids=f.enemies.map(enemy=>enemy?.enemyId);
+ if(ids.some(id=>typeof id!=='string'||!id)||new Set(ids).size!==3||f.partyActorIds.some(id=>typeof id!=='string'||!id||ids.includes(id))||new Set(f.partyActorIds).size!==party.length)return null;
+ if(f.enemies.some((enemy,index)=>!enemy||enemy.position!==index||typeof enemy.name!=='string'||!enemy.name||!['boss','healer','buffer','ranger','fighter'].includes(enemy.role)||(index===0)!==(enemy.role==='boss')||!Number.isFinite(enemy.maxHp)||enemy.maxHp<=0||!Number.isFinite(enemy.finalHp)||enemy.finalHp<0||enemy.finalHp>enemy.maxHp))return null;
+ if(!Array.isArray(f.beats)||!f.beats.length)return null;
+ const sane=(values:unknown,length:number)=>Array.isArray(values)&&values.length===length&&values.every(value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1000);
+ let previous=0;
+ for(const beat of f.beats){
+  if(!beat||!['damage','dot_tick','heal','hot_tick','shield','cast_complete','phase','interrupt','death','down','combat_end'].includes(beat.k)||!Number.isFinite(beat.t)||beat.t<previous||beat.t<0||!sane(beat.enemyHp,3)||!sane(beat.partyHp,party.length))return null;
+  previous=beat.t;
+ }
+ return f.beats[f.beats.length-1]?.k==='combat_end'?f:null;
 }

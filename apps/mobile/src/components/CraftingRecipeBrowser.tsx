@@ -12,6 +12,7 @@ import {isWinterHearthLightRecipe,winterHearthContentVisible} from '../core/wint
 import {equipmentCraftAvailability,equipmentCraftQueueModel,timedEquipmentRecipe} from '../core/equipment-crafting-queue';
 import type {WorkingTowardDestination} from '../core/working-toward';
 import {RecipeCard} from './RecipeCard';
+import {FrostfallCraftLimitBadge} from './EventDailyLimits';
 import type {CraftActionFeedback} from './useCraftActionFeedback';
 import {groupTwoVariantCraftingRecipes} from '../core/crafting-recipe-variants';
 import {SearchField} from './SearchField';
@@ -105,7 +106,7 @@ export function CraftingRecipeBrowser({state,skillId,initialQuery='',preferredRe
   return (searched.length===1?searched[0]:undefined)??group.rows.find(row=>row.status.ready)??searched[0]??group.rows[0];
  };
  return <View style={s.root}>
-  <View style={s.recipeToolbar}><View style={s.searchRow}><View style={s.searchField}><SearchField accessibilityLabel={gt("Search recipes")} value={query} onChangeText={value=>{setQuery(value);setLimits(initialRecipeLimits);}} placeholder={gt("Search recipes…")}/></View><DisclosureControl label={gt("Filters")+(readyOnly||guildMaterialsOnly?' · '+(Number(readyOnly)+Number(guildMaterialsOnly)):'')} expanded={filterOpen} onPress={()=>setFilterOpen(value=>!value)} compact/></View>
+  <FrostfallCraftLimitBadge state={state}/><View style={s.recipeToolbar}><View style={s.searchRow}><View style={s.searchField}><SearchField accessibilityLabel={gt("Search recipes")} value={query} onChangeText={value=>{setQuery(value);setLimits(initialRecipeLimits);}} placeholder={gt("Search recipes…")}/></View><DisclosureControl label={gt("Filters")+(readyOnly||guildMaterialsOnly?' · '+(Number(readyOnly)+Number(guildMaterialsOnly)):'')} expanded={filterOpen} onPress={()=>setFilterOpen(value=>!value)} compact/></View>
   {(skillId==='smithing'||skillId==='tailoring')&&category!=='tools'?<Pressable accessibilityRole="button" accessibilityState={{selected:guildMaterialsOnly}} onPress={()=>{setGuildMaterialsOnly(value=>!value);setLimits(initialRecipeLimits);}} style={({pressed})=>[s.guildToggle,guildMaterialsOnly&&s.guildToggleSelected,pressed&&s.pressed]}><Text style={[s.guildToggleText,guildMaterialsOnly&&s.guildToggleTextActive]}>{guildMaterialsOnly?'✓ ':''}{gl('Guild materials')}</Text><Text style={s.guildToggleHint}>{gl('Craft supplies for Guild Construction')} ›</Text></Pressable>:null}
   {filterOpen?<View style={s.filterPanel}><Pressable accessibilityRole="button" accessibilityState={{selected:readyOnly}} onPress={()=>{setReadyOnly(value=>!value);setLimits(initialRecipeLimits);}} style={({pressed})=>[s.filterRow,readyOnly&&s.filterRowActive,pressed&&s.pressed]}><View style={s.flex}><Text style={s.filterTitle}>{gt("Craftable only")}</Text><Text style={s.filterHint}>{gt("Hide locked and missing-requirement recipes.")}</Text></View><Text style={[s.filterValue,readyOnly&&s.filterValueActive]}>{readyOnly?gt("ON"):gt("OFF")}</Text></Pressable></View>:null}
   </View>

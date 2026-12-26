@@ -4,8 +4,9 @@ import {supabase,supabasePublicEndpoint} from './supabase';
 import {CoopDungeonBrowseCache,coopEntryMutationRevision,type CoopBrowseCatalog} from '../core/coop-dungeon-browse-cache';
 import {presentQModeRun} from '../core/coop-qmode';
 import {presentEventExpeditionRun} from '../core/coop-event-expeditions';
+import {eventLimitBudgetSameDay,utcEventDay} from '../core/event-daily-limits';
 
-export interface CoopEntryLoadOptions {characterId?:string;characterLevel?:number;force?:boolean}
+export interface CoopEntryLoadOptions {characterId?:string;characterLevel?:number;force?:boolean;expectedAccountId?:string}
 /** Fixture sources remain network/cache independent; only the real source
  * provides a read-only browse snapshot for instant warm starts. */
 export interface CoopEntrySource {
@@ -19,10 +20,10 @@ const latest=new Map<string,{data:CoopEntryData;expiresAtMs:number;mutationRevis
 const inFlight=new Map<string,{task:Promise<CoopEntryData>;mutationRevision:number}>();
 const generations=new Map<string,number>();
 
-async function viewerScope(characterId?:string):Promise<string|undefined>{
+async function viewerScope(characterId?:string,expectedAccountId?:string):Promise<string|undefined>{
  if(!characterId||!supabase)return undefined;
  const session=(await supabase.auth.getSession()).data.session;
- if(!session)return undefined;
+ if(!session||(expectedAccountId&&session.user.id!==expectedAccountId))return undefined;
  // The same account can have multiple characters and different dungeon locks.
  return [supabasePublicEndpoint??'unknown',session.user.id,characterId].join(':');
 }
@@ -47,20 +48,22 @@ export const realCoopEntrySource:CoopEntrySource={
   // Don't hydrate a preview from the previous account after a sign-out.
   return scope===await viewerScope(characterId)?catalog:undefined;
  },
- load:async({characterId,characterLevel,force=false}={})=>{
-  const scope=await viewerScope(characterId);
+ load:async({characterId,characterLevel,force=false,expectedAccountId}={})=>{
+  const scope=await viewerScope(characterId,expectedAccountId);
+  if(expectedAccountId&&!scope)throw new Error('Account changed.');
   const key=scope?scope+':level:'+String(characterLevel??0):undefined;
   const mutationRevision=coopEntryMutationRevision();
   if(!force&&key){
    const remembered=latest.get(key);
-   if(remembered&&remembered.expiresAtMs>Date.now()&&remembered.mutationRevision===mutationRevision)return remembered.data;
+   if(remembered&&remembered.expiresAtMs>Date.now()&&remembered.mutationRevision===mutationRevision&&(!remembered.data.eventExpeditions?.some(item=>item.rewardedClearsRemaining!==undefined)||eventLimitBudgetSameDay(remembered.data.serverNow,utcEventDay(Date.now()))))return remembered.data;
    const pending=inFlight.get(key);
-   if(pending?.mutationRevision===mutationRevision)return pending.task;
+   if(pending?.mutationRevision===mutationRevision){const data=await pending.task;if(expectedAccountId&&scope!==await viewerScope(characterId,expectedAccountId))throw new Error('Account changed.');return data;}
   }
   const generation=key?(generations.get(key)??0)+1:0;
   if(key)generations.set(key,generation);
   const task=(async()=>{
-   const entry=presentEntry(await coopClient.entry());
+   const entry=presentEntry(await coopClient.entry(expectedAccountId));
+   if(expectedAccountId&&scope!==await viewerScope(characterId,expectedAccountId))throw new Error('Account changed.');
    // If a forced refresh overtook this request, its older result must not
    // replace the newer browse/catalog snapshot.
    if(key&&generations.get(key)===generation&&mutationRevision===coopEntryMutationRevision()&&scope===await viewerScope(characterId)){

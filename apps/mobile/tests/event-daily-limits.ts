@@ -1,0 +1,54 @@
+import {createCharacter,newGame} from '../src/core/game';
+import {eventEffectiveDropRate,eventProgress,grantEventActivity,claimEventDailyGift,eventContractBoard} from '../src/core/live-events';
+import {frostfallDailyLimitView,frostfallExpeditionLimitFromEntry,utcEventDay,eventLimitBudgetSameDay,FROSTFALL_EXPEDITION_ID} from '../src/core/event-daily-limits';
+import type {CoopEventExpeditionPreview} from '../src/core/coop-event-expeditions';
+import {eventLimitRows,eventLimitText} from '../src/i18n/event-daily-limits';
+import {SUPPORTED_LANGUAGES} from '../src/i18n/languages';
+import assert from 'node:assert/strict';
+const now=Date.UTC(2026,11,25,18),id='EVT_ANNUAL_012_2026',end=Date.UTC(2026,11,27);
+const fresh=createCharacter(newGame(now),'IRONWARDEN','Limit tester');
+let state={...fresh,account:{...fresh.account,longTermAccountScopeId:'a',liveEvent:{eventId:id,enabled:true,startsAtMs:Date.UTC(2026,11,3),endsAtMs:end,graceEndsAtMs:Date.UTC(2026,11,29),modules:['expedition']}}};
+const first=frostfallDailyLimitView(state,now)!;
+assert.deepEqual(first.craft,{limit:100,used:0,remaining:100});
+assert.equal(first.craftRate,eventEffectiveDropRate(state,id,'crafting',now));
+assert.equal(first.resetsAtMs,Date.UTC(2026,11,26));
+assert.equal(first.giftClaimed,false);
+const awarded=grantEventActivity(state,'crafting',now,64);
+const partial=frostfallDailyLimitView(awarded,now)!;
+assert.equal(partial.craft?.used,64);
+assert.equal(partial.craft?.remaining,36);
+const capped=grantEventActivity(awarded,'crafting',now+1,60);
+const cappedView=frostfallDailyLimitView(capped,now)!;
+assert.equal(cappedView.craft?.used,100);
+assert.equal(cappedView.craft?.remaining,0);
+assert.equal(cappedView.craftRate,first.craftRate,'Display true normal rate even capped');
+const progress=eventProgress(capped,id);
+const more=grantEventActivity(capped,'crafting',now+2,20);
+assert.equal(eventProgress(more,id),progress,'No more direct currency');
+assert.equal(more.account.eventPeriodActivityById?.[id+':day:2026-12-25']?.crafting,144);
+assert.ok(eventContractBoard(more,now).find(row=>row.objective.source==='crafting')!.progress>=144,'Weekly crafting progress still accumulates');
+assert.equal(frostfallDailyLimitView({...more,character:{...more.character!,id:'c2'}},now)?.craft?.used,100,'Across characters, same account count');
+assert.equal(frostfallDailyLimitView(claimEventDailyGift(more,now),now)?.giftClaimed,true);
+assert.equal(frostfallDailyLimitView(more,Date.UTC(2026,11,26))?.craft?.used,0);
+assert.equal(frostfallDailyLimitView(more,Date.UTC(2026,11,26,18))?.resetsAtMs,null,'No reset when earning closes exactly at next UTC boundary');
+assert.equal(frostfallDailyLimitView(more,end),null,'No current caps in claim grace');
+assert.equal(frostfallDailyLimitView(more,Date.UTC(2026,11,1)),null,'No preview cap');
+assert.equal(frostfallDailyLimitView({...state,account:{...state.account,liveEvent:{...state.account.liveEvent,eventId:'EVT_ANNUAL_010_2026'}}},now),null,'No invented Veilbreak craft cap');
+assert.equal(frostfallDailyLimitView({...state,account:{...state.account,liveEvent:{...state.account.liveEvent,modules:[]}}},now)?.expeditionEnabled,false);
+const preview:CoopEventExpeditionPreview={id:FROSTFALL_EXPEDITION_ID,eventName:'Frostfall Festival',name:'Aurora Hollow',description:'Hollow',routeHighlights:['Snowbell Pass','Frozen Giftworks','Aurora Belfry'],finalBoss:'Rimebell Colossus',status:'available',minLevel:10,rewardMarks:156,liveEventId:id,endurance:{checkpointInterval:7,maxNormalRooms:42},rewardedClearsRemaining:0};
+for(const remaining of [0,1,2])assert.deepEqual(frostfallExpeditionLimitFromEntry({serverNow:now,eventExpeditions:[{...preview,rewardedClearsRemaining:remaining}]},id,utcEventDay(now)),{kind:'known',remaining});
+assert.deepEqual(frostfallExpeditionLimitFromEntry({serverNow:now,eventExpeditions:[{...preview,status:'preview'}]},id,utcEventDay(now)),{kind:'known',remaining:0},'Account budget known even if character cannot enter; not authorization');
+for(const row of [{...preview,rewardedClearsRemaining:undefined},{...preview,rewardedClearsRemaining:3},{...preview,liveEventId:'EVT_ANNUAL_012_2027'},{...preview,prelaunchPractice:true as const}])assert.deepEqual(frostfallExpeditionLimitFromEntry({serverNow:now,eventExpeditions:[row]},id,utcEventDay(now)),{kind:'unavailable'});
+assert.deepEqual(frostfallExpeditionLimitFromEntry({serverNow:now-86400000,eventExpeditions:[preview]},id,utcEventDay(now)),{kind:'unavailable'});
+assert.equal(eventLimitBudgetSameDay(undefined,utcEventDay(now)),false);
+assert.equal(utcEventDay(Infinity),'');
+for(const [key,translations] of Object.entries(eventLimitRows)){
+ assert.equal(translations.length,11);const names=[...key.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
+ for(const [i,lang] of SUPPORTED_LANGUAGES.entries()){
+  assert.ok(translations[i].trim());assert.deepEqual([...translations[i].matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort(),names,key+' '+lang);
+  const values=Object.fromEntries(names.map(name=>[name,'SENTINEL_'+name]));const rendered=eventLimitText(lang,key as keyof typeof eventLimitRows,values);
+  for(const name of names)assert.ok(rendered.includes('SENTINEL_'+name));
+  if(lang!=='en'&&key!=='Crafting'&&key!=='Expedition')assert.notEqual(translations[i],key,key+' '+lang+' fallback');
+ }
+}
+console.log('PASS actual Frostfall cap model, all reward/rate/carryover semantics, account scope, day/claim/preview states and eleven locales');

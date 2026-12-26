@@ -8,6 +8,7 @@ import {fillGap,createTranslator,interpolateTranslation} from './translator';
 import {spanishUiGap} from './spanish-ui-gaps';
 import {upgradeGuideText} from './upgrade-guide';
 import {dungeonGuideText} from './dungeon-home-guide';
+import {guildNavigationContentText} from './guild-navigation-ui';
 
 // Each row contains English, German, Spanish, Dutch, Italian and French.
 // English source keys also let owned views translate core-generated presentation text.
@@ -1808,6 +1809,9 @@ const CHARACTER_TEMPLATES:ReadonlySet<string>=new Set(['Character: {name} · {sa
 function accountTextBase(language:Language,text:string,params?:Record<string,string|number>):string{
   if(Object.prototype.hasOwnProperty.call(accountTranslationRows,text))return accountT(language,text as AccountKey,params);
   if(language==='en')return interpolateTranslation(text,params);
+  // Keep the Settings guide summary on the same reviewed Guild navigation copy.
+  const guildGuide=guildNavigationContentText(language,text);
+  if(guildGuide!==text)return interpolateTranslation(guildGuide,params);
   // Share the reviewed Solo advisory copy with the Settings guide list and search.
   if(text==="Reach Level 10 to explore Solo/NPC dungeons; Combat Power is advisory in Solo.")return interpolateTranslation(dungeonGuideText(language,text),params);
   // Shared reviewed Faith guidance is used by both Settings and the contextual guide.

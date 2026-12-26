@@ -440,8 +440,18 @@ assert.equal((await rollout().snapshot(A,C)).assignments.find(a=>a.assignmentId=
 console.log('PASS real disposable PostgreSQL 2.0.7 rollout: one payout for two devices, save failure does not block, late claim replays, new trips run on');
 
 
- // A deleted character's access and receipts deliberately remain in the database
- // after recreation; its discoveries must never be granted to the replacement.
+// The active camp above must be settled before deleting its character. The
+// existing custody trigger correctly refuses deletion while it is reserved.
+await db.transaction(async sql=>{
+ const [{payload}]=(await sql.query('select payload from scouting_qa.full_history_v1 where account_id=$1 for update',[A])).rows;
+ const r=payload.ledger.camps.find(r=>r.requestId==='rollout_camp_002'),duration=r.endsAt-r.startedAt;r.endsAt=Date.now()-1000;r.startedAt=r.endsAt-duration;
+ await sql.query('update scouting_qa.full_history_v1 set payload=$2::jsonb where account_id=$1 returning account_id',[A,JSON.stringify(payload)]);
+ await sql.query('update public.scouting_assignments_v1 set started_at=$3,ends_at=$4 where account_id=$1 and assignment_id=$2 returning assignment_id',[A,r.requestId,new Date(r.startedAt).toISOString(),new Date(r.endsAt).toISOString()]);
+});
+assert.equal((await rollout().claim(A,C,{requestId:'rollout_camp_002_claim',assignmentId:'rollout_camp_002'})).idempotentReplay,false);
+assert.equal((await read("select count(*)::int as n from public.scouting_assignments_v1 where account_id=$1 and status='active'",[A]))[0].n,0);
+// A deleted character's access and receipts deliberately remain in the database
+// after recreation; its discoveries must never be granted to the replacement.
 const replacement='00000000-0000-4000-8000-000000000199';
 const beforeRecreation=await saved(),historyBeforeRecreation=await readHistory();
 const accountBeforeRecreation=await read('select * from public.account_exploration_v1 where account_id=$1',[A]);

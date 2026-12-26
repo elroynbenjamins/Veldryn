@@ -31,7 +31,8 @@ assert.ok(catalogue.includes('definition.weeklyObjectives')&&catalogue.includes(
 const hub=read('src/components/GuildEventHub.tsx');
 assert.equal(ts.createSourceFile('GuildEventHub.tsx',hub,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX).parseDiagnostics.length,0);
 assert.ok(!catalogue.includes('stageIndex')&&!catalogue.includes('winterHearthMarketSource')&&!privateBranch.includes('section="Overview"/>'));
-assert.ok(guild.includes("setOnlineSection('Events')")&&guild.includes("onlineSection==='Events'?<GuildEventHub"));
+assert.ok(guild.includes("setOnlineSection('Events')")&&guild.includes("onlineSection==='Events'?<View")&&guild.includes('<GuildEventHub key=')&&guild.includes('onOpen={()=>setWinterHearthOpen(true)}'),'the redesigned Events section still mounts the live Guild Event Hub');
+assert.ok(guild.includes("setEventParent('Home');setOnlineSection('Events')")&&guild.includes("eventParent==='Home'?goTo('Home'):goActivityHome()"),'Guild Event entry and back navigation retain their source');
 assert.ok(hub.includes('winterHearthStageFromProgress')&&hub.includes('winterHearthMarketSource(stage)')&&!hub.includes('setStage')&&hub.includes('useEventPreviewAccess'));
 assert.ok(hub.includes('if(!live)return')&&hub.includes('preview?0:')&&!hub.includes('submitWinterHearthDonation'));
 assert.ok(!app.includes('onOpenWinterHearth='));

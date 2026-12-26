@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type {PartyEventMitigationStatsV1} from '../party/party-event-mitigation-v1';
 import type { AbilityDefinition } from '../combat/types';
 import type { VerifiedCombatSnapshot } from '../combat/snapshot-adapter';
 import type { CapabilityTag, RoleReadinessResult } from './role-readiness';
@@ -31,6 +32,8 @@ export interface AuthoritativeLoadoutRecord {
    * unless the keystone lane is live and the build actually reaches one, so
    * every snapshot hash published before it stays exactly as it was. */
   statTreeEffectFamilies?: readonly string[];
+  /** Optional internal Party B-only sidecar; never used by normal co-op. */
+  partyEventMitigation?:PartyEventMitigationStatsV1;
 }
 
 export interface LoadoutRepository {

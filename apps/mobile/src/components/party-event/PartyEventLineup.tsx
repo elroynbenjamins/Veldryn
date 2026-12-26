@@ -9,7 +9,7 @@ import {CLASS_ICON_ACCENT} from '../../content/class-icon-colors';
 import {dungeonCombatAvatar} from '../../core/dungeon-combat-avatars';
 import {readableAccent} from '../../theme/theme';
 import {PARTY_EVENT_ROLE_COPY} from '../../content/party-event-content';
-import {partyEventCompanionOwners,partyEventMemberPoints,partyEventRewardTier,type PartyEventInstance,type PartyEventStatus,type PartyEventLoadoutRequest,type PartyEventLoadoutOptions,type PartyEventLoadoutSelection} from '../../core/party-events-live';
+import {partyEventCanonicalClassId,partyEventCompanionOwners,partyEventMemberPoints,partyEventRewardTier,type PartyEventInstance,type PartyEventStatus,type PartyEventLoadoutRequest,type PartyEventLoadoutOptions,type PartyEventLoadoutSelection} from '../../core/party-events-live';
 import {PartyEventClassIdentity,partyEventCompanionName} from './PartyEventCombatCards';
 import type {PartyEventShared} from './party-event-styles';
 
@@ -32,7 +32,7 @@ export function PartyEventLineup({event,status,busy,over,onSave,s,gl,n}:PartyEve
    return <View key={member.accountId} style={s.lineupDetail}>
     <View style={s.between}><PartyEventClassIdentity classId={selected?.classId} companionId={selected?.companionId} size={42}/>
      <View style={s.flex}><Text style={s.optionTitle}>{member.name}</Text>
-      {selected?<Text style={s.meta}>{selected.name} · {dungeonCombatAvatar(selected.classId)?.label??selected.classId} · {gl(PARTY_EVENT_ROLE_COPY[selected.role])}</Text>:<Text style={s.meta}>{gl('No saved selection')}</Text>}
+      {selected?<Text style={s.meta}>{selected.name} · {dungeonCombatAvatar(partyEventCanonicalClassId(selected.classId))?.label??selected.classId} · {gl(PARTY_EVENT_ROLE_COPY[selected.role])}</Text>:<Text style={s.meta}>{gl('No saved selection')}</Text>}
       <Text style={s.meta}>{n(points)} {gl('points')} · {gl(reward==='full'?'Full reward':reward==='participation'?'Participation reward':'No reward yet')}</Text>
      </View>{member.loadoutSaved?<Text style={s.done}>{gl('Saved')}</Text>:null}</View>
     {selected?<View style={s.section}><Text style={s.meta}>{gl('Loadout')}: {selected.loadoutName??gl('Worn equipment')}</Text><Text style={s.meta}>{gl('Companion')}: {selected.companionId?partyEventCompanionName(selected.companionId):gl('No companion')}</Text></View>:null}
@@ -64,10 +64,10 @@ export function PartyEventLoadoutPicker({event,options,selected,busy,onSave,onCl
   <GameModalHeader title={gl('Choose your finale character')} closeDisabled={busy} onClose={onClose}/>
   <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:10,paddingBottom:8}} keyboardShouldPersistTaps="handled">
    <Text style={s.copy}>{gl('Only your own characters. Role is based on class.')}</Text>
-   {options.characters.map(row=>{const on=characterId===row.characterId,col=readableAccent(C,CLASS_ICON_ACCENT[row.classId as keyof typeof CLASS_ICON_ACCENT]??C.text);
+   {options.characters.map(row=>{const on=characterId===row.characterId,col=readableAccent(C,CLASS_ICON_ACCENT[partyEventCanonicalClassId(row.classId)!]??C.text);
     return <Pressable key={row.characterId} accessibilityRole="radio" accessibilityState={{selected:on,disabled:busy||locked}} disabled={busy||locked} onPress={()=>chooseCharacter(row.characterId)} style={[s.option,on&&s.optionOn]}>
      <PartyEventClassIdentity classId={row.classId} size={40}/><View style={s.flex}><Text style={s.optionTitle}>{row.name}</Text>
-      <Text style={[s.meta,{color:col}]}>{dungeonCombatAvatar(row.classId)?.label??row.classId} · {gl(PARTY_EVENT_ROLE_COPY[row.role])} · {n(row.level)}</Text></View>
+      <Text style={[s.meta,{color:col}]}>{dungeonCombatAvatar(partyEventCanonicalClassId(row.classId))?.label??row.classId} · {gl(PARTY_EVENT_ROLE_COPY[row.role])} · {n(row.level)}</Text></View>
      <View style={[s.radio,on&&s.radioOn]}>{on?<View style={s.radioDot}/>:null}</View>
     </Pressable>;})}
    {character?<><Text style={s.cardTitle}>{gl('Loadout')}</Text>

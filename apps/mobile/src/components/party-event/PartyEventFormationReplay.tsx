@@ -1,7 +1,7 @@
 
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Image,StyleSheet,Text,View} from 'react-native';
-import {partyEventClock,partyEventFormationReplay,partyEventReplayFormation,type PartyEventInstance,type PartyEventFormationReplay,type PartyEventFormationBeat,type PartyEventFormationEnemy,type PartyFinaleReplayTier} from '../../core/party-events-live';
+import {partyEventClock,partyEventFormationReplay,partyEventCanonicalClassId,partyEventReplayFormation,type PartyEventInstance,type PartyEventFormationReplay,type PartyEventFormationBeat,type PartyEventFormationEnemy,type PartyFinaleReplayTier} from '../../core/party-events-live';
 import {PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY} from '../../content/party-event-content';
 import {partyEventFamilyTint,partyEventFormationEnemyArt,partySigilArt} from '../../theme/party-event-art';
 import {partyVisualCardWidthV2} from '../../content/party-visual-anchors-v2';
@@ -56,7 +56,7 @@ export function PartyEventFormationReplay({event,visible,onClose,gl,n,fights}:Pi
  const beat=formation&&step&&step.beat>=0?formation.beats[step.beat]:undefined;
  useEffect(()=>{if(!visible||!step||paused||done)return;const ms=(step.beat<0?950:step.fight===fights.length-1?760:520)*(motion?1:.6);const timer=setTimeout(()=>setAt(v=>Math.min(sequence.length-1,v+1)),ms);return()=>clearTimeout(timer)},[visible,step,paused,done,motion,sequence.length,fights.length]);
  const party=fight?.party??[],names=new Map(event.members.map(member=>[member.accountId,member.name] as const)),roles=new Map((event.finale?.contributions??[]).map(row=>[row.accountId,row.role] as const));
- const arranged=partyEventReplayFormation(party,member=>roles.get(member.by)??dungeonCombatAvatar(member.c)?.role);
+ const arranged=partyEventReplayFormation(party,member=>roles.get(member.by)??dungeonCombatAvatar(partyEventCanonicalClassId(member.c))?.role);
  const rawParty=formation?.partyActorIds??[],enemies=formation?.enemies??[];
  const visual=(id:string|undefined)=>id?enemies.some(enemy=>enemy.enemyId===id)?id:party[rawParty.indexOf(id)]?.by:undefined;
  const actor=visual(beat?.actorId),target=visual(beat?.targetId),impact=beat?IMPACT[beat.k]:undefined;
@@ -96,7 +96,7 @@ export function PartyEventFormationReplay({event,visible,onClose,gl,n,fights}:Pi
     <View style={s.clash} accessibilityLiveRegion="polite"><Text style={s.strong}>{done?gl('Your party cleared {cleared} of {total} tiers.').replace('{cleared}',n(event.finale?.tiersCleared??0)).replace('{total}','12'):phrase??gl('Tier {tier}').replace('{tier}',n(fight.tier))}</Text></View>
     {(['front','rear'] as const).map(row=>arranged[row].length?<View key={row} style={s.party} onLayout={layout=>setRows(old=>({...old,[row]:layout.nativeEvent.layout}))}>
      {stageWidth>0?arranged[row].map(({member,index})=>{const hpRatio=(beat?.partyHp[index]??1000)/1000;return <View key={member.by} onLayout={layout=>setCards(old=>({...old,[member.by]:layout.nativeEvent.layout}))}>
-      <PartyEventReplayActor name={names.get(member.by)??gl('Adventurer')} classId={member.c} role={roles.get(member.by)??dungeonCombatAvatar(member.c)?.role} companionId={member.companionId} health={{hp:Math.round(member.maxHp*hpRatio),maxHp:member.maxHp,hpRatio,downed:hpRatio<=0}} feedback={affected===member.by?feedback:undefined} focused={actor===member.by||affected===member.by} width={cardWidth} gl={gl} n={n}/>
+      <PartyEventReplayActor name={names.get(member.by)??gl('Adventurer')} classId={member.c} role={roles.get(member.by)??dungeonCombatAvatar(partyEventCanonicalClassId(member.c))?.role} companionId={member.companionId} health={{hp:Math.round(member.maxHp*hpRatio),maxHp:member.maxHp,hpRatio,downed:hpRatio<=0}} feedback={affected===member.by?feedback:undefined} focused={actor===member.by||affected===member.by} width={cardWidth} gl={gl} n={n}/>
       {!done&&affected===member.by&&impact&&landed===key?<CombatImpactBurst eventId={event.eventId+':'+key+':'+member.by} kind={impact} reduceMotion={!motion} size={100}/>:null}
      </View>}):null}
     </View>:null)}

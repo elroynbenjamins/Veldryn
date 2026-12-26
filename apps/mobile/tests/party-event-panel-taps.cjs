@@ -68,7 +68,7 @@ const status=()=>({released:true,rankingsReleased:false,serverNow:iso(now),sigil
   console.log('PASS party event shop: gear chests only when the server sells them');
   const {PartyEventLoadoutPicker}=load(path.join(root,'components/party-event/PartyEventLineup.tsx'));
   const {PartyEventStrategyPanel}=load(path.join(root,'components/party-event/PartyEventStrategyPanel.tsx'));
-  const {partyEventReplayFormation,partyEventFormationReplay}=load(path.join(root,'core/party-events-live.ts'));
+  const {partyEventCanonicalClassId,partyEventReplayFormation,partyEventFormationReplay}=load(path.join(root,'core/party-events-live.ts'));
   const own={characterId:'own-2',name:'Second',classId:'Guardian',role:'tank',level:40,loadoutId:'preset',loadoutName:'Guard',companionId:null};
   const event={...status().event,members:[{accountId:'me',name:'Me',selection:own},{accountId:'other',name:'Other',selection:{...own,characterId:'other-1',companionId:'wolf'}}]};
   const opts={accountId:'me',characters:[{...own,loadouts:[{id:'preset',name:'Guard'}]}],companions:[{id:'wolf'},{id:'hawk'}],locked:false};
@@ -88,6 +88,23 @@ const status=()=>({released:true,rankingsReleased:false,serverNow:iso(now),sigil
   const formation=partyEventReplayFormation([{by:'d'},{by:'t'},{by:'s'}],m=>m.by==='t'?'tank':'damage');
   assert.deepEqual(formation.front.map(m=>m.index),[1]);assert.deepEqual(formation.rear.map(m=>m.index),[0,2]);
   assert.equal(partyEventFormationReplay({party:[{by:'a'},{by:'b'}],formation:null}),null);
+  // Actual four-character output captured from the unchanged engine formation regression.
+  const captured=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/party-formation-server-record.json'),'utf8'));
+  const real=captured.result;
+  const recorded=real.replay.tiers[0];
+  assert.ok(partyEventFormationReplay(recorded),'real B server sidecar validates');
+  assert.deepEqual(recorded.party.map(row=>partyEventCanonicalClassId(row.c)),['IRONWARDEN','WAYFINDER','DAWNKEEPER','RAVAGER']);
+  assert.equal(partyEventCanonicalClassId('KnifeDancer'),'KNIFE_DANCER');
+  assert.equal(partyEventCanonicalClassId('Knife Dancer'),'KNIFE_DANCER');
+  assert.equal(partyEventCanonicalClassId('NotAClass'),undefined);
+  assert.ok(partyEventFormationReplay(captured.httpReplay.tier),'actual disposable HTTP status replay validates');
+  assert.deepEqual(captured.httpReplay.tier.party.map(row=>row.companionId),['UNIT_001','UNIT_002']);
+  assert.deepEqual(captured.httpReplay.tier.party.map(row=>partyEventCanonicalClassId(row.c)),['WAYFINDER','DAWNKEEPER']);
+  assert.ok(captured.httpReplay.members.every((member,i)=>member.selection.companionId===captured.httpReplay.tier.party[i].companionId));
+  assert.ok(real.contributions.every(row=>Number.isFinite(row.damageTaken)&&Number.isFinite(row.absorbedDamage)));
+  const roles=new Map(real.contributions.map(row=>[row.accountId,row.role]));
+  const layout=partyEventReplayFormation(recorded.party,row=>roles.get(row.by));
+  assert.deepEqual(layout.front.map(row=>row.member.by),['a0'],'authoritative recorded role determines tank row');
   const strategy={version:'party-event-formation-v1',targetOrder:'healers_first',revision:4,canEdit:false,intel:{version:'party-event-formation-v1',knownEnemies:[{enemyId:'boss',name:'Boss',role:'boss',position:0}],unknownCount:2}};
   let panel;const strategyCalls=[];
   const strategyProps={strategy,busy:false,s:{},gl:v=>v,n:String,onSave:async(...req)=>{strategyCalls.push(req);return true;}};

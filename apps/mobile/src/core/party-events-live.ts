@@ -13,6 +13,14 @@ export const PARTY_EVENT_FULL_REWARD_POINTS=15;
 export const PARTY_EVENT_PARTICIPATION_POINTS=5;
 export const PARTY_EVENT_FINALE_TIERS=12;
 
+import type {ClassId} from './types';
+
+/** Server engine class IDs are CamelCase; mobile artwork uses canonical uppercase IDs. */
+export function partyEventCanonicalClassId(value:string|undefined):ClassId|undefined{
+ const key=value?.trim().toUpperCase().replace(/[ -]+/g,'_');
+ const id=key==='KNIFEDANCER'?'KNIFE_DANCER':key;
+ return id&&['IRONWARDEN','BASTION','DREADGUARD','WAYFINDER','RAVAGER','HEXWEAVER','KNIFE_DANCER','DAWNKEEPER','STONECALLER'].includes(id)?id as ClassId:undefined;
+}
 export type PartyEventRole='tank'|'damage'|'support';
 export interface PartyEventLoadoutSelection{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadoutId:string|null;loadoutName:string|null;companionId:string|null;skillMode?:'legacy'|'selected'|'default'}
 export interface PartyEventLoadoutCharacter{characterId:string;name:string;classId:string;role:PartyEventRole;level:number;loadouts:readonly {id:string;name:string}[]}
@@ -22,7 +30,7 @@ export interface PartyEventMember{accountId:string;name:string;activityPoints:nu
 export interface PartyEventSupplyOrder{orderId:string;stage:1|2|3;kind:'required'|'optional';preparation:string|null;itemId:string;
  category:string;tier:string;targetQuantity:number;donatedQuantity:number}
 export interface PartyEventContribution{accountId:string;role:'tank'|'damage'|'support';damage:number;healing:number;shielding:number;
- absorbedDamage:number;interrupts:number}
+ absorbedDamage:number;damageTaken?:number;interrupts:number}
 export interface PartyEventRewardBundleView{kind:PartyEventRewardChoice|'participation';gold:number;combatXp:number;skillXp:number;
  companionEssence:number;bondstones:number;partyRenown:number;materials:Record<string,number>}
 export interface PartyEventReward{status:string;participationOnly:boolean;choice:PartyEventRewardChoice|null;bundle:PartyEventRewardBundleView|null;

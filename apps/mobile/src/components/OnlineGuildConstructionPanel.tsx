@@ -250,7 +250,7 @@ export function OnlineGuildConstructionPanel({
    return <GuildContributionSheet targetName={template?(guildConstructionBlueprint(template.id)?contentText(language,guildConstructionBlueprint(template.id)!.name):resourceName(template.id)):''}
     resourceId={eligible?resourceId:null} required={required} allocated={resourceId?row?.resources[resourceId]??0:0}
     bankAmount={snapshot.bank?.balances.find(b=>b.resourceId===resourceId)?.amount??0} playerState={playerState}
-    onClose={()=>setPersonalDonation(null)} onReload={async()=>{await onReload?.()}} onRefreshInventory={onRefreshInventory}/>;
+    onClose={()=>setPersonalDonation(null)} onReload={async()=>onReload?.()} onRefreshInventory={onRefreshInventory}/>;
   })()}
  </View>;
 }

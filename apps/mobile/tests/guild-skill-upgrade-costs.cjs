@@ -81,8 +81,8 @@ assert.match(prefunding,/md5\(v_sql\)/, 'Unexpected runtime definitions should a
 assert.match(prefunding,/guild_bank_required_resources_guard_v1/, 'Server demand guard must match deposit eligibility');
 assert.match(bankUi,/if\(skillSnapshot&&skillSnapshot\.guildLevel===snapshot\.guildLevel\)/, 'UI must show next-rank costs regardless of points');
 assert.doesNotMatch(bankUi,/skillSnapshot\.skillPoints>0/, 'UI must not hide next-rank materials at zero points');
-assert.match(bankUi,/availableQuantity\(id\)\?\?1000000/, 'Stock and required amounts must cap donations');
-assert.match(bankUi,/ui\('You own'\)/, 'Donation sheet must show personal stock');
+assert.match(bankUi,/availableQuantity\(id\)\?\?0/, 'Stock and required amounts must cap donations');
+assert.match(bankUi,/ui\('Available unlocked: \{count\}'/, 'Donation sheet must show personal stock');
 assert.match(bankUi,/setLocalDeductions/, 'Confirmed donation should update local stock');
 assert.match(hallUi,/playerState=\{playerState\}/, 'Hall must pass inventory to Bank');
 assert.match(guildUi,/playerState:state/, 'Guild must pass active player state to Hall');

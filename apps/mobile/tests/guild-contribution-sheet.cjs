@@ -41,15 +41,14 @@ const deps={
 const {GuildContributionSheet:Sheet}=load('components/GuildContributionSheet.tsx',deps);
 const props={targetName:'Guild Forge I',resourceId:timber,required:300,allocated:180,bankAmount:70,playerState:player,
  onClose:()=>closed++,onReload:async()=>reloads++,onRefreshInventory:async()=>refreshes++};
-const buttons=(renderer,title)=>renderer.root.findAllByType('GameButton').find(node=>node.props.title===title);
+const buttons=(renderer,title)=>renderer.root.findAllByType('GameButton').find(node=>node.props.title===title||node.props.accessibilityLabel===title);
 async function render(overrides={}){let renderer;await act(async()=>{renderer=create(React.createElement(Sheet,{...props,...overrides}))});return renderer}
 (async()=>{
  let r=await render();
- assert.ok(buttons(r,'Review donation'));
- await act(async()=>r.root.findAllByType('FilterChipV2').find(node=>node.props.label==='Max').props.onPress());
+ assert.ok(buttons(r,'Confirm donation'));
+ await act(async()=>r.root.findAllByType('GameButton').find(node=>node.props.title==='Max').props.onPress());
  assert.equal(r.root.findByType('TextInput').props.value,'50');
- await act(async()=>buttons(r,'Review donation').props.onPress());
- assert.equal(writes.length,0,'review does not donate');
+ assert.equal(writes.length,0,'editing and presets do not donate');
  await act(async()=>buttons(r,'Confirm donation').props.onPress());
  assert.equal(writes.length,1);assert.equal(writes[0].resourceId,timber);assert.equal(writes[0].amount,50);
  assert.equal(refreshes,1);assert.equal(reloads,1);assert.ok(!buttons(r,'Confirm donation'),'confirmed receipt cannot be repeated');
@@ -58,13 +57,13 @@ async function render(overrides={}){let renderer;await act(async()=>{renderer=cr
  await act(async()=>r.unmount());
  pending={resourceId:timber,amount:20,requestKey:'guild-bank-old'};
  r=await render({bankAmount:120});
- assert.ok(buttons(r,'Retry saved deposit')&&!buttons(r,'Review donation'),'pending receipt blocks new deposit even when target is already supplied');
+ assert.ok(buttons(r,'Retry saved deposit')&&!buttons(r,'Confirm donation'),'pending receipt blocks new deposit even when target is already supplied');
  await act(async()=>buttons(r,'Retry saved deposit').props.onPress());
  assert.equal(writes.length,2);assert.equal(writes[1].amount,20,'retry exact saved amount, never current shortage');
  await act(async()=>r.unmount());
  pending=null;readError=true;
  r=await render();
- assert.ok(buttons(r,'Retry')&&!buttons(r,'Review donation'),'unreadable receipt fails closed');
+ assert.ok(buttons(r,'Retry')&&!buttons(r,'Confirm donation'),'unreadable receipt fails closed');
  assert.equal(writes.length,2);
  await act(async()=>r.unmount());
  console.log('PASS Guild direct contribution, exact shared-bank shortage, confirmation/receipt safety and authoritative XP');

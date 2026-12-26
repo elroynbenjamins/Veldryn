@@ -174,5 +174,5 @@ for(let i=0;i<routeChain.length;i++){
 }
 const low=earlyScoutingGuidance({...initial,discoveredRouteIds:routeChain.slice(0,2)},host);
 assert.equal(low?.next.legacyId,'SCOUT_IRONWOOD');assert.equal(low?.availability,'exploration_level');assert.equal(low?.practice?.legacyId,'SCOUT_GREENFIELDS');
-assert.equal(earlyScoutingGuidance({...initial,explorationLevel:10,discoveredRouteIds:[],retainedPrerequisiteRouteIds:routeChain},host),undefined,'returning retained chain is not forced to remap');
+assert.equal(earlyScoutingGuidance({...initial,explorationLevel:10,discoveredRouteIds:[],retainedPrerequisiteRouteIds:routeChain},{...host,quests:host.quests.map(q=>q.questId==='QST_003'?{...q,status:'claimed' as const}:q)}),undefined,'returning retained chain is not forced to remap');
 assert.equal(earlyScoutingGuidance({...initial,discoveredRouteIds:routeChain},host),undefined,'complete chain has no prompt');

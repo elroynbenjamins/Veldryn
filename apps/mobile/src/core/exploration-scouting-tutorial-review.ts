@@ -147,7 +147,8 @@ export const SCOUTING_GAME_GUIDE={title:'Exploration & Companion Scouting',desti
 export function earlyScoutingGuidance(state:ScoutState,host:FirstSessionTutorialHost){
  if(!host.character||!['QST_001','QST_002'].every(id=>host.quests.some(q=>q.questId===id&&q.status==='claimed')))return;
  const early=['SCOUT_GREENFIELDS','SCOUT_SILVERBROOK','SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'];
- const next=early.map(id=>SCOUT_ROUTES.find(r=>r.legacyId===id&&r.released)).find(r=>r&&!scoutingPrerequisiteMet(state,r.legacyId));
+ const story=starterStoryZoneSuggestion(state,host);
+ const next=(story?SCOUT_ROUTES.find(r=>r.id===story.routeId):undefined)??early.map(id=>SCOUT_ROUTES.find(r=>r.legacyId===id&&r.released)).find(r=>r&&!scoutingPrerequisiteMet(state,r.legacyId));
  if(!next)return;
  const availability=scoutingAvailability(state,next,'route');
  const practice=availability==='exploration_level'?SCOUT_ROUTES.filter(r=>r.released&&early.includes(r.legacyId)&&scoutingAvailability(state,r,'practice')==='available').sort((a,b)=>b.requiredExplorationLevel-a.requiredExplorationLevel)[0]:undefined;

@@ -319,3 +319,5 @@ const upgradePathCases:[string,()=>void][]=[
 ];
 for(const [name,run] of upgradePathCases){run();console.log('PASS starter upgrade path: '+name)}
 console.log('PASS '+upgradePathCases.length+' starter upgrade path scenarios');
+
+check('guided food completion and skip survive preference normalization',()=>assert.deepEqual(normalize(['food_setup','food_skipped','food_skipped']),['food_setup','food_skipped']));

@@ -115,4 +115,4 @@ const characterReady:NavigationNotification={key:'character-slot-ready',kind:'ch
 ok(buildNavigationBadges([characterReady,characterReady]).account.dot,'ready slot attention');
 equal(buildNavigationBadges([characterReady,characterReady]).account.count,0,'no duplicate counter');
 ok(buildSubrouteBadges([characterReady])['account.characters'].dot,'roster destination');
-ok(buildQuickNavigationBadges([characterReady]).Activity.dot,'Activity shortcut');
+ok(buildQuickNavigationBadges([characterReady]).Activity?.dot,'Activity shortcut');

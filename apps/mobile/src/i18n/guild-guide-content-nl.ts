@@ -159,7 +159,7 @@ export const guildGuideNl:GuildGuideLocaleTable = {
       ],
       [
         "Hoe jouw bijdrage meetelt",
-        "Gevechten, verzamelen, productie en geschikte donaties tellen mee wanneer ze bij het actieve project passen. Waar van toepassing leveren gevechten en verzamelen 20 inzet per minuut en productie 5 per item op. Sommige projecten beperken inzet tot 2.400 per dag en één lid tot 50% van het doel bij gildes met minstens twee leden. Soms zijn meerdere bijdragers nodig."
+        "Gevechten, verzamelen, productie en geschikte donaties tellen mee wanneer ze bij het actieve project passen. Waar van toepassing leveren gevechten en verzamelen 20 inzet per minuut en productie 5 per item op. Sommige projecten beperken inzet tot 3.500 per dag en één lid tot 50% van het doel bij gildes met minstens twee leden. Soms zijn meerdere bijdragers nodig."
       ],
       [
         "Persoonlijke en gildebeloningen",

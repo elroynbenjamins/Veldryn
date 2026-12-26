@@ -39,6 +39,8 @@ ok(detailedGuide.includes('35%, 70% and 100%'),'Rally tier milestones must remai
 ok(detailedGuide.includes('Rally resets on Monday at 00:00 UTC.')&&detailedGuide.includes('one Rally Mark to the Guild'),'Muster guide must explain UTC reset and qualifying Rally Marks');
 ok(detailedGuide.includes('improve Hall Progress')&&core.includes('tier===3?1500:tier===2?1000:tier===1?500'),'Rally Hall bonus rules remain visible and server-aligned');
 ok(detailedGuide.includes('first authenticated check-in adds 5 points')&&panel.includes("st('NO POINTS')"),'Muster guide must explain verified check-in and panel must show missing points');
+ok(panel.indexOf('label={st("Today")}')<panel.indexOf('st("How Muster works")')&&panel.includes('accessibilityState={{expanded:showHow}}'),'Muster progress precedes optional how-to');
+ok(panel.includes('{onOpenRaid?<View style={s.actions}>'),'Raid shortcut stays available after earning a mark');
 ok(panel.includes('Refresh Muster'),'Muster needs explicit refresh feedback');
 ok(panel.includes("st('{percent}% Guild Activity'")&&panel.includes('GUILD_ACTIVITY_MILESTONE_DEFS'),'Guild Activities must surface the persistent Active Guild meter');
 ok(detailedGuide.includes('Guild Quests, Muster and completed Projects increase Guild Activity'),'Detailed guide must explain the Guild Activity sources without cluttering the panel');

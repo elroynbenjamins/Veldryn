@@ -235,6 +235,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
    if(next==='Hall')goHall('Overview');
    else if(next==='Activities')goActivityHome();
    else if(next==='Roster')goMembers();
+   else if(next==='PvE')goTo('PvE');
    else goTo('Home');
   };
   const progression=onlineSection==='Hall'||(onlineSection==='Progress'&&progressTab==='Skills');

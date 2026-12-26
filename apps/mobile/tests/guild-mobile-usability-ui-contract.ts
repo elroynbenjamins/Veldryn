@@ -14,7 +14,7 @@ const raid=read('src/components/GuildRaidEncounter.tsx');
 const management=read('src/components/OnlineGuildManagement.tsx');
 const projects=read('src/components/OnlineGuildProjectsPanel.tsx');
 
-ok(navigation.includes("GuildPrimarySection='Home'|'Hall'|'Activities'|'Roster'"),'Only four Guild primary destinations');
+ok(navigation.includes("GuildPrimarySection='Home'|'Hall'|'Activities'|'PvE'|'Roster'"),'Five Guild primary destinations, including Raid');
 ok(navigation.includes("case 'Roster':case 'Manage':case 'Appearance':case 'Chat':return 'Roster'"),'Secondary Guild screens must not impersonate Home in the active tab');
 ok(screen.includes("setActivityView('Quests');goTo('Activities')"),'Quests shortcut must select Quests even after visiting Muster');
 ok(screen.includes('<GuildNavigation value={onlineSection}')&&!screen.includes("title={gl('← Guild Home')}"),'Secondary Guild screens return through the tab bar above them, not a duplicate back button');

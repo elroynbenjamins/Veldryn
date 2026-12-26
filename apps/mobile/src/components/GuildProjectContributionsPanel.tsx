@@ -107,8 +107,8 @@ export function GuildProjectContributionsPanel({projects,embedded=false}:{
    {weekly?<View style={s.rules}><Text style={s.muted}>{ui(project.projectMode==='donation'
     ?'Donate eligible supplies · Each member may cover up to 50% · Claim within 7 days.'
     :project.rewardDestination==='guild_bank'
-    ?'Daily cap: 2,400 effort · Max 50% per member (Guilds of 2+) · 300 effort for Guild Bank reward · Claim within 7 days.'
-    :'Daily cap: 2,400 effort · Max 50% per member (Guilds of 2+) · 300 effort for 500 Gold · Claim within 7 days.')}</Text></View>:null}
+    ?'Daily cap: 3,500 effort · Max 50% per member (Guilds of 2+) · 300 effort for Guild Bank reward · Claim within 7 days.'
+    :'Daily cap: 3,500 effort · Max 50% per member (Guilds of 2+) · 300 effort for 500 Gold · Claim within 7 days.')}</Text></View>:null}
    {project.endsAt?<Text style={s.muted}>{ui('Ends {date}',{date:new Date(project.endsAt).toLocaleString(language)})}</Text>:null}
   </View></DisclosureV2>
  </>;

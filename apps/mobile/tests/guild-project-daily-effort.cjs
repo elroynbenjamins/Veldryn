@@ -44,6 +44,7 @@ assert.match(ui,/contributors · Min/);
 assert.match(ui,/project\.projectMode!=='donation'/);
 for(const key of ['{count} contributors · Min {minimum}','Daily effort','Daily limit reached','Resets at 00:00 UTC'])
  assert.ok(i18n.includes(JSON.stringify(key)+':'),'Missing translated key '+key);
+assert.deepEqual(guildProjectDailyEffortStatus({...progress(10500000),capMs:10500000},now),{creditedEffort:3500,capEffort:3500,complete:true},'Current server cap projects 3500 base effort');
 console.log('PASS: verified UTC Guild Project daily cap, reset, status and auth scope');
 
 const attentionSql=read('backend/supabase/migrations/20261130094103_guild_project_reward_attention_v1.sql');

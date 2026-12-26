@@ -76,7 +76,7 @@ ok(screen.includes('myGuild()')&&screen.includes("guildMembership==='loading'"),
 ok(discovery.includes("searchOnlineGuilds(search,filter)")&&discovery.includes('Search Guild name or TAG'),'Discovery must search server-side by name or TAG');
 ok(discovery.includes('Create Guild')&&discovery.includes('guildTagAvailability')&&discovery.includes('requestGuildMembership'),'Discovery must support live guild creation and recruitment');
 ok(discovery.includes('respondGuildInvitation')&&discovery.includes('Application sent'),'Invitations and pending applications must have clear states');
-ok(screen.includes('<GuildNavigation value={onlineSection}')&&navigation.includes("GuildPrimarySection='Home'|'Hall'|'Activities'|'Roster'")&&navigation.includes('destinations.map(item=>'),'Member navigation must expose four focused destinations in GuildNavigation');
+ok(screen.includes('<GuildNavigation value={onlineSection}')&&navigation.includes("GuildPrimarySection='Home'|'Hall'|'Activities'|'PvE'|'Roster'")&&navigation.includes('destinations.map(item=>'),'Member navigation must expose five focused destinations in GuildNavigation');
 ok(screen.includes("root:{padding:spacing.md,gap:10"),'Online Guild shell must remain compact');
 ok(discovery.includes('<GuildBoardHero title={tr("Find your people")}')&&discovery.includes('<GuildBoardHero title={tr("Found a new Guild")}')&&!discovery.includes('<GuildBoardHero title={selected.name}'),
  'Guild onboarding, previews and creation must use the existing Guild Plaza artwork rather than unrelated placeholder images');
@@ -117,6 +117,9 @@ ok(management.includes('Search Guild members')&&management.includes('members.fil
  'Guild roster search must use the shared theme-aware input and filter the authoritative roster');
 ok(management.includes("view==='Safety'&&leadership")&&management.includes("Number(leadership.inactiveDays??0)>=7"),'Succession safety must stay in the explicit Membership view and emphasize only threshold warnings');
 
+ok(customization.includes('function AppearanceEditor(')&&customization.includes('accessibilityState={{expanded}}')&&customization.includes("const [editor,setEditor]"),'Appearance keeps a single focused editor behind the preview');
+ok(customization.includes('setGuild({...guild,tag:result.tag})')&&customization.includes('setTag(pendingTag)'),'Saving one edit must not erase the other unsaved draft');
+ok(pve.indexOf("st('Milestone rewards')")<pve.indexOf('<ContributionScores row={row}'),'Claimable Raid rewards precede score details');
 ok(customization.includes('appearanceDirty='),'Guild customization must track unsaved appearance changes');
 ok(customization.includes('appearanceDirty?st("UNSAVED"):st("SAVED")'),'Guild customization must surface localized saved/unsaved state');
 ok(customization.includes("disabled={busy||!appearanceDirty||!constructionArtReady}"),'Guild appearance save must only enable when something changed');
@@ -146,7 +149,7 @@ ok(hall.includes('backgroundColor:C.panel2')&&hall.includes('borderColor:C.lineS
 ok(pve.includes("'Event boss':'Weekly boss'")&&pve.includes("st('Milestone rewards')"),"Guild PvE must distinguish weekly and event bosses and milestone rewards");
 ok(pve.includes('accessibilityRole="alert" style={{color:C.bad}}')&&pve.includes('backgroundColor:C.panel2'),"Guild PvE must use semantic error and progress colors");
 ok(pve.includes('guildRaidEncountersForTab(rows,encounterKind,clockNow)')&&pve.includes('selected=encounterKind===kind')&&pve.includes('accessibilityState={{selected}}')&&pve.includes('onPress={()=>setEncounterKind(kind)}'),'Raid Gate must present weekly and event encounters as selectable destinations');
-ok(pve.includes('<ImageBackground')&&pve.includes("hero:{minHeight:340,justifyContent:'space-between',overflow:'hidden'}")&&pve.includes("backdrop:{opacity:.75,width:'100%',height:'100%'}"),'Boss scenes must bound their artwork to the stage instead of overflowing over the action area');
+ok(pve.includes('<ImageBackground')&&pve.includes("hero:{minHeight:0,justifyContent:'space-between',overflow:'hidden'}")&&pve.includes("backdrop:{opacity:.75,width:'100%',height:'100%'}"),'Boss scenes must bound their artwork to the stage instead of overflowing over the action area');
 ok(pve.includes("accessibilityLabel={st('Boss health')}")&&pve.includes('const hpLeft=Math.max(0,100-view.percent)')&&pve.includes('now:Math.round(hpLeft)')&&pve.includes('index<hpStripes'),'Boss HP label, accessible value and remaining-health fill must agree');
 ok(pve.includes('state?.character?.equippedCombatCompanionId')&&pve.includes('classIconArtwork[state.character.classId]')&&pve.includes('companionArtSource(companionId)'),'Raid party must show the actual current class and equipped companion artwork');
 ok(pve.includes('disabled={busy||characterLocked||!view.canContribute||!onAttempt}')&&pve.includes("st('Begin 3-minute attempt')"),'The primary attempt action must respect server-derived eligibility and pending requests');

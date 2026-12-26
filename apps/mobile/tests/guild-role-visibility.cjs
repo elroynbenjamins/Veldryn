@@ -6,7 +6,7 @@ const permissions=moduleFrom('core/social-management.ts');
 const languageModule=moduleFrom('i18n/languages.ts');
 const navText=moduleFrom('i18n/guild-navigation-ui.ts',{'./languages':languageModule});
 const navModule=moduleFrom('components/GuildNavigation.tsx',{'react-native':{StyleSheet:{create:x=>x}}});
-for(const [route,progress,parent] of [['Home',undefined,'Home'],['Hall',undefined,'Hall'],['Progress','Skills','Hall'],['Progress','Projects','Activities'],['Activities',undefined,'Activities'],['PvE',undefined,'Activities'],['Events',undefined,'Activities'],['Roster',undefined,'Roster'],['Manage',undefined,'Roster'],['Appearance',undefined,'Roster'],['Chat',undefined,'Roster']]){
+for(const [route,progress,parent] of [['Home',undefined,'Home'],['Hall',undefined,'Hall'],['Progress','Skills','Hall'],['Progress','Projects','Activities'],['Activities',undefined,'Activities'],['PvE',undefined,'PvE'],['Events',undefined,'Activities'],['Roster',undefined,'Roster'],['Manage',undefined,'Roster'],['Appearance',undefined,'Roster'],['Chat',undefined,'Roster']]){
  assert.equal(navModule.guildPrimarySection(route,progress),parent,'nested route highlights its true visible parent');
 }
 assert.equal(navModule.guildPrimarySection('unknown'),null,'unrecognized routes never impersonate a tab');
@@ -62,6 +62,7 @@ function socialScreen(role){
    await act(async()=>nav().props.onChange('Hall'));
    assert.equal(renderer.root.findByType('Hall').props.initialTemplateId,undefined,'plain progression clears prior focus selection');
 
+   await act(async()=>nav().props.onChange('PvE'));assert.equal(nav().props.value,'PvE','Dedicated Raid tab opens Raid Gate');
    await act(async()=>nav().props.onChange('Activities'));
    const directory=renderer.root.findByType('GuildActivityDirectory');
    await act(async()=>directory.props.onPve());assert.equal(nav().props.value,'PvE');assert.equal(chatOpened,0,'PvE never routes to Chat');

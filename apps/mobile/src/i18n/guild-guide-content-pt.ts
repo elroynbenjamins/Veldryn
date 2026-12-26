@@ -159,7 +159,7 @@ export const guildGuidePt:GuildGuideLocaleTable = {
       ],
       [
         "Como suas contribuições contam",
-        "Combate, coleta, criação e doações válidas contam se combinarem com o projeto ativo. Quando aplicável, combate e coleta dão 20 de esforço por minuto e criação dá 5 por item. Alguns projetos limitam a 2.400 de esforço por dia e cada membro a 50% da meta em guildas com dois ou mais. Outros exigem vários participantes."
+        "Combate, coleta, criação e doações válidas contam se combinarem com o projeto ativo. Quando aplicável, combate e coleta dão 20 de esforço por minuto e criação dá 5 por item. Alguns projetos limitam a 3.500 de esforço por dia e cada membro a 50% da meta em guildas com dois ou mais. Outros exigem vários participantes."
       ],
       [
         "Recompensas pessoais e da guilda",

@@ -4567,4 +4567,7 @@ export const ID_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Kulit Bumi",
  "Thundermark":"Tanda Guntur",
  "Critical Chance":"Peluang kritis",
+ "Refresh Party Event status before trying another test action.":"Perbarui status event grup sebelum mencoba tindakan uji lainnya.",
+ "Party formation status changed. Refresh it.":"Status formasi grup berubah. Perbarui.",
+ "Could not confirm Party formation action.":"Tindakan formasi grup tidak dapat dikonfirmasi.",
 };

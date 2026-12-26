@@ -5200,4 +5200,7 @@ export const FR_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Peau de terre",
  "Thundermark":"Marque du tonnerre",
  "Critical Chance":"Chances de critique",
+ "Refresh Party Event status before trying another test action.":"Actualisez le statut de l’événement de groupe avant de tenter une autre action de test.",
+ "Party formation status changed. Refresh it.":"Le statut de la formation du groupe a changé. Actualisez-le.",
+ "Could not confirm Party formation action.":"Impossible de confirmer l’action de formation du groupe.",
 };

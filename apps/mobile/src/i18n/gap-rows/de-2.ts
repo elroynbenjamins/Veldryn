@@ -4900,4 +4900,7 @@ export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Erdhaut",
  "Thundermark":"Donnermal",
  "Critical Chance":"Kritische Chance",
+ "Refresh Party Event status before trying another test action.":"Aktualisiere den Status des Gruppenereignisses, bevor du eine weitere Testaktion versuchst.",
+ "Party formation status changed. Refresh it.":"Der Status der Gruppenaufstellung hat sich geändert. Aktualisiere ihn.",
+ "Could not confirm Party formation action.":"Die Aktion für die Gruppenaufstellung konnte nicht bestätigt werden.",
 };

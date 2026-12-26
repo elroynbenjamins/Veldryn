@@ -5048,4 +5048,7 @@ export const RU_GAP_ROWS_2:Readonly<Record<string,string>>={
  "Earthskin":"Земляная кожа",
  "Thundermark":"Метка грома",
  "Critical Chance":"Шанс крит. удара",
+ "Refresh Party Event status before trying another test action.":"Обновите состояние группового события, прежде чем выполнять другое тестовое действие.",
+ "Party formation status changed. Refresh it.":"Состояние построения группы изменилось. Обновите его.",
+ "Could not confirm Party formation action.":"Не удалось подтвердить действие с построением группы.",
 };

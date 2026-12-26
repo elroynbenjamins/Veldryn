@@ -25,6 +25,7 @@ export function RecruitmentFiltersPanel({value,onChange,hidePostType=false,party
  const advancedCount=((value.activityTags?.length??0)+(value.playstyleTags?.length??0)+(value.availabilityTags?.length??0)+(value.guildInterestTags?.length??0))+(value.language?1:0)+(value.region?1:0)+(value.maxMinCombatLevel?1:0)+(value.maxMinTotalLevel?1:0)+(value.requireOpenPartySpot?1:0);
  return <View style={s.root}>
   <View style={s.searchRow}><View style={s.search}><SearchField accessibilityLabel={st("Search recruitment")} placeholder={st("Search adverts")} placeholderTextColor={C.muted} value={value.query} onChangeText={query=>update({query})}/></View><Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={()=>setExpanded(v=>!v)} style={({pressed})=>[s.filterToggle,expanded&&s.filterToggleActive,pressed&&s.pressed]}><Text style={s.filterToggleText}>{expanded?st("Hide filters"):st("Filters")}</Text>{count>0?<View style={s.countBadge}><Text style={s.count}>{count}</Text></View>:null}</Pressable></View>
+  {partyMode&&!expanded&&count>0?<View style={s.filterHead}><Text style={[s.filterTitle,{flex:1}]}>{value.requireOpenPartySpot?display('Open spots only'):st('Filters')+' · '+count}</Text><Pressable accessibilityRole="button" onPress={()=>onChange({...EMPTY_RECRUITMENT_FILTERS,query:value.query})} style={s.clear}><Text style={s.clearText}>{st('Clear')}</Text></Pressable></View>:null}
   {expanded?<View style={s.filterBody}>
    <FilterGroup label={display("QUICK MATCH")}>{[
     ['party','LFG + LFM'],['combat','Combat parties'],['skilling','Skilling parties'],['open','Open spots only']
@@ -51,7 +52,7 @@ function FilterChip({label,selected,onPress}:{label:string;selected:boolean;onPr
 function makeStyles(C:ThemeColors){return StyleSheet.create({
  root:{gap:spacing.sm},
  searchRow:{flexDirection:'row',alignItems:'center',gap:spacing.sm},search:{flex:1,minWidth:0},
- filterToggle:{minHeight:44,paddingHorizontal:11,flexDirection:'row',alignItems:'center',gap:6,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
+ filterToggle:{minHeight:48,paddingHorizontal:11,flexDirection:'row',alignItems:'center',gap:6,borderWidth:1,borderColor:C.line,borderRadius:radii.md,backgroundColor:C.panel2},
  filterToggleActive:{borderColor:C.selectionLine,backgroundColor:C.selection},
  filterToggleText:{fontSize:11,fontWeight:'900',color:C.text},
  countBadge:{minWidth:19,height:19,paddingHorizontal:4,borderRadius:10,alignItems:'center',justifyContent:'center',backgroundColor:C.accent},

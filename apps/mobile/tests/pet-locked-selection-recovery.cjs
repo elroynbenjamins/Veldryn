@@ -42,6 +42,25 @@ async function unmount(){await act(()=>root.unmount());}
  await mount(Collections,initial);await act(()=>press('Icons').props.onPress());const starter=root.root.findByType('FlatList').props.data.find(x=>x.owned&&!x.selected);assert.ok(starter);await act(()=>press(starter.name+', Owned').props.onPress());assert.equal(button('Use profile icon').props.disabled,false);await act(()=>button('Use profile icon').props.onPress());assert.equal(changes[0].character.profileIconId,starter.id);await unmount();
  // Legacy PetBonus picker and its clear path, including stale callback after
  // feature lock, are also nonfatal. Current selected ownership is retained.
+ // The actual active picker has radio roles and exactly one selected owned choice.
+ const secondPet=real('../core/collectibles').collectibleJournal(unlocked).find(p=>p.kind==='pet'&&p.id!=='PET_001'&&!p.owned);assert.ok(secondPet);
+ const twoOwned=unlockCollectible(unlocked,secondPet.id),activeFirst=selectCollectible(twoOwned,'pet','PET_001');
+ await mount(PetBonus,activeFirst);await act(()=>button('Change Active Pet ▾').props.onPress());
+ const radios=()=>root.root.findAllByType('Pressable').filter(node=>node.props.accessibilityRole==='radio');
+ assert.equal(radios().length,2);assert.equal(radios().filter(node=>node.props.accessibilityState.selected).length,1);
+ assert.ok(radios().every(node=>node.props.disabled===false&&node.props.accessibilityState.disabled===false));
+ const unselected=radios().find(node=>!node.props.accessibilityState.selected);await act(()=>unselected.props.onPress());
+ assert.equal(changes.length,1);assert.equal(changes[0].character.selectedCosmeticPetId,secondPet.id);
+ await update(changes[0]);await act(()=>button('Change Active Pet ▾').props.onPress());
+ assert.equal(radios().filter(node=>node.props.accessibilityState.selected).length,1);
+ assert.ok(radios().find(node=>node.props.accessibilityState.selected).findAllByType('Text').some(node=>node.children.includes(secondPet.name)));
+ const staleRadio=radios().find(node=>!node.props.accessibilityState.selected).props.onPress;
+ await update({...changes[0],quests:initial.quests});assert.equal(radios().length,0);assert.match(allText(),/Pet system locked/);
+ await act(()=>staleRadio());assert.equal(changes.length,1);await unmount();
+ await mount(PetBonus,{...activeFirst,character:undefined});
+ assert.equal(button('Change Active Pet ▾').props.disabled,true);
+ assert.equal(radios().length,2);assert.ok(radios().every(node=>node.props.disabled===true&&node.props.accessibilityState.disabled===true));
+ await act(()=>radios()[0].props.onPress());assert.equal(changes.length,0);await unmount();
  const selected=selectCollectible(unlocked,'pet','PET_001');await mount(PetBonus,selected);
  await act(()=>button('Change Active Pet ▾').props.onPress());const clear=button('Clear Active Pet').props.onPress;await act(()=>clear());assert.equal(changes.length,1);assert.equal(changes[0].character.selectedCosmeticPetId,undefined);assert.deepEqual(changes[0].account.unlockedCosmeticPetIds,['PET_001']);
  const relocked={...selected,quests:initial.quests};await update(relocked);await act(()=>clear());assert.equal(changes.length,1);assert.match(allText(),/Pet system locked/);assert.equal(relocked.character.selectedCosmeticPetId,'PET_001');await unmount();

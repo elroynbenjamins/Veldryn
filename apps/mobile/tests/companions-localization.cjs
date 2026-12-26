@@ -183,13 +183,13 @@ const baseline={
     "onCommand({ type: 'companion_starter', args: { id: choice.id } })"
   ],
   "apps/mobile/src/screens/CollectionsScreen.tsx": [
-    "selectCollectible(state,row.kind,row.id)"
+    "selectCollectible(current,row.kind,row.id)"
   ],
   "apps/mobile/src/screens/PetBonusOverviewScreen.tsx": [
     "choose(row.id)",
     "choose(row.id)",
     "choose(undefined)",
-    "selectCollectible(state,'pet',id)",
+    "selectCollectible(current,'pet',id)",
     "setRegionFilter(option)",
     "setViewFilter(option)"
   ],

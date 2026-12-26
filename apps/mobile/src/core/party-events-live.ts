@@ -29,7 +29,7 @@ export interface PartyEventLoadoutRequest{eventId:string;characterId:string;load
 export interface PartyEventMember{accountId:string;name:string;activityPoints:number;specialPoints:number;loadoutSaved:boolean;selection?:PartyEventLoadoutSelection|null}
 export interface PartyEventSupplyOrder{orderId:string;stage:1|2|3;kind:'required'|'optional';preparation:string|null;itemId:string;
  category:string;tier:string;targetQuantity:number;donatedQuantity:number}
-export interface PartyEventContribution{accountId:string;role:'tank'|'damage'|'support';damage:number;healing:number;shielding:number;
+export interface PartyEventContribution{accountId:string;characterId?:string;role:'tank'|'damage'|'support';damage:number;healing:number;shielding:number;
  absorbedDamage:number;damageTaken?:number;interrupts:number}
 export interface PartyEventRewardBundleView{kind:PartyEventRewardChoice|'participation';gold:number;combatXp:number;skillXp:number;
  companionEssence:number;bondstones:number;partyRenown:number;materials:Record<string,number>}
@@ -65,6 +65,15 @@ export interface PartyEventInstance{
   /** Every tier fought, in order. */tiers?:PartyEventFinaleTier[]|null;/** The fights worth watching, as beats. */replay?:PartyFinaleReplayTier[]|null}|null;
  finaleDue:boolean;reward:PartyEventReward|null;
  /** A testers' event: outside the calendar, with small goals. */isTest?:boolean;/** How often its finale was fought again. */attempt?:number;
+}
+/** Finale names are taken only from the selected snapshot matching the recorded actor.
+ * Path encounters and historical results keep the public party member name. */
+export function partyEventReplayDisplayName(event:PartyEventInstance,accountId:string,encounter=false):string|undefined{
+ const member=event.members.find(row=>row.accountId===accountId);
+ if(!member)return undefined;
+ if(encounter||!member.selection?.name)return member.name;
+ const recorded=event.finale?.contributions?.find(row=>row.accountId===accountId);
+ return recorded?.characterId&&recorded.characterId===member.selection.characterId?member.selection.name:member.name;
 }
 /** Sent to a listed tester while the owner has testing switched on, and to nobody else. */
 export interface PartyEventTesting{until:string;goalSpeed:number;paidRunsPerWeek:number;paidRunsLeft:number;

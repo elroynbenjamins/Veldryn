@@ -1,7 +1,7 @@
 
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Animated,Easing,Image,StyleSheet,Text,View} from 'react-native';
-import {partyEventClock,partyEventFormationReplay,partyEventCanonicalClassId,partyEventReplayFormation,type PartyEventInstance,type PartyEventFormationReplay,type PartyEventFormationBeat,type PartyEventFormationEnemy,type PartyFinaleReplayTier} from '../../core/party-events-live';
+import {partyEventClock,partyEventFormationReplay,partyEventCanonicalClassId,partyEventReplayDisplayName,partyEventReplayFormation,type PartyEventInstance,type PartyEventFormationReplay,type PartyEventFormationBeat,type PartyEventFormationEnemy,type PartyFinaleReplayTier} from '../../core/party-events-live';
 import {PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY} from '../../content/party-event-content';
 import {partyEventFamilyTint,partyEventFormationEnemyArt,partySigilArt} from '../../theme/party-event-art';
 import {partyVisualCardWidthV2} from '../../content/party-visual-anchors-v2';
@@ -55,7 +55,7 @@ export function PartyEventFormationReplay({event,visible,onClose,gl,n,fights}:Pi
  const step=sequence[Math.min(at,sequence.length-1)],fight=step?fights[step.fight]:undefined,formation=step?formations[step.fight]:null,done=!!step?.end;
  const beat=formation&&step&&step.beat>=0?formation.beats[step.beat]:undefined;
  useEffect(()=>{if(!visible||!step||paused||done)return;const ms=(step.beat<0?950:step.fight===fights.length-1?760:520)*(motion?1:.6);const timer=setTimeout(()=>setAt(v=>Math.min(sequence.length-1,v+1)),ms);return()=>clearTimeout(timer)},[visible,step,paused,done,motion,sequence.length,fights.length]);
- const party=fight?.party??[],names=new Map(event.members.map(member=>[member.accountId,member.name] as const)),roles=new Map((event.finale?.contributions??[]).map(row=>[row.accountId,row.role] as const));
+ const party=fight?.party??[],names=new Map(event.members.map(member=>[member.accountId,partyEventReplayDisplayName(event,member.accountId)??member.name] as const)),roles=new Map((event.finale?.contributions??[]).map(row=>[row.accountId,row.role] as const));
  const arranged=partyEventReplayFormation(party,member=>roles.get(member.by)??dungeonCombatAvatar(partyEventCanonicalClassId(member.c))?.role);
  const rawParty=formation?.partyActorIds??[],enemies=formation?.enemies??[];
  const visual=(id:string|undefined)=>id?enemies.some(enemy=>enemy.enemyId===id)?id:party[rawParty.indexOf(id)]?.by:undefined;

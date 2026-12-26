@@ -474,7 +474,7 @@ export function startCombat(state:GameState,monsterId:string,nowMs:number,combat
      ...(projected.omitted.length?{omittedEffects:projected.omitted}:{})};
    }
   }
-  const next:GameState={...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',classPassivePolicyV3:3,gemRewardVersion:newHuntGemRewardVersionV2(),...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),...(guardCandidate?{guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1' as const}}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}};
+  const next:GameState={...state,outOfCombatSinceMs:undefined,outOfCombatRegenRemainder:undefined,character:{...state.character,activityQueuePausedReason:undefined},activity:{kind:'combat',classPassivePolicyV3:3,characterCombatXpPaceVersion:2,gemRewardVersion:newHuntGemRewardVersionV2(),...(frozenTree?{soloHuntTreeV2:frozenTree}:{}),...(guardCandidate?{guardCheckpointReviewV2:{engine:'guard-checkpoint-review-v1' as const}}:{}),targetId:monsterId,combatTacticId:normalizeCombatTactic(combatTacticId),...(huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))?{huntGoal:huntGoalSnapshot(normalizeHuntGoalId(huntGoalId))}:{}),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,classFocus:'balanced',classTrainingSnapshot:{faithBlessingId:selectedFaithBlessing(state,'combat')?.id},environment:captureActivityEnvironment(monsterId,nowMs)}};
   if(guardCandidate){const input=guardHuntReviewInputV2(next,monsterId,nowMs);createGuardEncounterV2(input,Math.min(next.character!.currentHp,input.maxHp));}
   return next;
 }
@@ -1067,7 +1067,7 @@ export function combatProjectionBuffKey(state:GameState,nowMs=Date.now()){
  return [eventCandyUtilityMultiplier(state,nowMs,'combat'),seasonalActionXpFactor(state,nowMs,'combat',1),dungeon?.buffTarget??'',dungeon?.percent??0].join(':');
 }
 function combatProjectionXpPerKill(state:GameState,runtime:ReturnType<typeof combatRuntimeDetails>,nowMs:number){
- return runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss)*(runtime.environment?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier*combatXpProjectionFactor(state,nowMs);
+ return runtime.m.xp*characterCombatXpScale(runtime.m.level,runtime.m.boss,state.activity?.characterCombatXpPaceVersion===2?2:1)*(runtime.environment?.xpMultiplier??1)*runtime.modifiers.characterXpMultiplier*combatXpProjectionFactor(state,nowMs);
 }
 function projectedCombatCycleSeconds(state:GameState,runtime:ReturnType<typeof combatRuntimeDetails>,seconds:number,nowMs:number,guard:boolean){
  // Damage-driven settlement applies candy speed to the timeline, outside
@@ -1094,7 +1094,7 @@ export function combatSustainProjection(state:GameState,monsterId:string,hours=1
  // against this target, never borrowing weather or tactics from another activity.
  if(options?.freshHunt||state.activity?.kind!=='combat'||state.activity.targetId!==monsterId){
    const soloHuntTreeV2=forecastHuntTreeV2(state,monsterId);
-   state={...state,activity:{kind:'combat',classPassivePolicyV3:3,gemRewardVersion:newHuntGemRewardVersionV2(),targetId:monsterId,combatTacticId:normalizeCombatTactic(options?.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs),...(soloHuntTreeV2?{soloHuntTreeV2}:{})}};
+   state={...state,activity:{kind:'combat',classPassivePolicyV3:3,characterCombatXpPaceVersion:2,gemRewardVersion:newHuntGemRewardVersionV2(),targetId:monsterId,combatTacticId:normalizeCombatTactic(options?.tacticId??'balanced'),sessionKills:0,sessionChampions:0,startedAtMs:nowMs,lastClaimAtMs:nowMs,environment:captureActivityEnvironment(monsterId,nowMs),...(soloHuntTreeV2?{soloHuntTreeV2}:{})}};
  }
  if(!state.character)return undefined;
  const guard=state.activity?.targetId===monsterId&&!!state.activity.guardCheckpointReviewV2;
@@ -1770,7 +1770,7 @@ function combatRewardFromSimulationV2(state:GameState,m:typeof MONSTERS[number],
   const classGain=awardCombatClassXp(state.character,sim.kills,m.xp*effect.xpMultiplier*multipliers.skillXpMultiplier*combatCandy);
   const mastery=monsterMasteryCombatBonuses(state,m.id),materialRemainders={...state.account.masteryMaterialRemainders};
   if(mastery.materialBonus)for(const item of items){if(itemDef(item.itemId).type!=='material')continue;const extra=item.quantity*mastery.materialBonus+(materialRemainders[item.itemId]??0),whole=Math.floor(extra+1e-9);item.quantity+=whole;materialRemainders[item.itemId]=Math.max(0,extra-whole);}
-  const combatXpScale=characterCombatXpScale(m.level,m.boss);
+  const combatXpScale=characterCombatXpScale(m.level,m.boss,state.activity.characterCombatXpPaceVersion===2?2:1);
   const rewardItems=settleHuntGemRewardRowsV2(items,state.activity.gemRewardVersion),championBaseXp=Math.floor(m.xp*combatXpScale*effect.xpMultiplier*multipliers.characterXpMultiplier),champion=championBonus(championBaseXp,Math.floor(m.gold*effect.goldMultiplier*multipliers.goldMultiplier),sim.championKills);
   const boostedChampions=sim.completed.filter(row=>row.candy&&row.champion).length;
   champion.xp+=Math.floor(championBonus(championBaseXp,0,boostedChampions).xp*.1+1e-9);
@@ -2066,11 +2066,11 @@ export function claimActivity(state:GameState,nowMs:number,boundaryReview?:Queue
  const current=result.state.activity;
  // The whole previously earned interval belongs to its frozen generation,
  // including recursively split meal segments. Only the next external claim
- // may use the new generation. A newly started queued hunt already freezes
+ // may use the new gem/character-XP generation. A newly started queued hunt already freezes
  // its own version in startCombat; never downgrade that reservation.
  if(source?.kind==='combat'&&current?.kind==='combat'&&cursor!==undefined&&current.lastClaimAtMs>cursor){
   const version=nextHuntGemRewardVersionV2(current.gemRewardVersion,cursor,current.lastClaimAtMs);
-  if(version!==current.gemRewardVersion)result.state={...result.state,activity:{...current,gemRewardVersion:version}};
+  if(version!==current.gemRewardVersion||current.characterCombatXpPaceVersion!==2)result.state={...result.state,activity:{...current,gemRewardVersion:version,characterCombatXpPaceVersion:2}};
  }
  if(current&&gatheringActivityKind(current.kind)&&accountExplorationProgress(result.state)&&cursor!==undefined&&current.lastClaimAtMs>cursor){
   result.state={...result.state,activity:{...current,explorationGatheringLevel:nextExplorationGatheringLevel(result.state)}};

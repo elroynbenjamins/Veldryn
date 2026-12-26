@@ -21,7 +21,7 @@ import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-compani
 import {EQUIPMENT_ITEMS_V33} from '../../../apps/mobile/src/content/equipment-items-v33';
 import {V33_EQUIPMENT_RECIPES} from '../../../apps/mobile/src/content/equipment-recipes-v33';
 import {alchemyRecipeDef} from '../../../apps/mobile/src/content/alchemy';
-import {createCharacter,effectiveStats,newGame,startGathering,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,combatSustainProjection,claimActivity,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
+import {createCharacter,effectiveStats,newGame,startGathering,startCombat,previewActivityReward,activeCombatRuntimeProjection,activeCombatHitProjection,combatSustainProjection,claimActivity,guardHuntReviewInputV2,previewGuardHuntSessionReviewV2,settleGuardHuntReviewV2,settleGuardHuntCheckpointReviewV2} from '../../../apps/mobile/src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../../../apps/mobile/src/core/regional-combat-fixtures';
 import {unlockCombatCompanion} from '../../../apps/mobile/src/core/combat-companions';
 import {setLocalEventEnabled} from '../../../apps/mobile/src/core/live-events';
@@ -1359,7 +1359,45 @@ async function lateHerbalismPaceHttp(){
  }
  console.log('PASS legacy and faster Sunscar Herbalism settle through authenticated gameplay with equal weighted effort');
 }
+async function combatXpPaceHttp(){
+ const time=Date.UTC(2026,8,10,12),id='ANCIENT_TREANT';
+ const ready=regionalCombatFixture(REGIONAL_COMBAT_FIXTURES.find(row=>row.monsterId===id)!,'prepared','WAYFINDER');
+ ready.inventory.stacks=[{itemId:'ROASTED_ROOTSTREAM_TROUT',quantity:200}];
+ const current=startCombat(ready,id,time),legacy=structuredClone(current);
+ delete legacy.activity!.characterCombatXpPaceVersion;
+ let stored=legacy,version=7,now=time+3600000,commits=0;
+ const receipts=new Map<string,{response:unknown;requestHash:string}>();
+ const handler=gameplayHandler({authenticate:async token=>token==='alice-token'?'alice':null,randomId:()=>ready.character!.id,randomRoll:()=>.25,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(['record_player_activity_server_v1','record_online_command_outcome_server_v1','guild_quest_record_contributions_v1'].includes(name))return null as T;
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(args.p_request_id as string)??null) as T;
+   if(name==='load_online_game_server_v1')return {state:structuredClone(stored),version,serverNow:now,characterId:stored.character!.id,walletGold:stored.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='commit_online_game_guild_pve_v1'){
+    assert.equal(args.p_expected_version,version);
+    const response=args.p_response as {state:GameState;version:number};stored=response.state;version=response.version;commits++;
+    receipts.set(args.p_request_id as string,{response,requestHash:args.p_request_hash as string});return response as T;
+   }
+   throw Error('unexpected RPC '+name);
+  }});
+ const claim=(key:string,expectedVersion:number,command:unknown={type:'claim'})=>handler(new Request('https://example.invalid/gameplay',{method:'POST',headers:{Authorization:'Bearer alice-token'},body:JSON.stringify({requestId:key,expectedVersion,command})}));
+ const localOld=previewActivityReward(legacy,now),localNew=previewActivityReward(current,now);
+ assert.ok(localOld.xp>localNew.xp&&localNew.kills===localOld.kills);
+ const first=await claim('xp-pace-legacy-01',7);assert.equal(first.status,200);const receipt=await first.json();
+ assert.equal(receipt.reward.xp,localOld.xp);assert.equal(receipt.reward.kills,localOld.kills);
+ assert.deepEqual(receipt.reward.classSkillXp,localOld.classSkillXp);
+ assert.equal(stored.activity!.characterCombatXpPaceVersion,2);
+ const same=await claim('xp-pace-legacy-01',7);assert.deepEqual(await same.json(),receipt);assert.equal(commits,1);
+ now+=3600000;
+ const nextLocal=previewActivityReward(stored,now);
+ const second=await claim('xp-pace-current-01',8);assert.equal(second.status,200);
+ const nextReceipt=await second.json();assert.equal(nextReceipt.reward.xp,nextLocal.xp);assert.equal(nextReceipt.reward.kills,nextLocal.kills);
+ assert.equal(stored.activity!.characterCombatXpPaceVersion,2);assert.equal(commits,2);
+ const forged=await claim('xp-pace-forged-01',9,{type:'claim',args:{characterCombatXpPaceVersion:1}});
+ assert.equal(forged.status,400);assert.equal(commits,2);
+ console.log('PASS authenticated old earned character XP interval, new rate, canonical receipt replay and client parity');
+}
 async function main(){
+ await combatXpPaceHttp();
  await lateHerbalismPaceHttp();
  verifiedGameplaySkillSelection();
  await levelledSkillReadback();

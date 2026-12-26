@@ -49277,8 +49277,14 @@ function professionActionPace(state, recipe2, mode) {
 }
 
 // ../apps/mobile/src/core/combat-progression-pacing.ts
-function characterCombatXpScale(enemyLevel, boss2 = false) {
+function characterCombatXpScale(enemyLevel, boss2 = false, version = 2) {
   if (boss2) return 1;
+  if (version === 2) {
+    if (enemyLevel === 25) return 0.48;
+    if (enemyLevel >= 10 && enemyLevel < 25) return 0.37;
+    if (enemyLevel >= 7 && enemyLevel < 10) return 0.46;
+    if (enemyLevel >= 4 && enemyLevel < 7) return 0.52;
+  }
   if (enemyLevel >= 10) return 0.6;
   if (enemyLevel >= 7) return 0.75;
   if (enemyLevel >= 4) return 0.85;
@@ -64967,7 +64973,7 @@ function startCombat(state, monsterId, nowMs, combatTacticId = "balanced", huntG
       };
     }
   }
-  const next = { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", classPassivePolicyV3: 3, gemRewardVersion: newHuntGemRewardVersionV2(), ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, ...guardCandidate ? { guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1" } } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
+  const next = { ...state, outOfCombatSinceMs: void 0, outOfCombatRegenRemainder: void 0, character: { ...state.character, activityQueuePausedReason: void 0 }, activity: { kind: "combat", classPassivePolicyV3: 3, characterCombatXpPaceVersion: 2, gemRewardVersion: newHuntGemRewardVersionV2(), ...frozenTree ? { soloHuntTreeV2: frozenTree } : {}, ...guardCandidate ? { guardCheckpointReviewV2: { engine: "guard-checkpoint-review-v1" } } : {}, targetId: monsterId, combatTacticId: normalizeCombatTactic(combatTacticId), ...huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) ? { huntGoal: huntGoalSnapshot(normalizeHuntGoalId(huntGoalId)) } : {}, sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, classFocus: "balanced", classTrainingSnapshot: { faithBlessingId: selectedFaithBlessing(state, "combat")?.id }, environment: captureActivityEnvironment(monsterId, nowMs) } };
   if (guardCandidate) {
     const input = guardHuntReviewInputV2(next, monsterId, nowMs);
     createGuardEncounterV2(input, Math.min(next.character.currentHp, input.maxHp));
@@ -65488,7 +65494,7 @@ function combatXpProjectionFactor(state, nowMs = Date.now()) {
   return currentActionXpFactor(state, nowMs, "combat");
 }
 function combatProjectionXpPerKill(state, runtime, nowMs) {
-  return runtime.m.xp * characterCombatXpScale(runtime.m.level, runtime.m.boss) * (runtime.environment?.xpMultiplier ?? 1) * runtime.modifiers.characterXpMultiplier * combatXpProjectionFactor(state, nowMs);
+  return runtime.m.xp * characterCombatXpScale(runtime.m.level, runtime.m.boss, state.activity?.characterCombatXpPaceVersion === 2 ? 2 : 1) * (runtime.environment?.xpMultiplier ?? 1) * runtime.modifiers.characterXpMultiplier * combatXpProjectionFactor(state, nowMs);
 }
 function projectedCombatCycleSeconds(state, runtime, seconds, nowMs, guard2) {
   if (guard2 || !runtime.huntOptions) return seconds;
@@ -65508,7 +65514,7 @@ function combatSustainProjection(state, monsterId, hours = 1, options) {
   const nowMs = options?.nowMs ?? Date.now();
   if (options?.freshHunt || state.activity?.kind !== "combat" || state.activity.targetId !== monsterId) {
     const soloHuntTreeV2 = forecastHuntTreeV2(state, monsterId);
-    state = { ...state, activity: { kind: "combat", classPassivePolicyV3: 3, gemRewardVersion: newHuntGemRewardVersionV2(), targetId: monsterId, combatTacticId: normalizeCombatTactic(options?.tacticId ?? "balanced"), sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(monsterId, nowMs), ...soloHuntTreeV2 ? { soloHuntTreeV2 } : {} } };
+    state = { ...state, activity: { kind: "combat", classPassivePolicyV3: 3, characterCombatXpPaceVersion: 2, gemRewardVersion: newHuntGemRewardVersionV2(), targetId: monsterId, combatTacticId: normalizeCombatTactic(options?.tacticId ?? "balanced"), sessionKills: 0, sessionChampions: 0, startedAtMs: nowMs, lastClaimAtMs: nowMs, environment: captureActivityEnvironment(monsterId, nowMs), ...soloHuntTreeV2 ? { soloHuntTreeV2 } : {} } };
   }
   if (!state.character) return void 0;
   const guard2 = state.activity?.targetId === monsterId && !!state.activity.guardCheckpointReviewV2;
@@ -66105,7 +66111,7 @@ function combatRewardFromSimulationV2(state, m, sim, elapsed) {
     item.quantity += whole;
     materialRemainders[item.itemId] = Math.max(0, extra - whole);
   }
-  const combatXpScale = characterCombatXpScale(m.level, m.boss);
+  const combatXpScale = characterCombatXpScale(m.level, m.boss, state.activity.characterCombatXpPaceVersion === 2 ? 2 : 1);
   const rewardItems = settleHuntGemRewardRowsV2(items, state.activity.gemRewardVersion), championBaseXp = Math.floor(m.xp * combatXpScale * effect2.xpMultiplier * multipliers.characterXpMultiplier), champion = championBonus(championBaseXp, Math.floor(m.gold * effect2.goldMultiplier * multipliers.goldMultiplier), sim.championKills);
   const boostedChampions = sim.completed.filter((row) => row.candy && row.champion).length;
   champion.xp += Math.floor(championBonus(championBaseXp, 0, boostedChampions).xp * 0.1 + 1e-9);
@@ -66395,7 +66401,7 @@ function claimActivity(state, nowMs, boundaryReview, rateReview, soloTree, talen
   const current = result.state.activity;
   if (source?.kind === "combat" && current?.kind === "combat" && cursor !== void 0 && current.lastClaimAtMs > cursor) {
     const version = nextHuntGemRewardVersionV2(current.gemRewardVersion, cursor, current.lastClaimAtMs);
-    if (version !== current.gemRewardVersion) result.state = { ...result.state, activity: { ...current, gemRewardVersion: version } };
+    if (version !== current.gemRewardVersion || current.characterCombatXpPaceVersion !== 2) result.state = { ...result.state, activity: { ...current, gemRewardVersion: version, characterCombatXpPaceVersion: 2 } };
   }
   if (current && gatheringActivityKind(current.kind) && accountExplorationProgress(result.state) && cursor !== void 0 && current.lastClaimAtMs > cursor) {
     result.state = { ...result.state, activity: { ...current, explorationGatheringLevel: nextExplorationGatheringLevel(result.state) } };

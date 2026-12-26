@@ -63,7 +63,7 @@ function simulateTo25(classId:ClassId){
   // Scouting is a separate, account-wide timer; the hunter only counts productive combat hours.
   state.exploredRouteIds=['SCOUT_IRONWOOD','SCOUT_OLD_MINES','SCOUT_KINGS_ROAD'];
   const starter=tierPreparationRecipes(classId,1),regional=tierPreparationRecipes(classId,2);
-  const completed=new Set<string>();
+  const completed=new Set<string>(), byTarget:Record<string,number>={};
   while(state.character.level<25 && elapsed<360*3600){
     if(state.inventory.stacks.some((stack:any)=>itemDef(stack.itemId).type==='material'))state=depositAllMaterials(state);
     for(const recipe of [...starter,...(state.character.level>=15?regional:[])]){
@@ -88,9 +88,9 @@ function simulateTo25(classId:ClassId){
     const ranking=JSON.stringify([state.character.level,state.character.equipment,available.map(monster=>monster.id)]);
     if(ranking!==ranked){ranked=ranking;target=available.map(monster=>{const located=travelToRegion(stopActivity(state),WORLD_ZONES.find(zone=>zone.name===monster.zone)!.id,now).state;return {monster,xp:previewActivityReward(startCombat(located,monster.id,now),now+step*1000).xp};}).sort((a,b)=>b.xp-a.xp)[0].monster;}
     if(!state.activity || state.activity.targetId!==target.id){state=stopActivity(state);state=travelToRegion(state,WORLD_ZONES.find(zone=>zone.name===target.zone)!.id,now).state;state=startCombat(state,target.id,now);}
-    now+=step*1000;elapsed+=step;state=claimActivity(state,now).state;
+    byTarget[target.id]=(byTarget[target.id]??0)+step/3600;now+=step*1000;elapsed+=step;state=claimActivity(state,now).state;
   }
-  return {hours:elapsed/3600,level:state.character.level,power:effectiveStats(state).power,regionalPrepared};
+  return {hours:elapsed/3600,level:state.character.level,power:effectiveStats(state).power,regionalPrepared,byTarget};
 }
 
 ok(CLASSES.length===9,'V1 must expose 9 classes');
@@ -107,7 +107,7 @@ ok(spread<=V1_BALANCE_TARGETS.targetClassKillSpeedSpreadPct+10,`Starter class ki
 const sims=CLASSES.map(c=>({classId:c.id,...simulateTo25(c.id)}));
 for(const s of sims)ok(s.level>=25,`${s.classId} failed to reach level 25`);
 const minHours=Math.min(...sims.map(s=>s.hours)),maxHours=Math.max(...sims.map(s=>s.hours));
-ok(maxHours<=V1_BALANCE_TARGETS.targetLevel25ProductiveCombatHours.max+30,`Combat leveling too slow: ${maxHours.toFixed(1)}h`);
+ok(maxHours<=V1_BALANCE_TARGETS.targetLevel25ProductiveCombatHours.max,`Combat leveling too slow: ${maxHours.toFixed(1)}h`);
 
 const profiles=[
  {name:'New / Inefficient',offline:7.5,active:.35,eff:.68},

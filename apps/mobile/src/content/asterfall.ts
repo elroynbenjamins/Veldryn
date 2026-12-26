@@ -5,7 +5,7 @@ export const ASTERFALL_LEVEL_BANDS=[
   {id:'KINGS_ROAD',name:"King's Road",minLevel:20,maxLevel:25,goal:'Prepare food, equipment and Oathglass readiness for Fallen Knight.'},
 ];
 export const V1_BALANCE_TARGETS={
-  targetLevel25ProductiveCombatHours:{min:175,max:288},
+  targetLevel25ProductiveCombatHours:{min:90,max:120},
   targetAsterfallNormalDays:{min:12,max:16},
   targetAsterfallCasualDays:{min:15,max:23},
   targetAsterfallActiveDays:{min:7,max:12},
@@ -18,5 +18,5 @@ export const V1_BALANCE_TARGETS={
   principle:'Level 25 is necessary but not sufficient. Food, gear and relevant skilling create soft preparation gates.'
 };
 export const ASTERFALL_PRODUCTIVE_HOUR_BUDGET={
-  combat:252,mining:64.8,smithing:57.6,fishing:50.4,cooking:36,woodcutting:21.6,questManual:6,gearReadiness:43.2,total:531.6
+  combat:105,mining:64.8,smithing:57.6,fishing:50.4,cooking:36,woodcutting:21.6,questManual:6,gearReadiness:43.2,total:384.6
 };

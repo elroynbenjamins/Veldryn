@@ -215,6 +215,8 @@ export function normalizeSave(input:any):GameState{
     activity.herbalismPaceVersion=activity.kind==='herbalism'&&activity.herbalismPaceVersion===2?2:undefined;
     if(activity.kind==='combat'&&activity.gemRewardVersion!==undefined&&activity.gemRewardVersion!==1&&activity.gemRewardVersion!==2)throw Error('Invalid gem reward version.');
     if(activity.kind!=='combat')activity.gemRewardVersion=undefined;
+    if(activity.kind==='combat'&&activity.characterCombatXpPaceVersion!==undefined&&activity.characterCombatXpPaceVersion!==2)throw Error('Invalid character combat XP pace version.');
+    if(activity.kind!=='combat')activity.characterCombatXpPaceVersion=undefined;
     activity.nativeSoloSupportCheckpointV2=activity.kind==='combat'?normalizeNativeSoloSupportCheckpointV2(activity.nativeSoloSupportCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.nativeSustenanceCheckpointV2=activity.kind==='combat'?normalizeNativeSustenanceCheckpointV2(activity.nativeSustenanceCheckpointV2,activity.lastClaimAtMs):undefined;
     activity.nativeSoloDefenseCheckpointV2=activity.kind==='combat'?normalizeNativeSoloDefenseCheckpointV2(activity.nativeSoloDefenseCheckpointV2,activity.lastClaimAtMs):undefined;

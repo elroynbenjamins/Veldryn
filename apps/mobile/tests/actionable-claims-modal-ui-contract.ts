@@ -28,8 +28,8 @@ ok(priority,'Account attention priority must be explicit');
 const priorityIds=[...priority[1].matchAll(/'([^']+)'/g)].map(match=>match[1]);
 ok(priorityIds.join('|')==='Activity|NewUnlocks|AdventurersJournal|Quests|DailySupplies|Companions|Party|Friends|Guild',
  'A genuine ready character slot leads the Account attention rail; all other established priority and the exclusion of Events stay unchanged');
-ok(!priorityIds.includes('Events')&&account.includes("attentionDestinations=attentionPriority.filter(id=>!!attentionLabel(id))")&&account.includes("attentionDestinations.slice(0,3)"),
- 'Only actionable attention labels enter the Account rail and Event rewards do not occupy a priority slot');
+ok(!priorityIds.includes('Events')&&account.includes("attentionDestinations=attentionPriority.filter(id=>visibleDestination(id)&&!!attentionLabel(id))")&&account.includes("attentionDestinations.includes('Activity')"),
+ 'Only actual ready character attention receives a direct priority action; other attention remains on its destination, never Event rewards');
 const attentionLabel=account.slice(account.indexOf('const attentionLabel='),account.indexOf('const attention='));
 const attentionBadge=account.slice(account.indexOf('const attention='),account.indexOf('const attentionPriority:'));
 const attentionTotal=account.slice(account.indexOf('const attentionTotal='),account.indexOf('return <ScrollView'));

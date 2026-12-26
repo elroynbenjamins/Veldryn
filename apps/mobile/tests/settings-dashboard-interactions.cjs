@@ -37,7 +37,7 @@ const {MusicSettingsPanel}=load('components/MusicSettingsPanel.tsx',{...basic,'.
 const mocks={...basic,
  '../i18n/social':{socialLabel:text},'../i18n/content-text':{contentText:text,useContentText:()=>key=>key},'../i18n/gameplay':{useGameplayText:()=>({gt:copy})},
  '@react-native-async-storage/async-storage':{default:{}},'../storage/haptics':hapticStore,'../storage/audio':audioStore,
- '../components/SettingsDashboard':{SettingsDashboard},'../components/MusicSettingsPanel':{MusicSettingsPanel},'../components/SettingToggle':{SettingToggle},
+ '../components/SettingsDashboard':{SettingsDashboard},'../components/AccountLayoutPreference':{AccountLayoutPreference:mock('AccountLayoutPreference')},'../components/MusicSettingsPanel':{MusicSettingsPanel},'../components/SettingToggle':{SettingToggle},
  '../components/GameModalSurface':{GameModalHeader:mock('GameModalHeader'),GameModalSurface:props=>props.visible?React.createElement('GameModalSurface',props,props.children):null},
  '../core/world-chat-visibility':{defaultVisibleWorldChatIndex:id=>(id??1)-1},'../storage/combat-effect-preferences-v2':{useCombatEffectQualityV2:()=> 'standard',setCombatEffectQualityV2:()=>{}},
  '../components/GameButton':{GameButton:mock('GameButton')},'../components/ConfirmModal':{ConfirmModal:props=>props.visible?React.createElement('ConfirmModal',props):null},
@@ -87,7 +87,7 @@ async function render(props={}){let r;await act(async()=>{r=create(React.createE
  assert.equal(patches.length,1,'restore defaults requires deliberate confirmation');
  await act(async()=>r.root.findByType('ConfirmModal').props.onCancel());
  await press(r,'settings-back');assert.ok(byID(r,'settings-category-gameplay'));
- await press(r,'settings-category-display');assert.ok(r.root.findAllByType('Pressable').some(n=>n.props.accessibilityLabel==='Reduced motion'));assert.equal(r.root.findAllByProps({testID:'settings-language-en'}).length,0,'language is no longer hidden in Display');
+ await press(r,'settings-category-display');assert.equal(r.root.findAllByType('AccountLayoutPreference').length,1,'Account layout preference is directly present in Display');assert.ok(r.root.findAllByType('Pressable').some(n=>n.props.accessibilityLabel==='Reduced motion'));assert.equal(r.root.findAllByProps({testID:'settings-language-en'}).length,0,'language is no longer hidden in Display');
  await press(r,'settings-back');await press(r,'settings-category-language');
  assert.equal(r.root.findAllByType('Pressable').filter(n=>n.props.accessibilityRole==='radio').length,11,'all eleven languages reachable');
  await press(r,'settings-language-nl');assert.equal(patches.at(-1).language,'nl');assert.equal(patches.at(-1).defaultWorldChat,undefined,'interface language does not alter chat');

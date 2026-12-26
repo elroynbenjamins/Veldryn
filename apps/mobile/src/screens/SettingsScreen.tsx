@@ -8,6 +8,7 @@ import {recentScreenText} from '../i18n/recent-screens';
 import {useHapticsPreference} from '../storage/haptics';
 import {useAudioPreferences,toggleAudioMute} from '../storage/audio';
 import {SettingsDashboard} from '../components/SettingsDashboard';
+import {AccountLayoutPreference} from '../components/AccountLayoutPreference';
 import {settingsDashboardText} from '../i18n/settings-dashboard';
 import {GameModalHeader,GameModalSurface} from '../components/GameModalSurface';
 import {MusicSettingsPanel} from '../components/MusicSettingsPanel';
@@ -261,6 +262,7 @@ export function SettingsScreen({remembranceArchive,state,onLanguage,onReset,onCh
     {section==='sound'&&<MusicSettingsPanel language={language} textScale={state.settings.textScale}/>}
     {section==='display'&&<>
     <SettingsGroup title={a("Interface theme")}><View style={s.themeList}>{(['obsidian','onyx','ember','ivory'] as const).map(id=><ThemeChoice key={id} id={id} selected={(uiThemeId??state.settings.uiTheme??'obsidian')===id} onPress={()=>onUiThemeChange?onUiThemeChange(id):update({uiTheme:id})}/>)}</View></SettingsGroup>
+    <SettingsGroup><AccountLayoutPreference/></SettingsGroup>
     <SettingsGroup title={a("Number display")}>
       <View style={s.choices}>{(['abbreviated','exact'] as const).map(mode=><SettingChip key={mode} label={mode==='abbreviated'?a("Abbreviated · 1.2K"):a("Exact · 1,200")} selected={state.settings.numberMode===mode} onPress={()=>update({numberMode:mode})}/>)}</View>
     </SettingsGroup>

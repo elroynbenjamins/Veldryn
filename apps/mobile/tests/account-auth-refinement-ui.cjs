@@ -130,10 +130,10 @@ assert.ok(account.includes("classEmblemIconArtwork[character.classId]")&&account
 assert.ok(account.includes("accountStatus==='pending'")&&account.includes("accountStatus==='guest'"),'Guest and incomplete secure-account states are distinguished');
 assert.ok(account.includes("onPress={()=>onNavigate('Settings')}"),'Account security action opens existing account settings');
 assert.ok(account.includes("items:['Dungeon','Home','AdventurersJournal','Quests','Events']")&&account.includes("items:['Bestiary','ResourceCodex','ClassCodex','SkillGuide','Store']"),'Adventure and Knowledge modules retain real routes');
-assert.ok(account.includes("accessibilityLabel={t(language,'more.settings')} onPress={()=>onNavigate('Settings')}")&&account.includes('s.settingsShortcut'),'Settings remains a dedicated accessible account shortcut');
+assert.ok(account.includes("accessibilityLabel={t(language,'more.settings')} onPress={()=>onNavigate('Settings')}")&&account.includes('s.accountShortcut'),'Settings remains a dedicated accessible account shortcut');
 assert.ok(account.includes("case 'Dungeon':return {title:a('Dungeons')"),'Dedicated Dungeon destination remains available in Account');
 assert.ok(account.includes('accessibilityState={{expanded}}')&&account.includes('expanded&&<View style={s.moduleBody}>')&&account.includes('expandedModules.has(section.id)'),'Modules collapse and expand accessibly');
-assert.ok(account.includes('lockedDestinations')&&account.includes('attentionPriority')&&account.includes('attentionDestinations.slice(0,3)'),'Unlock gating and attention rail remain intact');
+assert.ok(account.includes('lockedDestinations')&&account.includes('attentionPriority')&&account.includes("attentionDestinations.includes('Activity')"),'Unlock gating and attention rail remain intact');
 assert.ok(account.includes('DiscordButton')&&account.includes('RateAppCard'),'Discord and Rate VELDRYN are preserved');
 assert.ok(app.includes('accountLinkStep(auth.session.user)')&&app.includes('character={state.character}'),'Account status and hero derive from live state');
 assert.ok(welcome.includes("backgroundColor:'rgba(7,15,28,.64)'"),'Backdrop protects text legibility on scenic art');
@@ -153,8 +153,8 @@ assert.equal(new Set(destinations).size,destinations.length,'No duplicate destin
 assert.ok(!destinations.includes('Arena')&&!destinations.includes('WorldMilestones'),'Hidden features remain absent');
 assert.ok(account.includes("new Set<AccountModuleId>(['adventure'])")&&account.includes('rememberedModules=next')&&account.includes('useState(rememberedModules)'),'First entry opens Adventure and navigation preserves expanded modules');
 assert.ok(account.includes('section.items.filter(visibleDestination)')&&account.includes('const pending=items.filter(id=>!!attentionLabel(id)).length'),'Counts derive from accessible destinations');
-assert.ok(account.includes('testID="account-unlocks-ahead"')&&account.includes('lockedItems.map(id=>'),'Every upcoming unlock remains discoverable');
+assert.ok(!account.includes('account-unlocks-ahead')&&account.includes('section.items.filter(visibleDestination)')&&account.includes('if(!items.length)return null'),'Locked navigation and empty sections remain hidden until account progression unlocks them');
 assert.ok(account.includes('onPress={onOpenGuildProjects}')&&account.includes('onPress={()=>onNavigate(id)}'),'Existing reward and destination routes preserved');
 
 assert.ok(account.includes('tintOverride={tint}')&&account.includes('borderLeftColor:tint'),'Module icon and accent agree with the gameplay palette');
-assert.ok(account.includes('modulePressed:{opacity:.72}')&&account.includes('flexBasis:\'100%\',minHeight:44'),'Attention rows do not shift on press and remain full-width');
+assert.ok(account.includes('modulePressed:{opacity:.72}')&&account.includes('readyAction:{minHeight:48'),'Character readiness stays a full-width direct touch target without press shift');

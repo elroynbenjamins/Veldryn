@@ -36,14 +36,14 @@ ok(!home.includes('<CharacterPortrait')&&!home.includes('<StatBar'),'Home must n
 ok(home.includes('guideTop:')&&home.includes('a("NEXT STEP")')&&home.includes("borderLeftColor:C.info")&&home.includes('onPress={dismissGuide}')&&home.includes('onNavigate(guide.destination,guide.zoneId)'),'Home Next Step retains a clear recommendation, direct navigation and optional dismissal');
 
 const account=read('src/screens/MoreScreen.tsx');
-ok(account.includes('moduleRow:{minHeight:48')&&account.includes('moduleHeader:{minHeight:62')&&!account.includes('quickAccess.map'),'Account modules use compact single-column rows without duplicate shortcuts');
+ok(account.includes('moduleRow:{minHeight:48')&&account.includes('moduleHeader:{minHeight:48')&&!account.includes('quickAccess.map'),'Account modules use compact single-column rows without duplicate shortcuts');
 ok(account.includes('accessibilityHint={meta.description}')&&account.includes('<Text style={s.moduleRowTitle}>{meta.title}</Text>'),'Account module rows wrap titles and retain accessible descriptions');
-ok(account.includes('header:{minHeight:52')&&account.includes('heading:{...typography.hero'),'Account hub must retain a compact header and clear title');
-ok(account.includes('attentionPriority')&&account.includes('attentionDestinations.slice(0,3)'),'Account must surface at most three immediate attention destinations before the full navigation grid');
+ok(account.includes('header:{minHeight:44')&&account.includes('heading:{...typography.hero'),'Account hub must retain a compact header and clear title');
+ok(account.includes('attentionPriority')&&account.includes("attentionDestinations.includes('Activity')")&&account.includes('account-character-slot-ready'),'Account shows the actual ready character action and retains other attention badges on the navigation destinations');
 ok(account.includes('const pending=items.filter(id=>!!attentionLabel(id)).length')&&account.includes('{attention(id)}')&&account.includes('pending>0?<AttentionCount'),'Collapsed modules surface pending destinations and expanded rows retain notification badges');
 ok(account.includes("const customAccountIcons:")&&account.includes("Activity:'roster'")&&account.includes("Profile:'identity'")&&account.includes("MasteryHall:'mastery'")&&account.includes("ResourceCodex:'codex'")&&account.includes("<MoreIcon id={id}")&&!account.includes("if(id==='Achievements')return 'Quests'"),'Account identity and prestige destinations must have distinct meaningful dedicated icons without exposing unfinished Achievements');
 ok(!account.includes("items:['Home','Progression','Quests','Skills'"),'Account must not duplicate the persistent Skills bottom-navigation destination');
-ok(account.includes("singleColumn=width<350||fontScale>=1.25")&&account.includes('attentionQuickWide'),'Account hub and attention rail must preserve narrow-phone / large-text responsiveness');
+ok(account.includes("singleColumn=width<350||fontScale>=1.25")&&account.includes('accountLayoutPresentation')&&account.includes('utilityHalf'),'Account hub and shortcuts preserve narrow-phone / large-text responsiveness');
 
 const craftingProfessionBrowser=read('src/components/CraftingRecipeBrowser.tsx');
 

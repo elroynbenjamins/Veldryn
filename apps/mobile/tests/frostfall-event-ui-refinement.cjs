@@ -14,7 +14,7 @@ assert.ok(hearth.includes('winterHearthMarketSource(sceneStage)')&&hearth.includ
 assert.ok(hearth.includes("winterHearthQuickDonation(track,'preset',maxFor(first))")&&hearth.includes("title={gl('Confirm donation')}"));
 assert.ok(!hearth.includes('8 Moss Fiber')&&hearth.includes('recipe.inputs.map')&&hearth.includes('winterHearthValidQuantity'));
 assert.ok(dungeon.includes('!budgetUnknown')&&dungeon.includes('event.endurance.maxNormalRooms/7'));
-assert.ok(dungeon.includes('const practiceOnly=event.prelaunchPractice===true||event.rewardedClearsRemaining===0;')&&dungeon.includes("practiceOnly?st('Practice — no rewards')")&&dungeon.includes("practiceOnly?st('Practice only')"),'practice-only dungeon cards must not advertise paid currency');
+assert.ok(dungeon.includes('const practiceOnly=event.prelaunchPractice===true||event.rewardedClearsRemaining===0;')&&dungeon.includes("event.prelaunchPractice?st('Practice — no rewards')")&&dungeon.includes("eventLimitText(language,'Practice only · no currency payout')")&&dungeon.includes("eventLimitText(language,'Normal reward: {amount} {currency}'"),'practice-only dungeon cards distinguish normal reward from actual zero payout');
 assert.ok(teaser.includes('tile.id===selected&&tile.unlocked'));
 assert.ok(guild.includes('winterHearthAvailable&&eventGuildId')&&app.includes('initialWinterHearth={guildInitialWinterHearth}'));
 assert.ok(ambient.includes('useNativeDriver:true')&&ambient.includes('pointerEvents="none"')&&ambient.includes('loop?.stop()')&&ambient.includes('reduceMotion'));

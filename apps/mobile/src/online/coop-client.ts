@@ -87,7 +87,7 @@ async function publicProfilePower(accountId:string):Promise<{combatPower:number}
  return payload as {combatPower:number}|null;
 }
 export const coopClient={
- entry:()=>request<CoopEntryData>('/coop/entry'),
+ entry:(expectedAccountId?:string)=>request<CoopEntryData>('/coop/entry','GET',undefined,expectedAccountId),
  socialEchoes:(minLevel:number)=>request<SocialEchoCandidate[]>(`/coop/echo-allies?minLevel=${encodeURIComponent(String(minLevel))}`),
  dungeonMarksShop:()=>request<DungeonMarksShopSnapshot>('/coop/shop'),
  dungeonWeeklyQuest:()=>request<DungeonWeeklyQuestSnapshot>('/coop/weekly-quest'),

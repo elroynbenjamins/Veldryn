@@ -1,6 +1,10 @@
 /** English source text to translation, read after gap-rows/tr.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const TR_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Merkez",
+ "No Guild Skill points remaining.":"Lonca beceri puanı kalmadı.",
+ "Choose a Guild activity to learn more.":"Daha fazla bilgi için bir lonca etkinliği seç.",
+ "Use Members to return here.":"Buraya dönmek için Üyeler bölümünü kullan.",
  "A tonic is already prepared for this dungeon.":"Bu zindan için zaten bir tonik hazırlandı.",
  "Accept this contract first.":"Önce bu sözleşmeyi kabul et.",
  "Active Supporter is required.":"Etkin Destekçi üyeliği gerekli.",

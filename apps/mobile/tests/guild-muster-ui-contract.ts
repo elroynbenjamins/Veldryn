@@ -20,7 +20,7 @@ const activityCore=read('src/core/guild-activity.ts');
 ok(screen.includes("'Activities'"),'Consolidated online Guild sections must include Activities');
 ok(screen.includes("onlineSection==='Activities'?<View")&&screen.includes('<OnlineGuildMusterPanel onOpenRaid='),'Guild Muster must remain reachable inside the Activities destination');
 ok(screen.includes('title={st("Muster & Rally")}')&&screen.includes("copy={guildTutorialText(language,'Track your daily effort and weekly Guild Rally progress.')}")&&localeResolver.includes('localizedGuildDetailedGuide'),'Activities must retain the translated Muster heading and expanded localized help');
-ok(screen.includes('<GuildMemberIdentity onRoster=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('board={onlineBoard}'),'Guild Home must keep member identity and Notice Board together');
+ok(screen.includes('<GuildIdentityHeader guildId=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('board={onlineBoard}'),'Guild Home must keep member identity and Notice Board together');
 
 ok(!homeActions.includes('Open Muster')&&!homeActions.includes('DAILY GUILD PARTICIPATION'),'Guild Home must not render a second oversized Muster promotion');
 ok(hallSummary.includes('onPress={readyCount>0?onOpenShop:onOpenMuster}')&&screen.includes('<GuildHallSummary compact onOpenMuster={onNavigateMuster}'),'Primary Guild Hall summary Muster shortcut must remain functional');

@@ -1,6 +1,10 @@
 /** English source text to translation, read after gap-rows/it.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const IT_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Hub":"Centro",
+ "No Guild Skill points remaining.":"Non restano punti abilità di gilda.",
+ "Choose a Guild activity to learn more.":"Scegli un’attività di gilda per saperne di più.",
+ "Use Members to return here.":"Usa Membri per tornare qui.",
  "A tonic is already prepared for this dungeon.":"Un tonico è già preparato per questo dungeon.",
  "Accept this contract first.":"Prima accetta questo contratto.",
  "Active Supporter is required.":"Serve un abbonamento Sostenitore attivo.",

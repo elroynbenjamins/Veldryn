@@ -1,6 +1,9 @@
 /** English source text to Simplified Chinese. A key may be a template: see ../gap-patterns.ts.
  * Machine-drafted; not reviewed by a native speaker. */
 export const ZH_ROWS_6:Readonly<Record<string,string>>={
+ "Hub":"主页",
+ "Choose a Guild activity to learn more.":"选择一个公会活动以了解更多信息。",
+ "Use Members to return here.":"通过「成员」返回此处。",
  "{points} Muster points today":"今日{points}点集结点数",
  "Earn a Rally Mark today":"今日获取一枚动员印记",
  "{points} of {threshold} Muster points · combat, gathering and crafting all count":"{points}/{threshold}点集结点数 · 战斗、采集和制作均可计入",

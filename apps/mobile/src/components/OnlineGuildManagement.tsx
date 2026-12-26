@@ -37,7 +37,7 @@ function joinedGuildLabel(value:string,language:Language){
  return Number.isFinite(date.getTime())?textD(language,'JOINED {date}',{date:date.toLocaleDateString(language==='en'?undefined:language,{year:'numeric',month:'short',day:'numeric'}).toLocaleUpperCase(language)}):textD(language,'JOIN DATE UNAVAILABLE');
 }
 
-export function OnlineGuildManagement({onApplicationsChanged,initialView='Members'}:{onApplicationsChanged?:()=>void;initialView?:'Members'|'Requests'|'Safety'}={}){
+export function OnlineGuildManagement({onApplicationsChanged,initialView='Members',compactNavigation=false}:{onApplicationsChanged?:()=>void;initialView?:'Members'|'Requests'|'Safety';compactNavigation?:boolean}={}){
  const st=useSocialText(),guildUi=useGuildFlowUiText();
  const language=useGameLanguage(),t=(source:string,params?:Record<string,string|number>)=>textD(language,source,params);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -135,7 +135,7 @@ export function OnlineGuildManagement({onApplicationsChanged,initialView='Member
   {busy?<LoadingState compact/>:null}
   {loadError?<ActionFeedback tone="error" message={loadError}/>:null}
   <Panel>
-   <GuildIdentitySummary compact name={guild.name} tag={guild.tag} tagColorId={guild.tag_color_id} level={guild.level} memberCount={members.length} memberCap={guild.member_cap} backgroundId={guild.background_id} bannerId={guild.banner_id} frameId={guild.profile_frame_id} nameColorId={guild.name_color_id} nameplateId={guild.nameplate_id} motto={guild.motto}/>
+   {!compactNavigation?<GuildIdentitySummary compact name={guild.name} tag={guild.tag} tagColorId={guild.tag_color_id} level={guild.level} memberCount={members.length} memberCap={guild.member_cap} backgroundId={guild.background_id} bannerId={guild.banner_id} frameId={guild.profile_frame_id} nameColorId={guild.name_color_id} nameplateId={guild.nameplate_id} motto={guild.motto}/>:null}
    <View style={s.managementHead}><View style={s.flex}><Text style={s.managementTitle}>{st("Members")}</Text><Text style={s.subCompact}>{t('Guild roster and member requests')}</Text></View><View style={s.roleTag}><View style={[s.roleDot,{backgroundColor:roleColor(role)}]}/><Text style={[s.roleTagText,{color:roleColor(role)}]}>{roleLabel(role)}</Text></View></View>
    <View style={s.capacityHeader}><Text style={s.capacityCount}>{members.length} / {guild.member_cap} {st("Members")}</Text><Text style={s.capacityFree}>{t('{count} spaces available',{count:Math.max(0,guild.member_cap-members.length)})}</Text></View>
    <View style={s.capacityTrack}><ProgressLineV2 label={members.length+' / '+guild.member_cap} current={members.length} max={Math.max(1,guild.member_cap)} domain="social"/></View>

@@ -3,6 +3,15 @@ const ts=require('typescript'),React=require('react'),{act,create}=require('reac
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 function moduleFrom(file,deps={}){const sandbox={exports:{},require:name=>deps[name]??{},setInterval,clearInterval};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,sandbox);return sandbox.exports;}
 const permissions=moduleFrom('core/social-management.ts');
+const languageModule=moduleFrom('i18n/languages.ts');
+const navText=moduleFrom('i18n/guild-navigation-ui.ts',{'./languages':languageModule});
+const navModule=moduleFrom('components/GuildNavigation.tsx',{'react-native':{StyleSheet:{create:x=>x}}});
+for(const [route,progress,parent] of [['Home',undefined,'Home'],['Hall',undefined,'Hall'],['Progress','Skills','Hall'],['Progress','Projects','Activities'],['Activities',undefined,'Activities'],['PvE',undefined,'Activities'],['Events',undefined,'Activities'],['Roster',undefined,'Roster'],['Manage',undefined,'Roster'],['Appearance',undefined,'Roster'],['Chat',undefined,'Roster']]){
+ assert.equal(navModule.guildPrimarySection(route,progress),parent,'nested route highlights its true visible parent');
+}
+assert.equal(navModule.guildPrimarySection('unknown'),null,'unrecognized routes never impersonate a tab');
+for(const language of languageModule.SUPPORTED_LANGUAGES)for(const label of ['Hub','Progression','Activities','Members','All upgrades','Do now','Your priorities','Weekly and seasonal','Leadership tools','Quick links','Guild Activities','Guild Members','Raid results','All progression','Contribution scores'])assert.ok(navText.guildNavigationText(language,label).trim(),language+' '+label+' exists');
+
 for(const role of ['member','officer','leader',null,undefined])assert.equal(permissions.canManageGuild(role),role==='leader'||role==='officer');
 for(const role of ['member','officer','leader']){
  const membership={guild_id:'mine',role},visible=card=>permissions.guildRecruitmentVisible(card,membership,'guild');
@@ -17,7 +26,8 @@ assert.equal(permissions.guildRecruitmentVisible({postType:'guild_recruiting'},n
 const mock=name=>props=>React.createElement(name,props,props.children);
 function screen(role){
  const deps={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':{ActivityIndicator:'ActivityIndicator',AppState:{addEventListener:()=>({remove:()=>{}})},Image:'Image',Modal:'Modal',View:'View',Text:'Text',ScrollView:'ScrollView',Pressable:'Pressable',StyleSheet:{create:x=>x}},'../core/social-management':permissions,'../core/game-alerts':{gameAlert:()=>{}},'../core/guild-tutorial':{GUILD_TUTORIAL_STEPS:Array.from({length:5},()=>({title:'T',body:'B',tip:'P'}))},'../core/guild-hall-guide':{guildHallSectionGuide:()=>[]},'../i18n/content-text':{contentText:(_,x)=>x??''},'../i18n/game-error-text':{gameErrorText:(_,error,fallback)=>(error instanceof Error?error.message:error)||fallback},'../i18n/screen-copy-a':{textA:(_,x)=>x},'../i18n/social':{useSocialText:()=>x=>x,socialLabel:(_,x)=>x},'../i18n/gameplay':{useGameplayText:()=>({gl:x=>x})},'../i18n/GameLanguageProvider':{useGameLanguage:()=> 'en'},'../i18n/guild-detailed-guide-locales':{localizedGuildDetailedGuide:()=>[]},'../i18n/guild-tutorial':{guildTutorialText:()=>x=>x},'../i18n/online-guild-project-ui':{useOnlineGuildProjectUiText:()=>({gp:x=>x})},'../theme/ThemeContext':{useGameTheme:()=>({})},'../theme/theme':{spacing:{md:12,sm:8,xs:4},typography:{}},'../theme/guild-remaster-art':{guildSkillArtwork:()=>null},'../online/AuthSessionProvider':{useAuthSession:()=>({session:{user:{id:'me'}}})},'../online/social':{myGuild:async()=>role?{role,account_id:'me',guild_id:'mine'}:null,guildDetails:async()=>null},'../online/guild-pve-read':{prefetchGuildPveBoard:()=>{}},'../online/guild-projects-v18':{guildChoiceVoteReminder:()=>Promise.resolve(null)},'../content/guild-skill-paths':{GUILD_SKILL_NODES:[],GUILD_MAJOR_BRANCHES:[]},'../i18n/starter-item-names':{localizedItemName:(_,x)=>x},'../core/types':{},'../core/number-format':{formatGameNumber:x=>String(x)},'../core/game':{stackItems:()=>[]},'../content/items':{itemDef:()=>({})},'../core/guild-activity':{GUILD_ACTIVITY_MILESTONE_DEFS:[],guildActivityBonuses:()=>[]},'../core/release-flags':{WINTER_HEARTH_GUILD_RELEASED:false},'../core/guild-progression-v1':{guildXpThresholdForLevelV1:()=>100},'../core/winter-hearth-2026':{}};
- for(const name of ['Panel','GameButton','GuildDiscoveryFlow','GuildMemberIdentity','GuildHomeActions','GuildNavigation','GuildBoardHero','GuildActivitySummaryPanel','ThemedNavigationIcon','SectionGuide','GuildTutorial','GuildGuideLibrary','GuildIdentitySummary','SocialIdentity','GuildHallSummary','GuildProgressPanel','BoardTabs','GuildSpecializationPaths','OnlineGuildMusterPanel','GuildQuestPanel','ResourceArtwork','WinterHearthGuildScreen','GuildEventHub'])deps['../components/'+name]={[name]:mock(name)};
+ for(const name of ['Panel','GameButton','GuildDiscoveryFlow','GuildMemberIdentity','GuildIdentityHeader','GuildFocusPanel','GuildHomeActions','GuildNavigation','GuildBoardHero','GuildActivitySummaryPanel','ThemedNavigationIcon','SectionGuide','GuildTutorial','GuildGuideLibrary','GuildIdentitySummary','SocialIdentity','GuildHallSummary','GuildProgressPanel','BoardTabs','GuildSpecializationPaths','OnlineGuildMusterPanel','GuildQuestPanel','ResourceArtwork','WinterHearthGuildScreen','GuildEventHub'])deps['../components/'+name]={[name]:mock(name)};
+ deps['../components/GuildHomeActions'].GuildActivityDirectory=mock('GuildActivityDirectory');deps['../i18n/guild-navigation-ui']={guildNavigationText:(_,value)=>value};deps['../theme/gameplay-identity-v2']={gameplayAccentV2:()=>'#3a8'};
  deps['../components/GuildErrorBoundary']={GuildErrorBoundary:mock('GuildErrorBoundary')};deps['../components/GuildWeekBoard']={GuildTodoRow:mock('GuildTodoRow')};deps['../components/StateMark']={ProgressMark:mock('ProgressMark')};deps['../components/GameModalSurface']={GameModalSurface:mock('GameModalSurface')};
  deps['../components/ThemedNavigationIcon']={ThemedIcon:mock('ThemedIcon')};
  deps['../components/GameUiV2']={ScreenTitleV2:mock('ScreenTitleV2'),SectionHeadingV2:mock('SectionHeadingV2')};
@@ -36,20 +46,48 @@ function socialScreen(role){
 }
 (async()=>{
  for(const role of ['member','officer','leader',null]){
-  let renderer,chatOpened=0,recruitmentOpened=0;await act(async()=>{renderer=create(React.createElement(screen(role),{online:true,state:{account:{},settings:{reduceMotion:false}},onChange:()=>{},onOpenChat:()=>chatOpened++,onRecruitment:()=>recruitmentOpened++,onlineManagement:React.createElement('Management'),onlineCustomize:React.createElement('Appearance')}))});
-  const homeActions=renderer.root.findAllByType('GuildHomeActions')[0];
-  const canManage=homeActions?.props.canManage,manage=homeActions?.props.onManage;
-  assert.equal(Boolean(canManage),role==='officer'||role==='leader','Customize navigation is absent for members and nonmembers');
+  let renderer,chatOpened=0,recruitmentOpened=0;await act(async()=>{renderer=create(React.createElement(screen(role),{online:true,state:{account:{},settings:{reduceMotion:false}},onChange:()=>{},onOpenChat:()=>chatOpened++,onRecruitment:()=>recruitmentOpened++,onlineManagement:React.createElement('Management'),onlineCustomize:React.createElement('Appearance'),onlineHall:React.createElement('Hall')}))});
   assert.equal(renderer.root.findAllByType('GuildDiscoveryFlow').length,role?0:1,'joined players cannot enter guild discovery');
-  if(role){await act(async()=>renderer.root.findByType('GuildNavigation').props.onChange('PvE'));assert.equal(chatOpened,0,'guild navigation does not misroute PvE to chat overlay');}
-  if(canManage&&manage){
-   await act(async()=>manage());
-   await act(async()=>renderer.root.findAllByType('GameButton').find(button=>button.props.title==='Guild recruitment').props.onPress());
-   assert.equal(recruitmentOpened,1);
-   await act(async()=>renderer.root.findAllByType('GameButton').find(button=>button.props.title==='Requests').props.onPress());
-   assert.equal(renderer.root.findByType('Management').props.initialView,'Requests','officer requests deep link retains its target');
+  const privileged=role==='officer'||role==='leader';
+  if(role){
+   const nav=()=>renderer.root.findByType('GuildNavigation');
+   assert.equal(renderer.root.findAllByType('GuildIdentityHeader').length,1,'joined guild has one persistent identity');
+   assert.equal(renderer.root.findAllByType('GuildFocusPanel').length,1,'Hub mounts real officer focus');
+   await act(async()=>renderer.root.findByType('GuildFocusPanel').props.onOpenFocus('skill','professions_gathering'));
+   assert.equal(renderer.root.findByType('GuildProgressPanel').props.initialSkillId,'professions_gathering','pinned skill opens its exact requirements');
+   await act(async()=>nav().props.onChange('Home'));
+   await act(async()=>renderer.root.findByType('GuildFocusPanel').props.onOpenFocus('construction','guild_hall_t2'));
+   assert.equal(renderer.root.findByType('Hall').props.initialTemplateId,'guild_hall_t2','pinned construction opens its exact requirements');
+   assert.equal(renderer.root.findByType('Hall').props.activeSection,'Construction');
+   await act(async()=>nav().props.onChange('Hall'));
+   assert.equal(renderer.root.findByType('Hall').props.initialTemplateId,undefined,'plain progression clears prior focus selection');
+
+   await act(async()=>nav().props.onChange('Activities'));
+   const directory=renderer.root.findByType('GuildActivityDirectory');
+   await act(async()=>directory.props.onPve());assert.equal(nav().props.value,'PvE');assert.equal(chatOpened,0,'PvE never routes to Chat');
+   await act(async()=>nav().props.onChange('Activities'));await act(async()=>renderer.root.findByType('GuildActivityDirectory').props.onProjects());
+   assert.equal(nav().props.value,'Progress');assert.equal(nav().props.progressTab,'Projects','weekly projects use the stable child route');
+   await act(async()=>nav().props.onChange('Activities'));await act(async()=>renderer.root.findByType('GuildActivityDirectory').props.onEvents());
+   assert.equal(nav().props.value,'Events');assert.equal(renderer.root.findAllByType('GuildEventHub').length,1,'Activities opens the original event hub');
+   await act(async()=>nav().props.onChange('Hall'));assert.equal(nav().props.value,'Hall');
+   await act(async()=>nav().props.onChange('Roster'));
+   assert.equal(nav().props.value,'Roster');assert.equal(renderer.root.findByType('Management').props.initialView,'Members');
+   const shortcut=title=>renderer.root.findAllByType('Pressable').find(row=>String(row.props.accessibilityLabel??'').startsWith(title));
+   assert.equal(Boolean(shortcut('Manage Guild')),privileged,'Manage navigation is absent for ordinary members');
+   assert.equal(Boolean(shortcut('Guild Appearance')),privileged,'Appearance is gated by live role');
+   await act(async()=>shortcut('Guild Chat').props.onPress());assert.equal(chatOpened,1,'Members Chat invokes real overlay callback');
+   if(privileged){
+    await act(async()=>shortcut('Guild recruitment').props.onPress());assert.equal(recruitmentOpened,1);
+    await act(async()=>shortcut('Requests').props.onPress());assert.equal(renderer.root.findByType('Management').props.initialView,'Requests','officer requests deep link retains target');
+    await act(async()=>shortcut('Manage Guild').props.onPress());
+    assert.equal(renderer.root.findAllByType('Appearance').length,0,'management overview does not mount editor prematurely');
+    await act(async()=>renderer.root.findAllByType('GameButton').find(button=>button.props.title==='Guild Appearance').props.onPress());
+    assert.equal(renderer.root.findAllByType('Appearance').length,1);
+   }
+   await act(async()=>nav().props.onChange('Roster'));
+   await act(async()=>shortcut('Membership & leadership safety').props.onPress());
+   assert.equal(renderer.root.findByType('Management').props.initialView,'Safety','all members retain safety and leave controls');
   }
-  if(canManage&&manage){await act(async()=>manage());assert.equal(renderer.root.findAllByType('Appearance').length,0,'management overview does not immediately mount the appearance editor');await act(async()=>renderer.root.findAllByType('GameButton').find(button=>button.props.title==='Guild Appearance').props.onPress());assert.equal(renderer.root.findAllByType('Appearance').length,1);}
   await act(async()=>renderer.unmount());
  }
  for(const role of ['member','officer','leader',null,'unknown']){

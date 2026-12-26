@@ -28,14 +28,24 @@ const CONSUMED_INFUSIONS=new Set([
  'VERDANT_BINDING_RESIN','IRONWOOD_BINDING_RESIN','SUNSCAR_DUNE_BINDER',
  'GLASSBOUND_BINDER','SUNFUSED_FIXATIVE','RIMEWARD_DISTILLATE','CINDERHEART_ELIXIR',
 ]);
-function eligibleOrdinaryIngredient(itemId:string){
+// The Frostmarch catalogue marks every tier-5 material Rare, including ordinary
+// processed intermediates. Allow only these verified standard processing outputs
+// for an authored EQ2 tier-5 Forge recipe. Never include rare hunts, blueprint-only
+// inlays/settings/foci/clasps, raw materials, or let this exception leak to other tiers.
+const EQ2_TIER5_ORDINARY_PROCESSED=new Set([
+ 'EQ2_FROSTFLAX_WEAVE','EQ2_FROSTIRON_FASTENING','EQ2_INSULATED_LINING',
+ 'EQ2_RIMEWOLF_LEATHER','EQ2_SALT_TEMPERED_PLATE','EQ2_WHITEPINE_PLANK',
+ 'EQ2_WINTER_OIL','FROSTIRON_INGOT',
+]);
+function eligibleOrdinaryIngredient(itemId:string,allowEq2Tier5Processed:boolean){
  if(CONSUMED_INFUSIONS.has(itemId))return false;
  const ingredient=itemDef(itemId);
- return ingredient.type==='material'&&['common','uncommon'].includes(itemRarity(ingredient));
+ return ingredient.type==='material'&&(['common','uncommon'].includes(itemRarity(ingredient))
+   ||(allowEq2Tier5Processed&&EQ2_TIER5_ORDINARY_PROCESSED.has(itemId)));
 }
 /** Refund 20% base ordinary materials, plus 2.5% for Rare or 5% Epic+
  * rolls and 2.5% at Q70+ or 5% at Q90+. Max 30%, each input rounded DOWN.
- * No rare ingredients, catalysts, gems or gold. An untracked legacy item
+ * No rare trophies, special components, catalysts, gems or gold. An untracked legacy item
  * cannot claim ingredients for a Forge receipt that it does not have. */
 export function equipmentSalvageRewards(
  itemId:string,crafted?:Pick<CraftedGearInstance,'itemId'|'rarity'|'quality'|'acquireSource'>,
@@ -43,14 +53,16 @@ export function equipmentSalvageRewards(
  const dust=equipmentSalvageReward(itemId);
  if(!dust)return [];
  if(!crafted||crafted.acquireSource!=='craft'||crafted.itemId!==itemId)return [dust];
- const recipe=v33EquipmentRecipeForItem(itemId)??eq2RecipeByItem.get(itemId);
+ const legacyRecipe=v33EquipmentRecipeForItem(itemId);
+ const recipe=legacyRecipe??eq2RecipeByItem.get(itemId);
  if(!recipe)return [dust];
  const rarityBps=crafted.rarity==='rare'?250:['epic','legendary','mythic'].includes(crafted.rarity)?500:0;
  const quality=crafted.quality;
  const qualityBps=typeof quality==='number'&&Number.isInteger(quality)&&quality>=0&&quality<=100
    ?quality>=90?500:quality>=70?250:0:0;
  const percentBps=Math.min(3000,2000+rarityBps+qualityBps);
- const materials=recipe.inputs.filter(input=>eligibleOrdinaryIngredient(input.itemId))
+ const allowEq2Tier5Processed=!legacyRecipe&&itemDef(itemId).equipmentTier===5;
+ const materials=recipe.inputs.filter(input=>eligibleOrdinaryIngredient(input.itemId,allowEq2Tier5Processed))
    .map(input=>({itemId:input.itemId,quantity:Math.floor(input.quantity*percentBps/10000)}))
    .filter(input=>input.quantity>0);
  return [dust,...materials];

@@ -48266,22 +48266,34 @@ var CONSUMED_INFUSIONS = /* @__PURE__ */ new Set([
   "RIMEWARD_DISTILLATE",
   "CINDERHEART_ELIXIR"
 ]);
-function eligibleOrdinaryIngredient(itemId) {
+var EQ2_TIER5_ORDINARY_PROCESSED = /* @__PURE__ */ new Set([
+  "EQ2_FROSTFLAX_WEAVE",
+  "EQ2_FROSTIRON_FASTENING",
+  "EQ2_INSULATED_LINING",
+  "EQ2_RIMEWOLF_LEATHER",
+  "EQ2_SALT_TEMPERED_PLATE",
+  "EQ2_WHITEPINE_PLANK",
+  "EQ2_WINTER_OIL",
+  "FROSTIRON_INGOT"
+]);
+function eligibleOrdinaryIngredient(itemId, allowEq2Tier5Processed) {
   if (CONSUMED_INFUSIONS.has(itemId)) return false;
   const ingredient = itemDef(itemId);
-  return ingredient.type === "material" && ["common", "uncommon"].includes(itemRarity(ingredient));
+  return ingredient.type === "material" && (["common", "uncommon"].includes(itemRarity(ingredient)) || allowEq2Tier5Processed && EQ2_TIER5_ORDINARY_PROCESSED.has(itemId));
 }
 function equipmentSalvageRewards(itemId, crafted2) {
   const dust = equipmentSalvageReward(itemId);
   if (!dust) return [];
   if (!crafted2 || crafted2.acquireSource !== "craft" || crafted2.itemId !== itemId) return [dust];
-  const recipe2 = v33EquipmentRecipeForItem(itemId) ?? eq2RecipeByItem.get(itemId);
+  const legacyRecipe = v33EquipmentRecipeForItem(itemId);
+  const recipe2 = legacyRecipe ?? eq2RecipeByItem.get(itemId);
   if (!recipe2) return [dust];
   const rarityBps = crafted2.rarity === "rare" ? 250 : ["epic", "legendary", "mythic"].includes(crafted2.rarity) ? 500 : 0;
   const quality = crafted2.quality;
   const qualityBps = typeof quality === "number" && Number.isInteger(quality) && quality >= 0 && quality <= 100 ? quality >= 90 ? 500 : quality >= 70 ? 250 : 0 : 0;
   const percentBps = Math.min(3e3, 2e3 + rarityBps + qualityBps);
-  const materials = recipe2.inputs.filter((input) => eligibleOrdinaryIngredient(input.itemId)).map((input) => ({ itemId: input.itemId, quantity: Math.floor(input.quantity * percentBps / 1e4) })).filter((input) => input.quantity > 0);
+  const allowEq2Tier5Processed = !legacyRecipe && itemDef(itemId).equipmentTier === 5;
+  const materials = recipe2.inputs.filter((input) => eligibleOrdinaryIngredient(input.itemId, allowEq2Tier5Processed)).map((input) => ({ itemId: input.itemId, quantity: Math.floor(input.quantity * percentBps / 1e4) })).filter((input) => input.quantity > 0);
   return [dust, ...materials];
 }
 function inventoryWithSalvageRewards(inventory, rewards, capacity) {

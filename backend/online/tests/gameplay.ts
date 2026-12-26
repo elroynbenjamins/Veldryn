@@ -15,6 +15,7 @@ import {totalXpAtLevel,characterTotalXpAtLevel,gatheringTotalXpAtLevel} from '..
 import type {GameState,ClassId} from '../../../apps/mobile/src/core/types';
 import {CLASS_NAMES_V2,SKILL_CONCEPT_IDENTITY_V2,SKILL_IDENTITIES_V2,capstoneIdV2,passiveIdV2,serverBuildCatalogV2,specializationIdV2} from '../../src/server/combat/v2/skill-catalog';
 import {completeUnlockedSkillSlotsV2} from '../../src/server/combat/v2/build-contract';
+import {equipmentPouchSalvageCandidates} from '../../../apps/mobile/src/core/equipment-pouch-selling';
 import {createCraftedGearInstance} from '../../../apps/mobile/src/core/crafted-gear-instances';
 import {itemDef} from '../../../apps/mobile/src/content/items';
 import {COMBAT_COMPANIONS} from '../../../apps/mobile/src/content/combat-companions';
@@ -1396,7 +1397,80 @@ async function combatXpPaceHttp(){
  assert.equal(forged.status,400);assert.equal(commits,2);
  console.log('PASS authenticated old earned character XP interval, new rate, canonical receipt replay and client parity');
 }
+// Disposable authenticated HTTP fixture exercises the exact runtime disposal
+// reducer and atomic server commit/replay boundary, not just its reward helper.
+async function tier5SalvageHttp(){
+ const accountId='alice',characterId='11111111-1111-4111-8111-111111111111',clock=1700000000000;
+ let state=createCharacter(newGame(clock),'IRONWARDEN','Salvage Fixture');
+ state={...state,character:{...state.character!,id:characterId,level:60,xp:characterTotalXpAtLevel(60),equipmentPouch:{capacity:30,stacks:[]}},
+  inventory:{...state.inventory,stacks:[{itemId:'EQ2_WHITEPINE_PLANK',quantity:7}]},bank:{...state.bank,stacks:[]},activity:null};
+ const weaponId='EQ2_WEAPON_T5_IRONWARDEN',chestId='EQ2_LAUNCH_T5_OATHPLATE_CHEST';
+ const grant=(itemId:string,jobId:string,place:'bank'|'equipment_pouch')=>{
+  const crafted=createCraftedGearInstance(state,{itemId,ownerCharacterId:characterId,jobId,createdAtMs:clock,roll:.5});
+  const instance={...crafted.instance,quality:50,rarity:'common' as const};
+  state={...crafted.state,account:{...crafted.state.account,craftedGearInstances:crafted.state.account.craftedGearInstances!.map(row=>row.id===instance.id?instance:row)}};
+  const stack={itemId,instanceId:instance.id,quantity:1};
+  if(place==='bank')state={...state,bank:{...state.bank,stacks:[...state.bank.stacks,stack]}};
+  else state={...state,character:{...state.character!,equipmentPouch:{...state.character!.equipmentPouch!,stacks:[...state.character!.equipmentPouch!.stacks,stack]}}};
+  return instance;
+ };
+ const bankWeapon=grant(weaponId,'salvage-t5-bank','bank');
+ const pouchWeapon=grant(weaponId,'salvage-t5-pouch','equipment_pouch');
+ const pouchChest=grant(chestId,'salvage-t5-chest','equipment_pouch');
+ const initialGold=state.character!.gold,bankGold=state.bank.gold;
+ let version=7,commits=0,lostResponse=false;
+ const receipts=new Map<string,{requestHash:string;response:unknown}>();
+ const services:GameplayServices={authenticate:async token=>token==='salvage-token'?accountId:null,randomId:()=>characterId,randomRoll:()=>.25,
+  rpc:async<T>(name:string,args:Record<string,unknown>):Promise<T>=>{
+   if(name==='record_online_command_outcome_server_v1'||name==='record_player_activity_server_v1'||name==='guild_quest_record_contributions_v1')return null as T;
+   assert.equal(args.p_account_id,accountId);
+   if(name==='load_online_game_server_v1')return {state:structuredClone(state),version,serverNow:clock,characterId,walletGold:state.character!.gold,guildMember:false,communityProgress:{}} as T;
+   if(name==='read_online_game_receipt_server_v1')return (receipts.get(String(args.p_request_id))??null) as T;
+   if(name==='commit_online_game_guild_pve_v1'){
+    assert.equal(args.p_expected_version,version);
+    const response=structuredClone(args.p_response) as {state:GameState;version:number};
+    state=response.state;version=response.version;commits++;
+    receipts.set(String(args.p_request_id),{requestHash:String(args.p_request_hash),response});
+    if(lostResponse){lostResponse=false;throw Error('fixture_lost_response_after_salvage_commit');}
+    return response as T;
+   }
+   throw Error('unexpected salvage RPC: '+name);
+  }};
+ const handler=gameplayHandler(services),headers={Authorization:'Bearer salvage-token'};
+ const post=(command:unknown,requestId:string,expectedVersion=version)=>handler(new Request('https://example.invalid/gameplay',{method:'POST',headers,body:JSON.stringify({command,requestId,expectedVersion})}));
+ const amount=(itemId:string)=>state.inventory.stacks.filter(row=>row.itemId===itemId&&!row.instanceId).reduce((sum,row)=>sum+row.quantity,0);
+ const goldUnchanged=()=>{assert.equal(state.character!.gold,initialGold);assert.equal(state.bank.gold,bankGold);};
+ const expectedAfterBank={TEMPERING_DUST:3,EQ2_FROSTIRON_FASTENING:2,EQ2_RIMEWOLF_LEATHER:1,EQ2_SALT_TEMPERED_PLATE:3,EQ2_WHITEPINE_PLANK:9};
+ const expectedAfterBatch={TEMPERING_DUST:9,EQ2_FROSTIRON_FASTENING:4,EQ2_RIMEWOLF_LEATHER:2,EQ2_SALT_TEMPERED_PLATE:8,EQ2_WHITEPINE_PLANK:12,EQ2_INSULATED_LINING:2,FROSTIRON_INGOT:2};
+ const assertAmounts=(expected:Record<string,number>)=>{for(const [id,n] of Object.entries(expected))assert.equal(amount(id),n,id+' exact server quantity');goldUnchanged();};
+ assert.equal((await post({type:'gear_salvage',args:{instanceId:bankWeapon.id,materials:[{itemId:'FROSTIRON_INGOT',quantity:1000}]}},'salvage-t5-inject')).status,400);
+ assert.equal(commits,0,'client reward injection is forbidden');
+ const single={type:'gear_salvage',args:{instanceId:bankWeapon.id}};
+ const startVersion=version;
+ const response=await post(single,'salvage-t5-single');assert.equal(response.status,200,await response.clone().text());
+ const committedSingle=await response.json();
+ assertAmounts(expectedAfterBank);assert.equal(state.bank.stacks.length,0);assert.ok(!state.account.craftedGearInstances!.some(row=>row.id===bankWeapon.id));
+ const replay=await post(single,'salvage-t5-single',startVersion);assert.equal(replay.status,200);assert.deepEqual(await replay.json(),committedSingle);
+ assert.equal(commits,1);assertAmounts(expectedAfterBank);
+ assert.equal((await post(single,'salvage-t5-single-new')).status,400,'consumed instance cannot be redeemed with a new request ID');assert.equal(commits,1);
+ // The canonical Pouch selector is shared with the client confirmation.
+ const actualIds=equipmentPouchSalvageCandidates(state).filter(row=>row.itemId===weaponId||row.itemId===chestId).map(row=>row.id);
+ assert.equal(actualIds.length,2);
+ // Existing selection semantics deduplicate repeated selectors; one copy can
+ // never pay twice even if a malformed client repeats it in one batch.
+ const batch={type:'equipment_pouch_salvage',args:{ids:[...actualIds,actualIds[0]]}},batchVersion=version;
+ lostResponse=true;
+ const lost=await post(batch,'salvage-t5-batch');assert.equal(lost.status,503,await lost.clone().text());
+ assert.equal(commits,2);assertAmounts(expectedAfterBatch);
+ assert.ok(!state.character!.equipmentPouch!.stacks.some(row=>row.instanceId===pouchWeapon.id||row.instanceId===pouchChest.id));
+ assert.ok(!state.account.craftedGearInstances!.some(row=>row.id===pouchWeapon.id||row.id===pouchChest.id));
+ const batchReplay=await post(batch,'salvage-t5-batch',batchVersion);assert.equal(batchReplay.status,200,await batchReplay.clone().text());
+ assert.deepEqual(await batchReplay.json(),JSON.parse(JSON.stringify(receipts.get('salvage-t5-batch')!.response)));
+ assert.equal((await post(batch,'salvage-t5-batch-new')).status,400);assert.equal(commits,2);assertAmounts(expectedAfterBatch);
+ console.log('PASS authenticated T5 salvage: single Bank exact-copy and two-copy Pouch batch, exact materials and no double credit after receipt replay/lost response');
+}
 async function main(){
+ await tier5SalvageHttp();
  await combatXpPaceHttp();
  await lateHerbalismPaceHttp();
  verifiedGameplaySkillSelection();

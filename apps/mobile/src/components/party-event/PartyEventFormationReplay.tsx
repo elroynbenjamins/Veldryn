@@ -31,7 +31,7 @@ function FormationShot({from,to,color,stepKey}:{from:Point;to:Point;color:string
 function Enemy({enemy,eventFamily,ratio,absolute,feedback,target,gl,n,boss}:Pick<PartyEventShared,'gl'|'n'>&{
  enemy:PartyEventFormationEnemy;eventFamily:string;ratio:number;absolute:number;feedback?:{text:string;color:string};target:boolean;boss:boolean;
 }){
- const C=useGameTheme(),s=useMemo(()=>style(C),[C]),art=partyEventFormationEnemyArt(eventFamily,enemy.role),tint=partyEventFamilyTint(eventFamily);
+ const C=useGameTheme(),s=useMemo(()=>style(C),[C]),art=partyEventFormationEnemyArt(eventFamily,enemy.role,enemy.artKey),tint=partyEventFamilyTint(eventFamily);
  return <View style={[s.enemy,target&&{borderColor:tint},ratio<=0&&s.fallen]} accessible accessibilityLabel={[gl(enemy.name),gl(ROLE_LABEL[enemy.role]),n(absolute)+' / '+n(enemy.maxHp),feedback?.text].filter(Boolean).join(', ')}>
   <Text numberOfLines={2} style={[s.enemyName,boss&&{color:tint}]}>{gl(enemy.name)}</Text>
   <Text style={s.caption}>{gl(ROLE_LABEL[enemy.role])}</Text>

@@ -19,7 +19,8 @@ function load(file,mocks){
  return mod.exports;
 }
 const registry=load('src/theme/monster-assets.ts',{});
-const approved=['MOSS_RAT','IRONWOOD_WOLF','THORNLING','SAFFRON_MARAUDER','GLASS_DUNE_STRIDER','MIRAGE_SHADE','OBSERVATORY_KEEPER','ROYAL_SANDGUARD','ICEBOUND_RAIDER','SNOW_TREANT','RIME_STALKER','LAKEBOUND_SPECTER','WYRMSPINE_GUARDIAN'];
+const refreshed=['MOSS_RAT','IRONWOOD_WOLF','THORNLING','FIELD_WISP','ROADSIDE_BOAR','SILVERFIN_SWARM','VENOM_WEAVER','MIRE_HERON'];
+const approved=['MOSS_RAT','IRONWOOD_WOLF','THORNLING','SAFFRON_MARAUDER','GLASS_DUNE_STRIDER','MIRAGE_SHADE','OBSERVATORY_KEEPER','ROYAL_SANDGUARD','ICEBOUND_RAIDER','SNOW_TREANT','RIME_STALKER','LAKEBOUND_SPECTER','WYRMSPINE_GUARDIAN','FIELD_WISP','ROADSIDE_BOAR','SILVERFIN_SWARM','VENOM_WEAVER','MIRE_HERON'];
 const ids=[...read('src/content/monsters.ts').matchAll(/\{id:'([A-Z_]+)',name:/g)].map(m=>m[1]);
 test('all authored monster IDs have a dedicated existing portrait, no unrelated regional alias',()=>{
  assert.equal(new Set(ids).size,50,'canonical overworld catalogue must stay complete');
@@ -27,11 +28,11 @@ test('all authored monster IDs have a dedicated existing portrait, no unrelated 
  for(const id of ids){assert.ok(registry.hasMonsterPortrait(id),id);assert.equal(registry.monsterPortraitSource(id),registry.monsterPortraits[id]);assert.equal(path.basename(registry.monsterPortraitSource(id)).split('.')[0],id.toLowerCase(),id+' maps its own semantic art');}
  assert.equal(new Set(ids.map(id=>registry.monsterPortraitSource(id))).size,ids.length,'each canonical creature maps its own file');
  assert.equal(registry.monsterPortraitSource('UNKNOWN_FUTURE_MONSTER'),undefined);assert.equal(registry.hasMonsterPortrait('UNKNOWN_FUTURE_MONSTER'),false);
- for(const id of approved){const file=registry.monsterPortraitSource(id);const data=fs.readFileSync(file);assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.toString('ascii',8,12),'WEBP');if(['MOSS_RAT','IRONWOOD_WOLF','THORNLING'].includes(id)){assert.equal(data.toString('ascii',12,16),'VP8L');const bits=data.readUInt32LE(21);assert.equal((bits&0x3fff)+1,256);assert.equal(((bits>>>14)&0x3fff)+1,256);assert.equal((bits>>>28)&1,1,'real alpha');assert.ok(data.length<120*1024,'individual refreshed runtime sprite budget');}}
+ for(const id of approved){const file=registry.monsterPortraitSource(id);const data=fs.readFileSync(file);assert.equal(data.toString('ascii',0,4),'RIFF');assert.equal(data.toString('ascii',8,12),'WEBP');if(refreshed.includes(id)){assert.equal(data.toString('ascii',12,16),'VP8L');const bits=data.readUInt32LE(21);assert.equal((bits&0x3fff)+1,256);assert.equal(((bits>>>14)&0x3fff)+1,256);assert.equal((bits>>>28)&1,1,'real alpha');assert.ok(data.length<120*1024,'individual refreshed runtime sprite budget');}}
  assert.equal(registry.regionalMonsterPortraitCell('SUNSCAR_SCORPION').column,0,'legacy atlas coordinates stay available');
  assert.equal(registry.newRegionalMonsterPortraitCell('DUSTVEIL_RUNNER').row,0,'new atlas coordinates stay available');
 });
-test('mounted portrait frame uses the 13 exact sources in codex and hunting, retains hidden silhouette and fallback',async()=>{
+test('mounted portrait frame uses the exact approved sources in codex and hunting, retains hidden silhouette and fallback',async()=>{
  global.IS_REACT_ACT_ENVIRONMENT=true;
  const color={good:'#0a0',accent:'#fa0'};
  const Frame=load('src/components/MonsterPortraitFrame.tsx',{

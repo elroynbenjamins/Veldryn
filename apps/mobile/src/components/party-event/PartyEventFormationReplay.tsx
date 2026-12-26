@@ -1,7 +1,7 @@
 
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Animated,Easing,Image,StyleSheet,Text,View} from 'react-native';
-import {partyEventClock,partyEventFormationReplay,partyEventCanonicalClassId,partyEventReplayDisplayName,partyEventReplayFormation,type PartyEventInstance,type PartyEventFormationReplay,type PartyEventFormationBeat,type PartyEventFormationEnemy,type PartyFinaleReplayTier} from '../../core/party-events-live';
+import {Animated,Easing,Image,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
+import {partyEventClock,partyEventFormationCue,partyEventFormationStacked,partyEventFormationReplay,partyEventCanonicalClassId,partyEventReplayDisplayName,partyEventReplayFormation,type PartyEventInstance,type PartyEventFormationReplay,type PartyEventFormationBeat,type PartyEventFormationEnemy,type PartyFinaleReplayTier} from '../../core/party-events-live';
 import {PARTY_EVENT_DIFFICULTY_COPY,PARTY_EVENT_FAMILY_COPY} from '../../content/party-event-content';
 import {partyEventFamilyTint,partyEventFormationEnemyArt,partySigilArt} from '../../theme/party-event-art';
 import {partyVisualCardWidthV2} from '../../content/party-visual-anchors-v2';
@@ -45,7 +45,7 @@ function Enemy({enemy,eventFamily,ratio,absolute,feedback,target,gl,n,boss}:Pick
 export function PartyEventFormationReplay({event,visible,onClose,gl,n,fights}:Pick<PartyEventShared,'gl'|'n'>&{
  event:PartyEventInstance;visible:boolean;onClose:()=>void;fights:readonly PartyFinaleReplayTier[];
 }){
- const C=useGameTheme(),s=useMemo(()=>style(C),[C]),motion=useMotionEnabled(false,visible),[at,setAt]=useState(0),[paused,setPaused]=useState(false),[stageWidth,setStageWidth]=useState(0);
+ const C=useGameTheme(),s=useMemo(()=>style(C),[C]),{fontScale}=useWindowDimensions(),motion=useMotionEnabled(false,visible),[at,setAt]=useState(0),[paused,setPaused]=useState(false),[stageWidth,setStageWidth]=useState(0);
  const formations=useMemo(()=>fights.map(tier=>partyEventFormationReplay(tier)),[fights]);
  const sequence=useMemo(()=>{
   const list:Step[]=[];formations.forEach((f,index)=>{if(!f)return;list.push({fight:index,beat:-1});f.beats.forEach((_,beat)=>list.push({fight:index,beat}));});
@@ -57,14 +57,12 @@ export function PartyEventFormationReplay({event,visible,onClose,gl,n,fights}:Pi
  useEffect(()=>{if(!visible||!step||paused||done)return;const ms=(step.beat<0?950:step.fight===fights.length-1?760:520)*(motion?1:.6);const timer=setTimeout(()=>setAt(v=>Math.min(sequence.length-1,v+1)),ms);return()=>clearTimeout(timer)},[visible,step,paused,done,motion,sequence.length,fights.length]);
  const party=fight?.party??[],names=new Map(event.members.map(member=>[member.accountId,partyEventReplayDisplayName(event,member.accountId)??member.name] as const)),roles=new Map((event.finale?.contributions??[]).map(row=>[row.accountId,row.role] as const));
  const arranged=partyEventReplayFormation(party,member=>roles.get(member.by)??dungeonCombatAvatar(partyEventCanonicalClassId(member.c))?.role);
- const rawParty=formation?.partyActorIds??[],enemies=formation?.enemies??[];
- const visual=(id:string|undefined)=>id?enemies.some(enemy=>enemy.enemyId===id)?id:party[rawParty.indexOf(id)]?.by:undefined;
- const actor=visual(beat?.actorId),target=visual(beat?.targetId),impact=beat?IMPACT[beat.k]:undefined;
- // A self cast, stance change or death may carry only actorId. Damage never guesses an impact target.
- const affected=target??(beat&&['cast_complete','phase','death','down','shield'].includes(beat.k)?actor:undefined);
+ const enemies=formation?.enemies??[],{actor,target,affected}=partyEventFormationCue(beat,formation,party),impact=beat?IMPACT[beat.k]:undefined;
+ const stacked=partyEventFormationStacked(stageWidth,fontScale);
  const nameOf=(id:string|undefined)=>id?(enemies.find(enemy=>enemy.enemyId===id)?.name?gl(enemies.find(enemy=>enemy.enemyId===id)?.name):names.get(id)??gl('Adventurer')):undefined;
  const color=impact==='heal'?C.good:impact==='shield'?C.info:impact==='damage'||impact==='down'?C.bad:C.warning;
- const feedback=beat&&affected&&impact&&!done?{text:typeof beat.amount==='number'&&Number.isFinite(beat.amount)?(impact==='damage'?'−':impact==='heal'||impact==='shield'?'+':'')+n(Math.round(Math.abs(beat.amount))):gl(impact==='down'?'Down':impact==='interrupt'?'Interrupted':impact==='phase'?'Stance change':'Cast'),color}:undefined;
+ const numeric=impact==='damage'||impact==='heal'||impact==='shield';
+ const feedback=beat&&affected&&impact&&!done?{text:numeric&&typeof beat.amount==='number'&&Number.isFinite(beat.amount)?(impact==='damage'?'−':'+')+n(Math.round(Math.abs(beat.amount))):gl(impact==='down'?'Down':impact==='interrupt'?'Interrupted':impact==='phase'?'Stance change':impact==='damage'?'damage':impact==='heal'?'healing':impact==='shield'?'shield':'Cast'),color}:undefined;
  const [rows,setRows]=useState<Record<string,Box>>({}),[cards,setCards]=useState<Record<string,Box>>({});
  const centre=(id:string|undefined):Point|undefined=>{
   if(!id)return undefined;const row=enemies.some(enemy=>enemy.enemyId===id)?rows.enemies:arranged.front.some(member=>member.member.by===id)?rows.front:rows.rear,card=cards[id];
@@ -76,7 +74,7 @@ export function PartyEventFormationReplay({event,visible,onClose,gl,n,fights}:Pi
  const elapsed=done?fight?.durationMs??0:beat?.t??0,clock=fight?.clockMs??90000,cardWidth=partyVisualCardWidthV2(stageWidth);
  const bossName=gl(PARTY_EVENT_FAMILY_COPY[event.family].boss);
  const abilityName=enemies.find(enemy=>enemy.enemyId===actor)?.abilities?.find(ability=>ability.abilityId===beat?.abilityId)?.name;
- const phrase=beat&&impact?([nameOf(actor),abilityName?gl(abilityName):undefined,feedback?.text,nameOf(affected)].filter(Boolean).join(' · ')):undefined;
+ const phrase=beat&&impact?([nameOf(actor),abilityName?gl(abilityName):undefined,feedback?.text,affected===actor&&target!==actor?nameOf(target):affected!==actor?nameOf(affected):undefined].filter(Boolean).join(' · ')):undefined;
  return <CombatTheaterModal visible={visible} onClose={onClose} tone="event" compactHeader reduceMotion={!motion} closeLabel={gl('Close the finale')} eyebrow={gl('FINALE')+' · '+gl(PARTY_EVENT_DIFFICULTY_COPY[event.difficulty].name).toUpperCase()} title={bossName}
   footer={sequence.length?<View style={s.actions}>{done?<><GameButton compact tone="secondary" style={s.flex} title={gl('Watch again')} onPress={()=>{setAt(0);setPaused(false)}}/><GameButton compact style={s.flex} title={gl('See the result')} onPress={onClose}/></>:<><GameButton compact tone="secondary" style={s.flex} title={gl(paused?'Resume':'Pause')} onPress={()=>setPaused(v=>!v)}/><GameButton compact tone="secondary" style={s.flex} title={gl('Skip to the end')} onPress={()=>{setAt(sequence.length-1);setPaused(false)}}/></>}</View>:undefined}>
   {!fight||!formation?<Text style={s.caption}>{gl('This finale was fought before fights were recorded, so there is nothing to watch.')}</Text>:<>
@@ -85,9 +83,9 @@ export function PartyEventFormationReplay({event,visible,onClose,gl,n,fights}:Pi
     <View style={s.pips}>{Array.from({length:12},(_,i)=><View key={i} style={[s.pip,i+1<fight.tier&&{backgroundColor:C.accent},i+1===fight.tier&&{borderColor:C.accent}]}/>)}</View>
    </View>
    <View style={s.arena} onLayout={layout=>setStageWidth(Math.max(0,layout.nativeEvent.layout.width-16))}>
-    <View style={s.enemyRow} onLayout={layout=>setRows(old=>({...old,enemies:layout.nativeEvent.layout}))}>
-     {[1,0,2].map(position=>{const enemy=enemies[position];if(!enemy)return null;const ratio=done?enemy.finalHp/enemy.maxHp:(beat?.enemyHp[position]??1000)/1000,absolute=done?enemy.finalHp:Math.round(enemy.maxHp*ratio);
-      return <View key={enemy.enemyId} style={position===0?s.bossCell:s.guardCell} onLayout={layout=>setCards(old=>({...old,[enemy.enemyId]:layout.nativeEvent.layout}))}>
+    <View style={[s.enemyRow,stacked&&s.enemyRowStacked]} onLayout={layout=>setRows(old=>({...old,enemies:layout.nativeEvent.layout}))}>
+     {(stacked?[0,1,2]:[1,0,2]).map(position=>{const enemy=enemies[position];if(!enemy)return null;const ratio=done?enemy.finalHp/enemy.maxHp:(beat?.enemyHp[position]??1000)/1000,absolute=done?Math.round(enemy.finalHp):Math.round(enemy.maxHp*ratio);
+      return <View key={enemy.enemyId} style={stacked?(position===0?s.bossCellStacked:s.guardCellStacked):(position===0?s.bossCell:s.guardCell)} onLayout={layout=>setCards(old=>({...old,[enemy.enemyId]:layout.nativeEvent.layout}))}>
        <Enemy enemy={enemy} eventFamily={event.family} ratio={ratio} absolute={absolute} feedback={affected===enemy.enemyId?feedback:undefined} target={affected===enemy.enemyId} gl={gl} n={n} boss={position===0}/>
        {!done&&affected===enemy.enemyId&&impact&&landed===key?<CombatImpactBurst eventId={event.eventId+':'+key+':'+enemy.enemyId} kind={impact} reduceMotion={!motion} size={90}/>:null}
       </View>;
@@ -109,7 +107,7 @@ function style(C:ThemeColors){return StyleSheet.create({
  flex:{flex:1,minWidth:0},actions:{flexDirection:'row',alignItems:'center',gap:8},strong:{...typography.bodyStrong,color:C.text,textAlign:'center'},caption:{...typography.caption,color:C.muted,textAlign:'center',fontSize:11,lineHeight:15},
  strip:{padding:10,gap:6,borderRadius:radii.md,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel2},pips:{flexDirection:'row',gap:3},pip:{flex:1,height:6,borderRadius:3,borderWidth:1,borderColor:C.lineStrong,backgroundColor:C.panel},
  hpTrack:{height:6,borderRadius:3,overflow:'hidden',backgroundColor:C.lineStrong},hpFill:{height:6,borderRadius:3},
- arena:{padding:8,gap:8,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,overflow:'hidden'},enemyRow:{flexDirection:'row',alignItems:'flex-end',gap:4},guardCell:{flex:1,minWidth:0},bossCell:{flex:1.55,minWidth:0},
+ arena:{padding:8,gap:8,borderRadius:radii.lg,borderWidth:1,borderColor:C.line,backgroundColor:C.panel,overflow:'hidden'},enemyRow:{flexDirection:'row',alignItems:'flex-end',gap:4},enemyRowStacked:{flexWrap:'wrap',alignItems:'stretch',justifyContent:'center'},bossCellStacked:{flexBasis:'100%',minWidth:0},guardCellStacked:{flexBasis:'46%',flexGrow:1,minWidth:0},guardCell:{flex:1,minWidth:0},bossCell:{flex:1.55,minWidth:0},
  enemy:{borderWidth:1,borderColor:C.lineStrong,borderRadius:radii.sm,padding:5,gap:3,backgroundColor:C.panel2},enemyName:{...typography.bodyStrong,fontSize:12,lineHeight:16,textAlign:'center',color:C.text},enemyArtBox:{height:76,alignItems:'center',justifyContent:'center'},bossArtBox:{height:125},enemyArt:{width:'100%',height:'100%'},enemyFallback:{width:38,height:38},fallen:{opacity:.4},feedback:{...typography.caption,fontWeight:'800',textAlign:'center'},
  clash:{minHeight:36,alignItems:'center',justifyContent:'center',paddingHorizontal:6},party:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8},
 });}

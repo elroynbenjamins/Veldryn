@@ -1,6 +1,6 @@
 
 import {useMemo,useState} from 'react';
-import {Image,Pressable,ScrollView,Text,View} from 'react-native';
+import {Image,Pressable,ScrollView,Text,View,useWindowDimensions} from 'react-native';
 import {GameButton} from '../GameButton';
 import {GameModalSurface,GameModalHeader} from '../GameModalSurface';
 import {useGameTheme} from '../../theme/ThemeContext';
@@ -15,19 +15,21 @@ import type {PartyEventShared} from './party-event-styles';
 
 type Save=(selection?:PartyEventLoadoutRequest)=>Promise<boolean>;
 export function PartyEventLineup({event,status,busy,over,onSave,s,gl,n}:PartyEventShared&{event:PartyEventInstance;status:PartyEventStatus;busy:boolean;over:boolean;onSave:Save}){
+ const {width,fontScale}=useWindowDimensions(),stacked=width<360||fontScale>=1.35;
  const options=status.loadoutOptions,own=options?.accountId,selection=event.members.find(row=>row.accountId===own)?.selection;
  const [expanded,setExpanded]=useState(false),[editing,setEditing]=useState(false);
  const saved=event.members.filter(member=>member.loadoutSaved).length;
  const editable=!!options&&!options.locked&&event.enrolled&&event.status==='active'&&event.members.some(member=>member.accountId===own);
  const title=gl('Finale lineup')+' · '+n(saved)+' / '+n(event.members.length);
  return <View style={s.card}>
-  <View style={s.between}><Text style={[s.cardTitle,s.flex]}>{title}</Text><Text style={saved===event.members.length?s.done:s.warn}>{gl('gear saved')}</Text></View>
-  <View style={s.lineupPreview}>{event.members.map(member=><View key={member.accountId} style={s.lineupMini}>
+  <View style={s.between}><Text style={[s.cardTitle,s.flex]}>{title}</Text><Text style={event.members.length>0&&saved===event.members.length?s.done:s.warn}>{gl('gear saved')}</Text></View>
+  {event.members.length===0?<Text style={s.meta}>{gl('No saved selection')}</Text>:null}
+  {!expanded&&event.members.length>0?<View style={s.lineupPreview}>{event.members.map(member=><View key={member.accountId} style={[s.lineupMini,stacked&&{flexBasis:"46%"}]}>
    <PartyEventClassIdentity classId={member.selection?.classId} companionId={member.selection?.companionId} size={38}/>
-   <Text numberOfLines={1} style={s.optionTitle}>{member.name}</Text><Text style={member.loadoutSaved?s.done:s.warn}>{gl(member.loadoutSaved?'Saved':'Not saved')}</Text>
-  </View>)}</View>
-  <GameButton compact tone="secondary" title={gl(expanded?'Hide lineup details':'Review lineup')} onPress={()=>setExpanded(value=>!value)}/>
-  {expanded?<View style={s.section}>{event.members.map(member=>{
+   <Text numberOfLines={2} style={[s.optionTitle,{textAlign:'center'}]}>{member.name}</Text>{member.selection?<Text numberOfLines={2} style={[s.roleTag,{textAlign:'center'}]}>{gl(PARTY_EVENT_ROLE_COPY[member.selection.role])}</Text>:null}<Text style={member.loadoutSaved?s.done:s.warn}>{gl(member.loadoutSaved?'Saved':'Not saved')}</Text>
+  </View>)}</View>:null}
+  {event.members.length>0?<GameButton compact tone="secondary" title={gl(expanded?'Hide lineup details':'Review lineup')} onPress={()=>setExpanded(value=>!value)}/>:null}
+  {expanded&&event.members.length>0?<View style={s.section}>{event.members.map(member=>{
    const selected=member.selection,points=partyEventMemberPoints(member),reward=partyEventRewardTier(points);
    return <View key={member.accountId} style={s.lineupDetail}>
     <View style={s.between}><PartyEventClassIdentity classId={selected?.classId} companionId={selected?.companionId} size={42}/>
@@ -86,7 +88,7 @@ export function PartyEventLoadoutPicker({event,options,selected,busy,onSave,onCl
     </Pressable>;})}
    {failed?<Text accessibilityRole="alert" style={s.warn}>{gl("Setup could not be saved. Review the selection and try again.")}</Text>:null}
    {locked?<Text style={s.warn}>{gl('Your event setup is locked.')}</Text>:null}
-   {!companionAvailable?<Text style={s.warn}>{gl('Another party member already selected that companion. Choose a different one.')}</Text>:null}
+   {!companionAvailable?<Text style={s.warn}>{gl(companionId&&occupied.has(companionId)?'Another party member already selected that companion. Choose a different one.':'That character, loadout or companion is unavailable. Refresh and choose again.')}</Text>:null}
    {!selectedPreset?<Text style={s.warn}>{gl('That character, loadout or companion is unavailable. Refresh and choose again.')}</Text>:null}
    {options.skillMode==='legacy'?<Text style={s.warn}>{gl('Class skills use the current event combat kit. Custom skill selections are not yet active here.')}</Text>:null}
    <Text style={s.meta}>{gl('Saving your setup does not switch your active character.')}</Text>

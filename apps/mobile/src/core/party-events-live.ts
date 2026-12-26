@@ -469,6 +469,20 @@ export function partyEventCompanionOwners(members:readonly PartyEventMember[],ow
  return occupied;
 }
 
+/** Resolve recorded actor IDs to the visual account/enemy IDs without inventing targets.
+ * Cast and phase effects belong to the caster; only the recorded target receives damage,
+ * healing, shielding, interruption or defeat. Formation sampling may omit a cue entirely. */
+export function partyEventFormationCue(beat:PartyEventFormationBeat|undefined,formation:PartyEventFormationReplay|null|undefined,party:readonly PartyFinaleReplayMember[]):{actor?:string;target?:string;affected?:string}{
+ if(!beat||!formation)return {};
+ const visual=(id:string|undefined)=>id?formation.enemies.some(enemy=>enemy.enemyId===id)?id:party[formation.partyActorIds.indexOf(id)]?.by:undefined;
+ const actor=visual(beat.actorId),target=visual(beat.targetId);
+ const affected=beat.k==='cast_complete'||beat.k==='phase'?actor:beat.k==='combat_end'?undefined:target;
+ return {actor,target,affected};
+}
+/** Keep the boss prominent while allowing translated/large text on a narrow phone. */
+export function partyEventFormationStacked(stageWidth:number,fontScale:number):boolean{
+ return stageWidth>0&&(stageWidth<300||fontScale>=1.35);
+}
 /** Only an actual, complete, versioned server formation may activate the multi-enemy replay. */
 export function partyEventFormationReplay(tier:PartyFinaleReplayTier):PartyEventFormationReplay|null{
  const f=tier.formation,party=tier.party??[];

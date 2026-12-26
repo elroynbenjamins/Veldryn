@@ -14,10 +14,11 @@ function load(file){
  const mod={exports:{}};cache.set(file,mod);
  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
  new Function('exports','module','require',code)(mod.exports,mod,name=>{
-  if(name==='react-native')return {View:'View',Text:'Text',Image:'Image',Pressable:'Pressable',ScrollView:'ScrollView'};
+  if(name==='react-native')return {View:'View',Text:'Text',Image:'Image',Pressable:'Pressable',ScrollView:'ScrollView',useWindowDimensions:()=>({width:320,height:680,fontScale:1.5})};
   if(!name.startsWith('.'))return require(name);
   if(name.endsWith('i18n/party-events'))return {usePartyEventText:()=>({language:'en',gl:value=>value??''})};
   if(name.endsWith('i18n/translator'))return {formatLocalizedNumber:(_,value)=>String(value)};
+  if(name.endsWith('PartyEventCombatCards'))return {PartyEventClassIdentity:'PartyEventClassIdentity',partyEventCompanionName:id=>id};
   if(name.endsWith('class-icon-colors'))return {CLASS_ICON_ACCENT:{Guardian:'#fff'}};
   if(name.endsWith('dungeon-combat-avatars'))return {dungeonCombatAvatar:()=>({label:'Guardian',role:'tank'})};
   if(name.endsWith('theme/theme'))return {readableAccent:(_,v)=>v};
@@ -66,9 +67,9 @@ const status=()=>({released:true,rankingsReleased:false,serverNow:iso(now),sigil
   assert.doesNotMatch(closed,/chest/i);assert.match(open,/Gear chests/);
   for(const offer of catalog){assert.ok(open.includes(offer.name));assert.equal(closed.includes(offer.name),offer.grant.kind!=='gear_chest',offer.id);}
   console.log('PASS party event shop: gear chests only when the server sells them');
-  const {PartyEventLoadoutPicker}=load(path.join(root,'components/party-event/PartyEventLineup.tsx'));
+  const {PartyEventLineup,PartyEventLoadoutPicker}=load(path.join(root,'components/party-event/PartyEventLineup.tsx'));
   const {PartyEventStrategyPanel}=load(path.join(root,'components/party-event/PartyEventStrategyPanel.tsx'));
-  const {partyEventCanonicalClassId,partyEventReplayDisplayName,partyEventReplayFormation,partyEventFormationReplay}=load(path.join(root,'core/party-events-live.ts'));
+  const {partyEventCanonicalClassId,partyEventReplayDisplayName,partyEventReplayFormation,partyEventFormationCue,partyEventFormationStacked,partyEventFormationReplay}=load(path.join(root,'core/party-events-live.ts'));
   const own={characterId:'own-2',name:'Second',classId:'Guardian',role:'tank',level:40,loadoutId:'preset',loadoutName:'Guard',companionId:null};
   const event={...status().event,members:[{accountId:'me',name:'Me',selection:own},{accountId:'other',name:'Other',selection:{...own,characterId:'other-1',companionId:'wolf'}}]};
   const opts={accountId:'me',characters:[{...own,loadouts:[{id:'preset',name:'Guard'}]}],companions:[{id:'wolf'},{id:'hawk'}],locked:false};
@@ -111,6 +112,35 @@ const status=()=>({released:true,rankingsReleased:false,serverNow:iso(now),sigil
   const roles=new Map(real.contributions.map(row=>[row.accountId,row.role]));
   const layout=partyEventReplayFormation(recorded.party,row=>roles.get(row.by));
   assert.deepEqual(layout.front.map(row=>row.member.by),['a0'],'authoritative recorded role determines tank row');
+  // The actual server cast names a victim, but the cast flash belongs to the caster.
+  const engine=recorded.formation,cast=engine.beats.find(beat=>beat.k==='cast_complete'&&beat.actorId!==beat.targetId);
+  let cue=partyEventFormationCue(cast,engine,recorded.party);
+  assert.equal(cue.actor,'PARTY_EVENT_BOSS');assert.equal(cue.target,'a0');assert.equal(cue.affected,cue.actor);
+  const damage=engine.beats.find(beat=>beat.k==='damage');
+  cue=partyEventFormationCue(damage,engine,recorded.party);
+  assert.notEqual(cue.affected,cue.actor);assert.equal(cue.affected,cue.target);
+  const death=engine.beats.find(beat=>beat.k==='death');
+  cue=partyEventFormationCue(death,engine,recorded.party);
+  assert.equal(cue.affected,'PARTY_EVENT_GUARD_2','actual defeated guard, not killer');
+  for(const kind of ['damage','heal','hot_tick','shield','interrupt','death','down']){
+   const known=partyEventFormationCue({...damage,k:kind},engine,recorded.party);
+   assert.equal(known.affected,known.target,kind+' follows recorded target');
+   assert.equal(partyEventFormationCue({...damage,k:kind,targetId:undefined},engine,recorded.party).affected,undefined,kind+' never guesses an impact target');
+  }
+  assert.equal(partyEventFormationCue(engine.beats.at(-1),engine,recorded.party).affected,undefined);
+  assert.equal(partyEventFormationStacked(350,1),false);assert.equal(partyEventFormationStacked(280,1),true);assert.equal(partyEventFormationStacked(350,1.5),true);
+  // Real selected lineup: compact shows their authoritative role, expansion replaces duplicate preview.
+  let lineup;const completed={...event,...capturedEvent,status:'completed',enrolled:true};
+  await act(async()=>{lineup=create(React.createElement(PartyEventLineup,{event:completed,status:{},busy:false,over:true,s:{},gl:v=>v,n:String,onSave:async()=>false}));});
+  const lineupText=()=>lineup.root.findAllByType('Text').map(row=>row.children.join('')).join('\n');
+  assert.match(lineupText(),/Damage/);assert.match(lineupText(),/Support/);
+  const mini=lineup.root.findAllByType('View').filter(row=>Array.isArray(row.props.style)&&row.props.style.some(st=>st&&st.flexBasis==='46%'));
+  assert.equal(mini.length,2,'320dp large-text preview uses 2-column cells');
+  await act(async()=>lineup.root.findAllByType('GameButton').find(b=>b.props.title==='Review lineup').props.onPress());
+  assert.equal(lineup.root.findAllByType('Text').filter(row=>row.children.join('')==='Active tank').length,1,'no duplicate social-name preview');
+  assert.match(lineupText(),/Companion: UNIT_001/);assert.match(lineupText(),/Companion: UNIT_002/);
+  await act(async()=>lineup.unmount());
+
   const strategy={version:'party-event-formation-v1',targetOrder:'healers_first',revision:4,canEdit:false,intel:{version:'party-event-formation-v1',knownEnemies:[{enemyId:'boss',name:'Boss',role:'boss',position:0}],unknownCount:2}};
   let panel;const strategyCalls=[];
   const strategyProps={strategy,busy:false,s:{},gl:v=>v,n:String,onSave:async(...req)=>{strategyCalls.push(req);return true;}};
@@ -121,6 +151,18 @@ const status=()=>({released:true,rankingsReleased:false,serverNow:iso(now),sigil
   await act(async()=>panel.root.findAllByType('Pressable')[1].props.onPress());
   await act(async()=>panel.root.findAllByType('GameButton').find(b=>b.props.title==='Save').props.onPress());
   assert.deepEqual(strategyCalls,[['buffers_first',4]]);
+  await act(async()=>panel.unmount());
+  // Captured HTTP replay's actual enemy descriptors can be inspected without expanding every description.
+  const known=captured.httpReplay.tier.formation.enemies;
+  const exposed={...strategy,canEdit:true,intel:{...strategy.intel,knownEnemies:known,unknownCount:0}};
+  const ability=known.flatMap(enemy=>enemy.abilities??[])[0];
+  await act(async()=>{panel=create(React.createElement(PartyEventStrategyPanel,{...strategyProps,strategy:exposed}));});
+  const intelText=()=>panel.root.findAllByType('Text').map(row=>row.children.join('')).join('\n');
+  assert.ok(intelText().includes(ability.name));assert.ok(!intelText().includes(ability.description));
+  await act(async()=>panel.root.findAllByType('GameButton').find(b=>b.props.title==='View enemy details').props.onPress());
+  assert.ok(intelText().includes(ability.description),'revealed details available on demand');
+  await act(async()=>panel.root.findAllByType('GameButton').find(b=>b.props.title==='Edit attack order').props.onPress());
+  assert.equal(panel.root.findAllByType('ScrollView').length,1,'strategy dialog can scroll at large text');
   await act(async()=>panel.unmount());
   console.log('PASS party loadout and strategy: owned selection, unique companion, locked state, role formation, leader revision');
  }finally{if(tree)await act(async()=>tree.unmount());}

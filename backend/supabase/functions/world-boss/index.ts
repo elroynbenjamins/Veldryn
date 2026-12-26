@@ -91,7 +91,6 @@ function rebaseCombatCharacter(character) {
 var SKILL_XP_SCALE, CHARACTER_XP_SCALE, CHARACTER_XP_EXPONENT, CLASS_COMBAT_XP_EXPONENT;
 var init_progression = __esm({
   "../apps/mobile/src/core/progression.ts"() {
-    "use strict";
     SKILL_XP_SCALE = 1.6;
     CHARACTER_XP_SCALE = 8;
     CHARACTER_XP_EXPONENT = 1.65;
@@ -110,7 +109,6 @@ function activeMealBonus(character) {
 var MAX_MEAL_BUFF_HOURS, MAX_MEAL_BUFF_SECONDS, MEAL_BONUSES;
 var init_meal_buffs = __esm({
   "../apps/mobile/src/core/meal-buffs.ts"() {
-    "use strict";
     MAX_MEAL_BUFF_HOURS = 24;
     MAX_MEAL_BUFF_SECONDS = MAX_MEAL_BUFF_HOURS * 3600;
     MEAL_BONUSES = [
@@ -128,7 +126,6 @@ var init_meal_buffs = __esm({
 var HOLY_WATER_ID, FAITH_TIERS, FAITH_BLESSINGS, FAITH_BLESSING_GROUPS, HOLY_WATER_SOURCES, faithBlessingDef, faithBlessingGroup;
 var init_faith = __esm({
   "../apps/mobile/src/content/faith.ts"() {
-    "use strict";
     HOLY_WATER_ID = "HOLY_WATER";
     FAITH_TIERS = [
       { id: "FAITH_QUIET", name: "Quiet prayer", level: 1, water: 1, xp: 90, seconds: 30 },
@@ -218,7 +215,6 @@ function activeFaithPreferences(state) {
 var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing, selectedFaithBlessings;
 var init_faith2 = __esm({
   "../apps/mobile/src/core/faith.ts"() {
-    "use strict";
     init_meal_buffs();
     init_faith();
     init_progression();

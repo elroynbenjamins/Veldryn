@@ -127,7 +127,6 @@ function gatheringProgressWithinLevel(totalXp, level) {
 var SKILL_XP_SCALE, CHARACTER_XP_SCALE, CHARACTER_XP_EXPONENT, CLASS_COMBAT_XP_EXPONENT;
 var init_progression = __esm({
   "../apps/mobile/src/core/progression.ts"() {
-    "use strict";
     SKILL_XP_SCALE = 1.6;
     CHARACTER_XP_SCALE = 8;
     CHARACTER_XP_EXPONENT = 1.65;
@@ -200,7 +199,6 @@ function commitMealActivityTime(state, source, reward5) {
 var MAX_MEAL_BUFF_HOURS, MAX_MEAL_BUFF_SECONDS, MEAL_BONUSES;
 var init_meal_buffs = __esm({
   "../apps/mobile/src/core/meal-buffs.ts"() {
-    "use strict";
     MAX_MEAL_BUFF_HOURS = 24;
     MAX_MEAL_BUFF_SECONDS = MAX_MEAL_BUFF_HOURS * 3600;
     MEAL_BONUSES = [
@@ -218,7 +216,6 @@ var init_meal_buffs = __esm({
 var HOLY_WATER_ID, FAITH_TIERS, FAITH_BLESSINGS, FAITH_BLESSING_GROUPS, HOLY_WATER_SOURCES, faithBlessingDef, faithBlessingGroup;
 var init_faith = __esm({
   "../apps/mobile/src/content/faith.ts"() {
-    "use strict";
     HOLY_WATER_ID = "HOLY_WATER";
     FAITH_TIERS = [
       { id: "FAITH_QUIET", name: "Quiet prayer", level: 1, water: 1, xp: 90, seconds: 30 },
@@ -388,7 +385,6 @@ function allFaithPracticeCount(state, tierId) {
 var MAX_XP, MAX_FAITH_PRACTICES, faithLevel, selectedFaithBlessing, selectedFaithBlessings, holyWaterAvailable, faithPracticeAvailability;
 var init_faith2 = __esm({
   "../apps/mobile/src/core/faith.ts"() {
-    "use strict";
     init_meal_buffs();
     init_faith();
     init_progression();
@@ -44730,7 +44726,7 @@ var TEMPLATES = [
   { name: "Field Patrol", tag: "combat", daily: 30, weekly: 150, monthly: 450 },
   { name: "Gathering Run", tag: "gathering", daily: 30, weekly: 150, monthly: 450 },
   { name: "Crafting Orders", tag: "crafting", daily: 8, weekly: 35, monthly: 100 },
-  { name: "Trail Survey", tag: "exploration", daily: 12, weekly: 55, monthly: 150 },
+  { name: "Trail Survey", tag: "exploration", daily: 1, weekly: 5, monthly: 20 },
   { name: "Faith Practice", tag: "faith", daily: 3, weekly: 15, monthly: 40 },
   { name: "Kitchen Duties", tag: "cooking", daily: 5, weekly: 24, monthly: 70 },
   { name: "Alchemist Orders", tag: "alchemy", daily: 5, weekly: 20, monthly: 60 },
@@ -44744,7 +44740,7 @@ var QUEST_DESCRIPTIONS = {
   combat: "Defeat {n} monsters this period.",
   gathering: "Complete {n} gathering actions this period.",
   crafting: "Complete {n} crafts this period.",
-  exploration: "Complete {n} exploration route actions this period.",
+  exploration: "Complete and claim {n} exploration missions this period.",
   faith: "Complete {n} Faith practices this period.",
   cooking: "Complete {n} Cooking recipes this period.",
   alchemy: "Complete {n} Alchemy recipes this period.",
@@ -44754,6 +44750,7 @@ var QUEST_DESCRIPTIONS = {
   boss: "Defeat {n} bosses this period.",
   event: "Claim {n} completed event objective this period."
 };
+var EXPLORATION_MISSION_SINGULAR = "Complete and claim {n} exploration mission this period.";
 var BASE_REWARD_ACTIONS = 30;
 function periodKey(period, date = /* @__PURE__ */ new Date()) {
   const utc = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
@@ -44902,7 +44899,7 @@ function seasonalQuestBoard(state, period, date = /* @__PURE__ */ new Date()) {
     const reward5 = seasonalQuestCache(period, rarity, state.character?.level ?? 1), rewardOptions = seasonalQuestRewardOptions(state, period, rarity);
     const baseGold = period === "daily" ? Math.max(20, base * 2) : period === "weekly" ? base * 8 : Math.max(300, base * 20);
     const baseXp = period === "daily" ? Math.max(40, base * 4) : period === "weekly" ? base * 15 : Math.max(600, base * 40);
-    return { id: `${period.toUpperCase()}_${key2}_${index}`, period, name: template.name, description: QUEST_DESCRIPTIONS[tag].replace("{n}", String(required)), required, progress, rewardGold: Math.round(baseGold * meta.multiplier * 1.1), rewardXp: Math.round(baseXp * meta.multiplier * 1.1), ...reward5, rewardOptions, className: "Adventurer", tag, rarity };
+    return { id: `${period.toUpperCase()}_${key2}_${index}`, period, name: template.name, description: (tag === "exploration" && required === 1 ? EXPLORATION_MISSION_SINGULAR : QUEST_DESCRIPTIONS[tag]).replace("{n}", String(required)), required, progress, rewardGold: Math.round(baseGold * meta.multiplier * 1.1), rewardXp: Math.round(baseXp * meta.multiplier * 1.1), ...reward5, rewardOptions, className: "Adventurer", tag, rarity };
   });
 }
 
@@ -51918,7 +51915,7 @@ function damageAfterMitigation(attackPowerValue, abilityCoeff, mitigation2, vari
   return crit ? normal * critMultiplier : normal;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
+// ../../veldryn-party-engine/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/utils.js
 function isBytes(a) {
   return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array";
 }
@@ -51999,7 +51996,7 @@ function createHasher(hashCons) {
   return hashC;
 }
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
+// ../../veldryn-party-engine/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/hmac.js
 var HMAC = class extends Hash {
   constructor(hash3, _key) {
     super();
@@ -52067,7 +52064,7 @@ var HMAC = class extends Hash {
 var hmac = (hash3, key2, message) => new HMAC(hash3, key2).update(message).digest();
 hmac.create = (hash3, key2) => new HMAC(hash3, key2);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
+// ../../veldryn-party-engine/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/_md.js
 function setBigUint64(view, byteOffset, value, isLE) {
   if (typeof view.setBigUint64 === "function")
     return view.setBigUint64(byteOffset, value, isLE);
@@ -52187,7 +52184,7 @@ var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
   1541459225
 ]);
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
+// ../../veldryn-party-engine/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha2.js
 var SHA256_K = /* @__PURE__ */ Uint32Array.from([
   1116352408,
   1899447441,
@@ -52327,7 +52324,7 @@ var SHA256 = class extends HashMD {
 };
 var sha256 = /* @__PURE__ */ createHasher(() => new SHA256());
 
-// node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
+// ../../veldryn-party-engine/backend/node_modules/.pnpm/@noble+hashes@1.8.0/node_modules/@noble/hashes/esm/sha256.js
 var sha2562 = sha256;
 
 // src/server/combat/deterministic-rng.ts
@@ -63415,7 +63412,8 @@ function applyTrustedLongTermProgression(input, events, reward5, nowMs, options)
   for (const event of events) {
     const units = integerUnits(event.units);
     if (!units) continue;
-    state = recordSeasonalActivity(state, event.kind === "gathering" && explorationRoute(event.contentId) ? "exploration" : event.kind, units, nowMs);
+    const legacyExploration = event.kind === "gathering" && !!explorationRoute(event.contentId);
+    if (!legacyExploration || !accountExplorationProgress(state)) state = recordSeasonalActivity(state, legacyExploration ? "exploration" : event.kind, units, nowMs);
     if (event.kind === "crafting") state = recordSeasonalCraftProfession(state, event.contentId, units, nowMs, event.skillId);
     if (event.kind === "combat" || event.kind === "boss") metrics["combat.total_kills"] = (metrics["combat.total_kills"] ?? 0) + units;
     if (event.kind === "gathering" || event.kind === "crafting") {

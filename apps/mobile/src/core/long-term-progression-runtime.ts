@@ -21,6 +21,7 @@ import {random01} from './rng';
 import {applyLocalBalanceSnapshot} from './balance-telemetry';
 import {recordSeasonalActivity,recordSeasonalCraftProfession} from './seasonal-quests';
 import {explorationRoute} from '../content/exploration';
+import {accountExplorationProgress} from './account-exploration-progress';
 
 export interface TrustedProgressionActivity{kind:'combat'|'gathering'|'crafting'|'boss';contentId:string;units:number;startedAtMs?:number;weeklyEligible?:boolean;skillId?:string}
 export interface TrustedProgressionOptions{accountId:string;eventId:string}
@@ -177,7 +178,10 @@ export function applyTrustedLongTermProgression(input:GameState,events:TrustedPr
  const weekly=ensureWeeklyOrders(state,options.accountId,nowMs),weeklyCompleted:string[]=[],pending=[...(state.account.weeklyOrderPendingRewards??[])],pendingKeys=new Set(pending.map(row=>row.claimKey));
  const wasComplete=new Set(weekly.orders.filter(row=>row.progress>=row.target).map(row=>row.id));
  for(const event of events){const units=integerUnits(event.units);if(!units)continue;
-  state=recordSeasonalActivity(state,event.kind==='gathering'&&explorationRoute(event.contentId)?'exploration':event.kind,units,nowMs);
+  const legacyExploration=event.kind==='gathering'&&!!explorationRoute(event.contentId);
+  // Migrated Exploration credits only canonical Scouting report settlements.
+  // Never count retired route ticks as either missions or Gathering Runs.
+  if(!legacyExploration||!accountExplorationProgress(state))state=recordSeasonalActivity(state,legacyExploration?'exploration':event.kind,units,nowMs);
   if(event.kind==='crafting')state=recordSeasonalCraftProfession(state,event.contentId,units,nowMs,event.skillId);
   if(event.kind==='combat'||event.kind==='boss')metrics['combat.total_kills']=(metrics['combat.total_kills']??0)+units;
   if(event.kind==='gathering'||event.kind==='crafting'){metrics['profession.actions_completed']=(metrics['profession.actions_completed']??0)+units;mastery[event.contentId]=grantProfessionMastery(mastery[event.contentId] as ProfessionMasteryRecord|undefined,event.contentId,units,nowMs)}

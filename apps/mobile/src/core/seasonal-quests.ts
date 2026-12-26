@@ -41,7 +41,7 @@ const TEMPLATES:readonly Template[]=[
  {name:'Field Patrol',tag:'combat',daily:30,weekly:150,monthly:450},
  {name:'Gathering Run',tag:'gathering',daily:30,weekly:150,monthly:450},
  {name:'Crafting Orders',tag:'crafting',daily:8,weekly:35,monthly:100},
- {name:'Trail Survey',tag:'exploration',daily:12,weekly:55,monthly:150},
+ {name:'Trail Survey',tag:'exploration',daily:1,weekly:5,monthly:20},
  {name:'Faith Practice',tag:'faith',daily:3,weekly:15,monthly:40},
  {name:'Kitchen Duties',tag:'cooking',daily:5,weekly:24,monthly:70},
  {name:'Alchemist Orders',tag:'alchemy',daily:5,weekly:20,monthly:60},
@@ -55,7 +55,7 @@ const QUEST_DESCRIPTIONS:Record<SeasonalActivity,string>={
  combat:'Defeat {n} monsters this period.',
  gathering:'Complete {n} gathering actions this period.',
  crafting:'Complete {n} crafts this period.',
- exploration:'Complete {n} exploration route actions this period.',
+ exploration:'Complete and claim {n} exploration missions this period.',
  faith:'Complete {n} Faith practices this period.',
  cooking:'Complete {n} Cooking recipes this period.',
  alchemy:'Complete {n} Alchemy recipes this period.',
@@ -65,6 +65,7 @@ const QUEST_DESCRIPTIONS:Record<SeasonalActivity,string>={
  boss:'Defeat {n} bosses this period.',
  event:'Claim {n} completed event objective this period.',
 };
+const EXPLORATION_MISSION_SINGULAR='Complete and claim {n} exploration mission this period.';
 const BASE_REWARD_ACTIONS=30;
 
 function periodKey(period:SeasonalPeriod,date=new Date()){
@@ -210,6 +211,6 @@ export function seasonalQuestBoard(state:GameState,period:SeasonalPeriod,date=ne
   const reward=seasonalQuestCache(period,rarity,state.character?.level??1),rewardOptions=seasonalQuestRewardOptions(state,period,rarity);
   const baseGold=period==='daily'?Math.max(20,base*2):period==='weekly'?base*8:Math.max(300,base*20);
   const baseXp=period==='daily'?Math.max(40,base*4):period==='weekly'?base*15:Math.max(600,base*40);
-  return {id:`${period.toUpperCase()}_${key}_${index}`,period,name:template.name,description:QUEST_DESCRIPTIONS[tag].replace('{n}',String(required)),required,progress,rewardGold:Math.round(baseGold*meta.multiplier*1.1),rewardXp:Math.round(baseXp*meta.multiplier*1.1),...reward,rewardOptions,className:'Adventurer',tag,rarity};
+  return {id:`${period.toUpperCase()}_${key}_${index}`,period,name:template.name,description:(tag==='exploration'&&required===1?EXPLORATION_MISSION_SINGULAR:QUEST_DESCRIPTIONS[tag]).replace('{n}',String(required)),required,progress,rewardGold:Math.round(baseGold*meta.multiplier*1.1),rewardXp:Math.round(baseXp*meta.multiplier*1.1),...reward,rewardOptions,className:'Adventurer',tag,rarity};
  });
 }

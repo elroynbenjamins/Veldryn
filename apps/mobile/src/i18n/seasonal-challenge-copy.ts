@@ -253,15 +253,8 @@ export const seasonalChallengeRows={
     "Создайте {n} предметов за этот период.",
     "Bu dönemde {n} üretim tamamla."
   ],
-  "Complete {n} exploration route actions this period.": [
-    "Schließe in diesem Zeitraum {n} Erkundungsaktionen ab.",
-    "Completa {n} acciones de ruta de exploración durante este período.",
-    "Voltooi in deze periode {n} verkenningsrouteacties.",
-    "Completa {n} azioni sui percorsi di esplorazione in questo periodo.",
-    "Effectuez {n} actions d'itinéraire d'exploration pendant cette période.",
-    "Выполните {n} действий на маршрутах разведки за этот период.",
-    "Bu dönemde {n} keşif rotası işlemi tamamla."
-  ],
+  "Complete and claim {n} exploration mission this period.": ["Schließe in diesem Zeitraum {n} Erkundungsmission ab und hole die Belohnung ab.","Completa {n} misión de exploración y reclama su recompensa durante este período.","Voltooi en claim deze periode {n} verkenningsmissie.","Completa {n} missione di esplorazione e riscatta la ricompensa in questo periodo.","Terminez {n} mission d'exploration et récupérez sa récompense pendant cette période.","Завершите {n} разведывательную миссию и заберите награду за этот период.","Bu dönemde {n} keşif görevini tamamla ve ödülünü al."],
+  "Complete and claim {n} exploration missions this period.": ["Schließe in diesem Zeitraum {n} Erkundungsmissionen ab und hole die Belohnungen ab.","Completa {n} misiones de exploración y reclama sus recompensas durante este período.","Voltooi en claim deze periode {n} verkenningsmissies.","Completa {n} missioni di esplorazione e riscatta le ricompense in questo periodo.","Terminez {n} missions d'exploration et récupérez leurs récompenses pendant cette période.","Завершите {n} разведывательных миссий и заберите награды за этот период.","Bu dönemde {n} keşif görevini tamamla ve ödüllerini al."],
   "Field cache": [
     "Feldvorrat",
     "Alijo de campo",
@@ -432,7 +425,7 @@ const objectiveTemplate:Partial<Record<SeasonalQuest['tag'],string>>={
  combat:'Defeat {n} monsters this period.',
  gathering:'Complete {n} gathering actions this period.',
  crafting:'Complete {n} crafts this period.',
- exploration:'Complete {n} exploration route actions this period.',
+ exploration:'Complete and claim {n} exploration missions this period.',
  faith:'Complete {n} Faith practices this period.',
  cooking:'Complete {n} Cooking recipes this period.',
  alchemy:'Complete {n} Alchemy recipes this period.',
@@ -443,7 +436,7 @@ const objectiveTemplate:Partial<Record<SeasonalQuest['tag'],string>>={
  event:'Claim {n} completed event objective this period.',
 };
 export function seasonalChallengeDescription(language:Language,quest:Pick<SeasonalQuest,'description'|'required'|'tag'>):string{
- const template=objectiveTemplate[quest.tag];
+ const template=quest.tag==='exploration'&&quest.required===1?'Complete and claim {n} exploration mission this period.':objectiveTemplate[quest.tag];
  // Only translate the live deterministic generator's exact text. Preserve changed
  // authored/server descriptions, counts, monster names and unknown tags verbatim.
  return template&&quest.description===template.replace('{n}',String(quest.required))

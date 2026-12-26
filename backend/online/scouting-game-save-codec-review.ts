@@ -12,6 +12,7 @@ import {SCOUT_ROUTES} from '../../apps/mobile/src/core/exploration-scouting-revi
 import {GATHERING} from '../../apps/mobile/src/content/skills';
 import {ITEMS} from '../../apps/mobile/src/content/items';
 import {scoutingProvisionStackSpendable} from '../../apps/mobile/src/core/companion-provisions';
+import {recordSeasonalActivity} from '../../apps/mobile/src/core/seasonal-quests';
 import type {ScoutingTransactionState} from './scouting-settlement-transaction-review';
 const fail=(s:string):never=>{throw Error('scouting_save_'+s);};
 const same=isDeepStrictEqual;
@@ -110,6 +111,20 @@ export function applyScoutingGameReview(game:GameState,before:ScoutingTransactio
   result=reconcileCombatCompanionUnlocks(result,now);
  }
  result.account={...result.account,longTermAccountScopeId:a.account.accountId,explorationProgress:{version:1,accountId:a.account.accountId,xp:amount(a.account.xp),retainedSlots:a.account.retainedSlots}};
+ // A Trail Survey unit is one newly settled, claimed canonical assignment.
+ // Include mapping, surveys, normal/rotating camps and special missions,
+ // regardless of reward grade or optional Exploration XP. The first claim
+ // belongs to the collecting character (training is already character-bound).
+ // The durable receipt and this character's counters commit atomically.
+ // Existing claims, retry bindings, dispatches, previews and tombstones
+ // cannot increase progress; the transaction must have an active→claimed transition.
+ const pending=new Set([...b.training,...b.camps,...(b.specialMissions??[])].filter(r=>r.status==='active').map(r=>r.requestId));
+ const completed=[...a.training,...a.camps,...(a.specialMissions??[])].filter(r=>r.status==='claimed'&&pending.has(r.requestId)&&!Object.hasOwn(before.claims,r.requestId)&&Object.hasOwn(after.claims,r.requestId));
+ for(const assignment of completed){
+  const firstClaim=after.claimRequests.find(r=>r.assignmentId===assignment.requestId);
+  if(!firstClaim||firstClaim.characterId!==id||after.claims[assignment.requestId].assignmentId!==assignment.requestId)return fail('mission_claim_binding');
+ }
+ if(completed.length)result=recordSeasonalActivity(result,'exploration',completed.length,now);
  // Install the authoritative account marker before evaluating the starter objective.
  return refreshQuests(result);
 }

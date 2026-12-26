@@ -52724,6 +52724,10 @@ function legacyPartyFormationAuthorize(input, authority) {
   if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return void 0;
 }
+function legacyPartyFormationAuthorizeMitigation(authority) {
+  if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
 function legacyPartyFormationSelect(actor, enemies, order4) {
   if (order4 !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
   return void 0;
@@ -53069,6 +53073,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   if (partyEventTargetAuthority !== void 0 && (enemyV2Authority || equipmentTraitAuthority || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || reviewAiPolicy === "tactical" || rngReviewPolicy || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview || talentMitigationAuthority || privateDamageGemAuthority && !isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority)))
     throw Error("party_event_formation_mixed_authority");
   const partyEventTargetOrder = legacyPartyFormationAuthorize(input, partyEventTargetAuthority);
+  const partyMitigation = legacyPartyFormationAuthorizeMitigation(partyEventTargetAuthority);
   const chooseFormationEnemy = (actor, foes, rng2, label) => legacyPartyFormationSelect(actor, foes, partyEventTargetOrder) ?? chooseEnemy(actor, foes, rng2, label);
   const formationTargets = (rule, actor, allies, foes, rng2, label) => {
     const selected2 = rule === "current_target" ? legacyPartyFormationSelect(actor, foes, partyEventTargetOrder) : void 0;
@@ -53383,6 +53388,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     const v2Evasion = target2.definition.tags?.includes("combat-v2") ? modifier(target2, "evasion", now) : 0;
     const sourceGear = v2Encounter ? source.definition.combatV2?.equipmentEffects : void 0;
     const targetGear = v2Encounter ? target2.definition.combatV2?.equipmentEffects : void 0;
+    const sourcePartyStats = partyMitigation?.[source.definition.id], targetPartyStats = partyMitigation?.[target2.definition.id];
     const hc = clamp4(hitChance(
       source.definition.stats.accuracy * (1 + sync(source, "accuracy_pct")),
       target2.definition.stats.evasion * (1 + sync(target2, "evasion_rating_pct")) + v2Evasion,
@@ -53410,7 +53416,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     }
     const v2Defense = v2Encounter && (target2.definition.tags?.includes("combat-v2") || Boolean(dungeonRewards) && target2.definition.team === "enemies") ? Math.max(0.7, Math.min(1.3, 1 + modifier(target2, "defense_pct", now))) : 1;
     const talentPenetration = eventType === "damage" && effect2.damageType !== "true" ? talentMitigation?.penetration(source, target2, abilityId) ?? 0 : 0;
-    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp4((effect2.penetrationPct ?? 0) + (sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : 0;
+    const authoredPenetration = v2Encounter && source.definition.combatV2 ? clamp4((effect2.penetrationPct ?? 0) + (sourcePartyStats?.penetration ?? sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration + (effect2.damageType === "physical" ? sync(source, "armor_penetration_pct") : 0), 0, 1) : sourcePartyStats?.penetration ?? 0;
     const eq2TimedDefense = eq2PrivateHit && effect2.damageType !== void 0 && effect2.damageType !== "true" ? eq2PrivateHit.timedStat(target2.definition.id, now, "defense") : void 0;
     const privateDefense = privateDamageGem && source.definition.team === "enemies" && effect2.damageType !== "true" ? privateDamageGem.defenseFraction(now, target2) : 0;
     const effectiveDefense = effect2.damageType === "true" ? 0 : gemEffectiveDefenseV1(target2, now) * v2Defense * (1 - authoredPenetration) * (1 + (effect2.damageType === "physical" ? sync(target2, "armor_pct") : 0)) * (1 + privateDefense);
@@ -53529,9 +53535,9 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         });
       }
     }
-    if (v2Encounter && targetGear && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
-      const wardPenetration = source.definition.tags?.includes("combat-v2-core-simplified-stats-v2") && source.definition.team === "players" && source.definition.combatV2 ? clamp4((sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration, 0, 1) : 0;
-      const effectiveWard = clamp4(targetGear.wardPp * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
+    if ((targetPartyStats || v2Encounter && targetGear) && effect2.damageType && effect2.damageType !== "physical" && effect2.damageType !== "true") {
+      const wardPenetration = sourcePartyStats ? clamp4(sourcePartyStats.penetration + sync(source, "penetration_pct") + talentPenetration, 0, 1) : source.definition.tags?.includes("combat-v2-core-simplified-stats-v2") && source.definition.team === "players" && source.definition.combatV2 ? clamp4((sourceGear?.penetrationPp ?? 0) + sync(source, "penetration_pct") + talentPenetration, 0, 1) : 0;
+      const effectiveWard = clamp4((targetPartyStats?.ward ?? targetGear?.wardPp ?? 0) * (1 + sync(target2, "ward_strength_pct")) * (1 + privateDefense), 0, 1);
       raw2 *= 1 - effectiveWard * (1 - wardPenetration);
       if (reviewPreReactive !== void 0) reviewPreReactive *= 1 - effectiveWard * (1 - wardPenetration);
     }
@@ -76420,6 +76426,14 @@ function compileServerSkillBuildV22() {
   throw Error("combat_v2_not_available_in_live_edge_bundle");
 }
 
+// src/server/party/party-event-mitigation-v1.ts
+var PARTY_EVENT_MITIGATION_POLICY_V1 = "party-event-mitigation-v1";
+function assertPartyEventMitigationStatsV1(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("party_event_invalid_mitigation_snapshot");
+  const row = value;
+  if (row.policy !== PARTY_EVENT_MITIGATION_POLICY_V1 || Object.keys(row).length !== 3 || ![row.ward, row.penetration].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1)) throw Error("party_event_invalid_mitigation_snapshot");
+}
+
 // online/coop-loadout.ts
 function referenceStats(classId) {
   const reference = createCharacter(newGame(0), classId, "Calibration");
@@ -76427,7 +76441,7 @@ function referenceStats(classId) {
   reference.character.level = EARLY_LEVEL_FULL_STRENGTH_LEVEL;
   return effectiveStats(reference);
 }
-function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills, effectFamilies) {
+function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selectedSkills, effectFamilies, partyMitigationPolicy) {
   const character = state.character ? rebaseCombatCharacter(state.character) : null;
   if (!character) throw new Error("character_required");
   if (!Number.isSafeInteger(version) || version < 1) throw new Error("invalid_game_version");
@@ -76437,6 +76451,8 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
   const role = deriveRole(character.classId);
   const treeEffects = confirmedTree && Object.values(confirmedTree).some((value) => value !== 0) ? confirmedTree : void 0;
   const kit = launchPlayer(definition.name, 25), reference = referenceStats(character.classId), actual = effectiveStats(state, treeEffects), combatScalingLevel = legacyCharacterLevelFromXp(character.xp), levelScale = combatScalingLevel / 25;
+  const partyEventMitigation = partyMitigationPolicy === void 0 ? void 0 : { policy: partyMitigationPolicy, ward: Math.min(1, actual.ward), penetration: Math.min(1, actual.penetration) };
+  if (partyEventMitigation) assertPartyEventMitigationStatsV1(partyEventMitigation);
   const bonus = activeEquipmentBuildStats(state), tree = projectConfirmedTreeEffectsV2(confirmedTree);
   const permanentDamageReduction = Math.max(0, 1 - characterPermanentMultipliers(state).incomingDamageMultiplier);
   const abilityDelta = treeEffects ? actual.abilityDamage - effectiveStats(state).abilityDamage : 0;
@@ -76482,6 +76498,7 @@ function deriveOnlineCoopLoadout(accountId, state, version, confirmedTree, selec
     dungeonUnlocked: true,
     legalEquipment,
     capabilities,
+    ...partyEventMitigation ? { partyEventMitigation } : {},
     abilities: structuredClone(kit.abilities),
     stats: {
       characterId: character.id,

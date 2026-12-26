@@ -48,10 +48,12 @@ const targetModule=await import('data:text/javascript;base64,'+Buffer.from(targe
 assert.equal(targetModule.isPartyEventTargetOrderV1('healers_first'),true);
 assert.equal(targetModule.isPartyEventTargetOrderV1('anything_else'),false);
 assert.equal(targetModule.authorizePartyEventTargetOrderV1({},undefined),undefined);
+assert.equal(targetModule.readPartyEventMitigationV1(undefined),undefined);
 assert.equal(targetModule.partyEventOrderedEnemyV1({},[],undefined),undefined);
 assert.equal(targetModule.capturePartyEventHealthFrameV1(undefined),undefined);
 for(const token of [{},null,false,0]){
  assert.throws(()=>targetModule.authorizePartyEventTargetOrderV1({},token),/not_available_in_live/);
+ assert.throws(()=>targetModule.readPartyEventMitigationV1(token),/not_available_in_live/);
  assert.throws(()=>targetModule.partyEventOrderedEnemyV1({},[],token),/not_available_in_live/);
  assert.throws(()=>targetModule.capturePartyEventHealthFrameV1(token),/not_available_in_live/);
 }

@@ -8,16 +8,20 @@ import {PARTY_EVENT_TEST_SCHEMA,PARTY_EVENT_TEST_SCHEMA_LIVE,partyEventHero,part
 const require=createRequire(import.meta.url),built='../dist/online/';
 const {coopHandler}=require(built+'backend/online/coop.js');
 const {GameplayError}=require(built+'backend/online/gameplay.js');
-const {awardClassSkillXp}=require(built+'apps/mobile/src/core/class-skills.js');
+const {awardClassSkillXp,combinedClassCombatSkillProgress}=require(built+'apps/mobile/src/core/class-skills.js');
+const {effectiveStats}=require(built+'apps/mobile/src/core/game.js');
+const {projectCharacter}=require(built+'apps/mobile/src/core/account-roster.js');
+const {compileGameplayTreeV2}=require(built+'backend/online/gameplay-tree-authority-v2.js');
+const {equipmentBonusConfig,equipmentBonusRange,equipmentBonusMintVersion}=require(built+'apps/mobile/src/core/equipment-bonus-rolls.js');
 const {CONSTELLATION_POLICY_VERSION_V2,statTreeV2}=require(built+'apps/mobile/src/core/stat-tree-concept-v2.js');
 const {createHash}=require('node:crypto');
 const db=await PGlite.create(),id=n=>String(n).padStart(8,'0')+'-1111-4111-8111-111111111111';
 const [A,B,C,CA,CB,ALT,PARTY]=[1,2,3,11,12,13,20].map(id);
 const value=async(sql,params=[])=>Object.values((await db.query(sql,params)).rows[0]??{})[0];
-let turn=Promise.resolve();
+let turn=Promise.resolve(),lastFormationLock;
 const service=(name,args)=>{const keys=Object.keys(args);const run=turn.then(async()=>{
  await db.exec('set role service_role');
- try{return await value('select public.'+name+'('+keys.map((key,i)=>key+'=>$'+(i+1)).join(',')+')',keys.map(k=>args[k]));}
+ try{const result=await value('select public.'+name+'('+keys.map((key,i)=>key+'=>$'+(i+1)).join(',')+')',keys.map(k=>args[k]));if(name==='party_event_finale_lock_server_v3')lastFormationLock=result;return result;}
  catch(e){if(e.code==='P0001')throw new GameplayError(e.message);throw e;}finally{await db.exec('reset role');}
  });turn=run.catch(()=>{});return run;};
 const makeHandler=extra=>coopHandler({authenticate:async token=>[A,B,C].includes(token)?token:null,randomId:()=>id(99),randomRoll:()=>.42,rpc:service,...extra});
@@ -31,7 +35,7 @@ const fromDb=(event,account)=>value('select snapshot_json from private.party_eve
 const saveState=account=>value("select jsonb_build_object('revision',revision,'state',state) from public.online_game_states where account_id=$1",[account]);
 try{
  await db.exec(PARTY_EVENT_TEST_SCHEMA);await db.exec(PARTY_EVENT_TEST_SCHEMA_LIVE);
- for(const {sql,name} of partyEventMigrations({formation:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
+ for(const {sql,name} of partyEventMigrations({mitigation:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
  await db.exec(readFileSync(new URL('../supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql',import.meta.url),'utf8'));
  const a=partyEventHero('IRONWARDEN',CA,'Active tank',25),alt=partyEventHero('WAYFINDER',ALT,'Alternate ranger',25);
  alt.character=awardClassSkillXp(alt.character,10000).character;alt.character.id=ALT;alt.character.level=25;
@@ -137,6 +141,9 @@ try{
  assert.equal(initial.event.strategy.revision,1);assert.equal(initial.event.strategy.intel.unknownCount,2);
  assert.equal(initial.event.strategy.intel.knownEnemies.length,1);
  assert.equal(initial.event.strategy.intel.knownEnemies[0].role,'boss');
+ // Enabling the separate mitigation option cannot change an active old B event.
+ await db.exec('update private.party_event_formation_settings_v1 set mitigation_enabled=true');
+ assert.equal((await service('party_event_formation_status_server_v1',{p_account_id:A,p_event_id:formationEvent})).strategy.mitigationPolicy,undefined);
  const incapable=await ok(A,'GET');assert.equal(incapable.formationAvailable,false);assert.equal(incapable.event.strategy.canEdit,false);
  assert.equal(incapable.loadoutError,'party_event_formation_unavailable');
  assert.equal((await call(A,'POST','strategy',{eventId:formationEvent,targetOrder:'boss_first',expectedRevision:1})).body.error,'party_event_formation_unavailable');
@@ -185,6 +192,69 @@ try{
  assert.ok(rerun.finale?.replay?.some(t=>t.formation?.enemies.length===3));
  const nextRecord=await value('select result_json from private.party_event_boss_results_v2 where event_id=$1',[formationEvent]);
  assert.deepEqual(nextRecord.replay.tiers[0].formation.enemies.map(({enemyId,name,role,artKey})=>({enemyId,name,role,artKey})),firstEnemies,'combat RNG rerun does not change hidden formation');
+ // New policy can only be reserved on creation, after the old B result is frozen.
+ const actualA=(await saveState(A)).state,actualB=(await saveState(B)).state;
+ const alternate=actualA.otherCharacters.find(row=>row.character.id===ALT).character;
+ const copies=[];
+ for(const [slot,stat,gem] of [['ring','ward','gem:stat2_fortitude:g1'],['amulet','penetration','gem:stat2_sharpness:g1']]){
+  const itemId=alternate.equipment[slot],rarity='rare',bonusVersion=equipmentBonusMintVersion(itemId),cfg=equipmentBonusConfig(itemId,rarity,bonusVersion);
+  assert.ok(cfg.pool.includes(stat));
+  const pool=[stat,...cfg.pool.filter(s=>s!==stat)].slice(0,cfg.count),bonuses=pool.map(s=>({stat:s,basisPoints:equipmentBonusRange(cfg.tier,s,cfg.slot,rarity,bonusVersion)[0]}));
+  copies.push({id:'mitigation:'+slot,itemId,ownerCharacterId:ALT,rarity,quality:80,acquireSource:'craft',sourceReceiptKey:'receipt:mitigation:'+slot,createdAtMs:1,equipmentBonuses:bonuses,equipmentBonusRollVersion:bonusVersion,enhancement:{rank:0,failures:0,gemIds:[],statGemId:gem,statGemRollPercent:120}});
+ }
+ alternate.equipmentInstanceIds=Object.fromEntries(copies.map((copy,i)=>[['ring','amulet'][i],copy.id]));
+ alternate.savedLoadouts.find(p=>p.id==='full').equipmentInstanceIds=structuredClone(alternate.equipmentInstanceIds);
+ actualA.account.craftedGearInstances=copies;
+ actualB.character=awardClassSkillXp(actualB.character,10000).character;
+ const wardNodes=['DAWNKEEPER:2:t1','DAWNKEEPER:2:t2'];
+ const wardTree=compileGameplayTreeV2('DAWNKEEPER',combinedClassCombatSkillProgress(actualB.character).level,wardNodes);
+ assert.ok(wardTree.wardBps>0);
+ await db.query('insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1,$2,1,$3::jsonb)',[CB,B,JSON.stringify({schema:'choice-loadout-review-v1',accountId:B,policyVersion:CONSTELLATION_POLICY_VERSION_V2,trees:[wardNodes,[]],builds:{characterId:CB,revision:1,selectedSlot:0,presets:[null,null]}})]);
+ for(const [account,state] of [[A,actualA],[B,actualB]])await db.query('update public.online_game_states set state=$2::jsonb,revision=revision+1 where account_id=$1',[account,state]);
+ const expectedA=await saveState(A),expectedB=await saveState(B);
+ const startMitigation=await ok(A,'POST','start',formationRequest,candidate),mitigationEvent=startMitigation.eventId;
+ assert.notEqual(mitigationEvent,formationEvent);
+ const mitigationPolicy='party-event-mitigation-v1';
+ const serviceStrategy=(await service('party_event_formation_status_server_v1',{p_account_id:A,p_event_id:mitigationEvent})).strategy;
+ assert.equal(serviceStrategy.mitigationPolicy,mitigationPolicy);
+ // Switching the flag off cannot change existing reserved events.
+ await db.exec('update private.party_event_formation_settings_v1 set mitigation_enabled=false');
+ assert.equal((await service('party_event_formation_status_server_v1',{p_account_id:A,p_event_id:mitigationEvent})).strategy.mitigationPolicy,mitigationPolicy);
+ await assert.rejects(()=>db.query('update private.party_event_formation_strategy_v1 set mitigation_policy=null where event_id=$1',[mitigationEvent]),/MITIGATION_IMMUTABLE/);
+ const intentM=(characterId,loadoutId,companionId)=>({eventId:mitigationEvent,characterId,loadoutId,companionId});
+ await ok(A,'POST','loadout',intentM(ALT,'full','UNIT_001'),candidate);
+ await ok(B,'POST','loadout',intentM(CB,null,'UNIT_002'),candidate);
+ const fullM=await fromDb(mitigationEvent,A),defaultM=await fromDb(mitigationEvent,B);
+ const workingA=projectCharacter(structuredClone(actualA),ALT),fullStats=effectiveStats(workingA);
+ const defaultStats=effectiveStats(actualB,wardTree);
+ assert.deepEqual(fullM.partyEventMitigation,{policy:mitigationPolicy,ward:Math.min(1,fullStats.ward),penetration:Math.min(1,fullStats.penetration)});
+ assert.equal(fullM.selection.skillMode,'selected');assert.ok(fullM.partyEventMitigation.ward>0&&fullM.partyEventMitigation.penetration>0);
+ assert.deepEqual(defaultM.partyEventMitigation,{policy:mitigationPolicy,ward:Math.min(1,defaultStats.ward),penetration:Math.min(1,defaultStats.penetration)});
+ assert.equal(defaultM.selection.skillMode,'default');assert.ok(!defaultM.actor.combatV2&&defaultM.partyEventMitigation.ward>0);
+ // Same selected character, actually weaker owned gear preset and a different tree slot.
+ await ok(A,'POST','loadout',intentM(ALT,'light','UNIT_001'),candidate);
+ const lightM=await fromDb(mitigationEvent,A);
+ assert.ok(lightM.partyEventMitigation.ward<fullM.partyEventMitigation.ward&&lightM.partyEventMitigation.penetration<fullM.partyEventMitigation.penetration);
+ assert.notEqual(lightM.snapshotHash,fullM.snapshotHash);
+ const publicM=await ok(A,'GET','',undefined,candidate);
+ assert.ok(!JSON.stringify(publicM).includes('partyEventMitigation')&&!JSON.stringify(publicM).includes('mitigationPolicy'),'server-only sidecar does not leak into public status');
+ assert.equal((await call(A,'POST','loadout',{...intentM(ALT,'full','UNIT_001'),partyEventMitigation:{ward:1,penetration:1}},candidate)).status,400);
+ assert.deepEqual(await saveState(A),expectedA);assert.deepEqual(await saveState(B),expectedB);
+ // DB rejects malformed snapshots and missing sidecars. The route also binds
+ // the hash; only the full checked loadout is permitted for the real finale.
+ await assert.rejects(()=>db.query("update private.party_event_boss_loadouts_v2 set snapshot_json=snapshot_json-'partyEventMitigation' where event_id=$1 and account_id=$2",[mitigationEvent,A]),/INVALID_MITIGATION_SNAPSHOT/);
+ await assert.rejects(()=>db.query("update private.party_event_boss_loadouts_v2 set snapshot_json=jsonb_set(snapshot_json,'{partyEventMitigation,ward}','2'::jsonb) where event_id=$1 and account_id=$2",[mitigationEvent,A]),/INVALID_MITIGATION_SNAPSHOT/);
+ await ok(A,'POST','loadout',intentM(ALT,'full','UNIT_001'),candidate);
+ await db.query('update private.party_weekly_event_members_v2 set activity_points=20 where event_id=$1',[mitigationEvent]);
+ const newFinale=(await ok(A,'POST','test',{eventId:mitigationEvent,action:'to_finale'},candidate)).event;
+ assert.ok(newFinale.finale?.replay?.some(t=>t.formation?.enemies.length===3));
+ const newRecord=await value('select result_json from private.party_event_boss_results_v2 where event_id=$1',[mitigationEvent]);
+ assert.equal(newRecord.formationStrategy.mitigationPolicy,mitigationPolicy);
+ const frozenM=lastFormationLock;
+ assert.equal(frozenM.formationStrategy.mitigationPolicy,mitigationPolicy);
+ assert.deepEqual(frozenM.roster.find(r=>r.accountId===A).partyEventMitigation,fullM.partyEventMitigation);
+ assert.deepEqual(frozenM.roster.find(r=>r.accountId===B).partyEventMitigation,defaultM.partyEventMitigation);
+ console.log('PASS new B policy only at creation; actual owned affix/gem presets + default Ward tree, immutable hash, HTTP/DB final lock, client cannot forge or see sidecar');
  console.log('PASS: actual B route readiness gate, selected skill authority, leader CAS, no hidden intel/seed, daily choice and retry-safe intel, 3-actor combat, locked strategy and immutable composition on rerun');
  console.log('PASS: selected alternate character, two distinct gear presets, distinct actual companion assists, concurrent conflict/CAS, optional gated selected skills, no save mutation, frozen finale and recorded companion replay');
 }finally{await db.close();}

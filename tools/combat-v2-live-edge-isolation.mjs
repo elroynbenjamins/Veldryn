@@ -81,11 +81,13 @@ export const PARTY_EVENT_FORMATION_ENEMY_IDS=Object.freeze(['PARTY_EVENT_BOSS','
 export function isPartyEventTargetOrderV1(value){return typeof value==='string'&&PARTY_EVENT_TARGET_ORDERS.includes(value);}
 function legacyPartyFormationIssueDenied(){ ${DISABLED} }
 function legacyPartyFormationAuthorize(input,authority){if(authority!==undefined) ${DISABLED} return undefined;}
+function legacyPartyFormationAuthorizeMitigation(authority){if(authority!==undefined) ${DISABLED} return undefined;}
 function legacyPartyFormationSelect(actor,enemies,order){if(order!==undefined) ${DISABLED} return undefined;}
 function legacyPartyFormationCapture(authority){if(authority!==undefined) ${DISABLED}}
 function legacyPartyFormationReadDenied(){ ${DISABLED} }
 export {legacyPartyFormationIssueDenied as issuePartyEventTargetAuthorityV1,
  legacyPartyFormationAuthorize as authorizePartyEventTargetOrderV1,
+ legacyPartyFormationAuthorizeMitigation as readPartyEventMitigationV1,
  legacyPartyFormationSelect as partyEventOrderedEnemyV1,
  legacyPartyFormationCapture as capturePartyEventHealthFrameV1,
  legacyPartyFormationReadDenied as readPartyEventHealthFramesV1};

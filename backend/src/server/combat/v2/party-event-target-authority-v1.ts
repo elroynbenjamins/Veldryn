@@ -1,6 +1,7 @@
 /** Private, exact-input Party Event B pre-battle target policy.
  * Nothing in CombatInput or a player command grants this authority. */
 import type {CombatInput,CombatantState} from '../types';
+import {assertPartyEventMitigationStatsV1,type PartyEventMitigationStatsV1} from '../../party/party-event-mitigation-v1';
 export const PARTY_EVENT_FORMATION_VERSION='party-event-formation-v1' as const;
 export const PARTY_EVENT_TARGET_ORDERS=['healers_first','buffers_first','damage_first','boss_first'] as const;
 export type PartyEventTargetOrderV1=typeof PARTY_EVENT_TARGET_ORDERS[number];
@@ -21,9 +22,9 @@ export interface PartyEventTargetAuthorityV1{readonly [brand]:true}
 export interface PartyEventHealthFrameV1{
  readonly atMs:number;readonly eventCount:number;readonly enemyHp:readonly number[];readonly partyHp:readonly number[];
 }
-type Grant={input:CombatInput;snapshot:string;used:boolean;order:readonly string[];enemyIds:readonly string[];frames:PartyEventHealthFrameV1[]};
+type Grant={input:CombatInput;snapshot:string;used:boolean;order:readonly string[];enemyIds:readonly string[];frames:PartyEventHealthFrameV1[];mitigation?:Readonly<Record<string,PartyEventMitigationStatsV1>>};
 const grants=new WeakMap<PartyEventTargetAuthorityV1,Grant>();
-export function issuePartyEventTargetAuthorityV1(input:CombatInput,order:PartyEventTargetOrderV1,roles:Readonly<Record<string,PartyEventEnemyRoleV1>>):PartyEventTargetAuthorityV1{
+export function issuePartyEventTargetAuthorityV1(input:CombatInput,order:PartyEventTargetOrderV1,roles:Readonly<Record<string,PartyEventEnemyRoleV1>>,mitigation?:Readonly<Record<string,PartyEventMitigationStatsV1>>):PartyEventTargetAuthorityV1{
  if(!isPartyEventTargetOrderV1(order)||input.players.length<2||input.players.length>4||
   input.players.some(p=>p.team!=='players'||p.role==='enemy')||
   new Set(input.players.map(p=>p.id)).size!==input.players.length||
@@ -36,10 +37,14 @@ export function issuePartyEventTargetAuthorityV1(input:CombatInput,order:PartyEv
   input.enemies.slice(1).some(e=>!priorities[order].includes(roles[e.id])||roles[e.id]==='boss')||
   new Set(Object.values(roles)).size!==3)
   throw Error('party_event_formation_invalid_target_authority');
+ if(mitigation!==undefined){
+  if(!mitigation||Object.keys(mitigation).length!==input.players.length||input.players.some(p=>!Object.hasOwn(mitigation,p.id)))throw Error('party_event_invalid_mitigation_snapshot');
+  for(const row of Object.values(mitigation))assertPartyEventMitigationStatsV1(row);
+ }
  const rank=priorities[order];
  const sorted=[...input.enemies].sort((a,b)=>rank.indexOf(roles[a.id])-rank.indexOf(roles[b.id])||a.id.localeCompare(b.id)).map(e=>e.id);
  const authority=Object.freeze({[brand]:true as const});
- grants.set(authority,{input,snapshot:JSON.stringify(input),used:false,order:Object.freeze(sorted),enemyIds:Object.freeze(input.enemies.map(e=>e.id)),frames:[]});
+ grants.set(authority,{input,snapshot:JSON.stringify(input),used:false,order:Object.freeze(sorted),enemyIds:Object.freeze(input.enemies.map(e=>e.id)),frames:[],...(mitigation?{mitigation:Object.freeze(Object.fromEntries(Object.entries(mitigation).map(([id,row])=>[id,Object.freeze({...row})])))}:{})});
  return authority;
 }
 export function authorizePartyEventTargetOrderV1(input:CombatInput,authority:PartyEventTargetAuthorityV1|undefined):readonly string[]|undefined{
@@ -49,6 +54,13 @@ export function authorizePartyEventTargetOrderV1(input:CombatInput,authority:Par
   throw Error('party_event_formation_invalid_target_authority');
  grant.used=true;
  return grant.order;
+}
+/** Accessible only after consuming an exact-input target authority. */
+export function readPartyEventMitigationV1(authority:PartyEventTargetAuthorityV1|undefined):Readonly<Record<string,PartyEventMitigationStatsV1>>|undefined{
+ if(authority===undefined)return undefined;
+ const grant=grants.get(authority);
+ if(!grant||!grant.used)throw Error('party_event_formation_invalid_target_authority');
+ return grant.mitigation;
 }
 /** Living-only fallback in preselected order. Never changes ally support,
  * random-target or interruption rules. */

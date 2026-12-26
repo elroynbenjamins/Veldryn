@@ -7,6 +7,7 @@ import {CONSTELLATION_POLICY_VERSION_V2} from '../../../apps/mobile/src/core/sta
 import {coopSavedSkillCompilerAvailableV2,deriveOnlineCoopSavedLoadout,deriveOnlineCoopLoadout} from '../../../backend/online/coop-loadout';
 import {freezePartyEventBossLoadout,partyEventTierBoss} from '../../../backend/src/server/party/weekly-party-boss-v2';
 import {derivePartyEventFormationV1,buildPartyEventFormationEnemiesV1,simulatePartyEventFormationV1} from '../../../backend/src/server/party/weekly-party-formation-v1';
+import {PARTY_EVENT_MITIGATION_POLICY_V1 as mitigationPolicy} from '../../../backend/src/server/party/party-event-mitigation-v1';
 import type {LoadoutSkillsV2} from '../../../backend/src/server/combat/skill-selection-contract';
 const verifiedLevel=25,version=7,start=0,end=7*86400000;
 function character(classId:'WAYFINDER'|'DAWNKEEPER',i:number){
@@ -46,9 +47,10 @@ export async function exercisePartyBuild(staging:boolean){
   const formation=derivePartyEventFormationV1({eventId:'private-edge-fixture',family:'broken_caravan',seed:0});
   const enemies=buildPartyEventFormationEnemiesV1(partyEventTierBoss('broken_caravan',2,verifiedLevel,1,'standard'),formation);
   assert.throws(()=>simulatePartyEventFormationV1({seed:'stubbed-b',players:actors,enemies,maxDurationMs:12000},formation,'healers_first'),/not_available_in_live_edge_bundle/);
+  assert.throws(()=>simulatePartyEventFormationV1({seed:'stubbed-b-mitigation',players:actors,enemies,maxDurationMs:12000},formation,'healers_first',undefined,Object.fromEntries(actors.map(a=>[a.id,{policy:mitigationPolicy,ward:.4,penetration:.4}]))),/not_available_in_live_edge_bundle/);
   return {compiler:false,formation:false};
  }
- const records=await Promise.all(source.map(s=>deriveOnlineCoopSavedLoadout(s.services,s.accountId,s.state,version,1000,null)));
+ const records=await Promise.all(source.map(s=>deriveOnlineCoopSavedLoadout(s.services,s.accountId,s.state,version,1000,null,mitigationPolicy)));
  assert.ok(source.every(s=>s.reads()===1),'exact trusted saved skill read for each member');
  assert.deepEqual(records[0].abilities.map(a=>a.id),['WF_SHOT:v2:0']);
  assert.equal(records[0].stats.combatV2?.resource,'focus');
@@ -64,6 +66,10 @@ export async function exercisePartyBuild(staging:boolean){
  const formation=derivePartyEventFormationV1({eventId,family,seed});
  const enemies=buildPartyEventFormationEnemiesV1(partyEventTierBoss(family,2,verifiedLevel,1,'standard'),formation);
  const input={seed:'actual-selected-slot-build',players:actors,enemies,maxDurationMs:20000};
+ const mitigation=Object.fromEntries(frozen.map(row=>{assert.equal(row.partyEventMitigation?.policy,mitigationPolicy);return [row.characterId,row.partyEventMitigation!];}));
+ const withMitigation=simulatePartyEventFormationV1(input,formation,'healers_first',undefined,mitigation);
+ assert.ok(withMitigation.events.some(e=>e.type==='damage'&&e.actorId===source[0].characterId));
+ assert.deepEqual(withMitigation,simulatePartyEventFormationV1(JSON.parse(JSON.stringify(input)),formation,'healers_first',undefined,mitigation));
  const first=simulatePartyEventFormationV1(input,formation,'healers_first'),boss=simulatePartyEventFormationV1(input,formation,'boss_first');
  const firstTarget=(result:typeof first)=>result.events.find(e=>e.type==='damage'&&e.actorId===source[0].characterId&&e.abilityId==='WF_SHOT:v2:0')?.targetId;
  assert.equal(firstTarget(first),formation.enemies.find(e=>e.role==='healer')!.enemyId);

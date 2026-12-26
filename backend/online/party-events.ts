@@ -13,6 +13,7 @@ import {GameplayError,type GameplayServices} from './gameplay';
 import {encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
 import {coopSavedSkillCompilerAvailableV2} from './coop-loadout';
 import {PARTY_EVENT_FORMATION_VERSION,isPartyEventTargetOrderV1,derivePartyEventFormationV1,revealPartyEventFormationV1,type PartyEventLockedFormationStrategyV1,type PartyEventTargetOrderV1} from '../src/server/party/weekly-party-formation-v1';
+import {PARTY_EVENT_MITIGATION_POLICY_V1,type PartyEventMitigationPolicyV1} from '../src/server/party/party-event-mitigation-v1';
 import {freezeChosenPartyEventLoadoutV2,partyEventLoadoutOptionsV2,partyEventSnapshotSelectionV2,type PartyEventSelectionIntentV2} from './party-event-loadout-v4';
 import {planServerPartyEvent,type TrustedPartyParticipant} from '../src/server/party/weekly-party-event-planner-v2';
 import {resolvePartyEventDayEightBoss,resolvePartyEventPathEncounter,type FrozenPartyBossLoadout,type VerifiedOrderProgress} from '../src/server/party/weekly-party-boss-v2';
@@ -75,7 +76,7 @@ export function makePartyEventController(services:GameplayServices){
  const requestId=(value:unknown)=>{if(typeof value!=='string'||!REQUEST.test(value))throw new GameplayError('invalid_party_event_request');return value;};
 
  type StrategySource={formationAvailable:boolean;strategy:null|{version:typeof PARTY_EVENT_FORMATION_VERSION;targetOrder:PartyEventTargetOrderV1;
-  revision:number;canEdit:boolean;family:WeeklyPartyFamily;seed:number;decidedPath:string[]}};
+  revision:number;canEdit:boolean;family:WeeklyPartyFamily;seed:number;decidedPath:string[];mitigationPolicy?:PartyEventMitigationPolicyV1}};
  // Nothing the mobile app sends can create capability. The default live Edge has a throwing compiler shim
  // and never sets partyEventFormationAuthority; only the separately built private candidate may do so.
  const formationCapable=()=>services.partyEventFormationAuthority===true&&coopSavedSkillCompilerAvailableV2()&&
@@ -96,6 +97,7 @@ export function makePartyEventController(services:GameplayServices){
   const eventId=String(event.eventId),source=await sourceFor(accountId,eventId),nowMs=Date.now();
   const formation=await formationSource(accountId,eventId);
   if(formation.strategy&&!formationCapable())throw new GameplayError('party_event_formation_unavailable');
+  if(formation.strategy?.mitigationPolicy!==undefined&&formation.strategy.mitigationPolicy!==PARTY_EVENT_MITIGATION_POLICY_V1)throw new GameplayError('party_event_formation_unavailable');
   const previous=partyEventSnapshotSelectionV2(source.snapshot);
   const intent:PartyEventSelectionIntentV2=explicit??(previous?{characterId:previous.characterId,loadoutId:previous.loadoutId,companionId:previous.companionId}:
    {characterId:source.characterId,loadoutId:null,companionId:null});
@@ -104,7 +106,7 @@ export function makePartyEventController(services:GameplayServices){
   if(!source.currentMember)throw new GameplayError('party_event_member_not_in_party');
   if(source.locked)throw new GameplayError('party_event_loadout_frozen');
   const snapshot=await freezeChosenPartyEventLoadoutV2({accountId,state:source.state,revision:source.revision,
-   ownedIds:source.ownedCharacterIds,intent,services,nowMs,requireExactSkills:Boolean(formation.strategy),
+   ownedIds:source.ownedCharacterIds,intent,services,nowMs,requireExactSkills:Boolean(formation.strategy),mitigationPolicy:formation.strategy?.mitigationPolicy,
    eventStartsAtMs:Date.parse(source.startsAt),eventEndsAtMs:Math.max(nowMs+1,Date.parse(source.endsAt))});
   const result=await rpc<{changed:boolean}>('party_event_loadout_save_server_v2',{p_event_id:eventId,p_account_id:accountId,
    p_character_id:intent.characterId,p_loadout_id:snapshot.frozen.loadoutId,p_revision:source.revision,

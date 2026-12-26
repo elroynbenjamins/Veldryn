@@ -24,6 +24,7 @@ import {buildPartyFinaleReplayTier,PARTY_FINALE_REPLAY_EARLY_BEATS,PARTY_FINALE_
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
 import {partyEventPathEdge,partyEventPathEncounterTier,PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER,PARTY_EVENT_PATH_ENEMIES} from './weekly-party-path-v1';
 import {PARTY_EVENT_FORMATION_VERSION,isPartyEventTargetOrderV1,derivePartyEventFormationV1,buildPartyEventFormationEnemiesV1,simulatePartyEventFormationV1,type PartyEventLockedFormationStrategyV1} from './weekly-party-formation-v1';
+import {PARTY_EVENT_MITIGATION_POLICY_V1,assertPartyEventMitigationStatsV1,type PartyEventMitigationStatsV1} from './party-event-mitigation-v1';
 import {buildPartyFormationReplayV1} from './weekly-party-formation-replay-v1';
 
 export const PARTY_EVENT_BOSS_MAX_TIERS=12;
@@ -98,6 +99,7 @@ export interface FrozenPartyBossLoadout {
    * only when the loadout record carries them, and covered by snapshotHash. */
   statTreeEffectFamilies?:readonly string[];
   selection?:PartyEventSavedSelectionV2;
+  partyEventMitigation?:PartyEventMitigationStatsV1;
   snapshotHash:string;
   savedAtMs:number;
 }
@@ -192,10 +194,12 @@ export function freezePartyEventBossLoadout(input:{
     classId:record.classId,characterId:record.characterId,level:record.characterLevel,
   };
   const actor=combatantFromVerifiedSnapshot(source,structuredClone(record.abilities));
+  if(record.partyEventMitigation!==undefined)assertPartyEventMitigationStatsV1(record.partyEventMitigation);
   const payload={accountId:record.accountId,characterId:record.characterId,
     classId:record.classId,loadoutId:record.loadoutId,revision:record.revision,
     actor,savedAtMs:nowMs,
     ...(input.selected?{selection:input.selected}:{}),
+    ...(record.partyEventMitigation?{partyEventMitigation:structuredClone(record.partyEventMitigation)}:{}),
     ...(record.statTreeEffectFamilies?.length
       ?{statTreeEffectFamilies:[...new Set(record.statTreeEffectFamilies)].sort()}:{})};
   return {...payload,snapshotHash:createHash('sha256').update(canonical(JSON.parse(JSON.stringify(payload)))).digest('hex')};
@@ -403,6 +407,7 @@ function assertFrozenPartyLoadouts(frozen:readonly FrozenPartyBossLoadout[],even
   const isSelected=frozen.some(row=>row.selection!==undefined);
   for(const row of frozen){
     const {snapshotHash,...payload}=row;
+    if(row.partyEventMitigation!==undefined)assertPartyEventMitigationStatsV1(row.partyEventMitigation);
     const companion=partyEventFrozenCompanionV2(row);
     if(row.selection&&(row.selection.characterId!==row.characterId||row.selection.classId!==row.classId||
       row.selection.role!==deriveRole(row.classId)||row.actor.role!==row.selection.role||
@@ -489,12 +494,17 @@ export function resolvePartyEventDayEightBoss(input:{
   assertFrozenPartyLoadouts(input.frozen,input.savedWindow?.fromMs??input.eventStartsAtMs,input.savedWindow?.untilMs??input.eventEndsAtMs);
   const strategy=input.formationStrategy;
   if(strategy!==undefined&&(!strategy||strategy.formationVersion!==PARTY_EVENT_FORMATION_VERSION||!isPartyEventTargetOrderV1(strategy.targetOrder)||
-    Object.keys(strategy).some(key=>!['formationVersion','targetOrder','formationSeed'].includes(key))||
-    strategy.formationSeed!==undefined&&(!Number.isSafeInteger(strategy.formationSeed)||strategy.formationSeed<0)))
+    Object.keys(strategy).some(key=>!['formationVersion','targetOrder','formationSeed','mitigationPolicy'].includes(key))||
+    (strategy.formationSeed!==undefined&&(!Number.isSafeInteger(strategy.formationSeed)||strategy.formationSeed<0))||
+    (strategy.mitigationPolicy!==undefined&&strategy.mitigationPolicy!==PARTY_EVENT_MITIGATION_POLICY_V1)))
     throw new Error('party_event_formation_invalid_strategy');
   // The trusted lock supplies the base event seed; the tester rerun seed
   // may differ for actual combat actions but cannot change discovered intel.
   const formation=strategy?derivePartyEventFormationV1({eventId:input.eventId,family:input.family,seed:strategy.formationSeed??input.seed}):undefined;
+  const mitigation=strategy?.mitigationPolicy===PARTY_EVENT_MITIGATION_POLICY_V1?Object.fromEntries(input.frozen.map(row=>{
+    assertPartyEventMitigationStatsV1(row.partyEventMitigation);return [row.characterId,row.partyEventMitigation];
+  })):undefined;
+  if(!mitigation&&input.frozen.some(row=>row.partyEventMitigation!==undefined))throw Error('party_event_invalid_mitigation_snapshot');
   const actors=input.frozen.map(x=>structuredClone(x.actor));
   const levels=actors.map(actor=>actor.level);
   const medianLevel=partyEventRosterMedianLevel(levels);
@@ -525,7 +535,7 @@ export function resolvePartyEventDayEightBoss(input:{
     // Same seam as co-op: undefined while the keystone lane is unreleased or
     // nobody's build reaches a keystone, and then the fight is the plain one.
     const keystones=expeditionKeystoneGrantV2(combatInput,keystoneGrants);
-    const formationResult=formation&&strategy?simulatePartyEventFormationV1(combatInput,formation,strategy.targetOrder,keystones):undefined;
+    const formationResult=formation&&strategy?simulatePartyEventFormationV1(combatInput,formation,strategy.targetOrder,keystones,mitigation):undefined;
     const result=formationResult??(keystones
       ?simulateCombatWithServerAuthoritiesV2(combatInput,{privateDamageGem:keystones})
       :simulateCombat(combatInput));
@@ -581,7 +591,7 @@ export function resolvePartyEventDayEightBoss(input:{
   const last=tiers[tiers.length-1]!;
   const fractional=last.cleared?0:(last.formationDamage??last.partyDamage)/Math.max(1,last.formationMaxHp??last.bossMaxHp);
   const rewardBand=Math.min(6,Math.floor((tiersCleared+fractional)/2)+1);
-  return {ruleset:PARTY_EVENT_BOSS_RULESET,...(strategy?{formationStrategy:{formationVersion:strategy.formationVersion,targetOrder:strategy.targetOrder}}:{}),completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
+  return {ruleset:PARTY_EVENT_BOSS_RULESET,...(strategy?{formationStrategy:{formationVersion:strategy.formationVersion,targetOrder:strategy.targetOrder,...(strategy.mitigationPolicy?{mitigationPolicy:strategy.mitigationPolicy}:{})}}:{}),completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
     totalBossDamage:Math.round(totalBossDamage),totalPossibleBossHp:Math.round(totalPossibleBossHp),
     rewardBand,preparation,path,contributions,tiers,
     replay:{version:PARTY_FINALE_REPLAY_VERSION,tiers:fights.map((fight,index)=>index===fights.length-1?fight.full:fight.brief)}};

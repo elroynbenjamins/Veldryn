@@ -29,7 +29,7 @@ import {
 } from './v2/reactive-passive-runtime';
 import type { AbilityDefinition, AbilityEffect, CombatEvent, CombatGemStateSnapshot, CombatInput, CombatResult, CombatantDefinition, CombatantState, PersistentActorState, DamageType } from './types';
 import {living,hpPct,modifier,chooseEnemy,targetsFor,conditionOk,memoizeCombatQuery} from './combat-state-query';
-import {authorizePartyEventTargetOrderV1,partyEventOrderedEnemyV1,capturePartyEventHealthFrameV1,type PartyEventTargetAuthorityV1} from './v2/party-event-target-authority-v1';
+import {authorizePartyEventTargetOrderV1,readPartyEventMitigationV1,partyEventOrderedEnemyV1,capturePartyEventHealthFrameV1,type PartyEventTargetAuthorityV1} from './v2/party-event-target-authority-v1';
 import {alchemyAbilityMultiplier,gearAbilityDamageMultiplier} from './alchemy-ability';
 import {gemConsumeSupportChargeV1,gemEffectiveDefenseV1,gemEffectiveHasteV1,gemHealingMultiplierV1,gemIncomingDamageMultiplierV1,gemOnAbilityUsedV1,gemOnBossPhaseV1,gemOnBuffAppliedV1,gemOnDamageTakenV1,gemOnDebuffAppliedV1,gemOnDirectHealV1,gemOnDirectHitV1,gemOnKillV1,gemOnShieldAppliedV1,gemOutgoingDamageMultiplierV1,gemShieldMultiplierV1} from './gem-effects-v1';
 
@@ -89,6 +89,7 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
   if(partyEventTargetAuthority!==undefined&&(enemyV2Authority||equipmentTraitAuthority||dungeonRewardAuthority||eq2PrivateHitAuthority||partySyncAuthority||reviewAiPolicy==='tactical'||rngReviewPolicy||choiceAuthority||soloPotionReview||visualDamageTypes||visualStateFrames||protectionTrace||worldBossGuardReview||talentMitigationAuthority||privateDamageGemAuthority&&!isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority)))
     throw Error('party_event_formation_mixed_authority');
   const partyEventTargetOrder=authorizePartyEventTargetOrderV1(input,partyEventTargetAuthority);
+  const partyMitigation=readPartyEventMitigationV1(partyEventTargetAuthority);
   // Only current-target offense and basic attacks use the frozen formation
   // priority. All legacy callers, authored random/area effects, enemy threat,
   // support selection and interrupts retain their existing query behavior.
@@ -360,6 +361,10 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     const v2Evasion=target.definition.tags?.includes('combat-v2')?modifier(target,'evasion',now):0;
     const sourceGear=v2Encounter?source.definition.combatV2?.equipmentEffects:undefined;
     const targetGear=v2Encounter?target.definition.combatV2?.equipmentEffects:undefined;
+    // Only the exact saved B authority can supply these two canonical stats.
+    // A selected compiled actor or the legacy default kit uses them once;
+    // never add a second copy from the otherwise independent equipment compiler.
+    const sourcePartyStats=partyMitigation?.[source.definition.id],targetPartyStats=partyMitigation?.[target.definition.id];
     const hc=clamp(hitChance(source.definition.stats.accuracy*(1+sync(source,'accuracy_pct')),
       target.definition.stats.evasion*(1+sync(target,'evasion_rating_pct'))+v2Evasion,accuracyScale)+
       (sourceGear?.accuracyPp??0)-(targetGear?.evasionPp??0)-temporaryEvasion(target,now),0,1);
@@ -375,8 +380,8 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
       ?Math.max(.7,Math.min(1.30,1+modifier(target,'defense_pct',now))):1;
     const talentPenetration=eventType==='damage'&&effect.damageType!=='true'?(talentMitigation?.penetration(source,target,abilityId)??0):0;
     const authoredPenetration=v2Encounter&&source.definition.combatV2?
-      clamp((effect.penetrationPct??0)+(sourceGear?.penetrationPp??0)+sync(source,'penetration_pct')+talentPenetration+
-        (effect.damageType==='physical'?sync(source,'armor_penetration_pct'):0),0,1):0;
+      clamp((effect.penetrationPct??0)+(sourcePartyStats?.penetration??sourceGear?.penetrationPp??0)+sync(source,'penetration_pct')+talentPenetration+
+        (effect.damageType==='physical'?sync(source,'armor_penetration_pct'):0),0,1):sourcePartyStats?.penetration??0;
     const eq2TimedDefense=eq2PrivateHit&&effect.damageType!==undefined&&effect.damageType!=='true'
       ?eq2PrivateHit.timedStat(target.definition.id,now,'defense'):undefined;
     const privateDefense=privateDamageGem&&source.definition.team==='enemies'&&effect.damageType!=='true'
@@ -488,14 +493,15 @@ export function simulateCombat(input: CombatInput, enemyV2Authority?:EnemyV2Engi
     }
     // A server-authored magical Ward applies to all non-physical,
     // non-true damage, including DoT ticks. Physical and true bypass it.
-    if(v2Encounter&&targetGear&&effect.damageType&&
+    if((targetPartyStats||v2Encounter&&targetGear)&&effect.damageType&&
        effect.damageType!=='physical'&&effect.damageType!=='true'){
       // In the simplified core policy generic Penetration also ignores a
       // fraction of Ward. Physical-only sync and legacy ability penetration
       // stay on Defense; historical replays retain the old Ward semantics.
-      const wardPenetration=source.definition.tags?.includes('combat-v2-core-simplified-stats-v2')&&source.definition.team==='players'&&source.definition.combatV2
+      const wardPenetration=sourcePartyStats?clamp(sourcePartyStats.penetration+sync(source,'penetration_pct')+talentPenetration,0,1):
+        source.definition.tags?.includes('combat-v2-core-simplified-stats-v2')&&source.definition.team==='players'&&source.definition.combatV2
         ?clamp((sourceGear?.penetrationPp??0)+sync(source,'penetration_pct')+talentPenetration,0,1):0;
-      const effectiveWard=clamp(targetGear.wardPp*(1+sync(target,'ward_strength_pct'))*(1+privateDefense),0,1);
+      const effectiveWard=clamp((targetPartyStats?.ward??targetGear?.wardPp??0)*(1+sync(target,'ward_strength_pct'))*(1+privateDefense),0,1);
       raw*=1-effectiveWard*(1-wardPenetration);
       if(reviewPreReactive!==undefined)reviewPreReactive*=1-effectiveWard*(1-wardPenetration);
     }

@@ -4,6 +4,7 @@
 import {createHash} from 'node:crypto';
 import type {AbilityDefinition,AbilityEffect,CombatantDefinition,CombatInput,CombatResult} from '../combat/types';
 import {simulateCombatWithServerAuthoritiesV2} from '../combat/engine';
+import type {PartyEventMitigationPolicyV1,PartyEventMitigationStatsV1} from './party-event-mitigation-v1';
 import type {PrivateDamageGemAuthorityV2} from '../combat/v2/effect-gem-private-damage-authority';
 import {PARTY_EVENT_FORMATION_VERSION,PARTY_EVENT_FORMATION_ENEMY_IDS,PARTY_EVENT_DEFAULT_TARGET_ORDER,PARTY_EVENT_TARGET_ORDERS,isPartyEventTargetOrderV1,issuePartyEventTargetAuthorityV1,readPartyEventHealthFramesV1,type PartyEventHealthFrameV1,type PartyEventEnemyRoleV1,type PartyEventTargetOrderV1} from '../combat/v2/party-event-target-authority-v1';
 import {PARTY_EVENT_BOSS_NAMES,type WeeklyPartyFamily} from './weekly-party-events-v2';
@@ -28,6 +29,7 @@ export interface PartyEventLockedFormationStrategyV1 {
  /** Trusted base event seed from the event lock, never the retry-adjusted
   * fight seed and never part of a public DTO. */
  readonly formationSeed?:number;
+ readonly mitigationPolicy?:PartyEventMitigationPolicyV1;
 }
 type GuardRole=Exclude<PartyEventEnemyRoleV1,'boss'>;
 type GuardNames=Readonly<Record<GuardRole,string>>;
@@ -166,12 +168,12 @@ export function buildPartyEventFormationEnemiesV1(boss:CombatantDefinition,forma
 }
 /** Input is built from trusted formation + verified server actors; do not
  * expose this adapter as a public CombatInput simulator. */
-export function simulatePartyEventFormationV1(input:CombatInput,formation:PartyEventFormationV1,order:PartyEventTargetOrderV1,privateDamageGem?:PrivateDamageGemAuthorityV2):CombatResult&{formationFrames:readonly PartyEventHealthFrameV1[]}{
+export function simulatePartyEventFormationV1(input:CombatInput,formation:PartyEventFormationV1,order:PartyEventTargetOrderV1,privateDamageGem?:PrivateDamageGemAuthorityV2,mitigation?:Readonly<Record<string,PartyEventMitigationStatsV1>>):CombatResult&{formationFrames:readonly PartyEventHealthFrameV1[]}{
  validateFormation(formation);
  if(!isPartyEventTargetOrderV1(order)||input.enemies.some((enemy,i)=>enemy.id!==formation.enemies[i]?.enemyId||enemy.name!==formation.enemies[i]?.name||!enemy.tags?.includes(PARTY_EVENT_FORMATION_VERSION)))
   throw Error('party_event_formation_invalid_simulation');
  const roles=Object.fromEntries(formation.enemies.map(e=>[e.enemyId,e.role]));
- const targetAuthority=issuePartyEventTargetAuthorityV1(input,order,roles);
+ const targetAuthority=issuePartyEventTargetAuthorityV1(input,order,roles,mitigation);
  const result=simulateCombatWithServerAuthoritiesV2(input,{partyEventTargetOrder:targetAuthority,...(privateDamageGem?{privateDamageGem}:{})});
  return {...result,formationFrames:readPartyEventHealthFramesV1(targetAuthority)};
 }

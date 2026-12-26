@@ -18,6 +18,7 @@ import {validateCompanionLoadout} from '../src/server/companions/policy';
 import {deriveRole} from '../src/server/coop/role-readiness';
 import type {GameplayServices} from './gameplay';
 import {assertEquippedCopyCustody} from './equipped-copy-custody';
+import type {PartyEventMitigationPolicyV1} from '../src/server/party/party-event-mitigation-v1';
 import {freezePartyEventBossLoadout,type FrozenPartyBossLoadout,type PartyEventSavedSelectionV2} from '../src/server/party/weekly-party-boss-v2';
 import type {AuthoritativeLoadoutRecord,LoadoutRepository} from '../src/server/coop/loadout-snapshots';
 
@@ -106,7 +107,7 @@ export function partyEventSnapshotSelectionV2(row:FrozenPartyBossLoadout|null|un
 /** Explicit selection is a server-owned copy, never a mutation of either character or its ongoing mission. */
 export async function freezeChosenPartyEventLoadoutV2(input:{
  accountId:string;state:GameState;revision:number;ownedIds:readonly string[];intent:PartyEventSelectionIntentV2;
- nowMs:number;eventStartsAtMs:number;eventEndsAtMs:number;services:GameplayServices;requireExactSkills?:boolean;
+ nowMs:number;eventStartsAtMs:number;eventEndsAtMs:number;services:GameplayServices;requireExactSkills?:boolean;mitigationPolicy?:PartyEventMitigationPolicyV1;
 }):Promise<PartyEventTrustedSnapshotV4>{
  const {accountId,state,revision,ownedIds,intent,nowMs,services}=input;
  if(!ownedIds.includes(intent.characterId)||accountCharacters(state).filter(row=>row.character.id===intent.characterId).length!==1)return invalid();
@@ -155,7 +156,7 @@ export async function freezeChosenPartyEventLoadoutV2(input:{
   return value;
  }};
  let record0:AuthoritativeLoadoutRecord;
- try{record0=await deriveOnlineCoopSavedLoadout(authority,accountId,working,revision,nowMs,null);}
+ try{record0=await deriveOnlineCoopSavedLoadout(authority,accountId,working,revision,nowMs,null,input.mitigationPolicy);}
  catch(error){
   if(input.requireExactSkills&&error instanceof Error&&/^(choice_stats_|coop_saved_skills_unavailable|coop_choice_skills_requires_tree_authority|combat_v2_not_available_in_live_edge_bundle)/.test(error.message))
    throw new Error('party_event_selected_skills_required');

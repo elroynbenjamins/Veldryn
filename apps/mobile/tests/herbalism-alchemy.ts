@@ -1,6 +1,6 @@
 import {legacyCraftingReservation} from './legacy-crafting-fixture';
 import {earlyActionTimeScale} from '../src/core/early-action-pacing';
-import {HERB_NODES,HERB_ITEMS,HERBALISM_ESSENCE_BY_ZONE} from '../src/content/herbalism';
+import {HERB_NODES,HERB_ITEMS,HERBALISM_ESSENCE_BY_ZONE,herbalismNodeForActivity} from '../src/content/herbalism';
 import {V33_EQUIPMENT_RECIPES} from '../src/content/equipment-recipes-v33';
 import {ALCHEMY_EQUIPMENT_INFUSIONS,ALCHEMY_RECIPES,POTIONS,POTION_TIER_UNLOCK_LEVELS,MAX_ALCHEMY_BATCHES,alchemyRecipeDef} from '../src/content/alchemy';
 import {EQ2_ALCHEMY_RECIPES,EQ2_HERB_NODES} from '../src/content/equipment-v2-materials';
@@ -12,7 +12,8 @@ import {createCharacter,newGame,startGathering,claimActivity,previewActivityRewa
 import {alchemyAvailability,startAlchemyBatch,storedQuantity,normalizeAlchemyBatch,normalizePreparation,preparationEffects} from '../src/core/alchemy';
 import {gatheringPacing} from '../src/core/gathering-tools';
 import {activityCycleSeconds,activityRate} from '../src/core/dashboard';
-import {gatheringTotalXpAtLevel,totalXpAtLevel} from '../src/core/progression';
+import {activeGatheringRuntimeProjection,gatheringBalanceProjection} from '../src/core/balance-projection';
+import {gatheringTotalXpAtLevel,totalXpAtLevel,characterTotalXpAtLevel} from '../src/core/progression';
 import {accountSkillLevel} from '../src/core/account-roster';
 import {professionSkillView,alchemyRecipeView} from '../src/core/profession-view';
 import {migrateSave} from '../src/core/save-migrations';
@@ -243,6 +244,44 @@ test('first herb can be gathered immediately; a partial action has no XP or item
 test('Herbalism grants its own XP, not combat, class or Alchemy XP',()=>{const s=startGathering(fresh(),'DEWLEAF_PATCH',T),next=claimActivity(s,T+600000).state;ok(next.skills.find(k=>k.skillId==='herbalism')!.xp>0,'herbXP');equal(next.skills.find(k=>k.skillId==='alchemy')!.xp,0,'not alchemy');equal(next.character!.xp,0,'not combat');equal(next.character!.classSkills,s.character!.classSkills,'not class');});
 test('skill and region gates both apply',()=>{throws(()=>startGathering(fresh(),'RIVER_MINT_BED',T),'skill');let s=skilled(fresh(),'herbalism',8);throws(()=>startGathering(s,'RIVER_MINT_BED',T),'location');s={...s,currentRegionId:'SILVERBROOK',character:{...s.character!,level:5}};equal(startGathering(s,'RIVER_MINT_BED',T).activity!.kind,'herbalism','right zone');});
 test('Herbalism retains fractional yields and matches split claims',()=>{const s=startGathering(fresh(),'DEWLEAF_PATCH',T);const all=claimActivity(s,T+3600000).state;let parts=s;for(let t=10000;t<=3600000;t+=10000)parts=claimActivity(parts,T+t).state;equal(qty(parts,'DEWLEAF'),qty(all,'DEWLEAF'),'yield');equal(parts.skills,all.skills,'XP');close(parts.activity!.progressFraction!,all.activity!.progressFraction!,'partial');});
+test('late Herbalism halves the cycle and XP per action, without changing node identity, yield or difficulty',()=>{
+ const later=new Set(['SAFFRON_GATE','SCORCHWIND_FLATS','MIRAGE_BASIN','TYRANTS_CROWN','THAWGATE','WHITEPINE_REACH','SHIVERLAKE','WYRMSPINE','ASHLANDS']);
+ for(const node of HERB_NODES){const old=herbalismNodeForActivity(node.id)!;ok(!!old,node.id+' retained legacy definition');
+  equal(node,{...old,seconds:later.has(node.zoneId)?old.seconds/2:old.seconds,xp:later.has(node.zoneId)?Math.round(old.xp/2):old.xp},node.id+' pace-only change');
+  ok(Math.abs(node.xp/node.seconds/(old.xp/old.seconds)-1)<=.004,node.id+' XP per second stable within .4%');
+ }
+ equal(HERB_NODES.find(node=>node.id==='SUNSCALE_BLOOM')!.seconds,92,'Sunscale authored cycle halved');
+});
+test('new and reserved old Sunscar sessions settle and display their respective pace, including save roundtrip and trusted credits',()=>{
+ const ready=skilled(fresh(),'herbalism',40);
+ const atSunscar={...ready,currentRegionId:'SAFFRON_GATE',character:{...ready.character!,level:45,xp:characterTotalXpAtLevel(45)},defeatedBossIds:['FALLEN_KNIGHT'],exploredRouteIds:['SCOUT_KINGS_ROAD']};
+ const newer=startGathering(atSunscar,'SUNSCALE_BLOOM',T);
+ equal(newer.activity!.herbalismPaceVersion,2,'new activity reserves V2');
+ const old={...newer,activity:{...newer.activity!,herbalismPaceVersion:undefined}};
+ const oldCycle=activityCycleSeconds(old,T),newCycle=activityCycleSeconds(newer,T);
+ close(oldCycle,newCycle*2,'old saved activity still takes original time');
+ const oldView=activeGatheringRuntimeProjection(old,T)!,newView=activeGatheringRuntimeProjection(newer,T)!;
+ close(newView.itemsPerHour,oldView.itemsPerHour*2,'materials per hour doubles');
+ ok(Math.abs(newView.xpPerHour/oldView.xpPerHour-1)<=.004,'same XP per hour');
+ const preview=gatheringBalanceProjection(atSunscar,HERB_NODES.find(n=>n.id==='SUNSCALE_BLOOM')!,1,T);
+ close(preview.cycleSeconds,newCycle,'next start forecast matches fresh activity');
+ const end=T+Math.ceil(oldCycle*4000)+5;
+ const before=previewActivityReward(old,end),after=previewActivityReward(newer,end);
+ equal([before.kills,after.kills],[4,8],'same elapsed work yields four legacy/eight new actions');
+ equal(after.items.find(row=>row.itemId==='SUNSCALE')?.quantity,before.items.find(row=>row.itemId==='SUNSCALE')!.quantity*2,'ordinary herb yield doubled');
+ ok(Math.abs(after.xp-before.xp)<=8,'completed XP approximately equal');
+ for(const [state,version] of [[old,undefined],[newer,2]] as const){
+  const saved=migrateSave(JSON.parse(JSON.stringify(state)));
+  equal(saved.activity?.herbalismPaceVersion,version,'save preserves actual rule');
+  close(activityCycleSeconds(saved,T),activityCycleSeconds(state,T),'roundtrip pace');
+  const credited=executeGameCommand(saved,{type:'claim'},end);
+  const event=credited.contributions.find(row=>row.kind==='gathering')!;
+  equal(event.herbalismPaceVersion,version,'trusted contribution retains same rule');
+  equal(event.units,version===2?8:4,'trusted contribution action count');
+  const target=herbalismNodeForActivity(event.contentId,event.herbalismPaceVersion)!;
+  close(event.units*target.seconds,4*herbalismNodeForActivity('SUNSCALE_BLOOM')!.seconds,'weighted effort unchanged');
+ }
+});
 test('Herbalism level cap does not prevent useful harvesting',()=>{const s=startGathering(skilled(fresh(),'herbalism',100),'DEWLEAF_PATCH',T),r=claimActivity(s,T+600000);equal(r.reward.xp,0,'cappedXP');ok(qty(r.state,'DEWLEAF')>0,'items continue');equal(professionSkillView(r.state,'herbalism').remainingXp,0,'mastered view');});
 test('no recipe count accepts a negative, fractional, infinite or excessive batch order',()=>{for(const count of [0,-1,.5,NaN,Infinity,MAX_ALCHEMY_BATCHES+1])throws(()=>startAlchemyBatch(supplied(100),R,count,T),String(count));});
 test('invalid recipe and invalid times fail atomically',()=>{const s=supplied(),raw=JSON.stringify(s);throws(()=>legacyAlchemyBatch(s,'UNKNOWN',1,T),'unknown');throws(()=>legacyAlchemyBatch(s,R,1,NaN),'time');throws(()=>legacyAlchemyBatch(s,R,1,-1),'negative');equal(JSON.stringify(s),raw,'pure');});

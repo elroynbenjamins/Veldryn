@@ -26,7 +26,7 @@ import {rebaseCombatGameState} from '../../apps/mobile/src/core/progression';
 import {ensurePersonalSeasonalState} from '../../apps/mobile/src/core/personal-seasonal-state';
 import {snapshotEarnedLegacySeasonalClaims} from '../../apps/mobile/src/core/legacy-seasonal-claim';
 import {GATHERING,RECIPES} from '../../apps/mobile/src/content/skills';
-import {HERB_NODES} from '../../apps/mobile/src/content/herbalism';
+import {herbalismNodeForActivity} from '../../apps/mobile/src/content/herbalism';
 import {MONSTERS} from '../../apps/mobile/src/content/monsters';
 import {restoreCumulativeMonsterUnlocks} from '../../apps/mobile/src/core/world-navigation';
 import {gemCombineRecipeV1,gemRefineRecipeV1} from '../../apps/mobile/src/core/gem-progression-v1';
@@ -427,7 +427,7 @@ export function gameplayHandler(services:GameplayServices,authenticatePlayer:Aut
   failureStage='contribution_projection';
   const contributions=(adminQa?[]:result.contributions).map(event=>{
    let metric='',units=event.units;
-   if(event.kind==='gathering'){const target=[...GATHERING,...HERB_NODES].find(row=>row.id===event.contentId);if(!target)throw new Error('unknown_gathering');metric='verified_weighted_gather_actions';return {...event,metric,units:units*target.seconds/22,skillId:target.skillId,questUnits:event.units};}
+   if(event.kind==='gathering'){const target=herbalismNodeForActivity(event.contentId,event.herbalismPaceVersion)??GATHERING.find(row=>row.id===event.contentId);if(!target)throw new Error('unknown_gathering');metric='verified_weighted_gather_actions';return {...event,metric,units:units*target.seconds/22,skillId:target.skillId,questUnits:event.units};}
    else if(event.kind==='crafting'){
     metric='verified_weighted_crafts';
     // Timed gem jobs share the Forge lane, but their dynamic recipe ids are not

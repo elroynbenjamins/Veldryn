@@ -7,7 +7,7 @@ import type {MonsterDef} from '../content/monsters';
 import {MONSTERS} from '../content/monsters';
 import {GATHERING} from '../content/skills';
 import {MINING_ESSENCE_BY_ZONE} from '../content/mining-essence';
-import {HERB_NODES,HERBALISM_ESSENCE_BY_ZONE,herbalismInsightMultiplier,herbalismMethod} from '../content/herbalism';
+import {HERB_NODES,HERBALISM_ESSENCE_BY_ZONE,herbalismInsightMultiplier,herbalismMethod,herbalismNodeForActivity} from '../content/herbalism';
 import {GATHER_TIME_SCALE,COMBAT_TIME_SCALE,combatSustainProjection} from './game';
 import {environmentEffect,environmentEffectForActivity,environmentForZone} from './world-weather';
 import {gatheringPacing,gatheringToolSkillXpMultiplier,gatheringToolRarityChanceMultiplier} from './gathering-tools';
@@ -153,7 +153,7 @@ export function gatheringBalanceProjection(state:GameState,activity:GatherDef,of
 export function activeGatheringRuntimeProjection(state:GameState,nowMs=Date.now()){
   const activity=state.activity;
   if(!activity||!['mining','woodcutting','fishing','herbalism'].includes(activity.kind))return undefined;
-  const definition=[...GATHERING,...HERB_NODES].find(row=>row.id===activity.targetId);
+  const definition=activity.kind==='herbalism'?herbalismNodeForActivity(activity.targetId,activity.herbalismPaceVersion):GATHERING.find(row=>row.id===activity.targetId);
   if(!definition)return undefined;
   const affinity=activeSkillAffinity(state,definition.skillId);
   const effect=environmentEffectForActivity(activity).effect,pacing=gatheringPacing(state,definition),permanent=characterPermanentMultipliers(state,nowMs),mastery=professionMasteryMultipliers(definition.id,state.account.professionMasteryByAction?.[definition.id]);

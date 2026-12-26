@@ -3,7 +3,7 @@
 // These checks do not retune enemies or create class-specific reward bonuses.
 import {assert} from './test-assert';
 import {CLASSES} from '../src/content/classes';
-import {combatSustainProjection,activeCombatHitProjection,claimActivity,effectiveStats} from '../src/core/game';
+import {combatSustainProjection,activeCombatHitProjection,claimActivity,effectiveStats,previewActivityReward} from '../src/core/game';
 import {REGIONAL_COMBAT_FIXTURES,regionalCombatFixture} from '../src/core/regional-combat-fixtures';
 import {worldChapterForRegionId} from '../src/content/world-chapters';
 
@@ -30,9 +30,13 @@ for(const def of REGIONAL_COMBAT_FIXTURES.filter(row=>regions.has(row.regionId))
    assert.ok(Number.isFinite(forecast.netDamagePerKill)&&Number.isFinite(forecast.foodPerHour),cls.id+' survival and food forecast must be finite in '+def.regionName);
    assert.ok(Number.isFinite(forecast.xpPerHour)&&forecast.xpPerHour>0&&Number.isFinite(forecast.goldPerHour),cls.id+' must have finite rewards in '+def.regionName);
    rates.push(forecast.killsPerHour);
+   // This manually prepared session bypasses startCombat because the matrix
+   // includes synthetic gear/region bands. Freeze its current XP generation
+   // exactly as a real new hunt does. Absent means a pre-cutover reservation,
+   // whose first external claim intentionally changes the *future* rate.
    // One original session clock; claiming at the encounter boundary or
    // partway through the next encounter may not duplicate casts or rewards.
-   state.activity={kind:'combat',targetId:def.monsterId,combatTacticId:'balanced',startedAtMs:START,lastClaimAtMs:START};
+   state.activity={kind:'combat',characterCombatXpPaceVersion:2,targetId:def.monsterId,combatTacticId:'balanced',startedAtMs:START,lastClaimAtMs:START};
    const cycleMs=Math.ceil(forecast.killCycleSeconds*1000);
    const halfway=START+Math.max(1000,cycleMs+137);
    const end=START+Math.max(3000,cycleMs*3+251);
@@ -50,6 +54,33 @@ for(const def of REGIONAL_COMBAT_FIXTURES.filter(row=>regions.has(row.regionId))
    assert.equal(early.reward.kills+late.reward.kills,single.reward.kills,'Split hunting cannot multiply kills: '+context);
    assert.equal(early.reward.xp+late.reward.xp,single.reward.xp,'Split hunting cannot multiply XP: '+context);
    assert.equal(early.reward.gold+late.reward.gold,single.reward.gold,'Split hunting cannot multiply Gold: '+context);
+   assert.equal(single.state.activity?.characterCombatXpPaceVersion,2,'One-shot new hunt keeps frozen pace: '+context);
+   assert.equal(early.state.activity?.characterCombatXpPaceVersion,2,'First split keeps frozen pace: '+context);
+   assert.equal(late.state.activity?.characterCombatXpPaceVersion,2,'Later split keeps frozen pace: '+context);
+   // A real historical reservation earns its entire first external interval
+   // at the old rate, then switches *future* time only. Prove the old-rate
+   // calculation is itself split-invariant with an explicitly frozen oracle.
+   const legacy=structuredClone(state);delete legacy.activity!.characterCombatXpPaceVersion;
+   const legacyForecast=previewActivityReward(legacy,end),legacyWhole=claimActivity(legacy,end);
+   assert.equal(legacyWhole.reward.xp,legacyForecast.xp,'Legacy first interval retains earned XP: '+context);
+   assert.equal(legacyWhole.reward.kills,single.reward.kills,'Pace change does not change kills: '+context);
+   assert.equal(legacyWhole.reward.gold,single.reward.gold,'Pace change does not change Gold: '+context);
+   assert.deepEqual(legacyWhole.reward.classSkillXp,single.reward.classSkillXp,'Pace change does not change class skill XP: '+context);
+   assert.equal(legacyWhole.state.activity?.characterCombatXpPaceVersion,2,'First external legacy settlement installs next generation: '+context);
+   const legacyClockReplay=claimActivity(legacyWhole.state,end);
+   assert.equal(legacyClockReplay.reward.xp,0,'Historical claim replay earns no XP: '+context);
+   assert.equal(legacyClockReplay.state.activity?.characterCombatXpPaceVersion,2,'Historical replay cannot roll back generation: '+context);
+   const legacyEarly=claimActivity(legacy,halfway);
+   assert.equal(legacyEarly.state.activity?.characterCombatXpPaceVersion,2,'Legacy boundary advances after first split: '+context);
+   const oracle=structuredClone(legacyEarly.state);delete oracle.activity!.characterCombatXpPaceVersion;
+   const oracleLate=claimActivity(oracle,end);
+   assert.equal(legacyEarly.reward.kills+oracleLate.reward.kills,legacyWhole.reward.kills,'Frozen old-rate oracle split kills: '+context);
+   assert.equal(legacyEarly.reward.xp+oracleLate.reward.xp,legacyWhole.reward.xp,'Frozen old-rate oracle split XP: '+context);
+   assert.equal(legacyEarly.reward.gold+oracleLate.reward.gold,legacyWhole.reward.gold,'Frozen old-rate oracle split Gold: '+context);
+   // Unlike the oracle, production resumes at v2 after the first claim.
+   const actualNext=claimActivity(legacyEarly.state,end);
+   assert.equal(actualNext.reward.xp,previewActivityReward(legacyEarly.state,end).xp,'Future legacy interval follows the current-rate preview: '+context);
+   assert.ok(legacyEarly.reward.xp+actualNext.reward.xp<=legacyWhole.reward.xp,'Cutover cannot inflate earned character XP: '+context);
    for(const fractionKey of ['combat:base-xp-fraction','combat:base-gold-fraction']){
     const fraction=late.state.rewardRemainders?.[fractionKey];
     assert.ok(typeof fraction==='number'&&fraction>=0&&fraction<1,'Fractional combat rewards must remain bounded after split claims: '+context+'/'+fractionKey);

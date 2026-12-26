@@ -508,6 +508,9 @@ assert.ok(actorDamage(nativePredatorFight)>actorDamage(noNativePredatorFight),'N
  state.character!.classSkills=classSkillsFor('BASTION').map(row=>({skillId:row.id,xp:combatTotalXpForLevelV2(60)/2,level:76}));
  state.character!.classPassiveLegacyV3=classPassiveLegacyV3(state.character!);
  state=startCombat(state,'MOSS_RAT',now);delete state.activity!.classPassivePolicyV3;
+ // A genuine pre-pacing hunt had neither generation marker. The modern
+ // reservation helper includes both, so explicitly reconstruct that save.
+ delete state.activity!.characterCombatXpPaceVersion;
  const idle={...state,activity:null},snapshot=JSON.stringify(state);
  assert(effectiveStats(state).defense>soloHuntEffectiveStats(state).defense,'old hunt genuinely uses a lower historical passive');
  assert.deepEqual(effectiveStats(state),effectiveStats(idle),'profile effective stats do not change if another hunt closes');
@@ -517,9 +520,19 @@ assert.ok(actorDamage(nativePredatorFight)>actorDamage(noNativePredatorFight),'N
  assert.deepEqual(worldBossFighterFromStateV112('scope-owner',state,1),worldBossFighterFromStateV112('scope-owner',idle,1));
  assert.equal(JSON.stringify(state),snapshot,'new snapshot projection never rewrites an existing hunt');
  const result=claimActivity(state,now+60000),replay=claimActivity(result.state,now+60000);
- const receipt={stats:soloHuntEffectiveStats(state),reward:result.reward,character:result.state.character,activity:result.state.activity,replay:replay.reward};
- // Captured from bf0123b6, before the scope-only fix. The historical in-flight
- // simulation, claim, retained checkpoint, and same-clock replay must remain byte-identical.
+ // The first external settlement installs the new pace for future time;
+ // a same-clock replay must leave it (and all existing checkpoint fields) intact.
+ assert.equal(state.activity!.characterCombatXpPaceVersion,undefined);
+ assert.equal(result.state.activity!.characterCombatXpPaceVersion,2);
+ assert.equal(replay.state.activity!.characterCombatXpPaceVersion,2);
+ assert.deepEqual(replay.state.activity,result.state.activity);
+ // The historical oracle predates the new explicit marker. Project away only
+ // that newly asserted field, not any historical reward, stat or checkpoint.
+ const {characterCombatXpPaceVersion:nextPace,...historicalActivity}=result.state.activity!;
+ assert.equal(nextPace,2);
+ const receipt={stats:soloHuntEffectiveStats(state),reward:result.reward,character:result.state.character,activity:historicalActivity,replay:replay.reward};
+ // Captured from bf0123b6, before the scope-only fix. Every old receipt field
+ // remains byte-identical, including historical claim and same-clock replay.
  assert.equal(createHash('sha256').update(JSON.stringify(receipt)).digest('hex'),'be64763e0b1cb87117ef9e55bc0ccf9841bb9f950d5571911f6c2d1c55dcbc80');
  console.log('PASS legacy hunt scope: new profile/coop/world-boss projections stable; historical claim and replay byte-identical');
 }

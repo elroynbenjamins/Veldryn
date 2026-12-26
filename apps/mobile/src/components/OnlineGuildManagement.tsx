@@ -37,7 +37,7 @@ function joinedGuildLabel(value:string,language:Language){
  return Number.isFinite(date.getTime())?textD(language,'JOINED {date}',{date:date.toLocaleDateString(language==='en'?undefined:language,{year:'numeric',month:'short',day:'numeric'}).toLocaleUpperCase(language)}):textD(language,'JOIN DATE UNAVAILABLE');
 }
 
-export function OnlineGuildManagement({onApplicationsChanged,initialView='Members',compactNavigation=false}:{onApplicationsChanged?:()=>void;initialView?:'Members'|'Requests'|'Safety';compactNavigation?:boolean}={}){
+export function OnlineGuildManagement({onApplicationsChanged,initialView='Members',compactNavigation=false,onPendingRequestsChange,navigationRevision=0}:{onApplicationsChanged?:()=>void;onPendingRequestsChange?:(count:number|null)=>void;navigationRevision?:number;initialView?:'Members'|'Requests'|'Safety';compactNavigation?:boolean}={}){
  const st=useSocialText(),guildUi=useGuildFlowUiText();
  const language=useGameLanguage(),t=(source:string,params?:Record<string,string|number>)=>textD(language,source,params);
  const C=useGameTheme(),s=useMemo(()=>makeStyles(C),[C]);
@@ -57,7 +57,7 @@ export function OnlineGuildManagement({onApplicationsChanged,initialView='Member
  const startMutation=()=>{if(!mounted.current||mutationLock.current)return false;mutationLock.current=true;setBusy(true);return true;};
  const finishMutation=()=>{mutationLock.current=false;if(mounted.current)setBusy(false);};
  const notifyChanged=()=>{if(mounted.current)onApplicationsChanged?.()};
- useEffect(()=>setView(initialView),[initialView]);
+ useEffect(()=>setView(initialView),[initialView,navigationRevision]);
  // Fetch identity only when reviewing requests; private/inaccessible accounts retain fallback.
  useEffect(()=>{
   if(view!=='Requests'||(role!=='leader'&&role!=='officer'))return;
@@ -75,6 +75,7 @@ export function OnlineGuildManagement({onApplicationsChanged,initialView='Member
   const revision=++loadRevision.current;
   const current=()=>mounted.current&&revision===loadRevision.current;
   setLoadError('');
+  onPendingRequestsChange?.(null);
   setBusy(true);
   try{
    const [mine,inviteState,outgoingState,succession]=await Promise.all([myGuild(),socialInvitations().catch(()=>({party:[],guild:[],serverTime:''})),socialOutgoingInvitations().catch(()=>({party:[],guild:[],serverTime:''})),guildLeadershipStatus().catch(()=>null)]);if(!current())return;setLeadership(succession);setRole(mine?.role??null);setOwnAccountId(mine?.account_id??'');setInvitations(inviteState.guild);setOutgoingInvitations(outgoingState.guild);
@@ -86,13 +87,13 @@ export function OnlineGuildManagement({onApplicationsChanged,initialView='Member
     ]);
     if(!current())return;
     if(!Array.isArray(roster)||roster.some(member=>!member||typeof member.display_name!=='string'||typeof member.account_id!=='string'||!['leader','officer','member'].includes(member.role))||!Array.isArray(apps)||apps.some(app=>!app||typeof app.account_id!=='string'||typeof app.id!=='string'))throw Error(t('Invalid guild roster response.'));
-    setGuild(details);setMembers(roster);setApplications(apps);
+    setGuild(details);setMembers(roster);setApplications(apps);onPendingRequestsChange?.(mine.role==='leader'||mine.role==='officer'?apps.length:null);
    }else{setGuild(null);setMembers([]);setApplications([]);setLeadership(null);}
    setLoaded(true);
   }catch(error){if(current())setLoadError(gameErrorText(language,error,"Unable to load your online guild."))}
   finally{if(current())setBusy(false)}
  };
- useEffect(()=>{void load()},[]);
+ useEffect(()=>{void load();return()=>onPendingRequestsChange?.(null)},[]);
  if(!onlineConfigured)return null;
  if(!loaded)return loadError?<Panel><ActionFeedback tone="error" message={loadError}/><GameButton title={st('Retry')} onPress={load}/></Panel>:<LoadingState compact/>;
  const respondInvite=async(id:string,accept:boolean)=>{if(!startMutation())return;try{await respondGuildInvitation(id,accept);await load();notifyChanged()}catch(error){gameAlert.alert(st("Guild invitation"),gameErrorText(language,error,"Unable to respond to this Guild invitation."))}finally{finishMutation()}};
@@ -140,7 +141,7 @@ export function OnlineGuildManagement({onApplicationsChanged,initialView='Member
    <View style={s.capacityHeader}><Text style={s.capacityCount}>{members.length} / {guild.member_cap} {st("Members")}</Text><Text style={s.capacityFree}>{t('{count} spaces available',{count:Math.max(0,guild.member_cap-members.length)})}</Text></View>
    <View style={s.capacityTrack}><ProgressLineV2 label={members.length+' / '+guild.member_cap} current={members.length} max={Math.max(1,guild.member_cap)} domain="social"/></View>
   </Panel>
-  <View accessibilityLabel={t('Guild roster sections')}><TabsV2 domain="social" options={[{id:'Members' as const,label:t('Members')},{id:'Requests' as const,label:`${t('Requests')}${applications.length+invitations.length+outgoingInvitations.length?' · '+(applications.length+invitations.length+outgoingInvitations.length):''}`},{id:'Safety' as const,label:t('Membership')}]} active={view} onChange={next=>{setView(next);setActiveMemberId(null)}}/></View>
+  <View accessibilityLabel={t('Guild roster sections')}><TabsV2 domain="social" options={[{id:'Members' as const,label:t('Members')},{id:'Requests' as const,label:`${t('Requests')}${!compactNavigation&&(applications.length+invitations.length+outgoingInvitations.length)?' · '+(applications.length+invitations.length+outgoingInvitations.length):''}`},{id:'Safety' as const,label:t('Membership')}]} active={view} onChange={next=>{setView(next);setActiveMemberId(null)}}/></View>
   {view==='Requests'?invitePanel:null}
   <Panel flat>
   {view==='Safety'&&leadership?<View style={[s.leadership,Number(leadership.inactiveDays??0)>=7&&s.leadershipWarn]}><View style={s.copy}><View style={s.leadershipHead}><Text style={s.sectionStrong}>{t('Leadership safety · {days} days',{days:leadership.thresholdDays})}</Text><View style={s.roleTag}><View style={[s.roleDot,{backgroundColor:Number(leadership.inactiveDays??0)>=7?C.warning:C.good}]}/><Text style={[s.safetyText,{color:Number(leadership.inactiveDays??0)>=7?C.warning:C.good}]}>{Number(leadership.inactiveDays??0)>=7?st("WATCH"):st("ACTIVE")}</Text></View></View>

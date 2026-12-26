@@ -8,7 +8,7 @@ export const GUILD_DETAILED_GUIDES:Readonly<Record<string,GuildDetailedGuide>>={
   topics:[
    {id:'notice',title:'Notice Board and Guild identity',body:'Guild Home shows your Guild identity, current level, membership and Notice Board. Read the notice for the latest plans, then open Chat or Members to coordinate with guildmates. Leaders and Officers can maintain Guild notices and manage recruitment.'},
    {id:'daily',title:'Useful things to check each day',body:'Your daily Muster status, available Guild Tokens and claimable weekly or event rewards are on Guild Home. Ordinary combat and skilling can help shared objectives, even when other members are offline. Open Activities for the full breakdown.'},
-   {id:'tour',title:'Replay and explore the guides',body:'The five-stop Guild tour introduces Home, Muster, Projects, Raid Gate and Hall. You can pause, resume or replay it on Guild Home. The Guide Library has deeper help on every system, without requiring donations, battles or purchases.'},
+   {id:'tour',title:'Replay and explore the guides',body:'The five-stop Guild tour introduces Hub, Muster, Projects, Raid and Progression. Pause, resume or replay from Hub; the Guide Library has deeper help without requiring donations, battles or purchases.'},
   ],
  },
  'Chat':{

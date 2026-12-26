@@ -1,3 +1,4 @@
+import {guildNavigationText} from '../i18n/guild-navigation-ui';
 import {useEffect,useState} from 'react';
 import {Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import {GameModalSurface} from './GameModalSurface';
@@ -9,17 +10,18 @@ import {ThemedIcon} from './ThemedNavigationIcon';
 import {GuideTopicAccordion} from './GuideTopicAccordion';
 
 type GuildRole='member'|'officer'|'leader'|null;
-const GROUPS:readonly {id:GuildGuideLibraryLabel;sections:readonly string[];leadership?:boolean}[]=[
+const GROUPS:readonly {id:GuildGuideLibraryLabel|'Raid';sections:readonly string[];leadership?:boolean}[]=[
  {id:'Getting started',sections:['Home']},
- {id:'Activities',sections:['Activities/Muster','Activities/Quests','PvE']},
- {id:'Progress',sections:['Progress/Projects','Progress/Skills']},
- {id:'Hall',sections:['Hall/Bank','Hall/Construction','Hall/Shop']},
+ {id:'Activities',sections:['Activities/Muster','Activities/Quests','Progress/Projects']},
+ {id:'Progress',sections:['Progress/Skills','Hall/Bank','Hall/Construction','Hall/Shop']},
+ {id:'Raid',sections:['PvE']},
  {id:'Community',sections:['Roster','Chat']},
  {id:'Leadership',sections:['Manage','Appearance'],leadership:true},
 ];
 
 export function GuildGuideLibrary({visible,onClose,role,onOpenSection}:{visible:boolean;onClose:()=>void;role:GuildRole;onOpenSection?:(section:string)=>void}){
  const C=useGameTheme(),language=useGameLanguage(),t=(label:GuildGuideLibraryLabel)=>guildGuideLibraryText(language,label);
+ const groupTitle=(id:GuildGuideLibraryLabel|'Raid')=>id==='Progress'?guildNavigationText(language,'Progression'):id==='Raid'?guildNavigationText(language,'Raid'):t(id);
  const [section,setSection]=useState<string|null>(null),[topicIndex,setTopicIndex]=useState(0);
  const leadership=role==='leader'||role==='officer';
  useEffect(()=>{if(!visible){setSection(null);setTopicIndex(0)}},[visible]);
@@ -42,7 +44,7 @@ export function GuildGuideLibrary({visible,onClose,role,onOpenSection}:{visible:
     {!guide?<ScrollView style={s.libraryScroll} contentContainerStyle={s.body} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
      <Text style={[s.intro,{color:C.muted}]}>{t('Choose a Guild topic to learn more.')}</Text>
      {GROUPS.filter(group=>!group.leadership||leadership).map(group=><View key={group.id} style={s.group}>
-      <Text style={[s.groupTitle,{color:C.accent}]}>{t(group.id)}</Text>
+      <Text style={[s.groupTitle,{color:C.accent}]}>{groupTitle(group.id)}</Text>
       <View style={s.tiles}>{group.sections.map(id=>{
        const item=localizedGuildDetailedGuide(language,id);
        if(!item)return null;

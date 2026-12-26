@@ -1,3 +1,4 @@
+import {guildNavigationText} from './guild-navigation-ui';
 import {idText} from './indonesian';
 import {packText} from './keyed-pack';
 import type {Language} from './languages';
@@ -28,11 +29,11 @@ export function localizedGuildDetailedGuide(language:Language,section:string):Gu
  const title=guildGuideSectionTitle(language,section,source.title);
  // Indonesian and Chinese keep these texts as rows of their pack, keyed by the English text.
  const row=language==='id'?idText:language==='zh'?(text:string)=>packText('zh',text):undefined;
- if(row)return {...source,title,body:row(source.body),topics:source.topics.map(topic=>({...topic,title:row(topic.title),body:row(topic.body)}))};
+ if(row)return {...source,title,body:row(source.body),topics:source.topics.map(topic=>({...topic,title:row(topic.title),body:section==='Home'&&topic.id==='tour'?guildNavigationText(language,"The five-stop Guild tour introduces Hub, Muster, Projects, Raid and Progression. Pause, resume or replay from Hub; the Guide Library has deeper help without requiring donations, battles or purchases."):row(topic.body)}))};
  if(!translated||translated[1].length!==source.topics.length)return {...source,title};
  return {...source,title,body:translated[0],topics:source.topics.map((topic,index)=>{
   const row=translated[1][index];
-  return {...topic,title:row[0],body:row[1]};
+  return {...topic,title:row[0],body:section==='Home'&&topic.id==='tour'?guildNavigationText(language,"The five-stop Guild tour introduces Hub, Muster, Projects, Raid and Progression. Pause, resume or replay from Hub; the Guide Library has deeper help without requiring donations, battles or purchases."):row[1]};
  })};
 }
 

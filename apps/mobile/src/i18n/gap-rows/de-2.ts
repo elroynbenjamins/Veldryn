@@ -1,6 +1,7 @@
 /** English source text to translation, read after gap-rows/de.ts. A key may be a template: see ../gap-patterns.ts.
  * One owner per file. `node tools/validate-localization-coverage.mjs` names every row that is still missing. */
 export const DE_GAP_ROWS_2:Readonly<Record<string,string>>={
+ "Raid":"Raid", // Established guild tab label is intentionally unchanged.
  "Hub":"Zentrale",
  "Choose a Guild activity to learn more.":"Wähle eine Gildenaktivität, um mehr zu erfahren.",
  "Use Members to return here.":"Über Mitglieder gelangst du hierher zurück.",

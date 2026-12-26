@@ -38,6 +38,7 @@ interface HallNavigation {
  onTokenRewardsChanged?:()=>void|Promise<unknown>;
  headerHelp?:ReactNode;
  compactNavigation?:boolean;
+ externalBankReturn?:boolean;
  onOpenSkills?:(skillId?:string)=>void;
  initialTemplateId?:string;
 }
@@ -64,7 +65,7 @@ export function OnlineGuildHallPanel(navigation:HallNavigation){
  return <GuildHallView {...navigation} projection={projection} loading={loading} error={error} onRefresh={()=>void load(true)}/>;
 }
 
-export function GuildHallView({projection,loading=false,error='',onRefresh,activeSection,onSectionChange,onTokenRewardsChanged,headerHelp,playerState,previewMode=false,compactNavigation=false,onOpenSkills,initialTemplateId}:{projection:NonNullable<Projection>;loading?:boolean;error?:string;onRefresh?:()=>void;previewMode?:boolean}&HallNavigation){
+export function GuildHallView({projection,loading=false,error='',onRefresh,activeSection,onSectionChange,onTokenRewardsChanged,headerHelp,playerState,previewMode=false,compactNavigation=false,onOpenSkills,initialTemplateId,externalBankReturn=false}:{projection:NonNullable<Projection>;loading?:boolean;error?:string;onRefresh?:()=>void;previewMode?:boolean}&HallNavigation){
  const language=useGameLanguage();
  const ui=useGuildHallUiText(),C=useGameTheme(),s=useMemo(()=>styles(C),[C]);
  const {width,fontScale}=useWindowDimensions();
@@ -154,7 +155,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   {!compactNavigation?<ScrollView ref={hallTabsRef} horizontal showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} accessibilityRole="tablist" accessibilityLabel={ui("Guild Hall sections")} contentContainerStyle={s.tabs}>
    {DESTINATIONS.map(id=><Pressable key={id} accessibilityRole="tab" accessibilityState={{selected:section===id}} onLayout={({nativeEvent})=>{hallTabOffsets.current[id]=nativeEvent.layout.x;if(section===id)hallTabsRef.current?.scrollTo({x:Math.max(0,nativeEvent.layout.x-12),animated:false})}} onPress={()=>navigate(id)} style={({pressed})=>[s.tab,{borderBottomColor:section===id?social:'transparent'},pressed&&s.pressed]}><Text style={[s.tabText,{color:section===id?social:C.muted},section===id&&s.tabTextSelected]}>{ui(id)}</Text></Pressable>)}
   </ScrollView>:null}
-  {compactNavigation&&(section==='Bank'||section==='Shop'||section==='Legacy')?<GameButton compact tone="secondary" title={guildRedesignText(language,'All upgrades')} onPress={()=>navigate('Overview')}/>:null}
+  {compactNavigation&&((section==='Bank'&&!returnSelection&&!externalBankReturn)||section==='Shop'||section==='Legacy')?<GameButton compact tone="secondary" style={{minHeight:48}} title={'‹ '+guildRedesignText(language,'All upgrades')} onPress={()=>navigate('Overview')}/>:null}
   {section==='Overview'&&compactNavigation?<View style={s.root}>
    {shopFallback()}
    <GuildUpgradeOverview shop={shop} onOpenSkills={id=>onOpenSkills?.(id)} onOpenConstruction={openConstruction} onOpenBank={()=>navigate('Bank')} onOpenShop={()=>navigate('Shop')} onOpenLegacy={()=>navigate('Legacy')} refreshKey={upgradeRefresh} onRefresh={()=>{onRefresh?.();void refreshShop()}}/>
@@ -199,7 +200,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
   {section==='Bank'?<View style={s.root}>
    {returnSelection?<View style={s.bankReturn}>
     <View style={s.flex}><Text style={s.priorityTitle}>{contentText(language,guildConstructionBlueprint(returnSelection.templateId)?.name??ui('Guild Construction'))}</Text><Text style={s.note}>{ui('Continue funding your selected upgrade')}</Text></View>
-    <GameButton compact tone="secondary" title={ui('Back to Construction')} onPress={()=>{setBankFocus(null);navigate('Construction')}}/>
+    <GameButton compact tone="secondary" style={{minHeight:48}} title={ui('Back to Construction')} onPress={()=>{setBankFocus(null);navigate('Construction')}}/>
    </View>:null}
    {shopFallback()}
    {shop?<OnlineGuildBankPanel snapshot={shop} playerState={playerState} onReload={refreshShop} onRefreshInventory={onTokenRewardsChanged} focusResourceId={bankFocus}

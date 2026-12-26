@@ -68,7 +68,7 @@ for(const label of ['Home','PvE','Roster','Activities','Hall','Chat','Manage'])o
 ok(screen.includes("onlineSection==='Roster'?")&&screen.includes('cloneElement(onlineManagement'),'Roster tab must render authoritative Guild management');
 ok(screen.includes("onlineSection==='Hall'?<View")&&screen.includes('cloneElement(onlineHall')&&hall.includes("['Overview','Construction','Bank','Shop','Legacy']")&&hall.includes("section==='Shop'")&&!hall.includes("section==='Skills'?"),'Guild Hall must expose Shop directly without duplicating the Skills screen');
 ok(screen.includes('<OnlineGuildMusterPanel onOpenRaid={')&&screen.includes("onlineSection==='PvE'?(isValidElement")&&screen.includes('cloneElement(onlinePve,{headerHelp:headerGuide,raidScope:JSON.stringify('),"Guild navigation must preserve Muster and a dedicated PvE destination");
-ok(screen.includes("onlineSection==='Manage'?<View")&&screen.includes('{onlineCustomize}'),'Manage must preserve member Guild appearance customization');
+ok(screen.includes("onlineSection==='Manage'?<View")&&screen.includes('cloneElement(onlineCustomize,{onDirtyChange:setAppearanceDirty,onAppearanceSaved:refreshAppearance,onSavingChange:setAppearanceSaving}'),'Manage must preserve member Guild appearance customization');
 ok(!screen.includes('{onlineDirectory}')&&!screen.includes('Directory & Creation'),'Joined members must not be offered guild creation inside Guild management');
 ok(screen.includes('title={st("Guild Appearance")}'),'Manage must keep a clear identity hierarchy');
 ok(screen.includes("guildMembership==='none'")&&screen.includes('<GuildDiscoveryFlow onJoined=')&&screen.includes('setGuildTourJustJoined(true)')&&screen.includes('reloadGuildMembership()'),'Nonmembers must only see the dedicated recruitment flow');
@@ -94,7 +94,7 @@ ok(memberIdentity.includes('myGuild,guildDetails,ownGuildMemberCount')&&memberId
  'Member home must show real Guild identity, membership count and crest');
 ok(memberIdentity.includes('useGameTheme')&&memberIdentity.includes('C.panelRaised')&&memberIdentity.includes('C.accentSurface')===false,
  'Member identity must use shared theme surfaces and color tokens');
-ok(screen.includes('<GuildIdentityHeader guildId=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('onRoster={()=>goMembers()}')&&homeActions.includes("title:st('Token Shop'),action:onShop"),
+ok(screen.includes('<GuildIdentityHeader guildId=')&&screen.includes('<GuildHomeActions summary=')&&screen.includes('onRoster={()=>confirmAppearanceLeave(()=>goMembers())}')&&homeActions.includes("title:st('Token Shop'),action:onShop"),
  'Guild Home must prioritize the real Guild identity, preserve Roster access and move Shop to secondary actions');
 ok(read('src/components/GuildWeekBoard.tsx').includes("goalGrid:{flexDirection:'row',flexWrap:'wrap',gap:8}")&&read('src/components/GuildWeekBoard.tsx').includes("goal:{flexGrow:1,flexBasis:'45%',minWidth:140"),
  'Guild weekly cards must remain a readable, responsive two-column mobile layout');
@@ -121,7 +121,7 @@ ok(customization.includes('function AppearanceEditor(')&&customization.includes(
 ok(customization.includes('setGuild({...guild,tag:result.tag})')&&customization.includes('setTag(pendingTag)'),'Saving one edit must not erase the other unsaved draft');
 ok(pve.indexOf("st('Milestone rewards')")<pve.indexOf('<ContributionScores row={row}'),'Claimable Raid rewards precede score details');
 ok(customization.includes('appearanceDirty='),'Guild customization must track unsaved appearance changes');
-ok(customization.includes('appearanceDirty?st("UNSAVED"):st("SAVED")'),'Guild customization must surface localized saved/unsaved state');
+ok(customization.includes('(appearanceDirty||tagDirty)?st("UNSAVED"):st("SAVED")'),'Guild customization must surface localized saved/unsaved state');
 ok(customization.includes("disabled={busy||!appearanceDirty||!constructionArtReady}"),'Guild appearance save must only enable when something changed');
 ok(customization.includes('guildBannerSourceByKey.has(entry.assetKey)')&&customization.includes('guildBorderSourceByKey.has(entry.assetKey)'),
  'Constructed Guild cosmetics must require registered artwork before player selection');

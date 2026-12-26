@@ -35,7 +35,7 @@ export function GuildNavigation({value,progressTab,onChange,voteReminder=false,c
  const language=useGameLanguage(),st=useSocialText(),C=useGameTheme();
  const active=guildPrimarySection(value,progressTab);
  return <View accessibilityRole="tablist" accessibilityLabel={textC(language,'Guild sections')} style={[s.tabs,{backgroundColor:C.bg}]}>
-  {destinations.map(item=>{const selected=active===item.id,vote=item.id==='Activities'&&voteReminder,unread=item.id==='Roster'&&chatUnread>0,label=item.id==='PvE'?st('Raid'):guildNavigationText(language,item.label);return <Pressable
+  {destinations.map(item=>{const selected=active===item.id,vote=item.id==='Activities'&&voteReminder,unread=item.id==='Roster'&&chatUnread>0,label=guildNavigationText(language,item.label);return <Pressable
    key={item.id}
    accessibilityRole="tab"
    accessibilityLabel={label+(vote?' · '+st('Vote open'):unread?' · '+st('{count} unread',{count:chatUnread}):'')}

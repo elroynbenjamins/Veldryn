@@ -1,3 +1,4 @@
+import {guildNavigationText,type GuildNavigationLabel} from './guild-navigation-ui';
 import {fillGap} from './translator';
 import {idText} from './indonesian';
 import {isPackLanguage,packText} from './keyed-pack';
@@ -85,7 +86,9 @@ const rows:Record<string,readonly string[]>={
  'You benefit from unlocked facilities without managing them. Guild Token purchases can wait until you earn enough.':['Du profitierst von freigeschalteten Einrichtungen. Käufe mit Gildenmarken können warten.','Disfrutas de las instalaciones desbloqueadas. Las compras con fichas pueden esperar.','Je profiteert van ontgrendelde faciliteiten. Wacht met aankopen tot je gildemunten hebt.','Benefici delle strutture sbloccate. Puoi attendere prima di spendere gettoni della gilda.','Vous profitez des installations débloquées. Les achats peuvent attendre vos premiers jetons de guilde.'],
  'Review facilities and available funds before upgrading. Purchases are not part of this guide.':['Prüfe Einrichtungen und Mittel vor Upgrades. Käufe gehören nicht zu diesem Guide.','Revisa instalaciones y fondos antes de mejorar. La guía no requiere compras.','Bekijk faciliteiten en beschikbare middelen vóór upgrades. Aankopen horen niet bij deze gids.','Controlla strutture e fondi prima di migliorare. La guida non richiede acquisti.','Vérifiez installations et fonds avant les améliorations. Ce guide ne demande aucun achat.'],
 };
+const redesignedTutorialCopy=new Set<string>(["Open Activities → Guild Projects to see shared progress and contribution requirements.","Open Raid to choose Weekly Boss or Event Boss, then check eligibility and reward deadlines.","Progression shows Guild Skills, Construction and lasting bonuses. Your first routine: read the notice, play a useful activity, then check progress.","Progression → All upgrades → Guild Shop uses Guild Tokens. Guild Bank donations fund released Construction and Guild Skills and cannot be withdrawn. Construction unlocks benefits and shop access, not free cosmetics. Replay this guide from Hub.","Explore Progression","Show Guild Hub"]);
 function guildTutorialTextBase(language:Language,source:string){
+ if(redesignedTutorialCopy.has(source))return guildNavigationText(language,source as GuildNavigationLabel);
  if(isPackLanguage(language))return packText(language,source);
  if(language==='ru'||language==='tr')return guildTutorialEarlyText(language,source)??earlyLocaleText(language,source)??source;
  if(language==='id')return idText(source);

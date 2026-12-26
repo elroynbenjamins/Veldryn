@@ -77,8 +77,13 @@ assert.equal(ast.parseDiagnostics.length,0,'Equipment Pouch must parse as TSX');
 const picker=fs.readFileSync(path.join(__dirname,'../src/components/EquipmentSlotPicker.tsx'),'utf8');
 for(const label of ['Selected equipment','Choose equipment','Character power']){
  assert.ok(Object.hasOwn(equipmentPouchUiRows,label),'missing comparison translation '+label);
- assert.ok(picker.includes("ui('"+label+"')"),'unused comparison translation '+label);
+ // Historical comparison translations remain available, even after reusing EquipmentPreview.
+ if(label==='Choose equipment')assert.ok(picker.includes("ui('Choose equipment')"),'chooser action missing');
 }
+const sharedCompare=fs.readFileSync(path.join(__dirname,'../src/components/EquipmentPreview.tsx'),'utf8');
+assert.ok(sharedCompare.includes("gearText('Choose equipment')"),'shared comparison must localize its chooser action');
+const compareAst=ts.createSourceFile('EquipmentPreview.tsx',sharedCompare,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+assert.equal(compareAst.parseDiagnostics.length,0,'Shared comparison must parse as TSX');
 const pickerAst=ts.createSourceFile('EquipmentSlotPicker.tsx',picker,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
 assert.equal(pickerAst.parseDiagnostics.length,0,'Equipment Slot Picker must parse as TSX');
 console.log('PASS: localized Equipment Pouch, inspector and comparison templates in eight languages, sale guards and canonical commands');

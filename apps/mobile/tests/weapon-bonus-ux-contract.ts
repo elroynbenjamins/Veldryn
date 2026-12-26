@@ -7,6 +7,7 @@ const pool=read('src/components/WeaponBonusSection.tsx');
 const preview=read('src/components/EquipmentPreview.tsx');
 const bonusFormat=read('src/core/weapon-bonus-display.ts');
 const inspect=read('src/components/ItemQuickInspect.tsx');
+const detailView=read('src/components/EquipmentInspectionDetails.tsx');
 const recipeCard=read('src/components/RecipeCard.tsx');
 check(forge.includes('<RecipeCard key={recipe.id}')&&recipeCard.includes("output.type==='gear'&&detailTab==='rolls'"),
   'Selected equipment must retain its own keyed Stats tab rather than sharing stale roll previews');
@@ -31,7 +32,7 @@ check(preview.includes("accessibilityLabel={weaponBonusStatText(language,change.
   'A screen reader should announce the whole current/new/difference comparison');
 check(preview.includes('compactBonusRows')&&preview.includes('rollCompareRowStack'),
   'Comparison must fit narrow/high-font screens');
-check(inspect.includes('bonusRows.map(roll=>')&&inspect.includes('otherEffectLines=model.effectLines.filter(line=>!isBonusRoll(line)')&&inspect.includes('line!==traitLine')&&inspect.includes('roll.range&&roll.rollQuality'),
+check(inspect.includes('<EquipmentRandomBonusDetails details={rollDetails} showRanges={showRollRanges}')&&detailView.includes('bonusRows.map(roll=>')&&inspect.includes('otherEffectLines=model.effectLines.filter(line=>!isBonusRoll(line)')&&inspect.includes('line!==traitLine')&&detailView.includes('roll.range&&roll.rollQuality'),
   'Compact Item Quick Inspect must display exact roll values with a mint-range quality bar only when the range is known');
 check(pool.includes('if(!base)return null;')&&pool.includes('twoAtAllRarities'),
   'Only eligible selected weapon and armor recipes should display tier- and rarity-correct possibilities');

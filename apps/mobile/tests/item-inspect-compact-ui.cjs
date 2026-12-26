@@ -60,12 +60,12 @@ assert(sheet.includes('accessibilityState={{expanded:detailsOpen}}'),'Details di
 assert(sheet.includes('detailsOpen&&!forgedCopy&&<>'),'Source and crafting details remain optional');
 assert(sheet.includes('sources.length>0?<Section'),'Hide empty sources instead of showing boilerplate');
 assert(sheet.includes('uses.length>0?<Section'),'Hide unused ingredient sections');
-assert(sheet.includes('bonusRows.map(roll=>')&&sheet.includes('Sell value · {gold} gold each'),'Keep the actual equipment bonuses and vendor value visible');
+assert(sheet.includes('<EquipmentRandomBonusDetails details={rollDetails} showRanges={showRollRanges}')&&sheet.includes('Sell value · {gold} gold each'),'Keep the actual equipment bonuses and vendor value visible');
 assert(!sheet.includes("gt('BONUS STATS')")&&!sheet.includes('s.bonusNote}>{gt('),'Remove redundant rolled-bonus headings/explanations');
 assert(sheet.includes("disposalActions&&(item.type!=='gear'||disposalOpen)?<View style={s.footerDisposal}")&&sheet.includes('footerDisposal:{borderTopWidth:StyleSheet.hairlineWidth'),'Only reveal equipment disposal on request below a clear divider');
 assert(sheet.includes('accessibilityState={{expanded:disposalOpen}}')&&sheet.includes('setDisposalOpen(value=>!value)')&&sheet.includes('setDisposalOpen(false)')&&!sheet.includes('footerActionScroll'),'Overflow is accessible, resets on copy changes, and leaves primary actions visible');
 assert(sheet.includes('compactHeader=width<390||effectiveTextScale>=1.25')&&controls.includes('button:{width:40,height:44'),'Header must accommodate compact phones and accessible target heights');
-assert(sheet.includes('scrollWholeSheet=width<345||height<650||effectiveTextScale>=1.25')&&sheet.includes('{scrollWholeSheet?header:null}')&&sheet.includes('{scrollWholeSheet?footer:null}')&&sheet.includes('{!scrollWholeSheet?footer:null}'),'Narrow, short or scaled layouts must scroll every control while normal layouts retain the fixed action footer');
+assert(sheet.includes('compactNonGearScroll=width<345||height<650||effectiveTextScale>=1.25')&&sheet.includes('scrollWholeSheet=fullHeightGear?equipmentModalActionsNeedScroll(')&&sheet.includes('{scrollWholeSheet?header:null}')&&sheet.includes('{scrollWholeSheet?footer:null}')&&sheet.includes('{!scrollWholeSheet?footer:null}'),'Narrow, short or scaled layouts must scroll every control while normal layouts retain the fixed action footer');
 assert(sheet.includes('keyboardShouldPersistTaps="handled"'),'Action buttons remain reachable with the quantity keyboard open');
 assert(inventory.includes("inspectQuickButtonStacked:{flex:0,flexShrink:0,width:'100%'}"),'Stacked buttons must use intrinsic heights, not divide the available column space');
 assert((inventory.match(/stackInspectorActions&&s\.inspectQuickButtonStacked/g)||[]).length===4,'Material and consumable controls retain non-shrinking stacked styles');

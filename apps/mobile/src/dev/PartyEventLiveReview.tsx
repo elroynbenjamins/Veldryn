@@ -115,6 +115,7 @@ export default function PartyEventLiveReview(){
   enroll:async()=>({eventId:'e'}),
   donate:async()=>({donated:10}),
   pathVote:async()=>({resolved:false}),
+  saveStrategy:async()=>({}),
   refreshLoadout:async()=>({changed:false}),
   claim:async()=>{setSigils(value=>value+144);return {status:'claimed',sigilsGranted:144};},
   rankings:async()=>({eventStartsAt:week,ownPartyId:'p2',weeks:[week],rows:[

@@ -25,6 +25,7 @@ export function PartyEventOverviewCard({status,onOpen}:{status:PartyEventStatus|
  // In a rest there is nothing to do, so the line says what stays open instead.
  const stepText=resting?gl('The Sigil shop stays open between events.')
   :gl(PARTY_EVENT_NEXT_STEP_TEXT[step.kind]).replace('{left}',formatLocalizedNumber(language,'left' in step?step.left:0));
+ const action=step.kind==='start'?'Choose a difficulty':step.kind==='save_gear'?'Review lineup':step.kind==='collect'?'Collect reward':'Open';
  const title=copy?gl(copy.name):gl('Party Event');
  const eyebrow=gl(resting?'NEXT PARTY EVENT':over?'PARTY EVENT · RESULT':'PARTY EVENT');
  return <Pressable accessibilityRole="button" accessibilityHint={gl('Opens the Event view')}
@@ -34,7 +35,7 @@ export function PartyEventOverviewCard({status,onOpen}:{status:PartyEventStatus|
    <View style={s.row}><Text style={s.eyebrow} numberOfLines={2}>{eyebrow}</Text>{attention?<View style={s.dot} accessibilityElementsHidden importantForAccessibility="no"/>:null}</View>
    <Text style={s.title} numberOfLines={2}>{title}</Text>
    {stepText?<Text style={[s.step,attention&&{color:C.text}]} numberOfLines={3}>{stepText}</Text>:null}
-   <View style={s.foot}>{timeText?<Text style={s.time}>{timeText}</Text>:<View/>}<Text style={s.open}>{gl('Open')+'\u00a0›'}</Text></View>
+   <View style={s.foot}>{timeText?<Text style={s.time}>{timeText}</Text>:<View/>}<Text style={s.open}>{gl(action)+'\u00a0›'}</Text></View>
   </View>
   {art?<Image source={art} resizeMode="cover" style={s.art} accessibilityElementsHidden importantForAccessibility="no"/>:null}
  </Pressable>;

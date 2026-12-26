@@ -86,7 +86,7 @@ export interface PartyEventStatus{
  party:{partyId:string;isLeader:boolean;/** Members who can take part. */memberCount:number;/** Everyone in the party. More than memberCount only while testing. */partySize?:number}|null;
  test?:PartyEventTesting|null;
  event:PartyEventInstance|null;
- formationAvailable?:boolean;loadoutOptions?:PartyEventLoadoutOptions|null;loadoutSaved?:boolean;loadoutError?:string;finaleResolved?:boolean;finaleError?:string;
+ formationAvailable?:boolean;formationTestControlsAvailable?:boolean;loadoutOptions?:PartyEventLoadoutOptions|null;loadoutSaved?:boolean;loadoutError?:string;finaleResolved?:boolean;finaleError?:string;
 }
 export interface PartyEventRankingRow{rank:number;partyId:string;partyName:string;family:PartyEventFamily;partySize:number;tiersCleared:number;
  bossDamage:number;teamSupport:number;teamAbsorbed:number;teamInterrupts:number;score:number}

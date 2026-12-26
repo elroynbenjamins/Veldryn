@@ -164,7 +164,7 @@ export function PartyEventLivePanel({onRewardsChanged,onStatus,ownedCount,partyR
      </View>
     </View></>:null}
 
-   {status.test?<PartyEventTestTools {...shared} status={status} event={event} busy={busy} clock={clock} onAction={(action,day)=>event&&act(()=>api.testAction(event.eventId,action,day))}/>:null}
+   {status.test&&status.formationTestControlsAvailable!==false?<PartyEventTestTools {...shared} status={status} event={event} busy={busy} clock={clock} onAction={(action,day)=>event&&act(()=>api.testAction(event.eventId,action,day))}/>:null}
 
    {phase==='startable'?<View style={s.card}>
     <Text style={s.cardTitle}>{gl(status.test?'Choose a story and a difficulty':'Choose a difficulty')}</Text>

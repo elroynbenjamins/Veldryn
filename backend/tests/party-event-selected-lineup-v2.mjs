@@ -204,6 +204,49 @@ try{
  assert.ok(rerun.finale?.replay?.some(t=>t.formation?.enemies.length===3));
  const nextRecord=await value('select result_json from private.party_event_boss_results_v2 where event_id=$1',[formationEvent]);
  assert.deepEqual(nextRecord.replay.tiers[0].formation.enemies.map(({enemyId,name,role,artKey})=>({enemyId,name,role,artKey})),firstEnemies,'combat RNG rerun does not change hidden formation');
+ // The prospective mitigation event travels through the actual dedicated
+ // production controller and exact existing canonical shared actions.
+ const fs=await import('node:fs/promises'),os=await import('node:os'),path=await import('node:path'),urls=await import('node:url');
+ const edgeDir=await fs.mkdtemp(path.join(os.tmpdir(),'party-prod-real-artifact-'));
+ const edgePath=path.join(edgeDir,'party-formation.mjs');
+ const productionOrigin='https://nyjwigipamnvpdvpauuv.supabase.co';
+ let compiledHandler;const previousDeno=globalThis.Deno;
+ try{
+  await fs.copyFile(new URL('../supabase/functions/party-formation/index.ts',import.meta.url),edgePath);
+  globalThis.Deno={env:{get:key=>({SUPABASE_URL:productionOrigin,SUPABASE_ANON_KEY:'fake-only-public',SUPABASE_SERVICE_ROLE_KEY:'fake-only-service',PARTY_FORMATION_AUTHORITY_V1:'true',PARTY_FORMATION_TREE_ACTIVE_FROM_MS:'1',PARTY_FORMATION_TEST_CONTROLS_V1:'false'})[key]},serve:callback=>{compiledHandler=callback;}};
+  await import(urls.pathToFileURL(edgePath).href);
+ }finally{globalThis.Deno=previousDeno;await fs.rm(edgeDir,{recursive:true,force:true});}
+ assert.equal(typeof compiledHandler,'function');
+ // Actual generated production Edge: only mock Auth/release policy; every
+ // service RPC executes against the disposable database, never the network.
+ const production=async request=>{
+  const oldFetch=globalThis.fetch;
+  const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
+  globalThis.fetch=async (input,init)=>{
+   const u=new URL(String(input)),h=new Headers(init?.headers);assert.equal(u.origin,productionOrigin);
+   if(u.pathname==='/rest/v1/app_release_policy')return reply([{platform:'android',latest_version:'2.0.7',minimum_version:'0.1.0',force_after:null,maintenance_mode:false}]);
+   if(u.pathname==='/auth/v1/user'){const token=h.get('authorization')?.slice(7);return [A,B,C].includes(token)?reply({id:token}):reply({},401);}
+   assert.equal(h.get('authorization'),'Bearer fake-only-service');assert.ok(u.pathname.startsWith('/rest/v1/rpc/'));
+   try{return reply(await service(u.pathname.split('/').at(-1),JSON.parse(String(init?.body))));}
+   catch(e){if(e instanceof GameplayError)return reply({code:'P0001',message:e.message},400);throw e;}
+  };
+  try{return await compiledHandler(request);}finally{globalThis.fetch=oldFetch;}
+ };
+ const prodPath=(action,eventId)=>productionOrigin+'/functions/v1/party-formation/v1/'+action+(eventId?'?eventId='+eventId:'');
+ const productionCandidate=async request=>{
+  const action=new URL(request.url).pathname.split('/').at(-1),headers=request.headers,method=request.method;
+  if(method==='GET'&&action==='party-event'){
+   const cap=await production(new Request(prodPath('capability'),{headers})),read=await cap.json();
+   if(read.eventId)return production(new Request(prodPath('status',read.eventId),{headers}));
+   const legacy=await handler(request);return new Response(JSON.stringify({...await legacy.json(),formationAvailable:read.available}),{status:legacy.status});
+  }
+  if(method==='POST'&&['start','loadout','strategy','test'].includes(action)){
+   const body=await request.clone().json(),cap=await production(new Request(prodPath('capability'),{headers})),read=await cap.json();
+   if(action==='start'&&body.formationVersion||action!=='start'&&read.eventId)
+    return production(new Request(prodPath(action,action==='start'?null:read.eventId),{headers,method,body:JSON.stringify(body)}));
+  }
+  return handler(request); // canonical enrollment, path, donations, rewards, rankings, shop
+ };
  // New policy can only be reserved on creation, after the old B result is frozen.
  const actualA=(await saveState(A)).state,actualB=(await saveState(B)).state;
  const alternate=actualA.otherCharacters.find(row=>row.character.id===ALT).character;
@@ -224,18 +267,29 @@ try{
  await db.query('insert into private.combat_v2_choice_loadouts_review_v1(character_id,account_id,revision,state) values($1,$2,1,$3::jsonb)',[CB,B,JSON.stringify({schema:'choice-loadout-review-v1',accountId:B,policyVersion:CONSTELLATION_POLICY_VERSION_V2,trees:[wardNodes,[]],builds:{characterId:CB,revision:1,selectedSlot:0,presets:[null,null]}})]);
  for(const [account,state] of [[A,actualA],[B,actualB]])await db.query('update public.online_game_states set state=$2::jsonb,revision=revision+1 where account_id=$1',[account,state]);
  const expectedA=await saveState(A),expectedB=await saveState(B);
- const startMitigation=await ok(A,'POST','start',formationRequest,candidate),mitigationEvent=startMitigation.eventId;
+ const startMitigation=await ok(A,'POST','start',formationRequest,productionCandidate),mitigationEvent=startMitigation.eventId;
  assert.notEqual(mitigationEvent,formationEvent);
  const mitigationPolicy='party-event-mitigation-v1';
  const serviceStrategy=(await service('party_event_formation_status_server_v1',{p_account_id:A,p_event_id:mitigationEvent})).strategy;
  assert.equal(serviceStrategy.mitigationPolicy,mitigationPolicy);
+ // Canonical scope covers shared actions without arming the real compiler.
+ const canonicalB=await ok(A,'GET');assert.equal(canonicalB.event.strategy.version,version);assert.equal(canonicalB.formationAvailable,false);
+ const setupB=await ok(A,'GET','',undefined,productionCandidate);assert.equal(setupB.event.eventId,mitigationEvent);
+ // Both enrolled members can vote through the existing canonical path. Force
+ // an ordinary camp option in this disposable event only; no hidden reveal forgery.
+ const fork=setupB.event.path.forks[0],option=fork.options.find(o=>o.sign==='camp')??fork.options.find(o=>o.sign!=='danger');
+ await db.query("update private.party_event_path_options_v1 set sign='camp',node='camp' where event_id=$1 and day=1 and slot=$2",[mitigationEvent,option.slot]);
+ await ok(A,'POST','path',{eventId:mitigationEvent,day:1,slot:option.slot});
+ await ok(B,'POST','path',{eventId:mitigationEvent,day:1,slot:option.slot});
+ assert.equal((await ok(A,'GET','',undefined,productionCandidate)).event.strategy.intel.unknownCount,1);
+
  // Switching the flag off cannot change existing reserved events.
  await db.exec('update private.party_event_formation_settings_v1 set mitigation_enabled=false');
  assert.equal((await service('party_event_formation_status_server_v1',{p_account_id:A,p_event_id:mitigationEvent})).strategy.mitigationPolicy,mitigationPolicy);
  await assert.rejects(()=>db.query('update private.party_event_formation_strategy_v1 set mitigation_policy=null where event_id=$1',[mitigationEvent]),/MITIGATION_IMMUTABLE/);
  const intentM=(characterId,loadoutId,companionId)=>({eventId:mitigationEvent,characterId,loadoutId,companionId});
- await ok(A,'POST','loadout',intentM(ALT,'full','UNIT_001'),candidate);
- await ok(B,'POST','loadout',intentM(CB,null,'UNIT_002'),candidate);
+ await ok(A,'POST','loadout',intentM(ALT,'full','UNIT_001'),productionCandidate);
+ await ok(B,'POST','loadout',intentM(CB,null,'UNIT_002'),productionCandidate);
  const fullM=await fromDb(mitigationEvent,A),defaultM=await fromDb(mitigationEvent,B);
  const workingA=projectCharacter(structuredClone(actualA),ALT),fullStats=effectiveStats(workingA);
  const defaultStats=effectiveStats(actualB,wardTree);
@@ -244,21 +298,54 @@ try{
  assert.deepEqual(defaultM.partyEventMitigation,{policy:mitigationPolicy,ward:Math.min(1,defaultStats.ward),penetration:Math.min(1,defaultStats.penetration)});
  assert.equal(defaultM.selection.skillMode,'default');assert.ok(!defaultM.actor.combatV2&&defaultM.partyEventMitigation.ward>0);
  // Same selected character, actually weaker owned gear preset and a different tree slot.
- await ok(A,'POST','loadout',intentM(ALT,'light','UNIT_001'),candidate);
+ await ok(A,'POST','loadout',intentM(ALT,'light','UNIT_001'),productionCandidate);
  const lightM=await fromDb(mitigationEvent,A);
  assert.ok(lightM.partyEventMitigation.ward<fullM.partyEventMitigation.ward&&lightM.partyEventMitigation.penetration<fullM.partyEventMitigation.penetration);
  assert.notEqual(lightM.snapshotHash,fullM.snapshotHash);
- const publicM=await ok(A,'GET','',undefined,candidate);
+ const publicM=await ok(A,'GET','',undefined,productionCandidate);
  assert.ok(!JSON.stringify(publicM).includes('partyEventMitigation')&&!JSON.stringify(publicM).includes('mitigationPolicy'),'server-only sidecar does not leak into public status');
- assert.equal((await call(A,'POST','loadout',{...intentM(ALT,'full','UNIT_001'),partyEventMitigation:{ward:1,penetration:1}},candidate)).status,400);
+ assert.equal((await call(A,'POST','loadout',{...intentM(ALT,'full','UNIT_001'),partyEventMitigation:{ward:1,penetration:1}},productionCandidate)).status,400);
  assert.deepEqual(await saveState(A),expectedA);assert.deepEqual(await saveState(B),expectedB);
  // DB rejects malformed snapshots and missing sidecars. The route also binds
  // the hash; only the full checked loadout is permitted for the real finale.
  await assert.rejects(()=>db.query("update private.party_event_boss_loadouts_v2 set snapshot_json=snapshot_json-'partyEventMitigation' where event_id=$1 and account_id=$2",[mitigationEvent,A]),/INVALID_MITIGATION_SNAPSHOT/);
  await assert.rejects(()=>db.query("update private.party_event_boss_loadouts_v2 set snapshot_json=jsonb_set(snapshot_json,'{partyEventMitigation,ward}','2'::jsonb) where event_id=$1 and account_id=$2",[mitigationEvent,A]),/INVALID_MITIGATION_SNAPSHOT/);
- await ok(A,'POST','loadout',intentM(ALT,'full','UNIT_001'),candidate);
+ await ok(A,'POST','loadout',intentM(ALT,'full','UNIT_001'),productionCandidate);
+ // Canonical enrollment and donation use the exact same event and receipt.
+ await ok(A,'POST','enroll',{eventId:mitigationEvent});
+ const order=setupB.event.supplyOrders.find(o=>o.stage===1&&o.targetQuantity>0);
+ const currentSave=await saveState(A),stock=currentSave.state.inventory.stacks.find(s=>s.itemId===order.itemId&&!s.instanceId);
+ if(stock)stock.quantity+=2;else currentSave.state.inventory.stacks.push({itemId:order.itemId,quantity:2});
+ await db.query('update public.online_game_states set state=$2::jsonb,revision=revision+1 where account_id=$1',[A,currentSave.state]);
+ const donation={orderId:order.orderId,quantity:1,requestId:'party-production-donation-proof'};
+ const paid=await ok(A,'POST','donate',donation),donatedSave=await saveState(A);
+ const repeated=await ok(A,'POST','donate',donation);assert.equal(paid.alreadyProcessed,false);assert.equal(repeated.alreadyProcessed,true);assert.deepEqual(await saveState(A),donatedSave);
+ // The daily path's actual one-enemy combat is resolved only on the
+ // dedicated B status route; canonical clients can still submit votes.
+ assert.equal((await call(A,'POST','test',{eventId:mitigationEvent,action:'next_day'},productionCandidate)).status,403,'tester mutation is off in dedicated production artifact');
+ // Advance only the disposable fixture's clock and run the same path-open
+ // worker as a normal weekly event; no player tester control is needed.
+ await db.query("select private.party_event_test_shift_v1(id,starts_at+interval '1 day'-now()+interval '1 second') from private.party_weekly_event_instances_v2 where id=$1",[mitigationEvent]);
+ await db.query('select private.party_event_path_open_v1($1)',[mitigationEvent]);
+ const day2=(await ok(A,'GET','',undefined,productionCandidate)).event.path.forks.find(f=>f.status==='open');
+ assert.ok(day2&&day2.day===2);
+ const fightOption=day2.options.find(o=>o.sign==='danger')??day2.options[0];
+ await db.query("update private.party_event_path_options_v1 set sign='danger',node='encounter' where event_id=$1 and day=$2 and slot=$3",[mitigationEvent,day2.day,fightOption.slot]);
+ await ok(A,'POST','path',{eventId:mitigationEvent,day:day2.day,slot:fightOption.slot});
+ await ok(B,'POST','path',{eventId:mitigationEvent,day:day2.day,slot:fightOption.slot});
+ const pendingPath=(await ok(A,'GET')).event.path.forks.find(f=>f.day===day2.day);
+ assert.equal(pendingPath.outcome.pending,true,'legacy incapable status cannot resolve B daily combat');
+ const resolvedPath=(await ok(A,'GET','',undefined,productionCandidate)).event.path.forks.find(f=>f.day===day2.day);
+ assert.equal(resolvedPath.outcome.fought,true);assert.notEqual(resolvedPath.outcome.pending,true);
+ assert.deepEqual((await ok(A,'GET','',undefined,productionCandidate)).event.path.forks.find(f=>f.day===day2.day).outcome,resolvedPath.outcome,'repeated status never fights the same encounter again');
  await db.query('update private.party_weekly_event_members_v2 set activity_points=20 where event_id=$1',[mitigationEvent]);
- const newFinale=(await ok(A,'POST','test',{eventId:mitigationEvent,action:'to_finale'},candidate)).event;
+ await ok(A,'POST','loadout',intentM(ALT,'full','UNIT_001'),productionCandidate);
+ await ok(B,'POST','loadout',intentM(CB,null,'UNIT_002'),productionCandidate);
+ await db.query("select private.party_event_test_shift_v1(id,ends_at-now()+interval '1 hour 1 second') from private.party_weekly_event_instances_v2 where id=$1",[mitigationEvent]);
+ // Canonical status cannot lock/resolve the B finale; ordinary dedicated GET
+ // settles the due event even with all player tester controls off.
+ assert.equal((await ok(A,'GET')).event.finaleDue,true);
+ const newFinale=(await ok(A,'GET','',undefined,productionCandidate)).event;
  assert.ok(newFinale.finale?.replay?.some(t=>t.formation?.enemies.length===3));
  const newRecord=await value('select result_json from private.party_event_boss_results_v2 where event_id=$1',[mitigationEvent]);
  assert.equal(newRecord.formationStrategy.mitigationPolicy,mitigationPolicy);
@@ -266,6 +353,14 @@ try{
  assert.equal(frozenM.formationStrategy.mitigationPolicy,mitigationPolicy);
  assert.deepEqual(frozenM.roster.find(r=>r.accountId===A).partyEventMitigation,fullM.partyEventMitigation);
  assert.deepEqual(frozenM.roster.find(r=>r.accountId===B).partyEventMitigation,defaultM.partyEventMitigation);
+ // The final reward and a repeated request use the same canonical receipt;
+ // dedicated transport may never grant Gold/XP or buy shop offers.
+ const claimM={eventId:mitigationEvent,choice:'warrior'};
+ const claim1=await ok(A,'POST','reward',claimM),afterClaim=await saveState(A);
+ const claim2=await ok(A,'POST','reward',claimM);assert.ok(['claimed','already_claimed','closed_unpaid'].includes(claim1.status));
+ assert.ok(['already_claimed','closed_unpaid'].includes(claim2.status));assert.deepEqual(await saveState(A),afterClaim);
+ console.log('PASS actual generated dedicated B start/status/loadout/daily/finale with tester controls OFF, canonical enroll/path/donation/reward repeat, no duplicate gameplay writes');
+
  console.log('PASS new B policy only at creation; actual owned affix/gem presets + default Ward tree, immutable hash, HTTP/DB final lock, client cannot forge or see sidecar');
  console.log('PASS: actual B route readiness gate, selected skill authority, leader CAS, no hidden intel/seed, daily choice and retry-safe intel, 3-actor combat, locked strategy and immutable composition on rerun');
  console.log('PASS: selected alternate character, two distinct gear presets, distinct actual companion assists, concurrent conflict/CAS, optional gated selected skills, no save mutation, frozen finale and recorded companion replay');

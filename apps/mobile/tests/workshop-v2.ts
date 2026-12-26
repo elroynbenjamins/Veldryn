@@ -167,7 +167,9 @@ for(const {tier} of tiers){
   assert.deepEqual(workshopRecipeV2(piece,workshopPlayerV2(full))!.blockers,[]);
   assert.equal(equipmentCraftAvailability(full,actual.id,0).ready,true);
   const reserved=startEquipmentCraft(full,actual.id,0);
-  assert.equal(reserved.job.reservedInputs.find(i=>i.itemId===plate)!.quantity,14);
+  const reservedInputs=reserved.job.reservedInputs;
+  assert.ok(reservedInputs,'new Forge job persists reserved inputs');
+  assert.equal(reservedInputs.find(i=>i.itemId===plate)?.quantity,14);
   assert.equal(reserved.state.character!.gold,full.character!.gold-16300);
   assert.equal([...reserved.state.inventory.stacks,...reserved.state.bank.stacks].filter(i=>i.itemId===plate).reduce((n,i)=>n+i.quantity,0),0);
  }

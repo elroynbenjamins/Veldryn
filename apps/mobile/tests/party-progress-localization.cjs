@@ -66,4 +66,5 @@ console.log('PASS: Party Weekly/Event/Contract translations and contribution/cla
 require('./party-events-localization.cjs');
 // Run separate mounted test process before async act() in the existing panel suite.
 require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'party-event-daily-art.cjs')],{stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath,[path.join(__dirname,'party-profile-frame-straight.cjs')],{stdio:'inherit'});
 require('./party-event-panel-taps.cjs');

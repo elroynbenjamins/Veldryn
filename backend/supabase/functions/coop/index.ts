@@ -255,7 +255,7 @@ var init_faith2 = __esm({
 });
 
 // online/coop.ts
-import { createHash as createHash10 } from "node:crypto";
+import { createHash as createHash11 } from "node:crypto";
 
 // online/coop-entry.ts
 init_progression();
@@ -44023,16 +44023,16 @@ function equipmentStatsForSetPath(classId, path, base) {
   if (!Number.isFinite(base.attack) || !Number.isFinite(base.defense) || !Number.isFinite(base.hp) || base.attack < 0 || base.defense < 0 || base.hp < 0) throw new Error("Invalid base equipment stats");
   const shift = ALTERNATE_BUDGET_SHIFTS[classId];
   if (!shift) throw new Error("Unknown equipment class: " + classId);
-  const budget = base.attack + base.defense + base.hp / EQUIPMENT_PATH_HP_PER_POINT;
+  const budget2 = base.attack + base.defense + base.hp / EQUIPMENT_PATH_HP_PER_POINT;
   const sign = path === "Alternate" ? 1 : -1;
-  const neutralAttack = (1 - NEUTRAL_ANCHOR) * base.attack + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.attack;
-  const neutralDefense = (1 - NEUTRAL_ANCHOR) * base.defense + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.defense;
-  const neutralHpBudget = (1 - NEUTRAL_ANCHOR) * (base.hp / EQUIPMENT_PATH_HP_PER_POINT) + NEUTRAL_ANCHOR * budget * ORIGINAL_FULL_SET_SHARES.hp;
+  const neutralAttack = (1 - NEUTRAL_ANCHOR) * base.attack + NEUTRAL_ANCHOR * budget2 * ORIGINAL_FULL_SET_SHARES.attack;
+  const neutralDefense = (1 - NEUTRAL_ANCHOR) * base.defense + NEUTRAL_ANCHOR * budget2 * ORIGINAL_FULL_SET_SHARES.defense;
+  const neutralHpBudget = (1 - NEUTRAL_ANCHOR) * (base.hp / EQUIPMENT_PATH_HP_PER_POINT) + NEUTRAL_ANCHOR * budget2 * ORIGINAL_FULL_SET_SHARES.hp;
   const round6 = (value) => Number(value.toFixed(6));
   return {
-    attack: round6(neutralAttack + sign * budget * shift.attack),
-    defense: round6(neutralDefense + sign * budget * shift.defense),
-    hp: round6((neutralHpBudget + sign * budget * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
+    attack: round6(neutralAttack + sign * budget2 * shift.attack),
+    defense: round6(neutralDefense + sign * budget2 * shift.defense),
+    hp: round6((neutralHpBudget + sign * budget2 * shift.hp) * EQUIPMENT_PATH_HP_PER_POINT)
   };
 }
 
@@ -44195,9 +44195,9 @@ function sharedOffhandBudget(tier) {
 }
 function sharedOffhandBaseStats(tier, profile, quality = 50, rarityMultiplier = 1) {
   if (!EQ2_SHARED_OFFHAND_TIERS.includes(tier) || !Number.isFinite(rarityMultiplier) || rarityMultiplier < 1 || rarityMultiplier > 3) throw new Error("invalid_offhand_stat_parameters");
-  const budget = sharedOffhandBudget(tier) * equipmentV2QualityMultiplier(quality) * rarityMultiplier;
+  const budget2 = sharedOffhandBudget(tier) * equipmentV2QualityMultiplier(quality) * rarityMultiplier;
   const [attack, defense, health] = profile === "attack" ? [1, 0, 0] : profile === "attack_defense" ? [0.6, 0.4, 0] : profile === "attack_health" ? [0.6, 0, 0.4] : profile === "defense_health" ? [0, 2 / 3, 1 / 3] : profile === "health" ? [0, 0, 1] : [0, 1, 0];
-  return { attack: budget * attack, defense: budget * defense, hp: budget * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
+  return { attack: budget2 * attack, defense: budget2 * defense, hp: budget2 * health * EQUIPMENT_V2_HP_PER_BUDGET_POINT };
 }
 var sharedOffhandById = new Map(EQ2_SHARED_OFFHAND_CANDIDATES.map((p) => [p.id, p]));
 function sharedOffhandCandidateById(id2) {
@@ -44967,10 +44967,10 @@ var ROLE_BY_CLASS = {
 };
 var ONE_HANDED = new Set(EQUIPMENT_V2_CLASS_WEAPONS.map((w) => w.classId));
 var EQ2_DUNGEON_WEAPON_PIECES_V2 = DUNGEONS.flatMap((d) => EQUIPMENT_V2_CLASS_WEAPONS.flatMap((archetype) => {
-  const classId = archetype.classId, names = NAMES[d.key][classId], role2 = ROLE_BY_CLASS[classId];
+  const classId = archetype.classId, names2 = NAMES[d.key][classId], role2 = ROLE_BY_CLASS[classId];
   const rows3 = [[
     "EQ2_DUNGEON_" + d.key + "_T" + d.tier + "_WEAPON_" + classId,
-    d.prefix + " " + names.weapon,
+    d.prefix + " " + names2.weapon,
     d.tier,
     "weapon",
     role2,
@@ -44981,9 +44981,9 @@ var EQ2_DUNGEON_WEAPON_PIECES_V2 = DUNGEONS.flatMap((d) => EQUIPMENT_V2_CLASS_WE
     d.wearLevel,
     null
   ]];
-  if (ONE_HANDED.has(classId) && names.offhand) rows3.push([
+  if (ONE_HANDED.has(classId) && names2.offhand) rows3.push([
     "EQ2_DUNGEON_" + d.key + "_T" + d.tier + "_OFFHAND_" + classId,
-    d.prefix + " " + names.offhand,
+    d.prefix + " " + names2.offhand,
     d.tier,
     "offhand",
     role2,
@@ -49145,6 +49145,31 @@ function memoizeCombatQuery(query) {
   };
 }
 
+// live-edge-v2-disabled:legacy-blocked-party-formation-target
+var PARTY_EVENT_FORMATION_VERSION = "party-event-formation-v1";
+var PARTY_EVENT_TARGET_ORDERS = Object.freeze(["healers_first", "buffers_first", "damage_first", "boss_first"]);
+var PARTY_EVENT_FORMATION_ENEMY_IDS = Object.freeze(["PARTY_EVENT_BOSS", "PARTY_EVENT_GUARD_1", "PARTY_EVENT_GUARD_2"]);
+function isPartyEventTargetOrderV1(value) {
+  return typeof value === "string" && PARTY_EVENT_TARGET_ORDERS.includes(value);
+}
+function legacyPartyFormationIssueDenied() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function legacyPartyFormationAuthorize(input, authority) {
+  if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+function legacyPartyFormationSelect(actor, enemies, order) {
+  if (order !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+  return void 0;
+}
+function legacyPartyFormationCapture(authority) {
+  if (authority !== void 0) throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+function legacyPartyFormationReadDenied() {
+  throw Error("combat_v2_not_available_in_live_edge_bundle");
+}
+
 // src/server/combat/alchemy-ability.ts
 function gearAbilityDamageMultiplier(definition, abilityId) {
   const bonus = definition.gearAbilityDamage;
@@ -49454,7 +49479,7 @@ var VISIBLE_GEM_STATE_TAGS = /* @__PURE__ */ new Set([
   "gem:opportunist_ready"
 ]);
 function simulateCombatWithServerAuthoritiesV2(input, authorities) {
-  if (!authorities || typeof authorities !== "object" || Array.isArray(authorities) || Object.keys(authorities).some((key) => !["enemy", "equipmentTrait", "dungeonReward", "privateHit", "partySync", "aiPolicy", "rngReviewPolicy", "privateDamageGem", "choice", "soloPotionReview", "protectionTrace", "worldBossGuardReview", "talentMitigationReview"].includes(key)))
+  if (!authorities || typeof authorities !== "object" || Array.isArray(authorities) || Object.keys(authorities).some((key) => !["enemy", "equipmentTrait", "dungeonReward", "privateHit", "partySync", "aiPolicy", "rngReviewPolicy", "privateDamageGem", "choice", "soloPotionReview", "protectionTrace", "worldBossGuardReview", "talentMitigationReview", "partyEventTargetOrder"].includes(key)))
     throw Error("combat_v2_unknown_authority_channel");
   if (authorities.aiPolicy !== void 0 && authorities.aiPolicy !== "tactical" && authorities.aiPolicy !== "authored-priority")
     throw Error("combat_v2_unknown_ai_policy");
@@ -49474,10 +49499,19 @@ function simulateCombatWithServerAuthoritiesV2(input, authorities) {
     void 0,
     authorities.protectionTrace,
     authorities.worldBossGuardReview,
-    authorities.talentMitigationReview
+    authorities.talentMitigationReview,
+    authorities.partyEventTargetOrder
   );
 }
-function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview, visualDamageTypes, visualStateFrames, protectionTrace, worldBossGuardReview, talentMitigationAuthority) {
+function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeonRewardAuthority, eq2PrivateHitAuthority, partySyncAuthority, reviewAiPolicy, rngReviewPolicy, privateDamageGemAuthority, choiceAuthority, soloPotionReview, visualDamageTypes, visualStateFrames, protectionTrace, worldBossGuardReview, talentMitigationAuthority, partyEventTargetAuthority) {
+  if (partyEventTargetAuthority !== void 0 && (enemyV2Authority || equipmentTraitAuthority || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || reviewAiPolicy === "tactical" || rngReviewPolicy || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview || talentMitigationAuthority || privateDamageGemAuthority && !isStatTreeEffectGemAuthorityV2(privateDamageGemAuthority)))
+    throw Error("party_event_formation_mixed_authority");
+  const partyEventTargetOrder = legacyPartyFormationAuthorize(input, partyEventTargetAuthority);
+  const chooseFormationEnemy = (actor, foes, rng2, label) => legacyPartyFormationSelect(actor, foes, partyEventTargetOrder) ?? chooseEnemy(actor, foes, rng2, label);
+  const formationTargets = (rule, actor, allies, foes, rng2, label) => {
+    const selected2 = rule === "current_target" ? legacyPartyFormationSelect(actor, foes, partyEventTargetOrder) : void 0;
+    return selected2 ? [selected2] : targetsFor(rule, actor, allies, foes, rng2, label);
+  };
   const mixedTalentGem = authorizeTalentNativeGemPair(input, talentMitigationAuthority, privateDamageGemAuthority, enemyV2Authority, equipmentTraitAuthority);
   if (talentMitigationAuthority !== void 0 && (!mixedTalentGem && (enemyV2Authority || equipmentTraitAuthority || rngReviewPolicy || privateDamageGemAuthority) || dungeonRewardAuthority || eq2PrivateHitAuthority || partySyncAuthority || choiceAuthority || soloPotionReview || visualDamageTypes || visualStateFrames || protectionTrace || worldBossGuardReview)) throw Error("talent_mitigation_review_mixed_authority");
   if (mixedTalentGem && (rngReviewPolicy !== ACTION_STREAM_RNG_QA_V2 || reviewAiPolicy !== "tactical" || !privateDamageGemAuthority)) throw Error("talent_mitigation_review_mixed_gem_scope");
@@ -49532,6 +49566,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
   if (visualStateFrames !== void 0 && (!equipmentTraitAuthority || process.env.NODE_ENV === "production" || !Array.isArray(visualStateFrames) || visualStateFrames.length !== 0 || all.length > 5 || !Number.isSafeInteger(maxMs) || maxMs < 1 || maxMs > 18e4 || !Number.isSafeInteger(tick) || tick < 1)) throw Error("combat_v2_visual_frame_scope");
   const captureVisual = (now, terminal = false) => {
     if (visualStateFrames) captureVisualStateFrameV2(visualStateFrames, now, all, terminal);
+    if (partyEventTargetAuthority) legacyPartyFormationCapture(partyEventTargetAuthority, now, events.length, players, enemies, terminal);
   };
   const guardHit = (now, source, target2, abilityId, amount) => worldBossGuardReview && source.definition.team === "players" && target2.definition.id === worldBossGuardReview.bossId ? worldBossGuardReview.resolveHit(now, source.definition.id, abilityId, amount) : amount;
   const v2Encounter = players.some((player2) => Boolean(player2.definition.combatV2));
@@ -49871,8 +49906,8 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       const gemFraction = mixedTalentGem ? resolvedGemAdditiveDraft(bonuses) : bonuses.reduce((n, x) => n + x.fraction, 0);
       if (mixedTalentGem) {
         const desired = eventType === "dot_tick" ? talentRamp : talentHit?.damage ?? 0;
-        const budget = reconcileGemTalentDamageDraft([{ sourceId: "resolved_talent", amount: desired }], gemFraction, eventType === "dot_tick");
-        raw2 *= 1 + budget.combinedFraction;
+        const budget2 = reconcileGemTalentDamageDraft([{ sourceId: "resolved_talent", amount: desired }], gemFraction, eventType === "dot_tick");
+        raw2 *= 1 + budget2.combinedFraction;
       } else raw2 *= 1 + gemFraction;
       const extension = privateDamageGem.takeStatusExtension();
       if (extension) events.push({
@@ -49912,12 +49947,12 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (eventType === "damage" && source.combatV2 && !abilityId.startsWith("V2_") && (effect2.consumeOwnedDotFraction ?? 0) > 0) {
       const i = target2.periodic.findIndex((p) => p.kind === "dot" && p.sourceId === source.definition.id && p.expiresAt > now && p.nextTickAt <= p.expiresAt);
       if (i >= 0) {
-        const [dot2] = target2.periodic.splice(i, 1);
-        const ticks = Math.max(0, Math.floor((dot2.expiresAt - dot2.nextTickAt) / Math.max(1, dot2.tickMs)) + 1);
+        const [dot3] = target2.periodic.splice(i, 1);
+        const ticks = Math.max(0, Math.floor((dot3.expiresAt - dot3.nextTickAt) / Math.max(1, dot3.tickMs)) + 1);
         const fraction = clamp3(effect2.consumeOwnedDotFraction ?? 0, 0, 0.5);
         const rupture = Math.min(
           source.definition.stats.attackPower * (target2.definition.boss ? 0.35 : 0.65),
-          source.definition.stats.attackPower * Math.max(0, dot2.coeff) * ticks * fraction
+          source.definition.stats.attackPower * Math.max(0, dot3.coeff) * ticks * fraction
         );
         raw2 += rupture;
         events.push({
@@ -49927,7 +49962,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           targetId: target2.definition.id,
           abilityId,
           statusKind: "dot",
-          statusTag: dot2.tag ?? "dot",
+          statusTag: dot3.tag ?? "dot",
           detail: "combat_v2_rupture"
         });
       }
@@ -50243,17 +50278,17 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           detail: "private_qa_retaliation_armed"
         });
       if (privateRecovery > 0 && source.alive && source.hp > 0) {
-        const heal = Math.min(privateRecovery, source.definition.stats.maxHp - source.hp);
-        if (heal > 0) {
-          source.hp += heal;
-          source.healingDone += heal;
+        const heal2 = Math.min(privateRecovery, source.definition.stats.maxHp - source.hp);
+        if (heal2 > 0) {
+          source.hp += heal2;
+          source.healingDone += heal2;
           events.push({
             atMs: now,
             type: "heal",
             actorId: source.definition.id,
             targetId: source.definition.id,
             abilityId: "V2_QA_GEM_RETALIATION",
-            amount: Number(heal.toFixed(2)),
+            amount: Number(heal2.toFixed(2)),
             detail: "private_qa_terminal_recovery"
           });
         }
@@ -50313,10 +50348,10 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           if (source.definition.combatV2?.capstoneId?.endsWith(":endless_weave") && v2 && abilityId !== "BASIC") {
             v2.procCounters.spell_hits = (v2.procCounters.spell_hits ?? 0) + 1;
             if (v2.procCounters.spell_hits % 4 === 0) {
-              const dot2 = target2.periodic.find((p) => p.kind === "dot" && p.sourceId === source.definition.id && !p.extendedV2);
-              if (dot2) {
-                dot2.expiresAt += 2e3;
-                dot2.extendedV2 = true;
+              const dot3 = target2.periodic.find((p) => p.kind === "dot" && p.sourceId === source.definition.id && !p.extendedV2);
+              if (dot3) {
+                dot3.expiresAt += 2e3;
+                dot3.extendedV2 = true;
                 events.push({
                   atMs: now,
                   type: "capstone_trigger",
@@ -50378,13 +50413,13 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
     }
     let reflectable = absorbed - privateAbsorbed;
-    for (const shield2 of target2.reflectiveShields ?? []) {
-      const used = Math.min(reflectable, shield2.remaining);
-      shield2.remaining -= used;
+    for (const shield3 of target2.reflectiveShields ?? []) {
+      const used = Math.min(reflectable, shield3.remaining);
+      shield3.remaining -= used;
       reflectable -= used;
-      const owner = all.find((a) => a.definition.id === shield2.sourceId);
+      const owner = all.find((a) => a.definition.id === shield3.sourceId);
       if (!used || !owner || !source.alive || source === target2) continue;
-      const reflected = Math.min(source.hp, guardHit(now, owner, source, "COMPANION_REFLECT", used * shield2.rate));
+      const reflected = Math.min(source.hp, guardHit(now, owner, source, "COMPANION_REFLECT", used * shield3.rate));
       source.hp -= reflected;
       source.damageTaken += reflected;
       owner.damageDone += reflected;
@@ -50400,17 +50435,17 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
     if (target2.hp <= 0 && target2.alive) {
       const kill = privateDamageGem?.onOriginalKill(now, source, target2, abilityId, privateOriginalLethal);
       if (kill) {
-        const heal = Math.min(kill.heal, Math.max(0, source.definition.stats.maxHp - source.hp));
-        if (heal > 0) {
-          source.hp += heal;
-          source.healingDone += heal;
+        const heal2 = Math.min(kill.heal, Math.max(0, source.definition.stats.maxHp - source.hp));
+        if (heal2 > 0) {
+          source.hp += heal2;
+          source.healingDone += heal2;
           events.push({
             atMs: now,
             type: "heal",
             actorId: source.definition.id,
             targetId: source.definition.id,
             abilityId: "V2_QA_GEM_SUSTENANCE",
-            amount: heal,
+            amount: heal2,
             detail: "private_qa_sustenance_heal"
           });
         }
@@ -51036,7 +51071,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
           emitGemState(now);
           const executed = spend(actor, ab2, now);
           for (const fx of executed.effects) {
-            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx, shieldRead) : targetsFor(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
+            for (const t of tacticalAi && pureSingleHealV2(actor, ab2) && resolvedTarget2.hp < resolvedTarget2.definition.stats.maxHp && (hpPct(resolvedTarget2) < CRITICAL_SUPPORT_HP_V2 || !allies.some((a) => a.alive && hpPct(a) < CRITICAL_SUPPORT_HP_V2)) ? [resolvedTarget2] : tacticalAi ? supportTargetsV2(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`, ab2, fx, shieldRead) : formationTargets(fx.target ?? ab2.target, actor, allies, foes, rng, `${now}:${ab2.id}:target`)) applyEffect(now, actor, t, fx, ab2.id);
           }
           finishPrivateGemAction(now, actor, ab2.id);
         }
@@ -51106,7 +51141,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
       }
       if (ab) {
         const coordinated = healPlanFor(ab);
-        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab, void 0, shieldRead) : targetsFor(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
+        const ts = predictiveTargets ?? (coordinated?.target ? [coordinated.target] : tacticalAi ? supportTargetsV2(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`, ab, void 0, shieldRead) : formationTargets(ab.target, actor, allies, foes, rng, `${now}:${ab.id}:select`));
         const t = ts[0];
         if (t) {
           sequenceHoldsV2.delete(actor.definition.id + ":" + ab.id);
@@ -51119,7 +51154,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
             emitGemState(now);
             const executed = spend(actor, ab, now);
             for (const fx of executed.effects) {
-              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx, shieldRead) : targetsFor(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
+              for (const x of fx.target && !((tacticalAi && (tankV2(actor) || damageV2(actor)) && predictiveTargets || coordinated?.target) && fx.target === ab.target) ? tacticalAi ? supportTargetsV2(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`, ab, fx, shieldRead) : formationTargets(fx.target, actor, allies, foes, rng, `${now}:${ab.id}:effect`) : ts) {
                 if (x.alive) applyEffect(now, actor, x, fx, ab.id);
               }
             }
@@ -51129,7 +51164,7 @@ function simulateCombat(input, enemyV2Authority, equipmentTraitAuthority, dungeo
         }
       }
       if (actor.nextBasicAt <= now) {
-        const t = chooseEnemy(actor, foes, rng, `${now}:${actor.definition.id}:basic`);
+        const t = chooseFormationEnemy(actor, foes, rng, `${now}:${actor.definition.id}:basic`);
         if (t) {
           talentMitigation?.begin(now, actor, "BASIC", events);
           beginPrivateGemAction(now, actor, "BASIC");
@@ -57039,10 +57074,10 @@ function elite(id2, name, type, index) {
   if (identity.archetype === "assassin") abilities = [pveFocusStrike(`${id2}_HUNT`, "Marked Quarry", type, 1.05, 7e3)];
   return [withPveIdentity({ id: id2, name, team: "enemies", role: "enemy", level: 45, stats: stats3(hp, ap, def), basicAttackMs: 2800, basicAttackCoeff: 0.72, abilities }, identity.archetype, identity.mechanics)];
 }
-for (const [prefix, names, type] of [
+for (const [prefix, names2, type] of [
   ["SUN_OBS", ["Orrery Warden", "Solar Archivist", "Glasshide Warder"], "arcane"],
   ["SUN_MIRAGE", ["Dune Sphinx", "Veiled Huntmaster", "Wellbound Colossus"], "fire"]
-]) names.forEach((name, index) => {
+]) names2.forEach((name, index) => {
   SUNSCAR_ENCOUNTERS[`${prefix}_ELITE_0${index + 1}`] = () => elite(`${prefix}_ELITE_${index + 1}`, name, type, index);
 });
 function boss(id2, name, type, attackPower = 3900) {
@@ -57095,10 +57130,10 @@ var enemy3 = (id2, name, level, hp, attackPower, defense, type, index) => {
   const identity = normalIdentity(name);
   return withPveIdentity({ id: id2, name, team: "enemies", role: "enemy", level, stats: stats4(hp, attackPower, defense, level), basicAttackMs: 2750, basicAttackCoeff: 0.74, abilities: normalAbilities(id2, name, type, index, identity) }, identity.archetype, identity.mechanics);
 };
-function battle(prefix, level, index, type, names, baseHp, baseAttack, baseDefense) {
+function battle(prefix, level, index, type, names2, baseHp, baseAttack, baseDefense) {
   return [
-    enemy3(`${prefix}_A`, names[0], level, baseHp + index * 650, baseAttack + index * 80, baseDefense + index * 55, type, index),
-    enemy3(`${prefix}_B`, names[1], level, baseHp - 700 + index * 550, baseAttack - 70 + index * 65, baseDefense - 45 + index * 45, type, index)
+    enemy3(`${prefix}_A`, names2[0], level, baseHp + index * 650, baseAttack + index * 80, baseDefense + index * 55, type, index),
+    enemy3(`${prefix}_B`, names2[1], level, baseHp - 700 + index * 550, baseAttack - 70 + index * 65, baseDefense - 45 + index * 45, type, index)
   ];
 }
 function eliteIdentity2(name) {
@@ -57494,8 +57529,8 @@ function coopEntryHandler(services) {
       const readFrostfallDailyBudget = async () => {
         if (!activeLiveEventId?.startsWith("EVT_ANNUAL_012_") || !runtime?.modules?.includes("expedition")) return void 0;
         try {
-          const budget = await services.rpc("online_event_expedition_daily_budget_server_v1", { p_account_id: accountId, p_event_id: activeLiveEventId });
-          if (Number.isInteger(budget) && budget >= 0 && budget <= 2) return budget;
+          const budget2 = await services.rpc("online_event_expedition_daily_budget_server_v1", { p_account_id: accountId, p_event_id: activeLiveEventId });
+          if (Number.isInteger(budget2) && budget2 >= 0 && budget2 <= 2) return budget2;
         } catch {
         }
         return void 0;
@@ -58139,9 +58174,9 @@ function applyCharacterCompanionAssist(owner, progress) {
   const value = (kind2) => technique?.companionId === def.id ? technique.effects.filter((e) => e.kind === kind2).reduce((sum, e) => sum + e.value, 0) : 0;
   const identity = def.identity ?? {}, bond = progress.bondTraitUnlocked ? identity.bond ?? {} : {};
   const multiplier = (key) => (identity[key] ?? 1) * (bond[key] ?? 1);
-  const budget = clamp5(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active3.cooldownMs, 0.015, 0.12);
+  const budget2 = clamp5(0.07 * COMPANION_RARITY_TARGET[def.rarity] * (0.55 + 0.35 * progress.level / COMPANION_RARITY_MAX_LEVEL[def.rarity] + 0.1 * progress.bondLevel / 10) * (1 + value("damage")) * def.active.cooldownMs / active3.cooldownMs, 0.015, 0.12);
   const kind = def.active.effectKind, ownerHp = owner.stats.maxHp;
-  const baseDamageCoeff = budget * owner.basicAttackCoeff * active3.cooldownMs / Math.max(850, owner.basicAttackMs);
+  const baseDamageCoeff = budget2 * owner.basicAttackCoeff * active3.cooldownMs / Math.max(850, owner.basicAttackMs);
   const effectActive = active3.effects[0];
   let target2 = "self", condition = "always";
   let effects;
@@ -58155,15 +58190,15 @@ function applyCharacterCompanionAssist(owner, progress) {
   } else if (kind === "shield") {
     target2 = def.id === "UNIT_008" ? "lowest_hp_ally_with_dot" : "self";
     condition = def.id === "UNIT_008" ? "ally_below_50_or_dot" : "always";
-    effects = [{ kind: "shield", flat: ownerHp * budget * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp5(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "shield", flat: ownerHp * budget2 * 0.67 * (1 + value("shield_strength")) * multiplier("activeShieldMultiplier"), shieldReflectPct: clamp5(effectActive?.shieldReflectPct ?? 0, 0, 0.3), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "heal") {
     target2 = "lowest_hp_ally";
     condition = "ally_below_80";
-    effects = [{ kind: "heal", flat: ownerHp * budget * 0.6 * (1 + value("heal_strength")) * multiplier("activeHealMultiplier"), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
+    effects = [{ kind: "heal", flat: ownerHp * budget2 * 0.6 * (1 + value("heal_strength")) * multiplier("activeHealMultiplier"), tag: "companion_assist" }, ...signatureAssistEffects(def.id, ownerHp)];
   } else if (kind === "mitigation") {
     effects = [{ kind: "buff", value: -clamp5(def.active.baseCoeff * multiplier("mitigationMultiplier") * (1 + value("shield_strength") * 0.5), 0.035, 0.1), durationMs: 6e3, tag: "damage_taken" }];
   } else {
-    effects = [{ kind: "buff", value: clamp5((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
+    effects = [{ kind: "buff", value: clamp5((def.id === "UNIT_012" ? 0.05 : def.active.baseCoeff) * multiplier("utilityMultiplier") * (1 + value("damage")), 0.035, 0.075), durationMs: 6e3, tag: "damage_done" }, ...def.id === "UNIT_012" ? [] : [{ kind: "heal", flat: ownerHp * budget2 * 0.2 * (1 + value("heal_strength")), tag: "companion_utility_heal" }]];
   }
   const ability3 = { ...active3, id: `${owner.id}:${def.id}:assist`, name: `${def.name}: ${active3.name}`, target: target2, aiCondition: condition, effects, tags: ["combat_companion", def.id, def.role, `companion_signature:${def.id}`] };
   const extraHaste = clamp5(value("haste") + (def.id === "UNIT_005" ? 0.015 : 0), -0.15, 0.15);
@@ -58493,33 +58528,33 @@ function publicReplay(result2, initialPlayerState) {
   }));
   const cues = [], assistSeen = /* @__PURE__ */ new Set(), actionSeen = /* @__PURE__ */ new Set();
   let lastBasicBeatAt = -Infinity;
-  const names = (id2) => id2 ? byId2.get(id2)?.name : void 0;
+  const names2 = (id2) => id2 ? byId2.get(id2)?.name : void 0;
   const push = (cue2) => cues.push({ ...cue2, states: snapshot() });
   for (const event of result2.events) {
     applyEventState(event);
     if (event.type === "phase" && event.actorId && bossIds.has(event.actorId)) {
-      push({ atMs: event.atMs, type: "phase", actorId: event.actorId, actorName: names(event.actorId), abilityId: event.abilityId, abilityName: event.abilityId ? abilityNames.get(event.abilityId) : void 0 });
+      push({ atMs: event.atMs, type: "phase", actorId: event.actorId, actorName: names2(event.actorId), abilityId: event.abilityId, abilityName: event.abilityId ? abilityNames.get(event.abilityId) : void 0 });
       continue;
     }
     if (event.type === "cast_start" && event.actorId && bossIds.has(event.actorId)) {
       const duration = event.abilityId ? castDurations.get(event.abilityId) : void 0;
-      push({ atMs: event.atMs, type: "cast", actorId: event.actorId, actorName: names(event.actorId), targetId: event.targetId, targetName: names(event.targetId), abilityId: event.abilityId, abilityName: event.abilityId ? abilityNames.get(event.abilityId) : void 0, ...duration !== void 0 ? { durationMs: duration } : {} });
+      push({ atMs: event.atMs, type: "cast", actorId: event.actorId, actorName: names2(event.actorId), targetId: event.targetId, targetName: names2(event.targetId), abilityId: event.abilityId, abilityName: event.abilityId ? abilityNames.get(event.abilityId) : void 0, ...duration !== void 0 ? { durationMs: duration } : {} });
       continue;
     }
     if (event.actorId && event.abilityId && companionAbilities.has(event.abilityId) && ["damage", "heal", "shield", "interrupt"].includes(event.type)) {
       const key = `${event.atMs}:${event.actorId}:${event.abilityId}`;
       if (!assistSeen.has(key)) {
         assistSeen.add(key);
-        push({ atMs: event.atMs, type: "assist", actorId: event.actorId, actorName: names(event.actorId), targetId: event.targetId, targetName: names(event.targetId), abilityId: event.abilityId, abilityName: abilityNames.get(event.abilityId) });
+        push({ atMs: event.atMs, type: "assist", actorId: event.actorId, actorName: names2(event.actorId), targetId: event.targetId, targetName: names2(event.targetId), abilityId: event.abilityId, abilityName: abilityNames.get(event.abilityId) });
       }
       continue;
     }
     if (event.type === "interrupt" && event.actorId) {
-      push({ atMs: event.atMs, type: "interrupt", actorId: event.actorId, actorName: names(event.actorId), targetId: event.targetId, targetName: names(event.targetId), abilityId: event.abilityId, abilityName: event.abilityId ? abilityNames.get(event.abilityId) : void 0 });
+      push({ atMs: event.atMs, type: "interrupt", actorId: event.actorId, actorName: names2(event.actorId), targetId: event.targetId, targetName: names2(event.targetId), abilityId: event.abilityId, abilityName: event.abilityId ? abilityNames.get(event.abilityId) : void 0 });
       continue;
     }
     if (event.type === "down" && event.targetId && result2.players.some((player2) => player2.definition.id === event.targetId)) {
-      push({ atMs: event.atMs, type: "down", actorId: event.actorId, actorName: names(event.actorId), targetId: event.targetId, targetName: names(event.targetId) });
+      push({ atMs: event.atMs, type: "down", actorId: event.actorId, actorName: names2(event.actorId), targetId: event.targetId, targetName: names2(event.targetId) });
       continue;
     }
     if ((event.type === "damage" || event.type === "miss" || event.type === "heal" || event.type === "shield") && event.actorId && event.targetId && event.abilityId) {
@@ -58528,7 +58563,7 @@ function publicReplay(result2, initialPlayerState) {
         actionSeen.add(key);
         if (basic) lastBasicBeatAt = event.atMs;
         const actionKind = event.type === "heal" ? "heal" : event.type === "shield" ? "shield" : "damage";
-        push({ atMs: event.atMs, type: "action", actorId: event.actorId, actorName: names(event.actorId), targetId: event.targetId, targetName: names(event.targetId), abilityId: event.abilityId, abilityName: basic ? "Basic Attack" : abilityNames.get(event.abilityId), actionKind, ...event.type === "miss" ? { outcome: "miss" } : event.critical ? { outcome: "critical" } : {}, ...event.absorbed !== void 0 && event.absorbed > 0 ? { absorbed: event.absorbed } : {}, ...event.abilityId.startsWith("GEM_") ? { gemProc: true } : {}, amount: event.type === "miss" ? 0 : event.amount });
+        push({ atMs: event.atMs, type: "action", actorId: event.actorId, actorName: names2(event.actorId), targetId: event.targetId, targetName: names2(event.targetId), abilityId: event.abilityId, abilityName: basic ? "Basic Attack" : abilityNames.get(event.abilityId), actionKind, ...event.type === "miss" ? { outcome: "miss" } : event.critical ? { outcome: "critical" } : {}, ...event.absorbed !== void 0 && event.absorbed > 0 ? { absorbed: event.absorbed } : {}, ...event.abilityId.startsWith("GEM_") ? { gemProc: true } : {}, amount: event.type === "miss" ? 0 : event.amount });
       }
       continue;
     }
@@ -59544,9 +59579,9 @@ function cue(value, durationMs) {
   const castDuration = finite(row.durationMs), amount = finite(row.amount), absorbed = finite(row.absorbed), actionKind = row.actionKind === "damage" || row.actionKind === "heal" || row.actionKind === "shield" ? row.actionKind : void 0, outcome = row.outcome === "critical" || row.outcome === "miss" ? row.outcome : void 0, gemProc = row.gemProc === true;
   const states = (Array.isArray(row.states) ? row.states : []).map((item) => {
     if (!item || typeof item !== "object") return void 0;
-    const s2 = item, id2 = text2(s2.id), hp = finite(s2.hp), shield2 = finite(s2.shield);
-    if (!id2 || hp === void 0 || hp < 0 || shield2 === void 0 || shield2 < 0) return void 0;
-    return { id: id2, hp: Number(hp.toFixed(2)), shield: Number(shield2.toFixed(2)) };
+    const s2 = item, id2 = text2(s2.id), hp = finite(s2.hp), shield3 = finite(s2.shield);
+    if (!id2 || hp === void 0 || hp < 0 || shield3 === void 0 || shield3 < 0) return void 0;
+    return { id: id2, hp: Number(hp.toFixed(2)), shield: Number(shield3.toFixed(2)) };
   }).filter((item) => Boolean(item)).slice(0, 12);
   return {
     atMs: Math.round(at),
@@ -61287,10 +61322,7 @@ function parseCoopReadyCommand(value) {
 // online/party-events.ts
 init_progression();
 
-// online/party-event-loadout-v4.ts
-init_progression();
-
-// src/server/party/weekly-party-boss-v2.ts
+// src/server/party/weekly-party-formation-v1.ts
 import { createHash as createHash9 } from "node:crypto";
 
 // src/server/party/weekly-party-events-v2.ts
@@ -61459,274 +61491,6 @@ function buildPartyEventSupplyPlan(family, members, difficulty, trustedCatalog) 
   return orders;
 }
 
-// src/server/party/weekly-party-boss-kits-v5.ts
-var bossNames = PARTY_EVENT_BOSS_NAMES;
-var PARTY_EVENT_BOSS_KIT_MARKER = "party-event:boss-traits:v90";
-var familyKey = (family) => "party-event:boss-family:" + family;
-var damage = (coeff, damageType) => ({ kind: "damage", coeff, damageType });
-var dot = (coeff, damageType) => ({
-  kind: "dot",
-  coeff,
-  damageType,
-  tag: damageType === "physical" ? "bleed" : "dissonance",
-  durationMs: 6e3,
-  tickMs: 2e3,
-  removable: true
-});
-var shield = (hp, pct2) => ({ kind: "shield", flat: Math.round(hp * pct2) });
-function authoredKit(family, tier, hp) {
-  const phaseName = (id2, hpPct2, target2, effects) => ({
-    id: id2,
-    name: id2.replaceAll("_", " "),
-    hpPct: hpPct2,
-    target: target2,
-    effects
-  });
-  const cast = (id2, name, cooldownMs, castTimeMs, target2, effects, priority = 84) => ({
-    id: id2,
-    name,
-    cooldownMs,
-    castTimeMs,
-    target: target2,
-    priority,
-    interruptible: true,
-    effects
-  });
-  const enrage = Math.min(0.1, 0.055 + 4e-3 * tier);
-  if (family === "broken_caravan") return {
-    abilities: [
-      cast("PE_V90_RALLY_CLEAVE", "Rallying Cleave", 14200, 1400, "all_enemies", [
-        damage(0.32, "physical"),
-        { kind: "debuff", tag: "damage_taken", value: 0.04, durationMs: 4800, removable: true }
-      ]),
-      cast(
-        "PE_V90_REINFORCED_SWING",
-        "Reinforced Swing",
-        11200,
-        850,
-        "current_target",
-        [damage(0.96, "physical")],
-        75
-      )
-    ],
-    phases: [
-      phaseName("PE_V90_CARAVAN_FORMATION", 0.7, "self", [
-        shield(hp, 0.028)
-      ]),
-      phaseName("PE_V90_CARAVAN_LAST_STAND", 0.35, "self", [
-        { kind: "buff", tag: "damage_done", value: enrage, durationMs: 16e3 }
-      ])
-    ]
-  };
-  if (family === "nightfall_hunt") return {
-    abilities: [
-      cast("PE_V90_RENDING_HOWL", "Rending Howl", 15500, 1500, "all_enemies", [
-        damage(0.22, "physical"),
-        dot(0.045, "physical")
-      ]),
-      cast(
-        "PE_V90_HUNTER_LUNGE",
-        "Hunter Lunge",
-        12e3,
-        1050,
-        "current_target",
-        [{
-          ...damage(0.9, "physical"),
-          executeBelowHpPct: 0.3,
-          executeBonus: 0.12
-        }],
-        78
-      )
-    ],
-    phases: [
-      phaseName("PE_V90_NIGHTFALL_SHROUD", 0.7, "all_enemies", [
-        {
-          kind: "dot",
-          coeff: 0.025,
-          damageType: "physical",
-          tag: "bleed",
-          durationMs: 4e3,
-          tickMs: 2e3,
-          removable: true
-        }
-      ]),
-      phaseName("PE_V90_NIGHTFALL_LAST_HUNT", 0.35, "self", [
-        { kind: "buff", tag: "damage_done", value: enrage, durationMs: 15e3 }
-      ])
-    ]
-  };
-  if (family === "broken_wards") return {
-    abilities: [
-      cast("PE_V90_RUNE_STORM", "Rune Storm", 17500, 1750, "all_enemies", [
-        damage(0.35, "arcane"),
-        { kind: "debuff", tag: "damage_done", value: -0.05, durationMs: 5500, removable: true }
-      ]),
-      cast(
-        "PE_V90_STONE_HEART",
-        "Stone Heart",
-        2e4,
-        1e3,
-        "self",
-        [shield(hp, 0.025)],
-        77
-      )
-    ],
-    phases: [
-      phaseName("PE_V90_WARD_IGNITION", 0.7, "self", [shield(hp, 0.035)]),
-      phaseName("PE_V90_WARD_FRACTURE", 0.35, "self", [
-        { kind: "debuff", tag: "damage_taken", value: 0.07, durationMs: 6500 }
-      ])
-    ]
-  };
-  if (family === "lost_reliquary") return {
-    abilities: [
-      cast("PE_V90_SHADOW_ECHO", "Shadow Echo", 18e3, 1650, "all_enemies", [
-        damage(0.29, "shadow"),
-        dot(0.035, "shadow")
-      ]),
-      cast(
-        "PE_V90_MIRROR_VEIL",
-        "Mirror Veil",
-        23500,
-        1250,
-        "self",
-        [shield(hp, 0.035)],
-        72
-      )
-    ],
-    phases: [
-      phaseName("PE_V90_RELIQUARY_REFLECTION", 0.7, "self", [shield(hp, 0.035)]),
-      phaseName("PE_V90_RELIQUARY_FRACTURED_MIRROR", 0.35, "self", [
-        { kind: "buff", tag: "damage_done", value: 0.05, durationMs: 11e3 },
-        { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 6500 }
-      ])
-    ]
-  };
-  throw Error("party_event_v90_unknown_family");
-}
-function compilePartyEventFamilyBossKitV90(boss4, family, tier) {
-  if (!boss4 || boss4.id !== "PARTY_EVENT_BOSS" || boss4.team !== "enemies" || boss4.role !== "enemy" || boss4.boss !== true || !Object.prototype.hasOwnProperty.call(bossNames, family) || boss4.name !== bossNames[family] || !Number.isSafeInteger(tier) || tier < 1 || tier > 12 || !Number.isFinite(boss4.stats?.maxHp) || boss4.stats.maxHp < 1 || boss4.tags?.some((t) => t === PARTY_EVENT_BOSS_KIT_MARKER || t.startsWith("enemy-v2:")))
-    throw Error("party_event_v90_untrusted_or_already_compiled_boss");
-  const kit = authoredKit(family, tier, boss4.stats.maxHp);
-  assertBoundedKit(kit, boss4.stats.maxHp);
-  return {
-    ...boss4,
-    abilities: kit.abilities,
-    phases: kit.phases,
-    tags: [...boss4.tags ?? [], PARTY_EVENT_BOSS_KIT_MARKER, familyKey(family)]
-  };
-}
-function assertBoundedKit(kit, maxHp) {
-  if (new Set(kit.abilities.map((a) => a.id)).size !== 2 || new Set(kit.phases.map((p) => p.id)).size !== 2 || kit.abilities.some((a) => !a.interruptible || a.castTimeMs < 800 || a.effects.some((e) => e.kind === "damage" && ((e.coeff ?? 0) > 1.1 || e.damageType === "true")) || a.effects.some((e) => e.kind === "shield" && (e.shieldReflectPct ?? 0) > 0)) || kit.phases.some((p) => p.effects.some((e) => e.kind === "shield" && (e.flat ?? 0) > Math.round(maxHp * 0.04))))
-    throw Error("party_event_v90_unbounded_kit");
-}
-
-// src/server/party/weekly-party-finale-replay-v1.ts
-var PARTY_FINALE_REPLAY_VERSION = "party-finale-replay-v1";
-var PARTY_FINALE_REPLAY_MAX_BEATS = 36;
-var PARTY_FINALE_REPLAY_EARLY_BEATS = 8;
-var STRIKE_WINDOW_MS = 5e3;
-function buildPartyFinaleReplayTier(input) {
-  const maxHp = Math.max(1, input.bossMaxHp);
-  let dealt = 0;
-  const hp = () => Math.max(0, Math.min(1e3, Math.round((1 - dealt / maxHp) * 1e3)));
-  const health = new Map(input.party.map((member) => [member.characterId, Math.max(1, member.maxHp)]));
-  const maxHealth = new Map(health);
-  const change = (id2, delta) => {
-    if (!id2 || !health.has(id2)) return;
-    health.set(id2, Math.max(0, Math.min(maxHealth.get(id2), health.get(id2) + delta)));
-  };
-  const party = () => input.party.map((member) => Math.round(health.get(member.characterId) / maxHealth.get(member.characterId) * 1e3));
-  const made = [];
-  const beats = { push: (beat) => {
-    made.push({ ...beat, p: party() });
-  } };
-  let windowEnd = STRIKE_WINDOW_MS, windowDamage = 0;
-  const windowBy = /* @__PURE__ */ new Map();
-  const flush = (atMs) => {
-    if (windowDamage > 0) {
-      const top = [...windowBy.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-      beats.push({
-        t: Math.round(atMs),
-        k: "strike",
-        hp: hp(),
-        n: Math.round(windowDamage),
-        ...top ? { by: top[0] } : {},
-        s: input.party.map((member) => Math.round(windowBy.get(member.accountId) ?? 0))
-      });
-    }
-    windowDamage = 0;
-    windowBy.clear();
-  };
-  for (const event of input.events) {
-    while (event.atMs >= windowEnd) {
-      flush(windowEnd);
-      windowEnd += STRIKE_WINDOW_MS;
-    }
-    const actor = event.actorId ? input.members.get(event.actorId) : void 0;
-    const target2 = event.targetId ? input.members.get(event.targetId) : void 0;
-    if ((event.type === "damage" || event.type === "dot_tick") && event.amount && event.amount > 0) change(event.targetId, -event.amount);
-    if ((event.type === "heal" || event.type === "hot_tick") && event.amount && event.amount > 0) change(event.targetId, event.amount);
-    if (event.type === "down" && event.targetId && health.has(event.targetId)) health.set(event.targetId, 0);
-    if ((event.type === "damage" || event.type === "dot_tick") && event.targetId === input.bossId && event.amount && event.amount > 0) {
-      dealt += event.amount;
-      windowDamage += event.amount;
-      if (actor) windowBy.set(actor, (windowBy.get(actor) ?? 0) + event.amount);
-    } else if (event.type === "cast_complete" && event.actorId === input.bossId && event.abilityId) {
-      beats.push({
-        t: Math.round(event.atMs),
-        k: "boss_cast",
-        hp: hp(),
-        a: event.abilityId,
-        ...target2 && !input.partyWideAbilityIds?.has(event.abilityId) ? { to: target2 } : {}
-      });
-    } else if (event.type === "shield" && event.actorId === input.bossId && event.targetId === input.bossId && event.amount && event.amount > 0) {
-      beats.push({ t: Math.round(event.atMs), k: "boss_shield", hp: hp(), n: Math.round(event.amount) });
-    } else if (event.type === "phase" && event.actorId === input.bossId && event.abilityId) {
-      beats.push({ t: Math.round(event.atMs), k: "phase", hp: hp(), a: event.abilityId });
-    } else if (event.type === "interrupt" && actor) {
-      beats.push({ t: Math.round(event.atMs), k: "interrupt", hp: hp(), by: actor, ...event.interruptedAbilityId ? { a: event.interruptedAbilityId } : {} });
-    } else if (event.type === "down" && target2) {
-      beats.push({ t: Math.round(event.atMs), k: "down", hp: hp(), by: target2 });
-    }
-  }
-  flush(Math.min(input.durationMs, windowEnd));
-  let kept = made;
-  const maxBeats = Math.max(3, Math.floor(input.maxBeats ?? PARTY_FINALE_REPLAY_MAX_BEATS));
-  if (kept.length > maxBeats) {
-    const all = kept, last = all[all.length - 1];
-    const strikes = all.filter((beat) => beat.k === "strike" && beat !== last);
-    const story = all.filter((beat) => beat.k !== "strike" && beat !== last);
-    const strikeRoom = Math.min(strikes.length, Math.max(2, Math.ceil((maxBeats - 1) / 2)));
-    const order = ["down", "phase", "boss_cast", "interrupt", "boss_shield"];
-    const storyKept = new Set([...story].sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k) || a.t - b.t).slice(0, Math.max(0, maxBeats - 1 - strikeRoom)));
-    const strikeKept = new Set(Array.from({ length: strikeRoom }, (_, i) => strikes[Math.min(strikes.length - 1, Math.floor((i + 1) * strikes.length / strikeRoom) - 1)]));
-    let carried = 0, shares = input.party.map(() => 0);
-    kept = [];
-    for (const beat of all) {
-      if (beat.k === "strike") {
-        shares = shares.map((share, index) => share + (beat.s?.[index] ?? 0));
-        if (beat === last || strikeKept.has(beat)) {
-          const lead = shares.reduce((best, share, index) => share > shares[best] ? index : best, 0);
-          kept.push({ ...beat, n: (beat.n ?? 0) + carried, s: shares, ...shares[lead] > 0 ? { by: input.party[lead].accountId } : {} });
-          carried = 0;
-          shares = input.party.map(() => 0);
-        } else carried += beat.n ?? 0;
-      } else if (beat === last || storyKept.has(beat)) kept.push(beat);
-    }
-  }
-  return {
-    tier: input.tier,
-    cleared: input.cleared,
-    reason: input.reason,
-    durationMs: Math.round(input.durationMs),
-    clockMs: input.clockMs,
-    bossMaxHp: Math.round(maxHp),
-    party: input.party.map((member) => ({ by: member.accountId, ...member.classId ? { c: member.classId } : {}, ...member.companionId ? { companionId: member.companionId } : {}, maxHp: Math.round(Math.max(1, member.maxHp)) })),
-    beats: kept
-  };
-}
-
 // src/server/party/weekly-party-path-v1.ts
 var PARTY_EVENT_PATH_DAYS = 6;
 var PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER = 2;
@@ -61877,6 +61641,476 @@ var PARTY_EVENT_PATH_ENEMIES = {
   }
 };
 
+// src/server/party/weekly-party-formation-v1.ts
+var names = {
+  broken_caravan: { healer: "Raider Field Medic", buffer: "Raider Bannerbearer", ranger: "Raider Archer", fighter: "Raider Shield Captain" },
+  nightfall_hunt: { healer: "Moonfang Mender", buffer: "Moonfang Howler", ranger: "Nightfall Stalker", fighter: "Moonfang Bruiser" },
+  broken_wards: { healer: "Ward Restorer", buffer: "Runic Sentinel", ranger: "Blight Caster", fighter: "Wardbound Knight" },
+  lost_reliquary: { healer: "Relic Keeper", buffer: "Relic Warder", ranger: "Hollow Sentry", fighter: "Vault Defender" }
+};
+var pairs2 = {
+  broken_caravan: [["healer", "ranger"], ["buffer", "fighter"], ["ranger", "fighter"]],
+  nightfall_hunt: [["healer", "fighter"], ["buffer", "ranger"], ["healer", "buffer"]],
+  broken_wards: [["healer", "buffer"], ["buffer", "fighter"], ["healer", "ranger"]],
+  lost_reliquary: [["buffer", "ranger"], ["healer", "fighter"], ["ranger", "fighter"]]
+};
+function derivePartyEventFormationV1(input) {
+  if (typeof input.eventId !== "string" || !input.eventId || input.eventId.length > 128 || !Number.isSafeInteger(input.seed) || input.seed < 0 || !Object.hasOwn(pairs2, input.family))
+    throw Error("party_event_formation_invalid_identity");
+  const pick = createHash9("sha256").update(JSON.stringify([PARTY_EVENT_FORMATION_VERSION, input.eventId, input.seed, input.family])).digest();
+  const pair = pairs2[input.family][pick[0] % pairs2[input.family].length];
+  const ordered = pick[1] % 2 ? [pair[1], pair[0]] : pair;
+  return Object.freeze({ version: PARTY_EVENT_FORMATION_VERSION, family: input.family, enemies: Object.freeze([
+    Object.freeze({ enemyId: PARTY_EVENT_FORMATION_ENEMY_IDS[0], name: PARTY_EVENT_BOSS_NAMES[input.family], role: "boss", position: 0 }),
+    guardDescriptor(input.family, ordered[0], 1),
+    guardDescriptor(input.family, ordered[1], 2)
+  ]) });
+}
+function validateFormation(formation) {
+  if (formation.version !== PARTY_EVENT_FORMATION_VERSION || !Object.hasOwn(pairs2, formation.family) || formation.enemies.length !== 3 || formation.enemies.some((e, i) => e.enemyId !== PARTY_EVENT_FORMATION_ENEMY_IDS[i] || e.position !== i || (i === 0 ? e.role !== "boss" || e.name !== PARTY_EVENT_BOSS_NAMES[formation.family] || e.artKey !== void 0 || e.abilities !== void 0 || e.clue !== void 0 : e.role === "boss" || names[formation.family][e.role] !== e.name || JSON.stringify(e.abilities) !== JSON.stringify(guardDescriptor(formation.family, e.role, i).abilities) || e.artKey !== guardDescriptor(formation.family, e.role, i).artKey || e.clue !== guardDescriptor(formation.family, e.role, i).clue)) || !pairs2[formation.family].some((pair) => pair.every((role2) => formation.enemies.slice(1).some((e) => e.role === role2))))
+    throw Error("party_event_formation_invalid_shape");
+}
+function revealPartyEventFormationV1(formation, decidedPath) {
+  validateFormation(formation);
+  if (!Array.isArray(decidedPath)) throw Error("party_event_formation_invalid_path");
+  partyEventPathEdge(decidedPath);
+  let discovered = 0;
+  for (const node of decidedPath) {
+    if (node === "elite_won") discovered = 2;
+    else if (["cache", "camp", "shrine", "encounter_won"].includes(node)) discovered = Math.min(2, discovered + 1);
+  }
+  return { version: PARTY_EVENT_FORMATION_VERSION, knownEnemies: formation.enemies.slice(0, 1 + discovered).map((e) => ({ ...e })), unknownCount: 2 - discovered };
+}
+var budget = (total, pct2) => Math.max(1, Math.floor(total * pct2));
+var dmg2 = (coeff, damageType = "physical") => ({ kind: "damage", coeff, damageType });
+var heal = (total, pct2) => ({ kind: "heal", flat: budget(total, pct2) });
+var shield = (total, pct2, target2) => ({ kind: "shield", flat: budget(total, pct2), ...target2 ? { target: target2 } : {} });
+var hot = (total, pct2, tag) => ({ kind: "hot", flat: budget(total, pct2), durationMs: 4e3, tickMs: 2e3, tag });
+var dot = (coeff, damageType, tag) => ({ kind: "dot", coeff, damageType, tag, durationMs: 4e3, tickMs: 2e3, removable: true });
+var debuff = (tag, value) => ({ kind: "debuff", tag, value, durationMs: 4e3, removable: true });
+var rally = (tag) => ({ kind: "buff", tag, value: 0.08, durationMs: 6e3 });
+var GUARD_KITS = {
+  broken_caravan: {
+    healer: { signature: "FIELD_DRESSING", name: "Field Dressing", kind: "heal", description: "Restores up to 1.2% of the starting formation HP to the weakest ally below 80% HP.", clue: "Bloodied bandages and medicine kits in a raider cache.", cooldownMs: 12e3, castTimeMs: 1200, target: "lowest_hp_ally", condition: "ally_below_80", effects: (t) => [heal(t, 0.012)] },
+    buffer: { signature: "RALLYING_BANNER", name: "Rallying Banner", kind: "buff", description: "Rallies all enemies with 8% increased damage for 6 seconds.", clue: "A torn captain\u2019s banner marks the raider formation.", cooldownMs: 14e3, castTimeMs: 1e3, target: "all_allies", effects: () => [rally("damage_done")] },
+    ranger: { signature: "COVERING_VOLLEY", name: "Covering Volley", kind: "damage", description: "A telegraphed arrow volley strikes the whole party.", clue: "Bundles of fletched arrows beside the road.", cooldownMs: 9e3, castTimeMs: 900, target: "all_enemies", effects: () => [dmg2(0.3)] },
+    fighter: { signature: "SUNDERING_CLEAVE", name: "Sundering Cleave", kind: "debuff", description: "A heavy cleave leaves its target briefly exposed to incoming damage.", clue: "Deep cleaver cuts along the caravan\u2019s broken shields.", cooldownMs: 8e3, castTimeMs: 700, target: "current_target", effects: () => [dmg2(0.98), debuff("damage_taken", 0.04)] }
+  },
+  nightfall_hunt: {
+    healer: { signature: "MOONMEND", name: "Moonmend", kind: "heal", description: "Heals the weakest packmate over 4 seconds, up to 1.2% of starting formation HP.", clue: "Moonlit pawprints beside medicinal herbs.", cooldownMs: 12e3, castTimeMs: 1200, target: "lowest_hp_ally", condition: "ally_below_80", effects: (t) => [hot(t, 6e-3, "moonmend")] },
+    buffer: { signature: "PACK_HOWL", name: "Pack Howl", kind: "buff", description: "The whole pack gains 8% speed for 6 seconds.", clue: "Other creatures answer a distinct howl from the den.", cooldownMs: 14e3, castTimeMs: 1e3, target: "all_allies", effects: () => [rally("haste")] },
+    ranger: { signature: "MOONSHOT", name: "Moonshot", kind: "damage", description: "A moonlit projectile picks a random party member and leaves a short bleed.", clue: "Silver quills and traces of blood away from the trail.", cooldownMs: 1e4, castTimeMs: 900, target: "random_enemy", effects: () => [dmg2(0.78, "shadow"), dot(0.05, "physical", "bleed")] },
+    fighter: { signature: "RENDING_LUNGE", name: "Rending Lunge", kind: "damage", description: "A pouncing attack wounds its target, followed by two bleed ticks.", clue: "Heavy claw marks and torn scraps of armor near the lair.", cooldownMs: 8500, castTimeMs: 600, target: "current_target", effects: () => [dmg2(0.92), dot(0.06, "physical", "bleed")] }
+  },
+  broken_wards: {
+    healer: { signature: "RUNIC_STITCH", name: "Runic Stitch", kind: "heal", description: "Repairs the weakest injured ally immediately and in two restorative pulses, up to 1.2% of starting formation HP.", clue: "Broken wards stitched together with restorative runes.", cooldownMs: 12500, castTimeMs: 1400, target: "lowest_hp_ally", condition: "ally_below_80", effects: (t) => [heal(t, 6e-3), hot(t, 3e-3, "runic_stitch")] },
+    buffer: { signature: "SENTINEL_WARD", name: "Sentinel Ward", kind: "shield", description: "Shields the weakest injured enemy for 1% of starting formation HP; interrupt the cast to prevent it.", clue: "A warding sigil pulses around a sentinel\u2019s stone imprint.", cooldownMs: 15e3, castTimeMs: 1e3, target: "lowest_hp_ally", condition: "ally_below_80", effects: (t) => [shield(t, 0.01)] },
+    ranger: { signature: "BLIGHT_BOLT", name: "Blight Bolt", kind: "damage", description: "A long cast deals arcane damage and leaves a short shadow blight on its target.", clue: "Scorched rune holes in old stone, left by blight projectiles.", cooldownMs: 9500, castTimeMs: 1300, target: "current_target", effects: () => [dmg2(0.55, "arcane"), dot(0.08, "shadow", "dissonance")] },
+    fighter: { signature: "FRACTURING_SLAM", name: "Fracturing Slam", kind: "debuff", description: "An arcane hammer strike weakens its target\u2019s outgoing damage for 4 seconds.", clue: "A fractured rune on a dented knight\u2019s hammer.", cooldownMs: 9e3, castTimeMs: 800, target: "current_target", effects: () => [dmg2(0.95, "arcane"), debuff("damage_done", -0.05)] }
+  },
+  lost_reliquary: {
+    healer: { signature: "SHARED_RELIQUARY", name: "Shared Reliquary", kind: "heal", description: "Restores up to 0.6% of starting formation HP to each of the two weakest living enemies.", clue: "Two empty reliquary vessels, connected by a ritual thread.", cooldownMs: 13500, castTimeMs: 1500, target: "two_lowest_hp_allies", condition: "ally_below_80", effects: (t) => [heal(t, 6e-3)] },
+    buffer: { signature: "MIRROR_WARD", name: "Mirror Ward", kind: "shield", description: "Grants each living enemy a shield for 0.3% of starting formation HP.", clue: "A polished warding mirror reflecting the guardian\u2019s entourage.", cooldownMs: 16e3, castTimeMs: 1400, target: "all_allies", effects: (t) => [shield(t, 3e-3)] },
+    ranger: { signature: "ECHO_DART", name: "Echo Dart", kind: "debuff", description: "A shadow dart hits a random member and weakens their outgoing damage briefly.", clue: "Hollow echo marks on the vault walls at impossible angles.", cooldownMs: 10500, castTimeMs: 900, target: "random_enemy", effects: () => [dmg2(0.8, "shadow"), debuff("damage_done", -0.04)] },
+    fighter: { signature: "VAULT_HAMMER", name: "Vault Hammer", kind: "damage", description: "A crushing hammer strike grants its wielder a tiny barrier.", clue: "Traces of a heavy hammer and a protective seal on the vault floor.", cooldownMs: 11e3, castTimeMs: 1e3, target: "current_target", effects: (t) => [dmg2(1.13), shield(t, 3e-3, "self")] }
+  }
+};
+function guardDescriptor(family, role2, position) {
+  const kit = GUARD_KITS[family][role2], enemyId = PARTY_EVENT_FORMATION_ENEMY_IDS[position];
+  const ability3 = Object.freeze({
+    abilityId: enemyId + "_" + kit.signature,
+    name: kit.name,
+    kind: kit.kind,
+    description: kit.description,
+    cooldownMs: kit.cooldownMs,
+    castTimeMs: kit.castTimeMs,
+    target: kit.target
+  });
+  return Object.freeze({ enemyId, name: names[family][role2], role: role2, position, artKey: "party_event_guard_" + family + "_" + role2, abilities: Object.freeze([ability3]), clue: kit.clue });
+}
+function guardAbilities(family, e, totalHp) {
+  if (e.role === "boss") throw Error("party_event_formation_invalid_guard");
+  const kit = GUARD_KITS[family][e.role];
+  return [{
+    id: e.enemyId + "_" + kit.signature,
+    name: kit.name,
+    cooldownMs: kit.cooldownMs,
+    castTimeMs: kit.castTimeMs,
+    target: kit.target,
+    effects: kit.effects(totalHp),
+    priority: 85,
+    interruptible: kit.castTimeMs > 0,
+    ...kit.condition ? { aiCondition: kit.condition } : {}
+  }];
+}
+function guardDefinition(boss4, formation, e, maxHp, totalHp) {
+  const support = e.role === "healer" || e.role === "buffer";
+  return {
+    id: e.enemyId,
+    name: e.name,
+    team: "enemies",
+    role: "enemy",
+    boss: false,
+    level: boss4.level,
+    stats: {
+      maxHp,
+      attackPower: Math.max(1, Math.round(boss4.stats.attackPower * (support ? 0.15 : e.role === "ranger" ? 0.2 : 0.25))),
+      healingPower: 0,
+      defense: Math.max(1, Math.round(boss4.stats.defense * (support ? 0.56 : e.role === "ranger" ? 0.68 : 0.9))),
+      accuracy: boss4.stats.accuracy,
+      evasion: boss4.stats.evasion,
+      critChance: boss4.stats.critChance,
+      critMultiplier: boss4.stats.critMultiplier,
+      haste: 0
+    },
+    basicAttackMs: support ? 4200 : e.role === "ranger" ? 3300 : 2800,
+    basicAttackCoeff: 0.68,
+    abilities: guardAbilities(formation.family, e, totalHp),
+    tags: [PARTY_EVENT_FORMATION_VERSION, "party-event:guard-role:" + e.role]
+  };
+}
+function buildPartyEventFormationEnemiesV1(boss4, formation) {
+  validateFormation(formation);
+  if (boss4.id !== PARTY_EVENT_FORMATION_ENEMY_IDS[0] || boss4.name !== formation.enemies[0].name || !boss4.boss || boss4.team !== "enemies" || boss4.role !== "enemy" || !Number.isSafeInteger(boss4.stats.maxHp) || boss4.stats.maxHp < 10)
+    throw Error("party_event_formation_invalid_boss");
+  const total = boss4.stats.maxHp, guardHp = Math.max(1, Math.floor(total * 0.14)), bossHp = total - 2 * guardHp;
+  const clone = structuredClone(boss4);
+  const scaleShield = (effects) => effects.map((e) => e.kind === "shield" && typeof e.flat === "number" ? { ...e, flat: Math.round(e.flat * bossHp / total) } : e);
+  const primary = {
+    ...clone,
+    stats: { ...clone.stats, maxHp: bossHp, attackPower: Math.max(1, Math.round(clone.stats.attackPower * 0.76)) },
+    abilities: clone.abilities.map((a) => ({ ...a, effects: scaleShield(a.effects) })),
+    ...clone.phases ? { phases: clone.phases.map((p) => ({ ...p, effects: scaleShield(p.effects) })) } : {},
+    tags: [...clone.tags ?? [], PARTY_EVENT_FORMATION_VERSION]
+  };
+  return [primary, ...formation.enemies.slice(1).map((e) => guardDefinition(boss4, formation, e, guardHp, total))];
+}
+function simulatePartyEventFormationV1(input, formation, order, privateDamageGem) {
+  validateFormation(formation);
+  if (!isPartyEventTargetOrderV1(order) || input.enemies.some((enemy4, i) => enemy4.id !== formation.enemies[i]?.enemyId || enemy4.name !== formation.enemies[i]?.name || !enemy4.tags?.includes(PARTY_EVENT_FORMATION_VERSION)))
+    throw Error("party_event_formation_invalid_simulation");
+  const roles = Object.fromEntries(formation.enemies.map((e) => [e.enemyId, e.role]));
+  const targetAuthority = legacyPartyFormationIssueDenied(input, order, roles);
+  const result2 = simulateCombatWithServerAuthoritiesV2(input, { partyEventTargetOrder: targetAuthority, ...privateDamageGem ? { privateDamageGem } : {} });
+  return { ...result2, formationFrames: legacyPartyFormationReadDenied(targetAuthority) };
+}
+
+// online/party-event-loadout-v4.ts
+init_progression();
+init_faith2();
+
+// src/server/party/weekly-party-boss-v2.ts
+import { createHash as createHash10 } from "node:crypto";
+
+// src/server/party/weekly-party-boss-kits-v5.ts
+var bossNames = PARTY_EVENT_BOSS_NAMES;
+var PARTY_EVENT_BOSS_KIT_MARKER = "party-event:boss-traits:v90";
+var familyKey = (family) => "party-event:boss-family:" + family;
+var damage = (coeff, damageType) => ({ kind: "damage", coeff, damageType });
+var dot2 = (coeff, damageType) => ({
+  kind: "dot",
+  coeff,
+  damageType,
+  tag: damageType === "physical" ? "bleed" : "dissonance",
+  durationMs: 6e3,
+  tickMs: 2e3,
+  removable: true
+});
+var shield2 = (hp, pct2) => ({ kind: "shield", flat: Math.round(hp * pct2) });
+function authoredKit(family, tier, hp) {
+  const phaseName = (id2, hpPct2, target2, effects) => ({
+    id: id2,
+    name: id2.replaceAll("_", " "),
+    hpPct: hpPct2,
+    target: target2,
+    effects
+  });
+  const cast = (id2, name, cooldownMs, castTimeMs, target2, effects, priority = 84) => ({
+    id: id2,
+    name,
+    cooldownMs,
+    castTimeMs,
+    target: target2,
+    priority,
+    interruptible: true,
+    effects
+  });
+  const enrage = Math.min(0.1, 0.055 + 4e-3 * tier);
+  if (family === "broken_caravan") return {
+    abilities: [
+      cast("PE_V90_RALLY_CLEAVE", "Rallying Cleave", 14200, 1400, "all_enemies", [
+        damage(0.32, "physical"),
+        { kind: "debuff", tag: "damage_taken", value: 0.04, durationMs: 4800, removable: true }
+      ]),
+      cast(
+        "PE_V90_REINFORCED_SWING",
+        "Reinforced Swing",
+        11200,
+        850,
+        "current_target",
+        [damage(0.96, "physical")],
+        75
+      )
+    ],
+    phases: [
+      phaseName("PE_V90_CARAVAN_FORMATION", 0.7, "self", [
+        shield2(hp, 0.028)
+      ]),
+      phaseName("PE_V90_CARAVAN_LAST_STAND", 0.35, "self", [
+        { kind: "buff", tag: "damage_done", value: enrage, durationMs: 16e3 }
+      ])
+    ]
+  };
+  if (family === "nightfall_hunt") return {
+    abilities: [
+      cast("PE_V90_RENDING_HOWL", "Rending Howl", 15500, 1500, "all_enemies", [
+        damage(0.22, "physical"),
+        dot2(0.045, "physical")
+      ]),
+      cast(
+        "PE_V90_HUNTER_LUNGE",
+        "Hunter Lunge",
+        12e3,
+        1050,
+        "current_target",
+        [{
+          ...damage(0.9, "physical"),
+          executeBelowHpPct: 0.3,
+          executeBonus: 0.12
+        }],
+        78
+      )
+    ],
+    phases: [
+      phaseName("PE_V90_NIGHTFALL_SHROUD", 0.7, "all_enemies", [
+        {
+          kind: "dot",
+          coeff: 0.025,
+          damageType: "physical",
+          tag: "bleed",
+          durationMs: 4e3,
+          tickMs: 2e3,
+          removable: true
+        }
+      ]),
+      phaseName("PE_V90_NIGHTFALL_LAST_HUNT", 0.35, "self", [
+        { kind: "buff", tag: "damage_done", value: enrage, durationMs: 15e3 }
+      ])
+    ]
+  };
+  if (family === "broken_wards") return {
+    abilities: [
+      cast("PE_V90_RUNE_STORM", "Rune Storm", 17500, 1750, "all_enemies", [
+        damage(0.35, "arcane"),
+        { kind: "debuff", tag: "damage_done", value: -0.05, durationMs: 5500, removable: true }
+      ]),
+      cast(
+        "PE_V90_STONE_HEART",
+        "Stone Heart",
+        2e4,
+        1e3,
+        "self",
+        [shield2(hp, 0.025)],
+        77
+      )
+    ],
+    phases: [
+      phaseName("PE_V90_WARD_IGNITION", 0.7, "self", [shield2(hp, 0.035)]),
+      phaseName("PE_V90_WARD_FRACTURE", 0.35, "self", [
+        { kind: "debuff", tag: "damage_taken", value: 0.07, durationMs: 6500 }
+      ])
+    ]
+  };
+  if (family === "lost_reliquary") return {
+    abilities: [
+      cast("PE_V90_SHADOW_ECHO", "Shadow Echo", 18e3, 1650, "all_enemies", [
+        damage(0.29, "shadow"),
+        dot2(0.035, "shadow")
+      ]),
+      cast(
+        "PE_V90_MIRROR_VEIL",
+        "Mirror Veil",
+        23500,
+        1250,
+        "self",
+        [shield2(hp, 0.035)],
+        72
+      )
+    ],
+    phases: [
+      phaseName("PE_V90_RELIQUARY_REFLECTION", 0.7, "self", [shield2(hp, 0.035)]),
+      phaseName("PE_V90_RELIQUARY_FRACTURED_MIRROR", 0.35, "self", [
+        { kind: "buff", tag: "damage_done", value: 0.05, durationMs: 11e3 },
+        { kind: "debuff", tag: "damage_taken", value: 0.08, durationMs: 6500 }
+      ])
+    ]
+  };
+  throw Error("party_event_v90_unknown_family");
+}
+function compilePartyEventFamilyBossKitV90(boss4, family, tier) {
+  if (!boss4 || boss4.id !== "PARTY_EVENT_BOSS" || boss4.team !== "enemies" || boss4.role !== "enemy" || boss4.boss !== true || !Object.prototype.hasOwnProperty.call(bossNames, family) || boss4.name !== bossNames[family] || !Number.isSafeInteger(tier) || tier < 1 || tier > 12 || !Number.isFinite(boss4.stats?.maxHp) || boss4.stats.maxHp < 1 || boss4.tags?.some((t) => t === PARTY_EVENT_BOSS_KIT_MARKER || t.startsWith("enemy-v2:")))
+    throw Error("party_event_v90_untrusted_or_already_compiled_boss");
+  const kit = authoredKit(family, tier, boss4.stats.maxHp);
+  assertBoundedKit(kit, boss4.stats.maxHp);
+  return {
+    ...boss4,
+    abilities: kit.abilities,
+    phases: kit.phases,
+    tags: [...boss4.tags ?? [], PARTY_EVENT_BOSS_KIT_MARKER, familyKey(family)]
+  };
+}
+function assertBoundedKit(kit, maxHp) {
+  if (new Set(kit.abilities.map((a) => a.id)).size !== 2 || new Set(kit.phases.map((p) => p.id)).size !== 2 || kit.abilities.some((a) => !a.interruptible || a.castTimeMs < 800 || a.effects.some((e) => e.kind === "damage" && ((e.coeff ?? 0) > 1.1 || e.damageType === "true")) || a.effects.some((e) => e.kind === "shield" && (e.shieldReflectPct ?? 0) > 0)) || kit.phases.some((p) => p.effects.some((e) => e.kind === "shield" && (e.flat ?? 0) > Math.round(maxHp * 0.04))))
+    throw Error("party_event_v90_unbounded_kit");
+}
+
+// src/server/party/weekly-party-finale-replay-v1.ts
+var PARTY_FINALE_REPLAY_VERSION = "party-finale-replay-v1";
+var PARTY_FINALE_REPLAY_MAX_BEATS = 36;
+var PARTY_FINALE_REPLAY_EARLY_BEATS = 8;
+var STRIKE_WINDOW_MS = 5e3;
+function buildPartyFinaleReplayTier(input) {
+  const maxHp = Math.max(1, input.bossMaxHp);
+  let dealt = 0;
+  const hp = () => Math.max(0, Math.min(1e3, Math.round((1 - dealt / maxHp) * 1e3)));
+  const health = new Map(input.party.map((member) => [member.characterId, Math.max(1, member.maxHp)]));
+  const maxHealth = new Map(health);
+  const change = (id2, delta) => {
+    if (!id2 || !health.has(id2)) return;
+    health.set(id2, Math.max(0, Math.min(maxHealth.get(id2), health.get(id2) + delta)));
+  };
+  const party = () => input.party.map((member) => Math.round(health.get(member.characterId) / maxHealth.get(member.characterId) * 1e3));
+  const made = [];
+  const beats = { push: (beat) => {
+    made.push({ ...beat, p: party() });
+  } };
+  let windowEnd = STRIKE_WINDOW_MS, windowDamage = 0;
+  const windowBy = /* @__PURE__ */ new Map();
+  const flush = (atMs) => {
+    if (windowDamage > 0) {
+      const top = [...windowBy.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+      beats.push({
+        t: Math.round(atMs),
+        k: "strike",
+        hp: hp(),
+        n: Math.round(windowDamage),
+        ...top ? { by: top[0] } : {},
+        s: input.party.map((member) => Math.round(windowBy.get(member.accountId) ?? 0))
+      });
+    }
+    windowDamage = 0;
+    windowBy.clear();
+  };
+  for (const event of input.events) {
+    while (event.atMs >= windowEnd) {
+      flush(windowEnd);
+      windowEnd += STRIKE_WINDOW_MS;
+    }
+    const actor = event.actorId ? input.members.get(event.actorId) : void 0;
+    const target2 = event.targetId ? input.members.get(event.targetId) : void 0;
+    if ((event.type === "damage" || event.type === "dot_tick") && event.amount && event.amount > 0) change(event.targetId, -event.amount);
+    if ((event.type === "heal" || event.type === "hot_tick") && event.amount && event.amount > 0) change(event.targetId, event.amount);
+    if (event.type === "down" && event.targetId && health.has(event.targetId)) health.set(event.targetId, 0);
+    if ((event.type === "damage" || event.type === "dot_tick") && event.targetId === input.bossId && event.amount && event.amount > 0) {
+      dealt += event.amount;
+      windowDamage += event.amount;
+      if (actor) windowBy.set(actor, (windowBy.get(actor) ?? 0) + event.amount);
+    } else if (event.type === "cast_complete" && event.actorId === input.bossId && event.abilityId) {
+      beats.push({
+        t: Math.round(event.atMs),
+        k: "boss_cast",
+        hp: hp(),
+        a: event.abilityId,
+        ...target2 && !input.partyWideAbilityIds?.has(event.abilityId) ? { to: target2 } : {}
+      });
+    } else if (event.type === "shield" && event.actorId === input.bossId && event.targetId === input.bossId && event.amount && event.amount > 0) {
+      beats.push({ t: Math.round(event.atMs), k: "boss_shield", hp: hp(), n: Math.round(event.amount) });
+    } else if (event.type === "phase" && event.actorId === input.bossId && event.abilityId) {
+      beats.push({ t: Math.round(event.atMs), k: "phase", hp: hp(), a: event.abilityId });
+    } else if (event.type === "interrupt" && actor) {
+      beats.push({ t: Math.round(event.atMs), k: "interrupt", hp: hp(), by: actor, ...event.interruptedAbilityId ? { a: event.interruptedAbilityId } : {} });
+    } else if (event.type === "down" && target2) {
+      beats.push({ t: Math.round(event.atMs), k: "down", hp: hp(), by: target2 });
+    }
+  }
+  flush(Math.min(input.durationMs, windowEnd));
+  let kept = made;
+  const maxBeats = Math.max(3, Math.floor(input.maxBeats ?? PARTY_FINALE_REPLAY_MAX_BEATS));
+  if (kept.length > maxBeats) {
+    const all = kept, last = all[all.length - 1];
+    const strikes = all.filter((beat) => beat.k === "strike" && beat !== last);
+    const story = all.filter((beat) => beat.k !== "strike" && beat !== last);
+    const strikeRoom = Math.min(strikes.length, Math.max(2, Math.ceil((maxBeats - 1) / 2)));
+    const order = ["down", "phase", "boss_cast", "interrupt", "boss_shield"];
+    const storyKept = new Set([...story].sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k) || a.t - b.t).slice(0, Math.max(0, maxBeats - 1 - strikeRoom)));
+    const strikeKept = new Set(Array.from({ length: strikeRoom }, (_, i) => strikes[Math.min(strikes.length - 1, Math.floor((i + 1) * strikes.length / strikeRoom) - 1)]));
+    let carried = 0, shares = input.party.map(() => 0);
+    kept = [];
+    for (const beat of all) {
+      if (beat.k === "strike") {
+        shares = shares.map((share, index) => share + (beat.s?.[index] ?? 0));
+        if (beat === last || strikeKept.has(beat)) {
+          const lead = shares.reduce((best, share, index) => share > shares[best] ? index : best, 0);
+          kept.push({ ...beat, n: (beat.n ?? 0) + carried, s: shares, ...shares[lead] > 0 ? { by: input.party[lead].accountId } : {} });
+          carried = 0;
+          shares = input.party.map(() => 0);
+        } else carried += beat.n ?? 0;
+      } else if (beat === last || storyKept.has(beat)) kept.push(beat);
+    }
+  }
+  return {
+    tier: input.tier,
+    cleared: input.cleared,
+    reason: input.reason,
+    durationMs: Math.round(input.durationMs),
+    clockMs: input.clockMs,
+    bossMaxHp: Math.round(maxHp),
+    party: input.party.map((member) => ({ by: member.accountId, ...member.classId ? { c: member.classId } : {}, ...member.companionId ? { companionId: member.companionId } : {}, maxHp: Math.round(Math.max(1, member.maxHp)) })),
+    beats: kept
+  };
+}
+
+// src/server/party/weekly-party-formation-replay-v1.ts
+var replayKinds = ["damage", "dot_tick", "heal", "hot_tick", "shield", "cast_complete", "phase", "interrupt", "death", "down", "combat_end"];
+function buildPartyFormationReplayV1(formation, order, result2, maxBeats) {
+  const limit = Math.max(3, Math.min(96, Math.floor(maxBeats)));
+  const enemies = result2.enemies.map((e, i) => {
+    const descriptor = formation.enemies[i];
+    if (!descriptor || descriptor.enemyId !== e.definition.id) throw Error("party_event_formation_replay_scope");
+    return { ...descriptor, maxHp: e.definition.stats.maxHp, finalHp: e.hp };
+  });
+  if (enemies.length !== 3 || !result2.formationFrames.length) throw Error("party_event_formation_replay_scope");
+  const actors = new Set([...result2.players, ...result2.enemies].map((a) => a.definition.id));
+  const frames = result2.formationFrames, candidates = [];
+  let frameIndex = 0;
+  for (const [index, event] of result2.events.entries()) {
+    if (!replayKinds.includes(event.type) || event.type === "combat_end") continue;
+    if (event.actorId && !actors.has(event.actorId) || event.targetId && !actors.has(event.targetId)) continue;
+    while (frameIndex + 1 < frames.length && frames[frameIndex].eventCount <= index) frameIndex++;
+    const frame = frames[frameIndex];
+    if (frame.eventCount <= index || frame.atMs !== event.atMs) throw Error("party_event_formation_replay_frame_scope");
+    candidates.push({ event, index, frame });
+  }
+  const room = limit - 1, high = candidates.filter((c) => c.event.type === "death" || c.event.type === "down" || c.event.type === "phase" || c.event.type === "interrupt" || c.event.type === "cast_complete" && formation.enemies.some((e) => e.enemyId === c.event.actorId));
+  const takeEvenly = (values, count2) => Array.from({ length: Math.min(count2, values.length) }, (_, i) => values[Math.floor((i + 1) * values.length / Math.min(count2, values.length)) - 1]);
+  const selected2 = new Set(takeEvenly(high, Math.ceil(room / 2)));
+  for (const row of takeEvenly(candidates.filter((c) => !selected2.has(c)), room - selected2.size)) selected2.add(row);
+  const beats = [...selected2].sort((a, b) => a.index - b.index).map(({ event, frame }) => ({
+    t: event.atMs,
+    k: event.type,
+    ...event.actorId ? { actorId: event.actorId } : {},
+    ...event.targetId ? { targetId: event.targetId } : {},
+    ...event.abilityId ? { abilityId: event.abilityId } : {},
+    ...Number.isFinite(event.amount) ? { amount: event.amount } : {},
+    enemyHp: frame.enemyHp,
+    partyHp: frame.partyHp
+  }));
+  const final = frames.at(-1);
+  if (final.atMs !== result2.durationMs) throw Error("party_event_formation_replay_terminal_scope");
+  beats.push({ t: result2.durationMs, k: "combat_end", enemyHp: final.enemyHp, partyHp: final.partyHp });
+  return { version: PARTY_EVENT_FORMATION_VERSION, targetOrder: order, enemies, partyActorIds: result2.players.map((p) => p.definition.id), beats, sampledEvents: beats.length, totalEvents: candidates.length + 1 };
+}
+
 // src/server/party/weekly-party-boss-v2.ts
 var PARTY_EVENT_BOSS_MAX_TIERS = 12;
 var PARTY_EVENT_BOSS_SETTLEMENT_GRACE_MS = 60 * 60 * 1e3;
@@ -61985,7 +62219,7 @@ function freezePartyEventBossLoadout(input) {
     ...input.selected ? { selection: input.selected } : {},
     ...record3.statTreeEffectFamilies?.length ? { statTreeEffectFamilies: [...new Set(record3.statTreeEffectFamilies)].sort() } : {}
   };
-  return { ...payload, snapshotHash: createHash9("sha256").update(canonical2(JSON.parse(JSON.stringify(payload)))).digest("hex") };
+  return { ...payload, snapshotHash: createHash10("sha256").update(canonical2(JSON.parse(JSON.stringify(payload)))).digest("hex") };
 }
 function partyEventRosterMedianLevel(levels) {
   if (levels.length < 2 || levels.length > 4 || levels.some((l) => !Number.isInteger(l) || l < 1 || l > 100))
@@ -62178,7 +62412,7 @@ function assertFrozenPartyLoadouts(frozen, eventStartsAtMs, eventEndsAtMs) {
       throw new Error("party_event_invalid_frozen_snapshot");
     if (isSelected && companion && selectedCompanions.has(companion)) throw new Error("party_event_companion_already_selected");
     if (companion) selectedCompanions.add(companion);
-    if (row.savedAtMs < eventStartsAtMs || row.savedAtMs >= eventEndsAtMs || row.actor.team !== "players" || row.actor.id !== row.characterId || row.actor.role === "enemy" || createHash9("sha256").update(canonical2(JSON.parse(JSON.stringify(payload)))).digest("hex") !== snapshotHash)
+    if (row.savedAtMs < eventStartsAtMs || row.savedAtMs >= eventEndsAtMs || row.actor.team !== "players" || row.actor.id !== row.characterId || row.actor.role === "enemy" || createHash10("sha256").update(canonical2(JSON.parse(JSON.stringify(payload)))).digest("hex") !== snapshotHash)
       throw new Error("party_boss_invalid_frozen_loadout");
   }
 }
@@ -62227,6 +62461,10 @@ function resolvePartyEventDayEightBoss(input) {
   if (input.eventEndsAtMs - input.eventStartsAtMs !== 7 * 864e5)
     throw new Error("party_boss_invalid_week");
   assertFrozenPartyLoadouts(input.frozen, input.savedWindow?.fromMs ?? input.eventStartsAtMs, input.savedWindow?.untilMs ?? input.eventEndsAtMs);
+  const strategy = input.formationStrategy;
+  if (strategy !== void 0 && (!strategy || strategy.formationVersion !== PARTY_EVENT_FORMATION_VERSION || !isPartyEventTargetOrderV1(strategy.targetOrder) || Object.keys(strategy).some((key) => !["formationVersion", "targetOrder", "formationSeed"].includes(key)) || strategy.formationSeed !== void 0 && (!Number.isSafeInteger(strategy.formationSeed) || strategy.formationSeed < 0)))
+    throw new Error("party_event_formation_invalid_strategy");
+  const formation = strategy ? derivePartyEventFormationV1({ eventId: input.eventId, family: input.family, seed: strategy.formationSeed ?? input.seed }) : void 0;
   const actors = input.frozen.map((x) => structuredClone(x.actor));
   const levels = actors.map((actor) => actor.level);
   const medianLevel = partyEventRosterMedianLevel(levels);
@@ -62257,26 +62495,33 @@ function resolvePartyEventDayEightBoss(input) {
       partyEventTierBoss(input.family, players.length, medianLevel, tier, input.difficulty),
       approachEdge
     );
+    const enemies = formation ? buildPartyEventFormationEnemiesV1(enemy4, formation) : [enemy4];
     const combatInput = {
       seed: input.eventId + ":" + input.seed + ":tier:" + tier,
       players,
-      enemies: [enemy4],
+      enemies,
       maxDurationMs: clockMs
     };
     const keystones = expeditionKeystoneGrantV2(combatInput, keystoneGrants);
-    const result2 = keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput);
-    const remaining = Math.max(0, result2.enemies[0]?.hp ?? enemy4.stats.maxHp);
-    const damage2 = Math.min(enemy4.stats.maxHp, Math.max(0, enemy4.stats.maxHp - remaining));
-    totalBossDamage += damage2;
-    totalPossibleBossHp += enemy4.stats.maxHp;
+    const formationResult = formation && strategy ? simulatePartyEventFormationV1(combatInput, formation, strategy.targetOrder, keystones) : void 0;
+    const result2 = formationResult ?? (keystones ? simulateCombatWithServerAuthoritiesV2(combatInput, { privateDamageGem: keystones }) : simulateCombat(combatInput));
+    const actualBoss = enemies[0];
+    const remaining = Math.max(0, result2.enemies[0]?.hp ?? actualBoss.stats.maxHp);
+    const damage2 = Math.min(actualBoss.stats.maxHp, Math.max(0, actualBoss.stats.maxHp - remaining));
+    const formationMaxHp = formation ? enemies.reduce((sum, e) => sum + e.stats.maxHp, 0) : void 0;
+    const formationRemainingHp = formation ? result2.enemies.reduce((sum, e) => sum + Math.max(0, Math.min(e.hp, e.definition.stats.maxHp)), 0) : void 0;
+    const formationDamage = formationMaxHp !== void 0 && formationRemainingHp !== void 0 ? formationMaxHp - formationRemainingHp : void 0;
+    totalBossDamage += formationDamage ?? damage2;
+    totalPossibleBossHp += formationMaxHp ?? actualBoss.stats.maxHp;
     tiers2.push({
       tier,
       cleared: result2.victory,
-      bossMaxHp: enemy4.stats.maxHp,
+      bossMaxHp: actualBoss.stats.maxHp,
       bossRemainingHp: remaining,
       partyDamage: damage2,
       durationMs: result2.durationMs,
-      reason: result2.reason
+      reason: result2.reason,
+      ...formationMaxHp !== void 0 ? { formationMaxHp, formationRemainingHp, formationDamage } : {}
     });
     const recorded = {
       tier,
@@ -62285,7 +62530,7 @@ function resolvePartyEventDayEightBoss(input) {
       durationMs: result2.durationMs,
       clockMs,
       bossId: enemy4.id,
-      bossMaxHp: enemy4.stats.maxHp,
+      bossMaxHp: actualBoss.stats.maxHp,
       members: memberAccounts,
       events: result2.events,
       partyWideAbilityIds: new Set(enemy4.abilities.filter((ability3) => ability3.target === "all_enemies").map((ability3) => ability3.id)),
@@ -62297,10 +62542,11 @@ function resolvePartyEventDayEightBoss(input) {
         maxHp: player2.stats.maxHp
       }))
     };
-    fights.push({
-      full: buildPartyFinaleReplayTier({ ...recorded, maxBeats: PARTY_FINALE_REPLAY_MAX_BEATS }),
-      brief: buildPartyFinaleReplayTier({ ...recorded, maxBeats: PARTY_FINALE_REPLAY_EARLY_BEATS })
-    });
+    const replayTier = (maxBeats) => {
+      const legacy = buildPartyFinaleReplayTier({ ...recorded, maxBeats });
+      return formation && strategy && formationResult ? { ...legacy, formation: buildPartyFormationReplayV1(formation, strategy.targetOrder, formationResult, maxBeats) } : legacy;
+    };
+    fights.push({ full: replayTier(PARTY_FINALE_REPLAY_MAX_BEATS), brief: replayTier(PARTY_FINALE_REPLAY_EARLY_BEATS) });
     for (const player2 of result2.players) {
       const row = aggregate.get(player2.definition.id);
       row.damage += Math.max(0, player2.damageDone);
@@ -62331,10 +62577,11 @@ function resolvePartyEventDayEightBoss(input) {
     meaningfulContribution: c.damage + c.healing + c.shielding + c.absorbedDamage + c.damageTaken + c.interrupts * 100 > 0
   }));
   const last = tiers2[tiers2.length - 1];
-  const fractional = last.cleared ? 0 : last.partyDamage / Math.max(1, last.bossMaxHp);
+  const fractional = last.cleared ? 0 : (last.formationDamage ?? last.partyDamage) / Math.max(1, last.formationMaxHp ?? last.bossMaxHp);
   const rewardBand = Math.min(6, Math.floor((tiersCleared + fractional) / 2) + 1);
   return {
     ruleset: PARTY_EVENT_BOSS_RULESET,
+    ...strategy ? { formationStrategy: { formationVersion: strategy.formationVersion, targetOrder: strategy.targetOrder } } : {},
     completedAtMs: input.nowMs,
     tiersCleared,
     highestTierReached: tiers2.length,
@@ -62423,6 +62670,8 @@ async function freezeChosenPartyEventLoadoutV2(input) {
     if (found.length !== 1) return invalid();
     const preset = found[0];
     if (preset.id === "current" || preset.id.length > 120) return invalid();
+    const raw2 = (working.character.savedLoadouts ?? []).filter((p) => p?.id === preset.id && p.classId === working.character.classId);
+    if (raw2.length !== 1 || Object.entries(raw2[0].equipment ?? {}).some(([gear, id2]) => id2 && preset.equipment[gear] !== id2) || Object.entries(raw2[0].equipmentInstanceIds ?? {}).some(([gear, id2]) => id2 && preset.equipmentInstanceIds?.[gear] !== id2)) return invalid();
     slot = preset.slotIndex;
     loadoutName = preset.name;
     working.character.savedLoadouts = presets(working).map((p) => p.id === preset.id ? { ...p, companionId: void 0 } : p);
@@ -62433,7 +62682,10 @@ async function freezeChosenPartyEventLoadoutV2(input) {
       return invalid();
     }
     if (report2.skipped.some((id2) => id2 !== preset.foodId)) return invalid();
-    if (Object.entries(preset.equipment).some(([gear, id2]) => report2.state.character?.equipment[gear] !== id2) || Object.entries(preset.equipmentInstanceIds ?? {}).some(([gear, id2]) => report2.state.character?.equipmentInstanceIds?.[gear] !== id2)) return invalid();
+    if ([.../* @__PURE__ */ new Set([...Object.keys(preset.equipment), ...Object.keys(report2.state.character?.equipment ?? {})])].some((gear) => (report2.state.character?.equipment[gear] ?? null) !== (preset.equipment[gear] ?? null)) || Object.entries(preset.equipmentInstanceIds ?? {}).some(([gear, id2]) => report2.state.character?.equipmentInstanceIds?.[gear] !== id2)) return invalid();
+    if (preset.petId !== void 0 && (report2.state.character?.selectedCosmeticPetId ?? null) !== preset.petId) return invalid();
+    const actualFaith = new Set(selectedFaithBlessings(report2.state).map((blessing) => blessing.id));
+    if (Object.values(preset.faithSelections ?? {}).some((id2) => !actualFaith.has(id2))) return invalid();
     working = { ...report2.state, activity: working.activity };
   }
   if (intent.companionId !== null && !allowedCompanion(working, intent.companionId)) return invalid();
@@ -62443,15 +62695,28 @@ async function freezeChosenPartyEventLoadoutV2(input) {
     account: { ...working.account, companionAssignments: [] }
   };
   verifyPartyEventEquippedCopyOwnershipV4(working);
-  let buildRevision;
+  let buildRevision, buildSlot, customSkills = false;
   const authority = { ...services, rpc: async (name, args) => {
     const selected3 = name === "read_gameplay_tree_server_v2";
     const value = await services.rpc(selected3 ? "party_event_read_selected_build_server_v2" : name, selected3 ? { ...args, p_slot: slot } : args);
-    if (selected3) buildRevision = value.buildRevision;
+    if (selected3) {
+      const row = value;
+      buildRevision = row.buildRevision;
+      buildSlot = row.buildSlot ?? slot ?? void 0;
+      customSkills = row.skills !== null && row.skills !== void 0;
+    }
     return value;
   } };
-  const record0 = await deriveOnlineCoopSavedLoadout(authority, accountId, working, revision, nowMs, null);
+  let record0;
+  try {
+    record0 = await deriveOnlineCoopSavedLoadout(authority, accountId, working, revision, nowMs, null);
+  } catch (error) {
+    if (input.requireExactSkills && error instanceof Error && /^(choice_stats_|coop_saved_skills_unavailable|coop_choice_skills_requires_tree_authority|combat_v2_not_available_in_live_edge_bundle)/.test(error.message))
+      throw new Error("party_event_selected_skills_required");
+    throw error;
+  }
   if (!record0.legalEquipment) return invalid();
+  if (input.requireExactSkills && (buildRevision === void 0 || buildSlot === void 0 || customSkills && !record0.stats.combatV2)) throw new Error("party_event_selected_skills_required");
   const loadoutId = intent.loadoutId ?? "current", record3 = { ...record0, loadoutId };
   const selected2 = {
     ...intent,
@@ -62460,8 +62725,9 @@ async function freezeChosenPartyEventLoadoutV2(input) {
     role: deriveRole(record3.classId),
     level: record3.characterLevel,
     loadoutName,
-    skillMode: record3.stats.combatV2 ? "selected" : "legacy",
-    ...buildRevision === void 0 ? {} : { buildRevision }
+    skillMode: record3.stats.combatV2 ? "selected" : input.requireExactSkills ? "default" : "legacy",
+    ...buildRevision === void 0 ? {} : { buildRevision },
+    ...buildSlot === void 0 ? {} : { buildSlot }
   };
   const repository = { getOwnedLoadout: (a, c, l) => a === accountId && c === intent.characterId && l === loadoutId ? record3 : void 0 };
   const frozen = freezePartyEventBossLoadout({
@@ -62512,7 +62778,7 @@ function planServerPartyEvent(input) {
     secondsPerUnit: resource.secondsPerUnit,
     unlocked: input.participants.some((member) => member.levels[resource.skill] >= resource.minLevel)
   }));
-  const budget = weeklyPartyBudget(ids2.length, input.difficulty);
+  const budget2 = weeklyPartyBudget(ids2.length, input.difficulty);
   const orders = buildPartyEventSupplyPlan(cadence.family, ids2.length, input.difficulty, available);
   const gatherMinutes = (kind) => Math.round(orders.filter((order) => order.kind === kind).reduce((sum, order) => sum + order.estimatedGatherSeconds, 0) / 60);
   return {
@@ -62525,7 +62791,7 @@ function planServerPartyEvent(input) {
     seed: input.seed,
     accountIds: ids2,
     orders,
-    targetPoints: budget.progressTarget,
+    targetPoints: budget2.progressTarget,
     requiredGatherMinutes: gatherMinutes("required"),
     optionalGatherMinutes: gatherMinutes("optional")
   };
@@ -62636,9 +62902,26 @@ function makePartyEventController(services) {
     if (typeof value !== "string" || !REQUEST.test(value)) throw new GameplayError("invalid_party_event_request");
     return value;
   };
+  const formationCapable = () => services.partyEventFormationAuthority === true && coopSavedSkillCompilerAvailableV2() && encounterTreeAuthorityActiveV2(services, Date.now()) && encounterTreeAuthorityActiveV2({ statTreeAuthorityFromMs: services.coopSkillTreeAuthorityFromMs }, Date.now());
+  const formationSource = (accountId, eventId) => rpc("party_event_formation_status_server_v1", { p_account_id: accountId, p_event_id: eventId });
+  function publicFormation(source, eventId) {
+    const row = source.strategy;
+    return {
+      formationAvailable: formationCapable() && source.formationAvailable,
+      ...row && eventId ? { strategy: {
+        version: row.version,
+        targetOrder: row.targetOrder,
+        revision: row.revision,
+        canEdit: formationCapable() && row.canEdit,
+        intel: revealPartyEventFormationV1(derivePartyEventFormationV1({ eventId, family: row.family, seed: row.seed }), row.decidedPath)
+      } } : {}
+    };
+  }
   const sourceFor = (accountId, eventId) => rpc("party_event_loadout_source_server_v1", { p_account_id: accountId, p_event_id: eventId });
   async function saveLoadout(accountId, event, explicit) {
     const eventId = String(event.eventId), source = await sourceFor(accountId, eventId), nowMs = Date.now();
+    const formation = await formationSource(accountId, eventId);
+    if (formation.strategy && !formationCapable()) throw new GameplayError("party_event_formation_unavailable");
     const previous = partyEventSnapshotSelectionV2(source.snapshot);
     const intent = explicit ?? (previous ? { characterId: previous.characterId, loadoutId: previous.loadoutId, companionId: previous.companionId } : { characterId: source.characterId, loadoutId: null, companionId: null });
     if (!source.currentMember) throw new GameplayError("party_event_member_not_in_party");
@@ -62651,6 +62934,7 @@ function makePartyEventController(services) {
       intent,
       services,
       nowMs,
+      requireExactSkills: Boolean(formation.strategy),
       eventStartsAtMs: Date.parse(source.startsAt),
       eventEndsAtMs: Math.max(nowMs + 1, Date.parse(source.endsAt))
     });
@@ -62690,7 +62974,8 @@ function makePartyEventController(services) {
     return { ...status, event: { ...event, members }, ...loadoutOptions ? { loadoutOptions } : {} };
   }
   async function resolveFinale(eventId) {
-    const locked = await rpc("party_event_finale_lock_server_v2", { p_event_id: eventId });
+    const locked = await rpc("party_event_finale_lock_server_v3", { p_event_id: eventId });
+    if (locked.formationStrategy && !formationCapable()) throw new GameplayError("party_event_formation_unavailable");
     const resolution = resolvePartyEventDayEightBoss({
       eventId,
       family: locked.family,
@@ -62702,9 +62987,10 @@ function makePartyEventController(services) {
       savedWindow: savedWindow(locked),
       frozen: locked.roster,
       orders: locked.orders,
-      path: locked.path ?? []
+      path: locked.path ?? [],
+      formationStrategy: locked.formationStrategy
     });
-    await rpc("party_event_finale_record_server_v2", { p_event_id: eventId, p_lineup_attempt: locked.lineupAttempt, p_result: resolution });
+    await rpc("party_event_finale_record_server_v3", { p_event_id: eventId, p_lineup_attempt: locked.lineupAttempt, p_result: resolution });
   }
   async function resolveEncounter(eventId, day) {
     const source = await rpc("party_event_path_encounter_source_server_v2", { p_event_id: eventId, p_day: day });
@@ -62735,8 +63021,15 @@ function makePartyEventController(services) {
     async status(accountId) {
       let status = await rpc("party_event_status_server_v1", { p_account_id: accountId });
       const event = status.event;
-      if (!status.released || !event) return status;
+      if (!status.released) return status;
+      let formation = await formationSource(accountId, event ? String(event.eventId) : null);
+      if (!event) return { ...status, formationAvailable: formationCapable() && formation.formationAvailable };
       const notes = {};
+      if (formation.strategy && !formationCapable() && event.status === "active") {
+        const shown2 = publicFormation(formation, String(event.eventId));
+        const lined2 = await lineupStatus(accountId, status), linedEvent = lined2.event;
+        return { ...lined2, formationAvailable: false, event: { ...linedEvent, strategy: shown2.strategy }, loadoutError: "party_event_formation_unavailable" };
+      }
       const endsAtMs = Date.parse(String(event.endsAt)), nowMs = Date.parse(String(status.serverNow));
       const self = event.members.find((member) => member.accountId === accountId);
       if (event.status === "active" && event.enrolled && nowMs < endsAtMs + 28 * 864e5 && self && !self.loadoutSaved) {
@@ -62763,12 +63056,18 @@ function makePartyEventController(services) {
           notes.finaleError = error instanceof Error ? error.message : "party_event_finale_unavailable";
         }
       }
-      if (notes.loadoutSaved || notes.finaleResolved || notes.encounterResolved) status = await rpc("party_event_status_server_v1", { p_account_id: accountId });
-      return { ...await lineupStatus(accountId, status), ...notes };
+      if (notes.loadoutSaved || notes.finaleResolved || notes.encounterResolved) {
+        status = await rpc("party_event_status_server_v1", { p_account_id: accountId });
+        formation = await formationSource(accountId, status.event?.eventId ?? null);
+      }
+      const lined = await lineupStatus(accountId, status), shown = publicFormation(formation, lined.event?.eventId ?? null);
+      return { ...lined, formationAvailable: shown.formationAvailable, ...shown.strategy ? { event: { ...lined.event, strategy: shown.strategy } } : {}, ...notes };
     },
     /** The party leader starts this week's event at a difficulty. Supply orders are sized here from
      * the members' real gathering levels. */
-    async start(accountId, difficulty, family) {
+    async start(accountId, difficulty, family, formationVersion) {
+      if (formationVersion !== void 0 && (formationVersion !== PARTY_EVENT_FORMATION_VERSION || !formationCapable() || !(await formationSource(accountId, null)).formationAvailable))
+        throw new GameplayError("party_event_formation_unavailable");
       if (family !== void 0 && !FAMILIES2.includes(family)) throw new GameplayError("invalid_party_event_request");
       if (!DIFFICULTIES2.includes(difficulty)) throw new GameplayError("invalid_party_event_difficulty");
       const plan = await rpc("party_event_planning_server_v1", { p_account_id: accountId });
@@ -62784,12 +63083,13 @@ function makePartyEventController(services) {
         gateEnabled: true,
         ...testFamily ? { testFamily } : {}
       });
-      const { memberIds, ...created } = await rpc("party_event_start_server_v1", {
+      const { memberIds, ...created } = await rpc(formationVersion ? "party_event_start_formation_server_v1" : "party_event_start_server_v1", {
         p_account_id: accountId,
         p_difficulty: difficulty,
         p_seed: seed,
         p_orders: blueprint2.orders,
-        p_family: testFamily ?? null
+        p_family: testFamily ?? null,
+        ...formationVersion ? { p_formation_version: formationVersion } : {}
       });
       if (created.alreadyCreated === false && Array.isArray(memberIds)) await saveAllLoadouts(created, memberIds);
       return created;
@@ -62823,6 +63123,17 @@ function makePartyEventController(services) {
       }
       return { changed: await saveLoadout(accountId, event, intent) };
     },
+    async strategy(accountId, eventId, targetOrder, expectedRevision) {
+      if (!formationCapable()) throw new GameplayError("party_event_formation_unavailable");
+      if (!isPartyEventTargetOrderV1(targetOrder) || !Number.isSafeInteger(expectedRevision) || Number(expectedRevision) < 1)
+        throw new GameplayError("party_event_formation_invalid_strategy");
+      return rpc("party_event_strategy_save_server_v1", {
+        p_account_id: accountId,
+        p_event_id: uuid2(eventId, "party_event_formation_invalid_strategy"),
+        p_target_order: targetOrder,
+        p_expected_revision: expectedRevision
+      });
+    },
     /** Chooses (once) and pays (once) the caller's Day 8 reward. */
     async claim(accountId, eventId, choice, professionSkill) {
       const id2 = uuid2(eventId, "invalid_party_event_request");
@@ -62843,6 +63154,7 @@ function makePartyEventController(services) {
       if (!TEST_ACTIONS.includes(action) || action === "encounter_again" !== (day !== void 0) || day !== void 0 && (!Number.isInteger(day) || Number(day) < 1 || Number(day) > 6)) throw new GameplayError("invalid_party_event_request");
       const before = (await rpc("party_event_status_server_v1", { p_account_id: accountId })).event;
       if (!before || before.eventId !== id2 || before.isTest !== true) throw new GameplayError("party_event_test_closed");
+      if ((await formationSource(accountId, id2)).strategy && !formationCapable()) throw new GameplayError("party_event_formation_unavailable");
       const members = before.members.map((member) => String(member.accountId));
       if (action === "to_finale" || action === "encounter_again") await saveAllLoadouts(before, members);
       await rpc("party_event_test_action_server_v1", { p_account_id: accountId, p_event_id: id2, p_action: action, p_day: day ?? null });
@@ -62889,7 +63201,7 @@ function makePartyEventController(services) {
   return controller;
 }
 async function routePartyEvent(controller, accountId, request, path, json5) {
-  const match = path.match(/\/coop\/party-event(?:\/(start|enroll|donate|path|loadout|reward|test|rankings|shop))?$/);
+  const match = path.match(/\/coop\/party-event(?:\/(start|enroll|donate|path|loadout|strategy|reward|test|rankings|shop))?$/);
   if (!match) return null;
   const action = match[1];
   try {
@@ -62915,8 +63227,8 @@ async function routePartyEvent(controller, accountId, request, path, json5) {
     };
     switch (action) {
       case "start":
-        only("difficulty", "family");
-        return json5(await controller.start(accountId, input.difficulty, input.family));
+        only("difficulty", "family", "formationVersion");
+        return json5(await controller.start(accountId, input.difficulty, input.family, input.formationVersion));
       case "test":
         only("eventId", "action", "day");
         return json5(await controller.test(accountId, input.eventId, input.action, input.day));
@@ -62932,6 +63244,9 @@ async function routePartyEvent(controller, accountId, request, path, json5) {
       case "loadout":
         only("eventId", "characterId", "loadoutId", "companionId");
         return json5(await controller.refreshLoadout(accountId, input));
+      case "strategy":
+        only("eventId", "targetOrder", "expectedRevision");
+        return json5(await controller.strategy(accountId, input.eventId, input.targetOrder, input.expectedRevision));
       case "reward":
         only("eventId", "choice", "professionSkill");
         return json5(await controller.claim(accountId, input.eventId, input.choice, input.professionSkill));
@@ -63468,7 +63783,7 @@ function coopHandler(services) {
       if (run?.[2] === "potion") {
         const row = body;
         if (typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId)) throw new GameplayError("invalid_potion_request");
-        const requestHash = createHash10("sha256").update(JSON.stringify({ runId: run[1], requestId: row.requestId })).digest("hex");
+        const requestHash = createHash11("sha256").update(JSON.stringify({ runId: run[1], requestId: row.requestId })).digest("hex");
         return json3(await services.rpc("consume_online_coop_healing_potion_server_v1", {
           p_account_id: accountId,
           p_run_id: run[1],
@@ -63479,7 +63794,7 @@ function coopHandler(services) {
       if (run?.[2] === "tonic") {
         const row = body;
         if (typeof row.requestId !== "string" || !/^[a-zA-Z0-9_-]{8,128}$/.test(row.requestId) || typeof row.potionId !== "string" || !/^[A-Z_]{2,64}$/.test(row.potionId)) throw new GameplayError("invalid_tonic_request");
-        const requestHash = createHash10("sha256").update(JSON.stringify({ runId: run[1], requestId: row.requestId, potionId: row.potionId })).digest("hex");
+        const requestHash = createHash11("sha256").update(JSON.stringify({ runId: run[1], requestId: row.requestId, potionId: row.potionId })).digest("hex");
         return json3(await services.rpc("consume_online_coop_preparation_tonic_server_v1", {
           p_account_id: accountId,
           p_run_id: run[1],

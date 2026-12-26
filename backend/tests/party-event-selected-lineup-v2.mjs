@@ -31,7 +31,7 @@ const fromDb=(event,account)=>value('select snapshot_json from private.party_eve
 const saveState=account=>value("select jsonb_build_object('revision',revision,'state',state) from public.online_game_states where account_id=$1",[account]);
 try{
  await db.exec(PARTY_EVENT_TEST_SCHEMA);await db.exec(PARTY_EVENT_TEST_SCHEMA_LIVE);
- for(const {sql,name} of partyEventMigrations({selectedLineup:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
+ for(const {sql,name} of partyEventMigrations({formation:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
  await db.exec(readFileSync(new URL('../supabase/migrations/20261209092024_combat_v2_choice_loadout_storage_guarded_v1.sql',import.meta.url),'utf8'));
  const a=partyEventHero('IRONWARDEN',CA,'Active tank',25),alt=partyEventHero('WAYFINDER',ALT,'Alternate ranger',25);
  alt.character=awardClassSkillXp(alt.character,10000).character;alt.character.id=ALT;alt.character.level=25;
@@ -115,10 +115,76 @@ try{
  await ok(A,'POST','loadout',intent(ALT,'light','UNIT_001'));
  await db.query("update private.party_weekly_event_instances_v2 set starts_at=starts_at-interval '8 days',ends_at=ends_at-interval '8 days' where id=$1",[eventId]);
  await db.query("update private.party_weekly_event_members_v2 set week_start=week_start-interval '8 days' where event_id=$1",[eventId]);
- const frozen=await service('party_event_finale_lock_server_v2',{p_event_id:eventId});
+ const frozen=await service('party_event_finale_lock_server_v3',{p_event_id:eventId});
  assert.equal(frozen.roster.find(r=>r.accountId===A).selection.characterId,ALT);
- assert.deepEqual((await service('party_event_finale_lock_server_v2',{p_event_id:eventId})).roster,frozen.roster);
+ assert.deepEqual((await service('party_event_finale_lock_server_v3',{p_event_id:eventId})).roster,frozen.roster);
  assert.equal((await call(A,'POST','loadout',intent(ALT,'full',null))).body.error,'party_event_loadout_frozen');
  assert.ok((await ok(A,'GET')).event.finale?.replay?.some(t=>t.party?.some(member=>member.by===A&&member.companionId==='UNIT_001')));
+ // New formation capability is separately opt-in, never implicit for old clients.
+ const version='party-event-formation-v1',formationRequest={difficulty:'standard',family:'broken_wards',formationVersion:version};
+ const candidate=makeHandler({partyEventFormationAuthority:true,statTreeAuthorityFromMs:1,coopSkillTreeAuthorityFromMs:1});
+ assert.equal((await ok(A,'GET','',undefined,candidate)).formationAvailable,false,'owner gate initially absent');
+ assert.equal((await call(A,'POST','start',formationRequest,candidate)).body.error,'party_event_formation_unavailable');
+ await db.exec('insert into private.party_event_formation_settings_v1(singleton,enabled) values(true,true)');
+ assert.equal((await ok(A,'GET')).formationAvailable,false,'default service incapable even with test DB gate on');
+ assert.equal((await call(A,'POST','start',formationRequest)).body.error,'party_event_formation_unavailable');
+ assert.equal((await ok(C,'GET','',undefined,candidate)).released,false,'unlisted player remains blocked');
+ const startB=await ok(A,'POST','start',formationRequest,candidate),formationEvent=startB.eventId;
+ assert.notEqual(formationEvent,eventId);assert.equal(startB.formationVersion,version);
+ const selectB=(characterId,loadoutId,companionId)=>({eventId:formationEvent,characterId,loadoutId,companionId});
+ const initial=await ok(A,'GET','',undefined,candidate);
+ assert.equal(initial.formationAvailable,true);assert.equal(initial.event.strategy.version,version);assert.equal(initial.event.strategy.targetOrder,'healers_first');
+ assert.equal(initial.event.strategy.revision,1);assert.equal(initial.event.strategy.intel.unknownCount,2);
+ assert.equal(initial.event.strategy.intel.knownEnemies.length,1);
+ assert.equal(initial.event.strategy.intel.knownEnemies[0].role,'boss');
+ const incapable=await ok(A,'GET');assert.equal(incapable.formationAvailable,false);assert.equal(incapable.event.strategy.canEdit,false);
+ assert.equal(incapable.loadoutError,'party_event_formation_unavailable');
+ assert.equal((await call(A,'POST','strategy',{eventId:formationEvent,targetOrder:'boss_first',expectedRevision:1})).body.error,'party_event_formation_unavailable');
+
+ assert.ok(!JSON.stringify(initial.event.strategy).includes('formationSeed')&&!Object.hasOwn(initial.event.strategy,'seed'),'private seed never crosses HTTP');
+ assert.equal((await fromDb(formationEvent,B)).selection.skillMode,'default','no custom skill record uses authoritative default kit');
+ await ok(A,'POST','loadout',selectB(ALT,'light','UNIT_001'),candidate);
+ await ok(B,'POST','loadout',selectB(CB,null,'UNIT_002'),candidate);
+ assert.equal((await fromDb(formationEvent,A)).selection.skillMode,'selected');
+ const strategy=(targetOrder,expectedRevision)=>({eventId:formationEvent,targetOrder,expectedRevision});
+ assert.equal((await call(B,'POST','strategy',strategy('boss_first',1),candidate)).status,403);
+ assert.equal((await ok(A,'POST','strategy',strategy('damage_first',1),candidate)).revision,2);
+ assert.equal((await ok(A,'POST','strategy',strategy('damage_first',1),candidate)).changed,false);
+ assert.equal((await call(A,'POST','strategy',strategy('boss_first',1),candidate)).status,409);
+ assert.equal((await ok(A,'POST','strategy',strategy('boss_first',2),candidate)).revision,3);
+ assert.equal((await call(A,'POST','strategy',strategy('arbitrary',3),candidate)).status,400);
+ // Guarantee a genuine camp path option in this disposable fixture, then resolve through real player votes.
+ const firstFork=initial.event.path.forks[0],camp=firstFork.options.find(opt=>opt.sign==='camp');
+ const slot=camp?.slot??firstFork.options.find(opt=>opt.sign!=='danger').slot;
+ if(!camp)await db.query("update private.party_event_path_options_v1 set sign='camp',node='camp' where event_id=$1 and day=1 and slot=$2",[formationEvent,slot]);
+ else await db.query("update private.party_event_path_options_v1 set node='camp' where event_id=$1 and day=1 and slot=$2",[formationEvent,slot]);
+ await ok(A,'POST','path',{eventId:formationEvent,day:1,slot},candidate);
+ await ok(B,'POST','path',{eventId:formationEvent,day:1,slot},candidate);
+ const learned=(await ok(A,'GET','',undefined,candidate)).event.strategy.intel;
+ assert.equal(learned.unknownCount,1);assert.equal(learned.knownEnemies.length,2);
+ assert.ok(learned.knownEnemies[1].abilities?.length,'only revealed enemy ability metadata');
+ await db.query("update private.party_event_path_forks_v1 set outcome=outcome where event_id=$1 and day=1",[formationEvent]);
+ assert.deepEqual((await ok(A,'GET','',undefined,candidate)).event.strategy.intel,learned,'duplicate resolution does not discover another guard');
+ // A lost first encounter cannot reveal more on a later tester replay. This seed-only setup
+ // deliberately writes the first outcome to exercise the persistence guard independently of balance.
+ await db.query("insert into private.party_event_path_forks_v1(event_id,day,opens_at,closes_at,status,chosen_slot,node,outcome,resolved_at) values($1,2,now(),now(),'resolved',1,'elite',$2::jsonb,now())",[formationEvent,{pending:true}]);
+ await db.query("update private.party_event_path_forks_v1 set outcome=$2::jsonb where event_id=$1 and day=2",[formationEvent,{fought:true,won:false}]);
+ await db.query("update private.party_event_path_forks_v1 set outcome=$2::jsonb where event_id=$1 and day=2",[formationEvent,{fought:true,won:true,attempt:1}]);
+ assert.deepEqual((await ok(A,'GET','',undefined,candidate)).event.strategy.intel,learned,'later successful tester retry cannot acquire unearned intel');
+ // Move the tester to finale with explicit strategy and selected custom skill still in use.
+ await db.query("update private.party_weekly_event_members_v2 set activity_points=20 where event_id=$1",[formationEvent]);
+ const finale=(await ok(A,'POST','test',{eventId:formationEvent,action:'to_finale'},candidate)).event;
+ assert.ok(finale.finale?.replay?.some(t=>t.formation?.enemies.length===3),JSON.stringify(finale.finale));
+ assert.equal(finale.strategy.targetOrder,'boss_first');assert.equal(finale.strategy.canEdit,false);
+ const record=await value('select result_json from private.party_event_boss_results_v2 where event_id=$1',[formationEvent]);
+ assert.deepEqual(record.formationStrategy,{formationVersion:version,targetOrder:'boss_first'});
+ const firstEnemies=record.replay.tiers[0].formation.enemies.map(({enemyId,name,role,artKey})=>({enemyId,name,role,artKey}));
+ assert.ok(firstEnemies.some(e=>e.enemyId===learned.knownEnemies[1].enemyId&&e.name===learned.knownEnemies[1].name),'preparation intel matches actual battle');
+ assert.equal((await call(A,'POST','strategy',strategy('healers_first',3),candidate)).body.error,'party_event_strategy_locked');
+ const rerun=(await ok(A,'POST','test',{eventId:formationEvent,action:'finale_again'},candidate)).event;
+ assert.ok(rerun.finale?.replay?.some(t=>t.formation?.enemies.length===3));
+ const nextRecord=await value('select result_json from private.party_event_boss_results_v2 where event_id=$1',[formationEvent]);
+ assert.deepEqual(nextRecord.replay.tiers[0].formation.enemies.map(({enemyId,name,role,artKey})=>({enemyId,name,role,artKey})),firstEnemies,'combat RNG rerun does not change hidden formation');
+ console.log('PASS: actual B route readiness gate, selected skill authority, leader CAS, no hidden intel/seed, daily choice and retry-safe intel, 3-actor combat, locked strategy and immutable composition on rerun');
  console.log('PASS: selected alternate character, two distinct gear presets, distinct actual companion assists, concurrent conflict/CAS, optional gated selected skills, no save mutation, frozen finale and recorded companion replay');
 }finally{await db.close();}

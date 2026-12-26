@@ -11,6 +11,8 @@ import {awardClassSkillXp} from '../../apps/mobile/src/core/class-skills';
 import {levelFromXp,totalXpAtLevel} from '../../apps/mobile/src/core/progression';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {encounterTreeAuthorityActiveV2} from './gameplay-tree-authority-v2';
+import {coopSavedSkillCompilerAvailableV2} from './coop-loadout';
+import {PARTY_EVENT_FORMATION_VERSION,isPartyEventTargetOrderV1,derivePartyEventFormationV1,revealPartyEventFormationV1,type PartyEventLockedFormationStrategyV1,type PartyEventTargetOrderV1} from '../src/server/party/weekly-party-formation-v1';
 import {freezeChosenPartyEventLoadoutV2,partyEventLoadoutOptionsV2,partyEventSnapshotSelectionV2,type PartyEventSelectionIntentV2} from './party-event-loadout-v4';
 import {planServerPartyEvent,type TrustedPartyParticipant} from '../src/server/party/weekly-party-event-planner-v2';
 import {resolvePartyEventDayEightBoss,resolvePartyEventPathEncounter,type FrozenPartyBossLoadout,type VerifiedOrderProgress} from '../src/server/party/weekly-party-boss-v2';
@@ -72,12 +74,28 @@ export function makePartyEventController(services:GameplayServices){
  const uuid=(value:unknown,code:string)=>{if(typeof value!=='string'||!UUID.test(value))throw new GameplayError(code);return value;};
  const requestId=(value:unknown)=>{if(typeof value!=='string'||!REQUEST.test(value))throw new GameplayError('invalid_party_event_request');return value;};
 
+ type StrategySource={formationAvailable:boolean;strategy:null|{version:typeof PARTY_EVENT_FORMATION_VERSION;targetOrder:PartyEventTargetOrderV1;
+  revision:number;canEdit:boolean;family:WeeklyPartyFamily;seed:number;decidedPath:string[]}};
+ // Nothing the mobile app sends can create capability. The default live Edge has a throwing compiler shim
+ // and never sets partyEventFormationAuthority; only the separately built private candidate may do so.
+ const formationCapable=()=>services.partyEventFormationAuthority===true&&coopSavedSkillCompilerAvailableV2()&&
+  encounterTreeAuthorityActiveV2(services,Date.now())&&encounterTreeAuthorityActiveV2({statTreeAuthorityFromMs:services.coopSkillTreeAuthorityFromMs},Date.now());
+ const formationSource=(accountId:string,eventId:string|null)=>rpc<StrategySource>('party_event_formation_status_server_v1',{p_account_id:accountId,p_event_id:eventId});
+ function publicFormation(source:StrategySource,eventId:string|null){
+  const row=source.strategy;
+  return {formationAvailable:formationCapable()&&source.formationAvailable,
+   ...(row&&eventId?{strategy:{version:row.version,targetOrder:row.targetOrder,revision:row.revision,
+    canEdit:formationCapable()&&row.canEdit,
+    intel:revealPartyEventFormationV1(derivePartyEventFormationV1({eventId,family:row.family,seed:row.seed}),row.decidedPath)}}:{})};
+ }
  type Source={state:GameState;revision:number;characterId:string;ownedCharacterIds:string[];savedHash:string|null;
   snapshot:FrozenPartyBossLoadout|null;locked:boolean;currentMember:boolean;startsAt:string;endsAt:string};
  const sourceFor=(accountId:string,eventId:string)=>rpc<Source>('party_event_loadout_source_server_v1',{p_account_id:accountId,p_event_id:eventId});
  /** Stored selection wins over the active character on all automatic refreshes. */
  async function saveLoadout(accountId:string,event:Row,explicit?:PartyEventSelectionIntentV2):Promise<boolean>{
   const eventId=String(event.eventId),source=await sourceFor(accountId,eventId),nowMs=Date.now();
+  const formation=await formationSource(accountId,eventId);
+  if(formation.strategy&&!formationCapable())throw new GameplayError('party_event_formation_unavailable');
   const previous=partyEventSnapshotSelectionV2(source.snapshot);
   const intent:PartyEventSelectionIntentV2=explicit??(previous?{characterId:previous.characterId,loadoutId:previous.loadoutId,companionId:previous.companionId}:
    {characterId:source.characterId,loadoutId:null,companionId:null});
@@ -86,7 +104,7 @@ export function makePartyEventController(services:GameplayServices){
   if(!source.currentMember)throw new GameplayError('party_event_member_not_in_party');
   if(source.locked)throw new GameplayError('party_event_loadout_frozen');
   const snapshot=await freezeChosenPartyEventLoadoutV2({accountId,state:source.state,revision:source.revision,
-   ownedIds:source.ownedCharacterIds,intent,services,nowMs,
+   ownedIds:source.ownedCharacterIds,intent,services,nowMs,requireExactSkills:Boolean(formation.strategy),
    eventStartsAtMs:Date.parse(source.startsAt),eventEndsAtMs:Math.max(nowMs+1,Date.parse(source.endsAt))});
   const result=await rpc<{changed:boolean}>('party_event_loadout_save_server_v2',{p_event_id:eventId,p_account_id:accountId,
    p_character_id:intent.characterId,p_loadout_id:snapshot.frozen.loadoutId,p_revision:source.revision,
@@ -114,11 +132,12 @@ export function makePartyEventController(services:GameplayServices){
   * lock and the single result row make a second caller a no-op. */
  async function resolveFinale(eventId:string):Promise<void>{
   const locked=await rpc<{roster:FrozenPartyBossLoadout[];orders:VerifiedOrderProgress[];family:WeeklyPartyFamily;
-   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;serverNow:string;lineupAttempt:number;path?:string[]|null;savedFrom?:string;savedUntil?:string}>('party_event_finale_lock_server_v2',{p_event_id:eventId});
+   difficulty:WeeklyPartyDifficulty;seed:number;startsAt:string;endsAt:string;serverNow:string;lineupAttempt:number;formationStrategy?:PartyEventLockedFormationStrategyV1;path?:string[]|null;savedFrom?:string;savedUntil?:string}>('party_event_finale_lock_server_v3',{p_event_id:eventId});
+  if(locked.formationStrategy&&!formationCapable())throw new GameplayError('party_event_formation_unavailable');
   const resolution=resolvePartyEventDayEightBoss({eventId,family:locked.family,difficulty:locked.difficulty,seed:Number(locked.seed),
    eventStartsAtMs:Date.parse(locked.startsAt),eventEndsAtMs:Date.parse(locked.endsAt),nowMs:Date.parse(locked.serverNow),
-   savedWindow:savedWindow(locked),frozen:locked.roster,orders:locked.orders,path:locked.path??[]});
-  await rpc('party_event_finale_record_server_v2',{p_event_id:eventId,p_lineup_attempt:locked.lineupAttempt,p_result:resolution});
+   savedWindow:savedWindow(locked),frozen:locked.roster,orders:locked.orders,path:locked.path??[],formationStrategy:locked.formationStrategy});
+  await rpc('party_event_finale_record_server_v3',{p_event_id:eventId,p_lineup_attempt:locked.lineupAttempt,p_result:resolution});
  }
 
  /** Fights an encounter the party path led into, with the members' saved characters. Safe to call
@@ -145,8 +164,15 @@ export function makePartyEventController(services:GameplayServices){
   async status(accountId:string):Promise<Row>{
    let status=await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId});
    const event=status.event as Row|null;
-   if(!status.released||!event)return status;
+   if(!status.released)return status;
+   let formation=await formationSource(accountId,event?String(event.eventId):null);
+   if(!event)return {...status,formationAvailable:formationCapable()&&formation.formationAvailable};
    const notes:Row={};
+   if(formation.strategy&&!formationCapable()&&event.status==='active'){
+    const shown=publicFormation(formation,String(event.eventId));
+    const lined=await lineupStatus(accountId,status),linedEvent=lined.event as Row;
+    return {...lined,formationAvailable:false,event:{...linedEvent,strategy:shown.strategy},loadoutError:'party_event_formation_unavailable'};
+   }
    const endsAtMs=Date.parse(String(event.endsAt)),nowMs=Date.parse(String(status.serverNow));
    const self=(event.members as Row[]).find(member=>member.accountId===accountId);
    if(event.status==='active'&&event.enrolled&&nowMs<endsAtMs+28*86_400_000&&self&&!self.loadoutSaved){
@@ -163,12 +189,18 @@ export function makePartyEventController(services:GameplayServices){
     try{await resolveFinale(String(event.eventId));notes.finaleResolved=true;}
     catch(error){notes.finaleError=error instanceof Error?error.message:'party_event_finale_unavailable';}
    }
-   if(notes.loadoutSaved||notes.finaleResolved||notes.encounterResolved)status=await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId});
-   return {...await lineupStatus(accountId,status),...notes};
+   if(notes.loadoutSaved||notes.finaleResolved||notes.encounterResolved){
+    status=await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId});
+    formation=await formationSource(accountId,(status.event as Row|null)?.eventId as string??null);
+   }
+   const lined=await lineupStatus(accountId,status),shown=publicFormation(formation,(lined.event as Row|null)?.eventId as string??null);
+   return {...lined,formationAvailable:shown.formationAvailable,...(shown.strategy?{event:{...(lined.event as Row),strategy:shown.strategy}}:{}),...notes};
   },
   /** The party leader starts this week's event at a difficulty. Supply orders are sized here from
    * the members' real gathering levels. */
-  async start(accountId:string,difficulty:unknown,family?:unknown):Promise<Row>{
+  async start(accountId:string,difficulty:unknown,family?:unknown,formationVersion?:unknown):Promise<Row>{
+   if(formationVersion!==undefined&&(formationVersion!==PARTY_EVENT_FORMATION_VERSION||!formationCapable()||!(await formationSource(accountId,null)).formationAvailable))
+    throw new GameplayError('party_event_formation_unavailable');
    if(family!==undefined&&!FAMILIES.includes(family as WeeklyPartyFamily))throw new GameplayError('invalid_party_event_request');
    if(!DIFFICULTIES.includes(difficulty as WeeklyPartyDifficulty))throw new GameplayError('invalid_party_event_difficulty');
    const plan=await rpc<{partyId:string;test?:boolean;participants:TrustedPartyParticipant[]}>('party_event_planning_server_v1',{p_account_id:accountId});
@@ -178,8 +210,8 @@ export function makePartyEventController(services:GameplayServices){
    if(family!==undefined&&!testFamily)throw new GameplayError('party_event_test_closed');
    const blueprint=planServerPartyEvent({partyId:plan.partyId,participants:plan.participants,difficulty:difficulty as WeeklyPartyDifficulty,
     seed,atMs:Date.now(),gateEnabled:true,...(testFamily?{testFamily}:{})});
-   const {memberIds,...created}=await rpc<Row>('party_event_start_server_v1',{p_account_id:accountId,p_difficulty:difficulty,p_seed:seed,p_orders:blueprint.orders,
-    p_family:testFamily??null});
+   const {memberIds,...created}=await rpc<Row>(formationVersion?'party_event_start_formation_server_v1':'party_event_start_server_v1',{p_account_id:accountId,p_difficulty:difficulty,p_seed:seed,p_orders:blueprint.orders,
+    p_family:testFamily??null,...(formationVersion?{p_formation_version:formationVersion}:{})});
    if(created.alreadyCreated===false&&Array.isArray(memberIds))await saveAllLoadouts(created,memberIds as string[]);
    return created;
   },
@@ -210,6 +242,13 @@ export function makePartyEventController(services:GameplayServices){
    }
    return {changed:await saveLoadout(accountId,event,intent)};
   },
+  async strategy(accountId:string,eventId:unknown,targetOrder:unknown,expectedRevision:unknown):Promise<Row>{
+   if(!formationCapable())throw new GameplayError('party_event_formation_unavailable');
+   if(!isPartyEventTargetOrderV1(targetOrder)||!Number.isSafeInteger(expectedRevision)||Number(expectedRevision)<1)
+    throw new GameplayError('party_event_formation_invalid_strategy');
+   return rpc<Row>('party_event_strategy_save_server_v1',{p_account_id:accountId,p_event_id:uuid(eventId,'party_event_formation_invalid_strategy'),
+    p_target_order:targetOrder,p_expected_revision:expectedRevision});
+  },
   /** Chooses (once) and pays (once) the caller's Day 8 reward. */
   async claim(accountId:string,eventId:unknown,choice:unknown,professionSkill:unknown):Promise<Row>{
    const id=uuid(eventId,'invalid_party_event_request');
@@ -232,6 +271,7 @@ export function makePartyEventController(services:GameplayServices){
     ||(day!==undefined&&(!Number.isInteger(day)||Number(day)<1||Number(day)>6)))throw new GameplayError('invalid_party_event_request');
    const before=(await rpc<Row>('party_event_status_server_v1',{p_account_id:accountId})).event as Row|null;
    if(!before||before.eventId!==id||before.isTest!==true)throw new GameplayError('party_event_test_closed');
+   if((await formationSource(accountId,id)).strategy&&!formationCapable())throw new GameplayError('party_event_formation_unavailable');
    const members=(before.members as Row[]).map(member=>String(member.accountId));
    if(action==='to_finale'||action==='encounter_again')await saveAllLoadouts(before,members);
    await rpc('party_event_test_action_server_v1',{p_account_id:accountId,p_event_id:id,p_action:action,p_day:day??null});
@@ -270,7 +310,7 @@ export type PartyEventController=ReturnType<typeof makePartyEventController>;
 /** HTTP surface under /coop/party-event. Returns null for a path it does not own. */
 export async function routePartyEvent(controller:PartyEventController,accountId:string,request:Request,path:string,
  json:(value:unknown,status?:number)=>Response):Promise<Response|null>{
- const match=path.match(/\/coop\/party-event(?:\/(start|enroll|donate|path|loadout|reward|test|rankings|shop))?$/);
+ const match=path.match(/\/coop\/party-event(?:\/(start|enroll|donate|path|loadout|strategy|reward|test|rankings|shop))?$/);
  if(!match)return null;
  const action=match[1];
  try{
@@ -289,12 +329,13 @@ export async function routePartyEvent(controller:PartyEventController,accountId:
   const input=body as Row;
   const only=(...keys:string[])=>{if(Object.keys(input).some(key=>!keys.includes(key)))throw new GameplayError('invalid_party_event_request');};
   switch(action){
-   case 'start':only('difficulty','family');return json(await controller.start(accountId,input.difficulty,input.family));
+   case 'start':only('difficulty','family','formationVersion');return json(await controller.start(accountId,input.difficulty,input.family,input.formationVersion));
    case 'test':only('eventId','action','day');return json(await controller.test(accountId,input.eventId,input.action,input.day));
    case 'enroll':only('eventId');return json(await controller.enroll(accountId,input.eventId));
    case 'donate':only('orderId','quantity','requestId');return json(await controller.donate(accountId,input.orderId,input.quantity,input.requestId));
    case 'path':only('eventId','day','slot');return json(await controller.pathVote(accountId,input.eventId,input.day,input.slot));
    case 'loadout':only('eventId','characterId','loadoutId','companionId');return json(await controller.refreshLoadout(accountId,input));
+   case 'strategy':only('eventId','targetOrder','expectedRevision');return json(await controller.strategy(accountId,input.eventId,input.targetOrder,input.expectedRevision));
    case 'reward':only('eventId','choice','professionSkill');return json(await controller.claim(accountId,input.eventId,input.choice,input.professionSkill));
    default:only('offerId','requestId');return json(await controller.purchase(accountId,input.offerId,input.requestId));
   }

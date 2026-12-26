@@ -51,7 +51,7 @@ const event=async account=>(await game.status(account)).event;
 const DAY=86_400_000;
 
 try{
- for(const [name,sql] of [['schema',PARTY_EVENT_TEST_SCHEMA],['live schema',PARTY_EVENT_TEST_SCHEMA_LIVE],...partyEventMigrations({selectedLineup:true}).map(row=>[row.name,row.sql])])
+ for(const [name,sql] of [['schema',PARTY_EVENT_TEST_SCHEMA],['live schema',PARTY_EVENT_TEST_SCHEMA_LIVE],...partyEventMigrations({formation:true}).map(row=>[row.name,row.sql])])
   await db.exec(sql).catch(error=>{throw Error(name+': '+error.message);});
  for(const [i,account] of [ada,bram,cleo,dirk,eva].entries()){
   const save=partyEventHero(['IRONWARDEN','DAWNKEEPER','RAVAGER','IRONWARDEN','DAWNKEEPER'][i],heroes[i],'Tester '+'ABCDE'[i]);
@@ -462,10 +462,10 @@ try{
  await db.service('select public.credit_party_weekly_effort_v1($1,$2) as value',[ada,[{kind:'combat',startsAtMs:Date.now()-5000,endsAtMs:Date.now()}]]);
  // Exactly the bodies the migration checks for before it replaces them.
  const bodies=await db.query(`select proname as name,md5(replace(prosrc,E'\\r','')) as hash from pg_proc where oid in ('public.credit_party_weekly_effort_v1(uuid,jsonb,timestamptz)'::regprocedure,
-  'public.guild_identities(uuid[])'::regprocedure,'public.social_notification_snapshot_v1()'::regprocedure)`),checked=partyEventMigrations({selectedLineup:true}).find(row=>row.name.startsWith('20261224180000')).sql;
+  'public.guild_identities(uuid[])'::regprocedure,'public.social_notification_snapshot_v1()'::regprocedure)`),checked=partyEventMigrations({formation:true}).find(row=>row.name.startsWith('20261224180000')).sql;
  assert.equal(bodies.length,3);for(const body of bodies)assert.ok(checked.includes("'"+body.hash+"'"),body.name+' is not the live body');
  await db.exec(PARTY_EVENT_ROLLBACK());
- for(const row of partyEventMigrations({selectedLineup:true}).slice(10))await db.exec(row.sql).catch(error=>{throw Error('again '+row.name+': '+error.message);});
+ for(const row of partyEventMigrations({formation:true}).slice(10))await db.exec(row.sql).catch(error=>{throw Error('again '+row.name+': '+error.message);});
  assert.equal((await game.status(ada)).released,false,'and both files can be run again');
  console.log('PASS: rollback (closed, old functions back, runs twice, comes back)');
  console.log('PASS: party events for testers ('+(db.real?'PostgreSQL, many connections':'PGlite')+')');

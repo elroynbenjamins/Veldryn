@@ -12,6 +12,7 @@ import {characterLevelFromXp} from '../../apps/mobile/src/core/progression';
 import {deriveOnlineCoopLoadout,deriveOnlineCoopSavedLoadout,onlineCoopLoadoutHash} from './coop-loadout';
 import {accountCharacters,projectCharacter} from '../../apps/mobile/src/core/account-roster';
 import {applyCharacterLoadoutFullWithReport,characterLoadoutSlotCount,normalizeCharacterLoadouts} from '../../apps/mobile/src/core/character-loadouts';
+import {selectedFaithBlessings} from '../../apps/mobile/src/core/faith';
 import {companionOwned} from '../../apps/mobile/src/core/companion-runtime';
 import {validateCompanionLoadout} from '../src/server/companions/policy';
 import {deriveRole} from '../src/server/coop/role-readiness';
@@ -105,7 +106,7 @@ export function partyEventSnapshotSelectionV2(row:FrozenPartyBossLoadout|null|un
 /** Explicit selection is a server-owned copy, never a mutation of either character or its ongoing mission. */
 export async function freezeChosenPartyEventLoadoutV2(input:{
  accountId:string;state:GameState;revision:number;ownedIds:readonly string[];intent:PartyEventSelectionIntentV2;
- nowMs:number;eventStartsAtMs:number;eventEndsAtMs:number;services:GameplayServices;
+ nowMs:number;eventStartsAtMs:number;eventEndsAtMs:number;services:GameplayServices;requireExactSkills?:boolean;
 }):Promise<PartyEventTrustedSnapshotV4>{
  const {accountId,state,revision,ownedIds,intent,nowMs,services}=input;
  if(!ownedIds.includes(intent.characterId)||accountCharacters(state).filter(row=>row.character.id===intent.characterId).length!==1)return invalid();
@@ -117,14 +118,24 @@ export async function freezeChosenPartyEventLoadoutV2(input:{
   if(found.length!==1)return invalid();
   const preset=found[0]!;
   if(preset.id==='current'||preset.id.length>120)return invalid();
+  // The normalizer may hide retired or malformed entries for UI. That is not permission
+  // to freeze a hybrid build: compare the stored request with the normalized preset.
+  const raw=(working.character.savedLoadouts??[]).filter(p=>p?.id===preset.id&&p.classId===working.character!.classId);
+  if(raw.length!==1||Object.entries(raw[0]!.equipment??{}).some(([gear,id])=>id&&preset.equipment[gear as GearSlot]!==id)||
+    Object.entries(raw[0]!.equipmentInstanceIds??{}).some(([gear,id])=>id&&preset.equipmentInstanceIds?.[gear as GearSlot]!==id))return invalid();
+
   slot=preset.slotIndex;loadoutName=preset.name;
   // The explicitly selected companion supersedes the preset's coupled companion. Remove only on the private copy.
   working.character.savedLoadouts=presets(working).map(p=>p.id===preset.id?{...p,companionId:undefined}:p);
   let report:ReturnType<typeof applyCharacterLoadoutFullWithReport>;
   try{report=applyCharacterLoadoutFullWithReport({...working,activity:null},preset.id);}catch{return invalid();}
   if(report.skipped.some(id=>id!==preset.foodId))return invalid();
-  if(Object.entries(preset.equipment).some(([gear,id])=>report.state.character?.equipment[gear as GearSlot]!==id)||
+  if([...new Set([...Object.keys(preset.equipment),...Object.keys(report.state.character?.equipment??{})])].some(gear=>
+      (report.state.character?.equipment[gear as GearSlot]??null)!==(preset.equipment[gear as GearSlot]??null))||
     Object.entries(preset.equipmentInstanceIds??{}).some(([gear,id])=>report.state.character?.equipmentInstanceIds?.[gear as GearSlot]!==id))return invalid();
+  if(preset.petId!==undefined&&(report.state.character?.selectedCosmeticPetId??null)!==preset.petId)return invalid();
+  const actualFaith=new Set(selectedFaithBlessings(report.state).map(blessing=>blessing.id));
+  if(Object.values(preset.faithSelections??{}).some(id=>!actualFaith.has(id)))return invalid();
   working={...report.state,activity:working.activity};
  }
  if(intent.companionId!==null&&!allowedCompanion(working,intent.companionId))return invalid();
@@ -133,19 +144,29 @@ export async function freezeChosenPartyEventLoadoutV2(input:{
   account:{...working.account,companionAssignments:[]}};
  verifyPartyEventEquippedCopyOwnershipV4(working);
  // Honor the selected preset's two-slot server build, not the current active character's selected slot.
- let buildRevision:number|null|undefined;
+ let buildRevision:number|null|undefined,buildSlot:number|undefined,customSkills=false;
  const authority={...services,rpc:async<T>(name:string,args:Record<string,unknown>)=>{
   const selected=name==='read_gameplay_tree_server_v2';
   const value=await services.rpc<T>(selected?'party_event_read_selected_build_server_v2':name,selected?{...args,p_slot:slot}:args);
-  if(selected)buildRevision=(value as {buildRevision:number|null}).buildRevision;
+  if(selected){
+   const row=value as {buildRevision:number|null;buildSlot?:number;skills?:unknown};
+   buildRevision=row.buildRevision;buildSlot=row.buildSlot??slot??undefined;customSkills=row.skills!==null&&row.skills!==undefined;
+  }
   return value;
  }};
- const record0=await deriveOnlineCoopSavedLoadout(authority,accountId,working,revision,nowMs,null);
+ let record0:AuthoritativeLoadoutRecord;
+ try{record0=await deriveOnlineCoopSavedLoadout(authority,accountId,working,revision,nowMs,null);}
+ catch(error){
+  if(input.requireExactSkills&&error instanceof Error&&/^(choice_stats_|coop_saved_skills_unavailable|coop_choice_skills_requires_tree_authority|combat_v2_not_available_in_live_edge_bundle)/.test(error.message))
+   throw new Error('party_event_selected_skills_required');
+  throw error;
+ }
  if(!record0.legalEquipment)return invalid();
+ if(input.requireExactSkills&&(buildRevision===undefined||buildSlot===undefined||customSkills&&!record0.stats.combatV2))throw new Error('party_event_selected_skills_required');
  const loadoutId=intent.loadoutId??'current',record={...record0,loadoutId};
  const selected:PartyEventSavedSelectionV2={...intent,name:working.character!.name,classId:record.classId,
-  role:deriveRole(record.classId),level:record.characterLevel,loadoutName,skillMode:record.stats.combatV2?'selected':'legacy',
-  ...(buildRevision===undefined?{}:{buildRevision})};
+  role:deriveRole(record.classId),level:record.characterLevel,loadoutName,skillMode:record.stats.combatV2?'selected':input.requireExactSkills?'default':'legacy',
+  ...(buildRevision===undefined?{}:{buildRevision}),...(buildSlot===undefined?{}:{buildSlot})};
  const repository:LoadoutRepository={getOwnedLoadout:(a,c,l)=>a===accountId&&c===intent.characterId&&l===loadoutId?record:undefined};
  const frozen=freezePartyEventBossLoadout({selection:{accountId,characterId:intent.characterId,loadoutId,expectedRevision:revision},repository,
   eventStartsAtMs:input.eventStartsAtMs,eventEndsAtMs:input.eventEndsAtMs,nowMs,selected});

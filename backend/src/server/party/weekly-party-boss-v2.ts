@@ -23,6 +23,8 @@ import {PARTY_EVENT_BOSS_NAMES, type PartyFinaleApproachEdge} from './weekly-par
 import {buildPartyFinaleReplayTier,PARTY_FINALE_REPLAY_EARLY_BEATS,PARTY_FINALE_REPLAY_MAX_BEATS,PARTY_FINALE_REPLAY_VERSION,type PartyFinaleReplayTier} from './weekly-party-finale-replay-v1';
 import type {WeeklyPartyDifficulty, WeeklyPartyFamily, WeeklyPartyPreparation, PartySupplyOrder} from './weekly-party-events-v2';
 import {partyEventPathEdge,partyEventPathEncounterTier,PARTY_EVENT_PATH_ENCOUNTER_MIN_ROSTER,PARTY_EVENT_PATH_ENEMIES} from './weekly-party-path-v1';
+import {PARTY_EVENT_FORMATION_VERSION,isPartyEventTargetOrderV1,derivePartyEventFormationV1,buildPartyEventFormationEnemiesV1,simulatePartyEventFormationV1,type PartyEventLockedFormationStrategyV1} from './weekly-party-formation-v1';
+import {buildPartyFormationReplayV1} from './weekly-party-formation-replay-v1';
 
 export const PARTY_EVENT_BOSS_MAX_TIERS=12;
 export const PARTY_EVENT_BOSS_SETTLEMENT_GRACE_MS=60*60*1000;
@@ -82,7 +84,7 @@ export const PARTY_EVENT_BOSS_TUNING:PartyEventBossTuning=Object.freeze({
 export interface PartyEventSavedSelectionV2 {
   characterId:string;name:string;classId:string;role:'tank'|'damage'|'support';level:number;
   loadoutId:string|null;loadoutName:string|null;companionId:string|null;
-  skillMode?:'legacy'|'selected';buildRevision?:number|null;
+  skillMode?:'legacy'|'selected'|'default';buildRevision?:number|null;buildSlot?:number;
 }
 export interface FrozenPartyBossLoadout {
   accountId:string;
@@ -364,9 +366,13 @@ export interface PartyBossContribution {
 export interface PartyBossTierResult {
   tier:number;cleared:boolean;bossMaxHp:number;bossRemainingHp:number;
   partyDamage:number;durationMs:number;reason:'victory'|'wipe'|'timeout';
+  /** B only: the conserved original tier HP budget and actual remaining group health. */
+  formationMaxHp?:number;formationRemainingHp?:number;formationDamage?:number;
 }
 export interface PartyBossResolution {
   ruleset:typeof PARTY_EVENT_BOSS_RULESET;
+  /** B is separately versioned and only present with an immutable event-level strategy. */
+  formationStrategy?:Omit<PartyEventLockedFormationStrategyV1,'formationSeed'>;
   completedAtMs:number;tiersCleared:number;highestTierReached:number;
   totalBossDamage:number;totalPossibleBossHp:number;
   /** Every eligible member shares the party's earned boss reward band. */
@@ -465,6 +471,9 @@ export function resolvePartyEventDayEightBoss(input:{
   orders:readonly VerifiedOrderProgress[];
   /** The decided nodes of the party's trail, read from the fork rows by the server. */
   path?:readonly string[]|null;
+  /** Server-side only, from an explicitly versioned, locked event row.
+   * Undefined is the historic single-boss resolver; no implicit upgrade. */
+  formationStrategy?:PartyEventLockedFormationStrategyV1;
 }):PartyBossResolution {
   if(!input.eventId||!Number.isSafeInteger(input.seed)||input.seed<0)
     throw new Error('party_boss_invalid_identity');
@@ -478,6 +487,14 @@ export function resolvePartyEventDayEightBoss(input:{
   if(input.eventEndsAtMs-input.eventStartsAtMs!==7*86_400_000)
     throw new Error('party_boss_invalid_week');
   assertFrozenPartyLoadouts(input.frozen,input.savedWindow?.fromMs??input.eventStartsAtMs,input.savedWindow?.untilMs??input.eventEndsAtMs);
+  const strategy=input.formationStrategy;
+  if(strategy!==undefined&&(!strategy||strategy.formationVersion!==PARTY_EVENT_FORMATION_VERSION||!isPartyEventTargetOrderV1(strategy.targetOrder)||
+    Object.keys(strategy).some(key=>!['formationVersion','targetOrder','formationSeed'].includes(key))||
+    strategy.formationSeed!==undefined&&(!Number.isSafeInteger(strategy.formationSeed)||strategy.formationSeed<0)))
+    throw new Error('party_event_formation_invalid_strategy');
+  // The trusted lock supplies the base event seed; the tester rerun seed
+  // may differ for actual combat actions but cannot change discovered intel.
+  const formation=strategy?derivePartyEventFormationV1({eventId:input.eventId,family:input.family,seed:strategy.formationSeed??input.seed}):undefined;
   const actors=input.frozen.map(x=>structuredClone(x.actor));
   const levels=actors.map(actor=>actor.level);
   const medianLevel=partyEventRosterMedianLevel(levels);
@@ -502,26 +519,36 @@ export function resolvePartyEventDayEightBoss(input:{
   for(let tier=1;tier<=PARTY_EVENT_BOSS_MAX_TIERS;tier++){
     const enemy=applyPartyFinaleApproachToBoss(
       partyEventTierBoss(input.family,players.length,medianLevel,tier,input.difficulty),approachEdge);
+    const enemies=formation?buildPartyEventFormationEnemiesV1(enemy,formation):[enemy];
     const combatInput={seed:input.eventId+':'+input.seed+':tier:'+tier,
-      players,enemies:[enemy],maxDurationMs:clockMs};
+      players,enemies,maxDurationMs:clockMs};
     // Same seam as co-op: undefined while the keystone lane is unreleased or
     // nobody's build reaches a keystone, and then the fight is the plain one.
     const keystones=expeditionKeystoneGrantV2(combatInput,keystoneGrants);
-    const result=keystones
+    const formationResult=formation&&strategy?simulatePartyEventFormationV1(combatInput,formation,strategy.targetOrder,keystones):undefined;
+    const result=formationResult??(keystones
       ?simulateCombatWithServerAuthoritiesV2(combatInput,{privateDamageGem:keystones})
-      :simulateCombat(combatInput);
-    const remaining=Math.max(0,result.enemies[0]?.hp??enemy.stats.maxHp);
-    const damage=Math.min(enemy.stats.maxHp,Math.max(0,enemy.stats.maxHp-remaining));
-    totalBossDamage+=damage;totalPossibleBossHp+=enemy.stats.maxHp;
-    tiers.push({tier,cleared:result.victory,bossMaxHp:enemy.stats.maxHp,
-      bossRemainingHp:remaining,partyDamage:damage,durationMs:result.durationMs,reason:result.reason});
+      :simulateCombat(combatInput));
+    const actualBoss=enemies[0]!;
+    const remaining=Math.max(0,result.enemies[0]?.hp??actualBoss.stats.maxHp);
+    const damage=Math.min(actualBoss.stats.maxHp,Math.max(0,actualBoss.stats.maxHp-remaining));
+    const formationMaxHp=formation?enemies.reduce((sum,e)=>sum+e.stats.maxHp,0):undefined;
+    const formationRemainingHp=formation?result.enemies.reduce((sum,e)=>sum+Math.max(0,Math.min(e.hp,e.definition.stats.maxHp)),0):undefined;
+    const formationDamage=formationMaxHp!==undefined&&formationRemainingHp!==undefined?formationMaxHp-formationRemainingHp:undefined;
+    totalBossDamage+=formationDamage??damage;totalPossibleBossHp+=formationMaxHp??actualBoss.stats.maxHp;
+    tiers.push({tier,cleared:result.victory,bossMaxHp:actualBoss.stats.maxHp,
+      bossRemainingHp:remaining,partyDamage:damage,durationMs:result.durationMs,reason:result.reason,
+      ...(formationMaxHp!==undefined?{formationMaxHp,formationRemainingHp,formationDamage}:{})});
     const recorded={tier,cleared:result.victory,reason:result.reason,durationMs:result.durationMs,clockMs,
-      bossId:enemy.id,bossMaxHp:enemy.stats.maxHp,members:memberAccounts,events:result.events,
+      bossId:enemy.id,bossMaxHp:actualBoss.stats.maxHp,members:memberAccounts,events:result.events,
       partyWideAbilityIds:new Set(enemy.abilities.filter(ability=>ability.target==='all_enemies').map(ability=>ability.id)),
       party:players.map(player=>({characterId:player.id,accountId:memberAccounts.get(player.id)!,
         ...(player.classId?{classId:player.classId}:{}),companionId:player.tags?.find(tag=>tag.startsWith('companion:'))?.slice(10),maxHp:player.stats.maxHp}))};
-    fights.push({full:buildPartyFinaleReplayTier({...recorded,maxBeats:PARTY_FINALE_REPLAY_MAX_BEATS}),
-      brief:buildPartyFinaleReplayTier({...recorded,maxBeats:PARTY_FINALE_REPLAY_EARLY_BEATS})});
+    const replayTier=(maxBeats:number)=>{
+      const legacy=buildPartyFinaleReplayTier({...recorded,maxBeats});
+      return formation&&strategy&&formationResult?{...legacy,formation:buildPartyFormationReplayV1(formation,strategy.targetOrder,formationResult,maxBeats)}:legacy;
+    };
+    fights.push({full:replayTier(PARTY_FINALE_REPLAY_MAX_BEATS),brief:replayTier(PARTY_FINALE_REPLAY_EARLY_BEATS)});
     for(const player of result.players){
       const row=aggregate.get(player.definition.id)!;
       row.damage+=Math.max(0,player.damageDone);
@@ -552,9 +579,9 @@ export function resolvePartyEventDayEightBoss(input:{
   // Shared rewards reward how far the entire party fought. Each member also
   // needs to meet the existing personal EP eligibility rules to claim.
   const last=tiers[tiers.length-1]!;
-  const fractional=last.cleared?0:last.partyDamage/Math.max(1,last.bossMaxHp);
+  const fractional=last.cleared?0:(last.formationDamage??last.partyDamage)/Math.max(1,last.formationMaxHp??last.bossMaxHp);
   const rewardBand=Math.min(6,Math.floor((tiersCleared+fractional)/2)+1);
-  return {ruleset:PARTY_EVENT_BOSS_RULESET,completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
+  return {ruleset:PARTY_EVENT_BOSS_RULESET,...(strategy?{formationStrategy:{formationVersion:strategy.formationVersion,targetOrder:strategy.targetOrder}}:{}),completedAtMs:input.nowMs,tiersCleared,highestTierReached:tiers.length,
     totalBossDamage:Math.round(totalBossDamage),totalPossibleBossHp:Math.round(totalPossibleBossHp),
     rewardBand,preparation,path,contributions,tiers,
     replay:{version:PARTY_FINALE_REPLAY_VERSION,tiers:fights.map((fight,index)=>index===fights.length-1?fight.full:fight.brief)}};

@@ -10,6 +10,7 @@
  * resolver already produced; it never simulates, and nothing in it feeds rewards or rankings.
  */
 import type {CombatEvent} from '../combat/types';
+import type {PartyFormationReplayV1} from './weekly-party-formation-replay-v1';
 
 export const PARTY_FINALE_REPLAY_VERSION='party-finale-replay-v1' as const;
 /** Beats kept for the last tier fought, and for each tier before it. */
@@ -53,6 +54,8 @@ export interface PartyFinaleReplayTier {
   bossMaxHp:number;
   party:PartyFinaleReplayMember[];
   beats:PartyFinaleReplayBeat[];
+  /** Optional B-only exact multi-enemy replay; old stored tiers omit it. */
+  formation?:PartyFormationReplayV1;
 }
 
 export function buildPartyFinaleReplayTier(input:{

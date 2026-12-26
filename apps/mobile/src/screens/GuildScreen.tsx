@@ -112,6 +112,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   const [bankReturnSkills,setBankReturnSkills]=useState(Boolean(initialNavigation?.bankReturnSkills));
   const [bankReturnSkillId,setBankReturnSkillId]=useState<string|undefined>(initialNavigation?.bankReturnSkillId);
   const [rosterSection,setRosterSection]=useState<'Members'|'Requests'|'Safety'>('Members');
+  const [rosterNavigationRevision,setRosterNavigationRevision]=useState(0);
   const [appearanceDirty,setAppearanceDirty]=useState(false),[appearanceRevision,setAppearanceRevision]=useState(0);
   const [pendingRequests,setPendingRequests]=useState<number|null>(null);
   const [eventParent,setEventParent]=useState<'Home'|'Activities'>('Home');
@@ -214,7 +215,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
     case 'Hall/Bank':setHallSection('Bank');setOnlineSection('Hall');setBankReturnSkills(false);setBankReturnSkillId(undefined);break;
     case 'Hall/Construction':setHallTemplateId(undefined);setHallSection('Construction');setOnlineSection('Hall');break;
     case 'Hall/Shop':setHallSection('Shop');setOnlineSection('Hall');break;
-    case 'Roster':setRosterSection('Members');setOnlineSection('Roster');break;
+    case 'Roster':setRosterSection('Members');setRosterNavigationRevision(value=>value+1);setOnlineSection('Roster');break;
     case 'Chat':if(onOpenChat)onOpenChat();else setOnlineSection('Chat');break;
     case 'Manage':case 'Appearance':if(canCustomize)setOnlineSection(destination);break;
     default:return;
@@ -237,7 +238,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
   const goHall=(next:GuildNavigationState['hallSection'],templateId?:string)=>{setBankReturnSkills(false);setBankReturnSkillId(undefined);setHallTemplateId(templateId);setHallSection(next);goTo('Hall')};
   const goSkills=(id?:string)=>{setBankReturnSkills(false);setBankReturnSkillId(undefined);setProgressSkillId(id);setProgressTab('Skills');goTo('Progress')};
   const goSkillBank=()=>{setBankReturnSkills(true);setBankReturnSkillId(progressSkillId);setHallTemplateId(undefined);setHallSection('Bank');goTo('Hall')};
-  const goMembers=(view:'Members'|'Requests'|'Safety'='Members')=>{setRosterSection(view);goTo('Roster')};
+  const goMembers=(view:'Members'|'Requests'|'Safety'='Members')=>{setRosterSection(view);setRosterNavigationRevision(value=>value+1);goTo('Roster')};
   const goChat=()=>{if(onOpenChat)onOpenChat();else goTo('Chat')};
   const selectGuildPrimary=(next:GuildPrimarySection)=>confirmAppearanceLeave(()=>{
    if(next==='Hall')goHall('Overview');
@@ -275,7 +276,7 @@ export function GuildScreen({state,onChange,onlineManagement,onlineBoard,onlineP
        <GuildMemberShortcut title={st('Guild Appearance')} detail={st('Identity & appearance')} onPress={()=>goTo('Appearance')}/>
       </View>:null}
       <GuildMemberShortcut title={gl('Membership & leadership safety')} onPress={()=>goMembers('Safety')}/>
-      {isValidElement<{initialView?:'Members'|'Requests'|'Safety';compactNavigation?:boolean;onPendingRequestsChange?:(count:number|null)=>void}>(onlineManagement)?cloneElement(onlineManagement,{initialView:rosterSection,compactNavigation:true,onPendingRequestsChange:setPendingRequests,key:JSON.stringify([session?.user.id??'',eventGuildId,state.character?.id,membershipRevision])}):onlineManagement}
+      {isValidElement<{initialView?:'Members'|'Requests'|'Safety';compactNavigation?:boolean;onPendingRequestsChange?:(count:number|null)=>void;navigationRevision?:number}>(onlineManagement)?cloneElement(onlineManagement,{initialView:rosterSection,compactNavigation:true,onPendingRequestsChange:setPendingRequests,navigationRevision:rosterNavigationRevision,key:JSON.stringify([session?.user.id??'',eventGuildId,state.character?.id,membershipRevision])}):onlineManagement}
     </View>:null}
     {onlineSection==='Activities'?<View style={s.sectionStack}>
       {activityView==='Overview'?<GuildActivityDirectory characterId={raidCharacterId} onProjects={goProjects} onQuests={goQuests} onMuster={goMuster} onPve={()=>goTo('PvE')} onEvents={()=>{setEventParent('Activities');goTo('Events')}} seasonalLabel={winterHearthAvailable?gl('Winter Hearth'):gl('No active guild events.')}/>:<>

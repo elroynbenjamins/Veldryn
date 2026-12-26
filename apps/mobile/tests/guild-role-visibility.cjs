@@ -45,7 +45,49 @@ function socialScreen(role){
  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../src/screens/SocialScreen.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,sandbox);
  return sandbox.exports.SocialScreen;
 }
+
+function appearancePanel(role,tier,hasNameplate=true){
+ let dirty=false,saves=[],tagSaves=[],refreshes=0,confirmation;
+ const guild={id:'mine',name:'Stormwatch',tag:'STW',tag_color_id:'tag_silver',level:10,background_id:'plain',banner_id:'world_tree_green',profile_frame_id:'classic',name_color_id:'name_ivory',motto:'Stronger together.',...(hasNameplate?{nameplate_id:'classic'}:{})};
+ const customization=moduleFrom('core/guild-customization.ts');
+ const dependencies={react:React,'react/jsx-runtime':require('react/jsx-runtime'),'react-native':{View:'View',Text:'Text',Pressable:'Pressable',StyleSheet:{create:x=>x}},'../core/guild-customization':customization,'../core/guild-tags':{GUILD_TAG_COLORS:[],normalizeGuildTag:value=>String(value??'').toUpperCase()},'../i18n/content-text':{contentText:(_,value)=>value},'../i18n/guild-navigation-ui':navText,'../i18n/GameLanguageProvider':{useGameLanguage:()=>'en'},'../i18n/social':{useSocialText:()=>s=>s},'../core/game-alerts':{gameAlert:{alert:(title,body,buttons)=>{if(buttons)confirmation=buttons}}},'../theme/theme':{radii:{},spacing:{},typography:{}},'../theme/ThemeContext':{useGameTheme:()=>({})},'../theme/guild-customization-assets':{guildBannerSourceByKey:new Map(),guildBorderSourceByKey:new Map()},'../online/guild-token-shop':{loadOnlineGuildTokenShop:async()=>({constructionTemplates:[],construction:[]})},'../online/social':{myGuild:async()=>({role,guild_id:'mine'}),guildDetails:async()=>guild,guildAppearanceEntitlements:async()=>({guildLevel:10,bannerGalleryTier:tier,pveAchievementIds:[]}),updateGuildAppearance:async input=>{saves.push(input);return {background_id:input.backgroundId,banner_id:input.bannerId,border_id:input.borderId,name_color_id:input.nameColorId,tag_color_id:input.tagColorId,nameplate_id:input.nameplateId,motto:input.motto}},updateOnlineGuildTag:async tag=>{tagSaves.push(tag);return {tag}}}};
+ for(const name of ['Panel','GameButton','GameTextInput','LoadingState','GuildIdentitySummary','GuildBackgroundPicker'])dependencies['./'+name]={[name]:mock(name)};
+ dependencies['./SocialIdentity']={GuildCrest:mock('GuildCrest')};dependencies['./GameUiV2']={SectionHeadingV2:mock('SectionHeadingV2')};
+ const Component=moduleFrom('components/OnlineGuildCustomizationPanel.tsx',dependencies).OnlineGuildCustomizationPanel;
+ const props={onDirtyChange:value=>{dirty=value},onAppearanceSaved:()=>refreshes++};
+ return {Component,props,get dirty(){return dirty},saves,tagSaves,get refreshes(){return refreshes},get confirmation(){return confirmation}};
+}
+async function checkAppearance(){
+ for(const [role,tier,hasNameplate] of [['leader',3,true],['member',4,true],['officer',4,false],['leader',4,true]]){
+  const fixture=appearancePanel(role,tier,hasNameplate);let renderer;
+  await act(async()=>{renderer=create(React.createElement(fixture.Component,fixture.props))});
+  const press=label=>renderer.root.findAllByType('Pressable').find(row=>row.props.accessibilityLabel===label);
+  await act(async()=>press('Nameplate').props.onPress());
+  assert.equal(press('Royal Sapphire').props.disabled,role==='member'||tier<4||!hasNameplate,'nameplate uses server entitlement and role, including older response fail-closed');
+  if(role==='leader'&&tier===4&&hasNameplate){
+   await act(async()=>press('Royal Sapphire').props.onPress());
+   assert.equal(renderer.root.findByType('GuildIdentitySummary').props.nameplateId,'sapphire_royal');
+   assert.equal(fixture.dirty,true);
+   await act(async()=>press('GUILD TAG').props.onPress());
+   await act(async()=>renderer.root.findByType('GameTextInput').props.onChangeText('NEW'));
+   const button=title=>renderer.root.findAllByType('GameButton').find(row=>row.props.title===title);
+   await act(async()=>button('Save Guild Appearance').props.onPress());
+   assert.equal(fixture.saves[0].nameplateId,'sapphire_royal');
+   assert.equal(fixture.tagSaves.length,0,'appearance save never commits a pending tag');
+   assert.equal(fixture.dirty,true,'pending tag survives confirmed appearance save');
+   assert.equal(fixture.refreshes,1);
+   await act(async()=>button('Change tag').props.onPress());
+   await act(async()=>fixture.confirmation[1].onPress());
+   assert.equal(fixture.tagSaves[0],'NEW');
+   assert.equal(fixture.refreshes,2);
+   assert.equal(fixture.dirty,false);
+  }
+  await act(async()=>renderer.unmount());
+ }
+}
+
 (async()=>{
+ await checkAppearance();
  for(const role of ['member','officer','leader',null]){
   let renderer,chatOpened=0,recruitmentOpened=0;await act(async()=>{renderer=create(React.createElement(screen(role),{online:true,state:{account:{},settings:{reduceMotion:false}},onChange:()=>{},onOpenChat:()=>chatOpened++,onRecruitment:()=>recruitmentOpened++,onlineManagement:React.createElement('Management'),onlineCustomize:React.createElement('Appearance'),onlineHall:React.createElement('Hall')}))});
   assert.equal(renderer.root.findAllByType('GuildDiscoveryFlow').length,role?0:1,'joined players cannot enter guild discovery');

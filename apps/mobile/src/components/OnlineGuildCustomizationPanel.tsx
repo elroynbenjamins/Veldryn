@@ -77,7 +77,7 @@ export function OnlineGuildCustomizationPanel({onDirtyChange,onAppearanceSaved}:
 
   </AppearanceEditor>
   <AppearanceEditor title={guildNavigationText(language,"Nameplate")} detail={selectedNameplate?guildNavigationText(language,selectedNameplate.id==='classic'?'No Nameplate':'Royal Sapphire'):undefined} expanded={editor==='nameplate'} onToggle={()=>toggleEditor('nameplate')} C={C}>
-  {GUILD_NAMEPLATES.map(entry=>{const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements),selected=entry.id===nameplateId;return <Pressable key={entry.id} accessibilityRole="button" accessibilityState={{selected,disabled:!editable||busy||!unlocked||guild.nameplate_id===undefined}} disabled={!editable||busy||!unlocked||guild.nameplate_id===undefined} onPress={()=>setNameplateId(entry.id)} style={[s.option,s.nameplateOption,selected&&s.selected,!unlocked&&s.locked]}><Text style={[s.optionText,{color:entry.accent}]}>{guildNavigationText(language,entry.id==='classic'?'No Nameplate':'Royal Sapphire')}</Text><Text style={s.help}>{entry.id==='classic'?contentText(language,guildCosmeticUnlockLabel(entry.unlock)):guildNavigationText(language,'Banner Gallery Tier 4')}</Text></Pressable>})}
+  {GUILD_NAMEPLATES.map(entry=>{const unlocked=isGuildCosmeticUnlocked(entry.unlock,entitlements),selected=entry.id===nameplateId;return <Pressable key={entry.id} accessibilityRole="button" accessibilityLabel={guildNavigationText(language,entry.id==='classic'?'No Nameplate':'Royal Sapphire')} accessibilityState={{selected,disabled:!editable||busy||!unlocked||guild.nameplate_id===undefined}} disabled={!editable||busy||!unlocked||guild.nameplate_id===undefined} onPress={()=>setNameplateId(entry.id)} style={[s.option,s.nameplateOption,selected&&s.selected,!unlocked&&s.locked]}><Text style={[s.optionText,{color:entry.accent}]}>{guildNavigationText(language,entry.id==='classic'?'No Nameplate':'Royal Sapphire')}</Text><Text style={s.help}>{entry.id==='classic'?contentText(language,guildCosmeticUnlockLabel(entry.unlock)):guildNavigationText(language,'Banner Gallery Tier 4')}</Text></Pressable>})}
   </AppearanceEditor>
   <AppearanceEditor title={st("Guild name color")+" / "+st("Tag color")} detail={colorLocked?st("Colors locked"):undefined} expanded={editor==='colors'} onToggle={()=>toggleEditor('colors')} C={C}>
   <Text style={s.section}>{st("Tag color")}</Text>
@@ -105,7 +105,7 @@ export function OnlineGuildCustomizationPanel({onDirtyChange,onAppearanceSaved}:
 /** One focused editor at a time; the draft identity stays visible above it. */
 function AppearanceEditor({title,detail,expanded,onToggle,C,children}:{title:string;detail?:string;expanded:boolean;onToggle:()=>void;C:ThemeColors;children:ReactNode}){
  const s=useMemo(()=>makeStyles(C),[C]);
- return <View style={s.editor}><Pressable accessibilityRole="button" accessibilityState={{expanded}} onPress={onToggle} style={s.editorRow}>
+ return <View style={s.editor}><Pressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{expanded}} onPress={onToggle} style={s.editorRow}>
   <View style={s.flex}><Text style={s.editorTitle}>{title}</Text>{detail?<Text style={s.help}>{detail}</Text>:null}</View>
   <Text accessible={false} style={s.editorChevron}>{expanded?'▴':'›'}</Text>
  </Pressable>{expanded?<View style={s.editorBody}>{children}</View>:null}</View>;

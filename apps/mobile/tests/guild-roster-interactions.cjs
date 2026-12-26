@@ -11,14 +11,15 @@ function load(role){
  const sandbox={exports:{},Error,require:name=>dependencies[name]??{}};vm.runInNewContext(code,sandbox);return sandbox.exports.OnlineGuildManagement;
 }
 (async()=>{
- for(const role of ['leader','member']){
-  let renderer;await act(async()=>{renderer=create(React.createElement(load(role)))});
+ for(const role of ['leader','officer','member']){
+  let renderer,pending=null;const receivePending=count=>{pending=count};await act(async()=>{renderer=create(React.createElement(load(role),{onPendingRequestsChange:receivePending}))});
+  assert.equal(pending,role==='member'?null:1,'pending count comes only from authorized loaded applications');
   const buttons=()=>renderer.root.findAllByType('GameButton');
   assert.ok(!buttons().some(button=>/Leave Guild|Disband Guild/.test(button.props.title)),'destructive controls are absent from member browsing');
   assert.equal(renderer.root.findAllByType('CompactPlayerIdentity').length,2);
   assert.equal(renderer.root.findAllByType('GuildMemberActivityLabel').length,2,'each Guild member receives an activity label');
   assert.equal(renderer.root.findAllByType('GuildMemberActivityLabel')[0].props.lastActiveAt,'2026-11-12T14:00:00Z','the roster forwards server activity, not the join date');
-  if(role==='leader'){
+  if(role==='leader'||role==='officer'){
    const sortButton=buttons().find(button=>button.props.title==='Inactive first');
    assert.ok(sortButton,'Guild leadership can sort by inactivity');
    await act(async()=>sortButton.props.onPress());
@@ -36,11 +37,11 @@ function load(role){
   await act(async()=>renderer.root.findByType('GameTextInput').props.onChangeText('missing'));
   assert.ok(buttons().some(button=>button.props.title==='Clear search'));
   await act(async()=>renderer.root.findByType('TabsV2').props.onChange('Requests'));
-  assert.equal(renderer.root.findAllByType('SocialInvitationCard').length,role==='leader'?1:0,'ordinary members never see application review actions');
+  assert.equal(renderer.root.findAllByType('SocialInvitationCard').length,role==='member'?0:1,'ordinary members never see application review actions');
   await act(async()=>renderer.root.findByType('TabsV2').props.onChange('Safety'));
   assert.ok(buttons().some(button=>button.props.title===(role==='leader'?'Disband Guild':'Leave Guild')),'membership view preserves the correct permissioned departure action');
   assert.equal(renderer.root.findAllByType('CompactPlayerIdentity').length,0);
-  await act(async()=>renderer.unmount());
+  await act(async()=>renderer.unmount());assert.equal(pending,null,'unmounted scope does not retain prior request count');
   await act(async()=>{renderer=create(React.createElement(load(role),{initialView:'Safety'}))});
   assert.ok(buttons().some(button=>button.props.title===(role==='leader'?'Disband Guild':'Leave Guild')),'management deep link opens membership controls directly');
   await act(async()=>renderer.unmount());

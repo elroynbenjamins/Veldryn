@@ -41,6 +41,7 @@ export const guildGuideTitles:Readonly<Record<string,readonly string[]>>={
 };
 export function guildGuideSectionTitle(language:Language,section:string,fallback:string):string{
  if(section==='Home')return guildNavigationText(language,'Hub');
+ if(section==='Hall')return guildNavigationText(language,'Progression');
  if(section==='PvE')return guildNavigationText(language,'Raid');
  if(isPackLanguage(language))return packText(language,fallback);
  const index=languages.indexOf(language as typeof languages[number]);

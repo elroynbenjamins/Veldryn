@@ -68,7 +68,7 @@
 .stat-bar-hp{--meter-fill:linear-gradient(90deg,#8b2020,#e5484d 60%,#ff6b6b);--meter-solid:#e5484d}
 .stat-bar-atk{--meter-fill:linear-gradient(90deg,#8b4420,#f76820 60%,#ff9955);--meter-solid:#f76820}
 .stat-bar-def{--meter-fill:linear-gradient(90deg,#20508b,#70bdfa 60%,#9dd4ff);--meter-solid:#70bdfa}
-.stat-value{width:3ch;flex:0 0 3ch;text-align:right;font-size:.875rem;font-weight:700;color:#e8e3d8;font-variant-numeric:tabular-nums}
+.stat-value{width:5ch;flex:0 0 5ch;text-align:right;font-size:.875rem;font-weight:700;color:#e8e3d8;font-variant-numeric:tabular-nums}
 
 /* ── Combat style ── */
 .combat-style p{font-size:13.5px;color:#d4d7da;line-height:1.65;margin:0 0 8px}

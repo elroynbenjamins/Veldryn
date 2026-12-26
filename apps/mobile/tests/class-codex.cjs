@@ -117,11 +117,52 @@ for(const builds of Object.values(advice))for(const build of builds){
 }
 for(const {id} of CLASSES)for(const item of [...guide.codexEquipment(id).weapons,...guide.codexEquipment(id).offhands])assert(plain(page).includes(item.name),item.name+' on the website');
 // Its numbers, skills and specializations are the game's too.
-const guideOf=Object.fromEntries(page.split('<article class="class-card" id="').slice(1).map(part=>[part.slice(0,part.indexOf('"')).toUpperCase().replace('-','_'),plain(part.split('</article>')[0]).replace(/&amp;/g,'&').replace(/&lt;/g,'<')]));
+const guideCards=Object.fromEntries(page.split('<article class="class-card" id="').slice(1).map(part=>[part.slice(0,part.indexOf('"')).toUpperCase().replace('-','_'),part.split('</article>')[0]]));
+const guideOf=Object.fromEntries(Object.entries(guideCards).map(([id,card])=>[id,plain(card).replace(/&amp;/g,'&').replace(/&lt;/g,'<')]));
+// Production CSP rejects inline styles. The website must keep its bars, class
+// accents and role layout functional without relaxing this security boundary.
+const headers=fs.readFileSync(path.join(repo,'website/_headers'),'utf8'),css=fs.readFileSync(path.join(repo,'website/guides/classes.css'),'utf8');
+assert(headers.includes("style-src 'self';")&&headers.includes("script-src 'none';"),'website keeps its restrictive CSP');
+assert(!/\bstyle\s*=|<style\b|<script\b/i.test(page),'guide does not rely on CSP-blocked styles or scripts');
+assert(css.includes('.stat-meter::-webkit-meter-optimum-value')&&css.includes('.stat-meter::-moz-meter-bar'),'native meter fill styled in the external stylesheet');
+const guideStatLabels=[['HP','hp'],['Attack','attack'],['Defense','defense']];
+const guideMaxima=Object.fromEntries(guideStatLabels.map(([,stat])=>[stat,Math.max(...CLASSES.map(row=>displayStat(row[stat])))]));
+const roleGroups=[...page.matchAll(/<div class="class-nav-group class-nav-(tanks|damage|support)" role="group" aria-labelledby="([^"]+)">([\s\S]*?)<\/div>/g)];
+assert.deepEqual(roleGroups.map(m=>m[1]),['tanks','damage','support'],'three role headings with their own class tiles');
+for(const [group,role] of [['tanks','Tank'],['damage','Damage'],['support','Support']]){
+ const [, ,heading,body]=roleGroups.find(m=>m[1]===group);
+ assert(body.includes(`class="class-nav-role" id="${heading}"`),'role heading is associated with its group');
+ const picks=[...body.matchAll(/<a href="#([^"]+)" class="class-pick"><img[^>]*><span>([^<]+)<\/span><\/a>/g)];
+ assert.deepEqual(picks.map(m=>m[2]),CLASSES.filter(row=>row.role===role).map(row=>row.name),'role picker order from the catalogue');
+ for(const [,id] of picks){
+  assert(guideCards[id.toUpperCase().replace('-','_')],id+' links to an existing class');
+  assert(css.includes(`:is(#${id},.class-pick[href="#${id}"]){--accent:`),id+' accent is available under CSP');
+ }
+}
+assert(css.includes('.class-nav-role{grid-column:1/-1;')&&css.includes('@media(max-width:22em){.class-nav-damage{--columns:2}}'),'role headings occupy full rows; narrow damage uses a balanced two-column grid');
+assert.equal((page.match(/<meter\b/g)||[]).length,CLASSES.length*guideStatLabels.length,'one meter for each of the 27 class stats');
 for(const row of CLASSES){
  const text=guideOf[row.id],says=words=>assert(text.includes(words),`website ${row.id}: ${words}`),preview=skillsV2PreviewFor(row.id);
- says(`Base Stats (from level ${EARLY_LEVEL_FULL_STRENGTH_LEVEL})`);
- for(const [label,stat] of [['HP','hp'],['Attack','attack'],['Defense','defense']])says(`${label} ${displayStat(row[stat])} `);
+ says('Class Base Stats');
+ says(`Class baseline before gear and bonuses, reached at level ${EARLY_LEVEL_FULL_STRENGTH_LEVEL}.`);
+ says('Full bars mark the highest value for each stat across the nine classes.');
+ const meters=[...guideCards[row.id].matchAll(/<span class="stat-label">([^<]+)<\/span><meter class="stat-meter stat-bar-[a-z]+" min="0" max="(\d+)" value="(\d+)" aria-label="([^"]+)">(\d+) of (\d+)<\/meter><span class="stat-value" aria-hidden="true">(\d+)<\/span>/g)];
+ assert.equal(meters.length,guideStatLabels.length,row.id+' accessible native meters');
+ guideStatLabels.forEach(([label,stat],i)=>{
+  const [,actualLabel,max,value,accessible,fallbackValue,fallbackMax,displayed]=meters[i],expected=displayStat(row[stat]),ceiling=guideMaxima[stat];
+  assert.equal(actualLabel,label);
+  assert.equal(Number(value),expected,row.id+' '+label+' matches Character screen units');
+  assert.equal(Number(max),ceiling,row.id+' '+label+' compares with common class maximum');
+  assert.equal(accessible,label+' compared with highest class baseline');
+  assert.equal(Number(fallbackValue),expected);assert.equal(Number(fallbackMax),ceiling);assert.equal(Number(displayed),expected);
+  assert.equal(Number(value)===Number(max),row[stat]===Math.max(...CLASSES.map(c=>c[stat])),row.id+' only a highest class statistic fills its bar');
+ });
+ if(row.role==='Support'){
+  const starter=preview.skills.slice(0,2).map(skill=>skill.name);
+  says(`Starter skills in 2.0.7: ${starter.join(' and ')} (level ${SKILL_UNLOCK_LEVELS_V2[0]}).`);
+  assert.equal(SKILL_UNLOCK_LEVELS_V2[0],SKILL_UNLOCK_LEVELS_V2[1]);
+  says(`${preview.skills[2].name} unlocks at level ${SKILL_UNLOCK_LEVELS_V2[2]}`);
+ }
  for(const skill of preview.skills)says(`${skill.name} ${skill.description}`);
  for(const spec of preview.specializations){says(`${spec.name} ${spec.theme}`);const [name,detail]=spec.capstoneDescription.split(' — ');says(`${name}: ${detail[0].toUpperCase()}${detail.slice(1)}`);}
  says(classCombatStyle(row.id).name+' —');

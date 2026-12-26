@@ -1,3 +1,5 @@
+import {CLASS_COMPANION_ROLE} from './companion-roles';
+import type {VeldrynClassId} from './combat-companion-types';
 import {worldBossPresentationFor,worldBossReplayActorDisplayName} from './world-boss-presentation';
 
 /**
@@ -29,11 +31,22 @@ export interface WorldBossReplayEventInput{
  round:number;type:string;abilityId:string;actorId?:string;targetId?:string;
  amount?:number;absorbed?:number;detail?:string;
 }
-export interface WorldBossReplayPartyMember{characterId:string;name:string;classId:string;}
+export interface WorldBossReplayPartyMember{characterId:string;name:string;classId:string;tonicItemId?:string|null;companionId?:string|null;}
+export function worldBossReplayRole(member:WorldBossReplayPartyMember){
+ return CLASS_COMPANION_ROLE[member.classId as VeldrynClassId];
+}
+/** Presentation only: never reorder the server roster or alter replay identities. */
+export function worldBossReplayFormation<T extends WorldBossReplayPartyMember>(party:readonly T[]):readonly (readonly T[])[]{
+ const tanks=party.filter(m=>worldBossReplayRole(m)==='tank');
+ const rear=party.filter(m=>worldBossReplayRole(m)!=='tank');
+ return tanks.length&&rear.length?[tanks,rear]:[party];
+}
 /** Per-character server ledger (V25 characterLedger); drives Party Honors. */
 export interface WorldBossReplayLedgerRow{
  characterId:string;bossHpDamage:number;effectiveHealing:number;shieldConsumed:number;
  tankProtection:number;cleansePrevented:number;interrupts:number;survived:boolean;
+ damageDone?:number;damageTaken?:number;shieldGranted?:number;
+ companionContribution?:{damage:number;healing:number;shieldGranted:number};
 }
 export type WorldBossHonor='vanguard'|'bulwark'|'lifebinder'|'spellbreaker'|'purifier';
 export interface WorldBossHonorAward{honor:WorldBossHonor;characterId:string;name:string;value:number;}
@@ -60,12 +73,12 @@ export type WorldBossReplayBeat=
  |{kind:'party_action';act:WorldBossReplayAct;action:'strike'|'miss'|'heal'|'shield'|'cleanse'|'interrupt'|'mitigate';
    /** party = a character's own action; war_camp / tonic = shared buffs, shown without an actor. */
    source:'party'|'war_camp'|'tonic';
-   actorName:string;targetName?:string;targetId?:string;abilityId:string;amount:number;crit:boolean;scale:WorldBossBeatScale}
+   actorName:string;actorId?:string;targetName?:string;targetId?:string;abilityId:string;amount:number;crit:boolean;scale:WorldBossBeatScale}
  |{kind:'boss_state';act:WorldBossReplayAct;state:'guard_break'|'guard_restored'|'exposed'|'status'|'special_cancelled';abilityId:string;targetName?:string;
    /** Party member hit by a damage tick (status_tick); used to move their HP bar. */
    targetId?:string;hpLoss?:number;amount:number;scale:WorldBossBeatScale}
  /** A role answering the boss: Tank intercepting a telegraphed special, a cleanse, an interrupt. */
- |{kind:'role_moment';act:WorldBossReplayAct;moment:'guarded'|'cleansed'|'interrupted';actorName:string;targetName?:string;
+ |{kind:'role_moment';act:WorldBossReplayAct;moment:'guarded'|'cleansed'|'interrupted';actorName:string;actorId?:string;targetName?:string;targetId?:string;
    abilityId:string;amount:number;scale:WorldBossBeatScale}
  |{kind:'down';act:WorldBossReplayAct;targetName:string;targetId:string}
  |{kind:'finale';survived:boolean;worldHpBefore:number;worldHpAfter:number;creditedHp:number;
@@ -103,7 +116,8 @@ export function worldBossReplayCues(input:WorldBossReplayInput):WorldBossReplayC
  const before=Math.min(nonNegative(input.world.hpBefore),nonNegative(maxHp));
  push({kind:'entrance',bossName:boss.name,motif:boss.motif,region:boss.region,phase:input.phase,
   worldHpFraction:maxHp>0?before/maxHp:0,partyNames:input.party.map(m=>m.name)});
- if(input.tonicItemId)push({kind:'tonic',itemId:input.tonicItemId},false,true);
+ const tonic=input.tonicItemId??input.party.find(m=>m.tonicItemId)?.tonicItemId;
+ if(tonic)push({kind:'tonic',itemId:tonic},false,true);
 
  let telegraphed:string|undefined,survived=true;
  for(let i=0;i<input.events.length;i++){
@@ -142,15 +156,15 @@ export function worldBossReplayCues(input:WorldBossReplayInput):WorldBossReplayC
   }
   // Role moments: real ledger-backed answers to the boss, shown bigger than ordinary actions.
   if(e.type==='mitigate'&&e.abilityId==='TANK_INTERCEPT'&&e.detail==='telegraphed_ward'){
-   push({kind:'role_moment',act,moment:'guarded',actorName:nameOf(e.actorId),targetName:nameOf(e.targetId),
+   push({kind:'role_moment',act,moment:'guarded',actorName:nameOf(e.actorId),actorId:e.actorId,targetName:nameOf(e.targetId),targetId:e.targetId,
     abilityId:e.abilityId,amount:nonNegative(e.amount),scale:'arena'},true,true);continue;
   }
   if(e.type==='cleanse'&&!isBoss(e.actorId)){
-   push({kind:'role_moment',act,moment:'cleansed',actorName:nameOf(e.actorId),targetName:nameOf(e.targetId),
+   push({kind:'role_moment',act,moment:'cleansed',actorName:nameOf(e.actorId),actorId:e.actorId,targetName:nameOf(e.targetId),targetId:e.targetId,
     abilityId:e.abilityId,amount:0,scale:'party'},false,true);continue;
   }
   if(e.type==='interrupt'&&!isBoss(e.actorId)){
-   push({kind:'role_moment',act,moment:'interrupted',actorName:nameOf(e.actorId),
+   push({kind:'role_moment',act,moment:'interrupted',actorName:nameOf(e.actorId),actorId:e.actorId,targetId:e.targetId,
     abilityId:e.detail??e.abilityId,amount:0,scale:'arena'},true,true);continue;
   }
   if(e.type==='interrupt'&&isBoss(e.actorId)){
@@ -164,7 +178,7 @@ export function worldBossReplayCues(input:WorldBossReplayInput):WorldBossReplayC
    const prev=cues[cues.length-1]?.beat;
    const flurry=strikeLike&&flurryRound===e.round&&prev?.kind==='party_action'&&(prev.action==='strike'||prev.action==='miss');
    flurryRound=strikeLike?e.round:-1;
-   push({kind:'party_action',act,action:action as 'strike',source,actorName:source==='party'?nameOf(e.actorId):'',
+   push({kind:'party_action',act,action:action as 'strike',source,actorName:source==='party'?nameOf(e.actorId):'',actorId:source==='party'?e.actorId:undefined,
     targetName:e.targetId?nameOf(e.targetId):undefined,targetId:e.targetId,abilityId:e.abilityId,amount:nonNegative(e.amount),
     crit:e.detail==='crit',scale:action==='interrupt'?'arena':'personal'},false,e.detail==='crit',flurry?FLURRY_HOLD:HOLD.party_action);
   }
@@ -180,6 +194,57 @@ export function worldBossReplayCues(input:WorldBossReplayInput):WorldBossReplayC
   thresholdsCrossed.length>0,thresholdsCrossed.length>0);
  push({kind:'results',honors:worldBossPartyHonors(input.party,input.ledger??[])});
  return cues;
+}
+
+export type WorldBossReplayImpactKind='damage'|'critical'|'heal'|'shield'|'interrupt'|'phase'|'cast'|'down';
+/** Identity-based dispatch: formation and reordered input do not change who casts or is hit. */
+export function worldBossReplayVisuals(beat:WorldBossReplayBeat):{casterId?:string;boss?:WorldBossReplayImpactKind;targets:ReadonlyMap<string,WorldBossReplayImpactKind>}{
+ const targets=new Map<string,WorldBossReplayImpactKind>();
+ let casterId:string|undefined,boss:WorldBossReplayImpactKind|undefined;
+ const target=(id:string|undefined,kind:WorldBossReplayImpactKind)=>{if(id&&!worldBossReplayActorDisplayName(id))targets.set(id,kind);};
+ if(beat.kind==='boss_attack')for(const hit of beat.hits)target(hit.targetId,hit.amount===0&&hit.absorbed>0?'shield':beat.special?'critical':'damage');
+ if(beat.kind==='party_action'){
+  casterId=beat.actorId;
+  if(beat.action==='strike'){if(beat.targetId&&worldBossReplayActorDisplayName(beat.targetId))boss=beat.crit?'critical':'damage';else target(beat.targetId,beat.crit?'critical':'damage');}
+  else if(beat.action==='heal')target(beat.targetId,'heal');
+  else if(beat.action==='shield'||beat.action==='mitigate')target(beat.targetId,'shield');
+ }
+ if(beat.kind==='role_moment'){
+  casterId=beat.actorId;
+  if(beat.moment==='interrupted')boss='interrupt';else target(beat.targetId,beat.moment==='guarded'?'shield':'heal');
+ }
+ if(beat.kind==='boss_state'){
+  if(beat.state==='guard_break'||beat.state==='exposed')boss='phase';
+  if(beat.state==='status'&&beat.hpLoss)target(beat.targetId,'damage');
+ }
+ if(beat.kind==='down')target(beat.targetId,'down');
+ return {casterId,boss,targets};
+}
+export interface WorldBossReplayStats{damage?:number;damageTaken?:number;healing?:number;shieldGranted?:number;shieldAbsorbed?:number}
+/** Mid-replay values are sums of observed logged beats; final new metadata is exact engine totals.
+ * Old receipts lack some fields. Undefined stays unavailable; never substitute ambiguous historical tankProtection. */
+export function worldBossReplayStats(input:WorldBossReplayInput,cues:readonly WorldBossReplayCue[],index:number):ReadonlyMap<string,WorldBossReplayStats>{
+ const rows=new Map(input.party.map(m=>[m.characterId,{} as WorldBossReplayStats]));
+ const add=(id:string|undefined,key:keyof WorldBossReplayStats,value:number)=>{const row=id?rows.get(id):undefined;if(row)row[key]=(row[key]??0)+nonNegative(value);};
+ for(let i=0;i<=index&&i<cues.length;i++){
+  const beat=cues[i].beat;
+  if(beat.kind==='boss_attack')for(const hit of beat.hits)add(hit.targetId,'damageTaken',hit.amount);
+  if(beat.kind==='boss_state'&&beat.hpLoss)add(beat.targetId,'damageTaken',beat.hpLoss);
+  if(beat.kind==='party_action'){
+   if(beat.action==='strike')add(beat.actorId,'damage',beat.amount);
+   if(beat.action==='heal')add(beat.actorId,'healing',beat.amount);
+   if(beat.action==='shield')add(beat.actorId,'shieldGranted',beat.amount);
+  }
+  if(beat.kind==='results')for(const ledger of input.ledger??[]){
+   const row=rows.get(ledger.characterId);if(!row)continue;
+   row.damage=ledger.damageDone??ledger.bossHpDamage;
+   row.healing=ledger.effectiveHealing;
+   if(ledger.damageTaken!==undefined)row.damageTaken=ledger.damageTaken;
+   if(ledger.shieldGranted!==undefined)row.shieldGranted=ledger.shieldGranted;
+   row.shieldAbsorbed=ledger.shieldConsumed;
+  }
+ }
+ return rows;
 }
 
 const HONOR_METRIC:Record<WorldBossHonor,(row:WorldBossReplayLedgerRow)=>number>={

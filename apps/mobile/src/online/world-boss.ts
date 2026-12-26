@@ -7,7 +7,7 @@
 import {versionedFetch as fetch} from './versioned-fetch';
 import {supabase,edgeFunctionRegionHeaders} from './supabase';
 import type {WorldBossLiveBoard,WorldBossLiveChestReceipt,WorldBossLiveView,WorldBossLiveReceipt,WorldBossLiveReplay,
- WorldBossLiveShopReceipt,WorldBossLiveTrack} from '../core/world-boss-live';
+ WorldBossLiveShopReceipt,WorldBossLiveTrack,WorldBossPersonalSetup} from '../core/world-boss-live';
 declare const process:{env:Record<string,string|undefined>};
 const url=process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key=process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -39,8 +39,8 @@ export const worldBossOverview=(partyIds?:readonly string[]|null)=>command<World
 type Refreshed={view:WorldBossLiveView|null};
 const party=(partyIds?:readonly string[]|null)=>partyIds?{partyIds:[...partyIds]}:{};
 /** The whole account attacks. `requestId` must be reused when retrying the same tap. The recorded fight comes with the answer. */
-export const worldBossAttack=(eventId:string,requestId:string,tonicItemId:string|null,partyIds?:readonly string[]|null)=>
- command<{receipt:WorldBossLiveReceipt;repeated:boolean;replay:WorldBossLiveReplay|null}&Refreshed>({action:'attack',eventId,requestId,...(tonicItemId?{tonicItemId}:{}),...party(partyIds)});
+export const worldBossAttack=(eventId:string,requestId:string,tonicItemId:string|null,partyIds?:readonly string[]|null,personalSetup?:WorldBossPersonalSetup)=>
+ command<{receipt:WorldBossLiveReceipt;repeated:boolean;replay:WorldBossLiveReplay|null}&Refreshed>({action:'attack',eventId,requestId,...(tonicItemId?{tonicItemId}:{}),...party(partyIds),...(personalSetup?{personalSetup}:{})});
 export const worldBossReplay=(eventId:string,ordinal:number)=>command<WorldBossLiveReplay|null>({action:'replay',eventId,ordinal});
 export const worldBossDonate=(eventId:string,requestId:string,track:WorldBossLiveTrack,partyIds?:readonly string[]|null)=>
  command<{campLevels:Record<WorldBossLiveTrack,0|1|2>;donations:number}&Refreshed>({action:'donate',eventId,requestId,track,...party(partyIds)});

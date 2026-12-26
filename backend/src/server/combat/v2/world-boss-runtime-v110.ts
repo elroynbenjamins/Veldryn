@@ -14,9 +14,9 @@
 import {openWorldBossChestV108,worldBossDamageChestRollV108} from './world-boss-chest-opening-v108';
 import {isWorldBossTonicV112,worldBossCombatPortsV112,type WorldBossRosterSourceV112} from './world-boss-fight-v112';
 import {attackWorldBossV109,buyWorldSigilItemV109,donateWorldBossSuppliesV109,openWorldBossChestV109,worldBossEarlierEventV109,worldBossOverviewV109,
- worldBossRankingsV109,worldBossReplayV109,type WorldBossEarlierEventV109,type WorldBossOverviewV109,type WorldBossCampTrackV109,type WorldBossPortsV109} from './world-boss-service-v109';
+ worldBossRankingsV109,worldBossReplayV109,type WorldBossEarlierEventV109,type WorldBossOverviewV109,type WorldBossCampTrackV109,type WorldBossPortsV109,type WorldBossPersonalSetupV113} from './world-boss-service-v109';
 import {createWorldBossStorePgV110,type WorldBossDeliveryPortV112,type WorldBossEnterPortV112,type WorldBossPartyStoreV112,type WorldBossPgV110,
- type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossTonicPortV112} from './world-boss-store-pg-v110';
+ type WorldBossStorePgV110,type WorldBossSuppliesPortV110,type WorldBossTonicPortV112,type WorldBossPersonalPortV113} from './world-boss-store-pg-v110';
 
 export interface WorldBossRuntimeConfigV110{
  /** The release switch. Anything but `true` refuses to build the runtime. */
@@ -35,6 +35,7 @@ export interface WorldBossRuntimeConfigV110{
  readonly preparation?:(accountId:string,eventId:string,wanted?:unknown)=>Promise<unknown>;
  readonly supplies?:WorldBossSuppliesPortV110;
  readonly spendTonic?:WorldBossTonicPortV112;
+ readonly reservePersonal?:WorldBossPersonalPortV113;
  /** Asked at the start of every transaction, see `WorldBossEnterPortV112`. */
  readonly enter?:WorldBossEnterPortV112;
  /** Puts chest loot and shop purchases into the account save. Without it rewards stay queued. */
@@ -67,12 +68,27 @@ const serverSeed=():string=>{
 };
 const text=(v:unknown)=>typeof v==='string'?v:'';
 
+function personalSetupV113(value:unknown):WorldBossPersonalSetupV113|undefined{
+ if(value===undefined)return undefined;
+ if(!value||typeof value!=='object'||Array.isArray(value))return fail('invalid_personal_setup');
+ const raw=value as Record<string,unknown>,fighters=raw.fighters;
+ if(raw.schema!=='wb_personal_v113'||Object.keys(raw).length!==2||!Array.isArray(fighters)||fighters.length<2||fighters.length>3)return fail('invalid_personal_setup');
+ const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/.test(v);
+ const parsed=fighters.map(row=>{
+  if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==4||!id(row.characterId)||!id(row.companionId)||
+   (row.loadoutId!==null&&!id(row.loadoutId))||(row.tonicItemId!==null&&!isWorldBossTonicV112(row.tonicItemId)))return fail('invalid_personal_setup');
+  return {characterId:row.characterId,companionId:row.companionId,loadoutId:row.loadoutId as string|null,tonicItemId:row.tonicItemId as string|null};
+ });
+ if(new Set(parsed.map(f=>f.characterId)).size!==parsed.length||new Set(parsed.map(f=>f.companionId)).size!==parsed.length)return fail('invalid_personal_setup');
+ return {schema:'wb_personal_v113',fighters:parsed};
+}
+
 export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):WorldBossRuntimeV110{
  if(!config||config.enabled!==true)fail('disabled');
  if(!(config.chestSecret instanceof Uint8Array)||config.chestSecret.length!==32)fail('invalid_chest_secret');
  if(typeof config.roster!=='function'||typeof config.characterIds!=='function')fail('roster_required');
  const secret=config.chestSecret,nowMs=config.nowMs??(()=>Date.now());
- const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,spendTonic:config.spendTonic,enter:config.enter});
+ const store=createWorldBossStorePgV110(config.pg,{supplies:config.supplies,spendTonic:config.spendTonic,reservePersonal:config.reservePersonal,enter:config.enter});
  const combat=worldBossCombatPortsV112(config.roster(store.rosters));
  const ports:WorldBossPortsV109={store,nowMs,seed:config.seed??serverSeed,freezeRoster:combat.freezeRoster,fight:combat.fight,
   chestRoll:worldBossDamageChestRollV108(secret),
@@ -120,8 +136,10 @@ export function createWorldBossRuntimeV110(config:WorldBossRuntimeConfigV110):Wo
     if(tonicItemId!==null&&!isWorldBossTonicV112(tonicItemId))fail('invalid_tonic');
     // The account's own characters fight. A request may name which of them (`partyIds`) when the account has more
     // than a party holds; the roster source checks every one against the save and falls back to the default party.
-    const characterIds=await config.characterIds(accountId,body.partyIds);
-    const settled=await attackWorldBossV109(ports,{...scope,requestId:text(body.requestId),characterIds:[...characterIds],tonicItemId:tonicItemId as string|null,
+    const personalSetup=personalSetupV113(body.personalSetup);
+    if(personalSetup&&tonicItemId!==null)fail('invalid_personal_setup');
+    const characterIds=personalSetup?personalSetup.fighters.map(f=>f.characterId):await config.characterIds(accountId,body.partyIds);
+    const settled=await attackWorldBossV109(ports,{...scope,requestId:text(body.requestId),characterIds:[...characterIds],tonicItemId:tonicItemId as string|null,...(personalSetup?{personalSetup}:{}),
      unlimitedAttempts:who.unlimitedAttempts});
     // The recorded fight and the new standing travel with the receipt, so one attack is one request.
     const next=await after(who,body.partyIds);

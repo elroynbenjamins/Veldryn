@@ -243,7 +243,8 @@ async function main(){
   assert.ok(five.events.some(e=>e.abilityId==='COMPANION_UNIT_002'&&e.actorId==='hero_2'));
   const companionBeats=five.events.filter(e=>e.type.startsWith('companion_'));
   assert.ok(companionBeats.length>0&&companionBeats.every(e=>/^companion_(strike|heal|shield)$/.test(e.type)&&/^COMPANION_UNIT_00[12]$/.test(e.abilityId)));
-  assert.ok(five.events.filter(e=>e.abilityId.startsWith('COMPANION_')).every(e=>e.actorId==='hero_'+e.abilityId.slice(-1)),'a companion acts for its own character only');
+  assert.ok(five.events.filter(e=>/^COMPANION_UNIT_/.test(e.abilityId)).every(e=>e.actorId==='hero_'+e.abilityId.slice(-1)),'a companion acts for its own character only');
+  assert.ok(five.events.filter(e=>e.abilityId==='COMPANION_REFLECT').every(e=>five.party.some(p=>p.characterId===e.actorId&&p.companionId)),'reflected damage stays attributed to the actual companion owner');
   // Without the Wayfinder in the party the same companion comes with the Stonecaller instead.
   assert.deepEqual(w.fighters(A,[A_heal,A_dps]).map(f=>f.companionId),['UNIT_002',null]);
   assert.deepEqual((await replayOf(ports,A,2)).party.map(p=>p.companionId),['UNIT_002',null,null]);

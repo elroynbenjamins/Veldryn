@@ -31,10 +31,14 @@ import {worldBossBonusText,worldBossGearName,worldBossShopName} from '../i18n/wo
 import {WORLD_BOSS_PRESENTATION} from '../core/world-boss-presentation';
 import {worldBossPreviewCampBonusesV108} from '../core/world-boss-season-preview-v108';
 import {newWorldBossRequestId,WORLD_BOSS_PARTY_DEBOUNCE_MS,WORLD_BOSS_PHASE_MARKS,worldBossAfterFailure,worldBossCompanionName,worldBossLiveBattleInput,worldBossLiveErrorKind,worldBossOrder,
- worldBossPartyChoice,worldBossPartyToggle,type WorldBossLiveBoard,type WorldBossLiveChestReceipt,type WorldBossLiveEarlier,type WorldBossLiveErrorKind,type WorldBossLiveOverview,
+ worldBossPartyChoice,worldBossPartyToggle,worldBossPersonalDraft,worldBossPersonalStock,worldBossPersonalReady,type WorldBossPersonalDraft,type WorldBossPersonalSelection,type WorldBossPersonalSetup,type WorldBossLiveBoard,type WorldBossLiveChestReceipt,type WorldBossLiveEarlier,type WorldBossLiveErrorKind,type WorldBossLiveOverview,
  type WorldBossLiveReceipt,type WorldBossLiveReplay,type WorldBossLiveTrack,type WorldBossLiveView} from '../core/world-boss-live';
 import {WorldBossRequestError,worldBossAttack,worldBossBuy,worldBossDonate,worldBossOpenChests,worldBossOverview,worldBossRankings,
  worldBossReplay} from '../online/world-boss';
+import {CLASS_ICON_ACCENT} from '../content/class-icon-colors';
+import {companionArtSource} from '../theme/companion-art';
+import {POTIONS} from '../content/alchemy';
+import {GameModalSurface,GameModalHeader} from '../components/GameModalSurface';
 import {classEmblemIconArtwork} from '../theme/class-emblem-assets';
 import {chatEmoteArtwork} from '../theme/chat-emote-assets';
 import {worldSigilShopEmoteId} from '../content/world-sigil-shop-collectibles-v1';
@@ -51,11 +55,11 @@ import {GEAR_RARITIES,rarityNameColor,type ItemRarity} from '../core/item-rarity
 import {WorldBossBattleStage,type WorldBossBattleInput} from '../components/WorldBossBattleStage';
 import {worldBossArt} from '../theme/world-boss-art';
 
-type Section='battle'|'chests'|'shop'|'rankings';
+type Section='battle'|'camp'|'chests'|'shop'|'rankings';
 type BoardId='damage'|'season';
 type ChestKind=WorldBossLiveOverview['chests'][number]['kind'];
 type Offer=WorldBossLiveOverview['shop']['featured'][number];
-const SECTIONS:readonly {id:Section;label:WorldBossEventKey}[]=[{id:'battle',label:'Battle'},{id:'chests',label:'Rewards'},{id:'shop',label:'Shop'},{id:'rankings',label:'Rankings'}];
+const SECTIONS:readonly {id:Section;label:WorldBossEventKey}[]=[{id:'battle',label:'Battle'},{id:'camp',label:'WAR CAMP'},{id:'chests',label:'Rewards'},{id:'rankings',label:'Rankings'},{id:'shop',label:'Shop'}];
 const PHASE={armored:'Armored',exposed:'Exposed',enraged:'Enraged'} as const;
 const CHEST={donations_goal:'War Camp Chest',three_attempts:'Warrior Chest',community_damage_goal:'Realm Victory Chest',personal_damage:'Damage Chest'} as const satisfies Record<ChestKind,WorldBossEventKey>;
 const CHEST_SOURCE={donations_goal:'Donated while two War Camp tracks reached Tier I',three_attempts:'Used all three attempts',
@@ -123,6 +127,9 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading');
  const [section,setSection]=useState<Section>('battle');
  const [tonic,setTonic]=useState<string|null>(null);
+ const [personalDraft,setPersonalDraft]=useState<WorldBossPersonalDraft>({});
+ const [picker,setPicker]=useState<{characterId:string;field:'loadoutId'|'companionId'|'tonicItemId'}|null>(null);
+ const [review,setReview]=useState(false);
  // Who fights, for an account with more characters than a party holds; null = the server's default party.
  const pick=useRef<string[]|null>(null);
  // The party as tapped, shown at once; it is sent after the last tap.
@@ -146,6 +153,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  const [boardTry,setBoardTry]=useState(0);
  // A command keeps its request ID until the server has answered it, so a lost reply is repeated: nobody attacks, buys or gives twice.
  const pendingIds=useRef<Record<string,string>>({});
+ const personalRetry=useRef<{requestId:string;setup:WorldBossPersonalSetup}|null>(null);
  // Set at once on press: two quick taps never start two commands.
  const working=useRef(false);
  // The attempt whose replay is on screen; closing it returns to that attempt's result.
@@ -163,7 +171,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
   if(!order.current.accept(ticket))return;
   if(next.eventId!==null){
    // A remembered choice that no longer fits the account (a deleted character, a smaller roster) is dropped.
-   if(pick.current&&!worldBossPartyChoice(pick.current,next.preparation?.roster)){pick.current=null;void AsyncStorage.removeItem(PARTY_KEY).catch(()=>{});}
+   if(pick.current&&!worldBossPartyChoice(pick.current,next.preparation?.personalRoster??next.preparation?.roster)){pick.current=null;void AsyncStorage.removeItem(PARTY_KEY).catch(()=>{});}
    setTonic(current=>current&&next.preparation?.tonics.some(row=>row.itemId===current)?current:null);
   }
   if(!draftTimer.current)setDraft(null);
@@ -259,15 +267,23 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
   play(ordinal,recorded[ordinal]??await api.replay(source.eventId,ordinal),source.attempts.find(a=>a.ordinal===ordinal),source.worldMaxHp);
  const attack=(source:WorldBossLiveOverview)=>run('attack',async()=>{
   // A reserved attempt keeps the party and tonic it was reserved with: the server finishes it from its own record.
-  const held=source.pendingRequestId,spent=held?null:tonic;
-  const settled=await once('attack','attack',requestId=>api.attack(source.eventId,requestId,spent,pick.current),held);
-  await settle(settled.view,spent!==null);
+  const held=source.pendingRequestId,personal=!held&&source.preparation?.personalSetupVersion==='wb_personal_v113'?worldBossPersonalDraft(source.preparation,personalDraft):undefined;
+  const spent=held||personal?null:tonic;
+  if(personal&&!pendingIds.current.attack&&!worldBossPersonalReady(personal,source.preparation?.personalTonics??[],source.preparation))return;
+  const settled=await once('attack','attack',requestId=>{
+   if(personal&&personalRetry.current?.requestId!==requestId)personalRetry.current={requestId,setup:personal};
+   const frozen=personalRetry.current?.requestId===requestId?personalRetry.current.setup:undefined;
+   return api.attack(source.eventId,requestId,spent,pick.current,held?undefined:frozen??personal);
+  },held);
+  personalRetry.current=null;
+  setReview(false);
+  await settle(settled.view,true);
   play(settled.receipt.ordinal,settled.replay,settled.receipt,source.worldMaxHp);
  });
  /** An attack left open in an event that is over: the server finishes it and it counts there. */
  const finishEarlier=(event:WorldBossLiveEarlier)=>run('earlier:'+event.eventId,async()=>{
   const settled=await once('earlier:'+event.eventId,'attack',requestId=>api.attack(event.eventId,requestId,null,pick.current),event.pendingRequestId);
-  await settle(settled.view,false);
+  await settle(settled.view,true);
   if(alive.current)setNotice(n(settled.receipt.creditedDamage)+' '+t('damage dealt to {boss}',{boss:contentText(language,WORLD_BOSS_PRESENTATION[event.bossId].name)}));
  });
  const donate=(source:WorldBossLiveOverview,track:WorldBossLiveTrack)=>run('donate:'+track,async()=>{
@@ -373,15 +389,21 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
  const party=prep?.party??[];
  // The chips follow the taps at once; the party cards follow when the server has answered.
  const chosenIds=draft??party.map(member=>member.characterId);
+ const partyRoster=prep?.personalRoster??prep?.roster;
+ const personal=prep?.personalSetupVersion==='wb_personal_v113',setup=worldBossPersonalDraft(prep,personalDraft);
+ const stock=worldBossPersonalStock(setup,prep?.personalTonics??[]);
+ const missingBuild=setup.fighters.some(f=>f.loadoutId!==null&&!prep?.personalLoadouts?.find(p=>p.characterId===f.characterId)?.loadouts.some(l=>l.id===f.loadoutId));
+ const selectedTonicCount=setup.fighters.filter(f=>f.tonicItemId!==null).length;
+ const setupReady=worldBossPersonalReady(setup,prep?.personalTonics??[],prep);
  const needsSecondCharacter=!!prep&&party.length<2;
  // An attempt the server is still holding can always be finished, also after the event ended.
- const pending=!!overview.pendingRequestId;
+ const pending=!!overview.pendingRequestId||!!pendingIds.current.attack;
  // A party member inside a live dungeon run keeps the party from attacking; the server refuses it too.
  const inDungeon=(overview.preparation?.party??[]).filter(member=>member.busy);
  const canAttack=pending||(overview.open&&overview.attemptsLeft>0&&party.length>=2&&inDungeon.length===0);
  const hoursLeft=Math.max(0,Math.ceil((overview.endsAtMs-Date.now())/3_600_000));
  const cacheId='WB64_'+CACHE_PREFIX[overview.bossId]+'_CACHE';
- const attackLabel=overview.pendingRequestId?t('Finish your attack'):t('Attack {boss}',{boss:contentText(language,boss.name)});
+ const attackLabel=pending?t('Finish your attack'):t('Attack {boss}',{boss:contentText(language,boss.name)});
  const unlimited=overview.unlimitedAttempts===true;
  const pips=unlimited?null:<View style={s.pips} accessible accessibilityLabel={t('Attempt {ordinal} of 3',{ordinal:Math.min(3,used+1)})}>
   {[0,1,2].map(i=><View key={i} style={[s.pip,i<used?s.pipUsed:s.pipLeft]}/>)}</View>;
@@ -442,6 +464,58 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
   </View>;
  }
 
+ const personalTonicEffect=(id:string|null)=>{
+  const effect=POTIONS.find(p=>p.id===id)?.effect;
+  if(!effect||effect.kind!=='preparation')return '';
+  return [effect.damageDealtFraction?'+ '+Math.round(effect.damageDealtFraction*100)+'% '+t('Damage'):'',effect.damageReductionFraction?'− '+Math.round(effect.damageReductionFraction*100)+'% '+live('Damage taken'):'',effect.abilityPowerFraction?'+ '+Math.round(effect.abilityPowerFraction*100)+'% '+live('Ability Power'):''].filter(Boolean).join(' · ');
+ };
+ const setPersonal=(characterId:string,field:'loadoutId'|'companionId'|'tonicItemId',value:string|null)=>{
+  setPersonalDraft(previous=>({...previous,[characterId]:{...previous[characterId],[field]:value}}));setPicker(null);
+ };
+ const personalCard=(fighter:WorldBossPersonalSelection,readOnly=false)=>{
+  const member=party.find(p=>p.characterId===fighter.characterId)!;
+  const accent=CLASS_ICON_ACCENT[member.classId as ClassId]??C.accent,emblem=classEmblemIconArtwork[member.classId as ClassId];
+  const options=prep?.personalLoadouts?.find(p=>p.characterId===fighter.characterId),loadout=fighter.loadoutId===null?live('Worn gear'):options?.loadouts.find(l=>l.id===fighter.loadoutId)?.name??live('Choose loadout');
+  const companion=prep?.personalCompanions?.find(p=>p.id===fighter.companionId),compArt=companionArtSource(fighter.companionId);
+  const tonicName=fighter.tonicItemId?itemName(fighter.tonicItemId,fighter.tonicItemId):t('No tonic');
+  const cell=(field:'loadoutId'|'companionId'|'tonicItemId',label:string,value:string,artwork?:ImageSourcePropType,detail?:string,tonicId?:string|null)=>
+   <Pressable disabled={readOnly||!!busy||pending} accessibilityRole="button" accessibilityLabel={label+': '+value+(detail?', '+detail:'')} onPress={()=>setPicker({characterId:fighter.characterId,field})} style={[s.personalCell,field==='tonicItemId'&&{width:'100%'}]}>
+    {artwork?<Image source={artwork} style={s.personalArt} resizeMode="contain"/>:tonicId?<ItemArtwork itemId={tonicId} size={36}/>:null}
+    <View style={s.flex}><Text style={s.small}>{label}</Text><Text style={s.value}>{value}</Text>{detail?<Text style={[s.small,{color:accent}]}>{detail}</Text>:null}</View>
+    {!readOnly?<Text style={s.value}>›</Text>:null}
+   </Pressable>;
+  return <View key={fighter.characterId} style={[s.panel,{borderLeftColor:accent,borderLeftWidth:3}]}>
+   <View style={s.row}>{emblem?<Image source={emblem} style={s.emblem}/>:null}<View style={s.flex}><Text style={[s.value,{color:accent}]}>{member.name} · {member.classId in SKILLS_V2_CLASS_NAMES?contentText(language,SKILLS_V2_CLASS_NAMES[member.classId as ClassId]):member.classId}</Text>
+    <Text style={s.small}>{t(ROLE[member.role])} · {t('Level {level}',{level:member.level})}</Text></View>{member.busy?<Text style={s.warn}>{t('In dungeon')}</Text>:null}</View>
+   <View style={s.personalRow}>{cell('loadoutId',live('Choose loadout'),loadout)}{cell('companionId',live('Choose companion'),contentText(language,worldBossCompanionName(fighter.companionId)??undefined)??t('No companion'),compArt,companion?.expedition||companion?.scouting?live('Mission continues'):undefined)}</View>
+   {cell('tonicItemId',live('Choose tonic'),tonicName,undefined,personalTonicEffect(fighter.tonicItemId),fighter.tonicItemId)}
+  </View>;
+ };
+ const personalStockPanel=()=> <View style={s.panel}><Text style={s.value}>{live('Tonics selected / owned')}</Text><Text style={s.small}>{live('From selected fighter bags and bank')}</Text>
+  <Text style={s.small}>{live('Selected bags first, then bank.')}</Text>
+  <View style={s.resources}>{stock.filter(t=>t.selected>0).map(row=><View key={row.itemId} style={s.resource}><ItemArtwork itemId={row.itemId} size={30}/><Text style={[s.value,row.selected>row.quantity&&{color:C.warning}]}>{row.selected}/{row.quantity}</Text></View>)}</View>
+  <Text style={s.small}>{live('Each tonic affects only its fighter.')}</Text>
+ </View>;
+ const pickModal=()=>{
+  if(!picker)return null;
+  const selected=setup.fighters.find(f=>f.characterId===picker.characterId),member=party.find(p=>p.characterId===picker.characterId);
+  if(!selected||!member)return null;
+  const field=picker.field,heading=field==='companionId'?live('Choose companion'):field==='loadoutId'?live('Choose loadout'):live('Choose tonic');
+  const choice=(value:string|null,label:string,detail?:string,disabled=false,artwork?:ImageSourcePropType,tonicId?:string)=>
+   <Pressable key={value??'none'} accessibilityRole="radio" accessibilityLabel={label+(detail?', '+detail:'')} accessibilityState={{checked:selected[field]===value,disabled}} disabled={disabled} onPress={()=>setPersonal(member.characterId,field,value)} style={[s.personalChoice,selected[field]===value&&s.choiceActive,disabled&&s.dim]}>
+    {artwork?<Image source={artwork} style={s.personalArt} resizeMode="contain"/>:tonicId?<ItemArtwork itemId={tonicId} size={36}/>:null}
+    <View style={s.flex}><Text style={s.value}>{label}</Text>{detail?<Text style={s.small}>{detail}</Text>:null}</View>
+   </Pressable>;
+  return <GameModalSurface visible onClose={()=>setPicker(null)} presentation="fullscreen" reduceMotion={reduceMotion}>
+   <GameModalHeader title={heading} eyebrow={member.name} titleColor={CLASS_ICON_ACCENT[member.classId as ClassId]} onClose={()=>setPicker(null)}/>
+   <ScrollView contentContainerStyle={s.pad} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
+    {field==='loadoutId'?<>{choice(null,live('Worn gear'))}{prep?.personalLoadouts?.find(p=>p.characterId===member.characterId)?.loadouts.map(row=>choice(row.id,row.name))}</>:field==='companionId'?(prep?.personalCompanions??[]).map(row=>{
+     const assigned=setup.fighters.some(f=>f.characterId!==member.characterId&&f.companionId===row.id);
+     return choice(row.id,contentText(language,worldBossCompanionName(row.id)??row.id)??row.id,assigned?live('Already assigned'):row.expedition||row.scouting?live('Mission continues'):undefined,assigned,companionArtSource(row.id));
+    }):<>{choice(null,t('No tonic'))}<Text style={s.small}>{live('From selected fighter bags and bank')}</Text>{worldBossPersonalStock(setup,prep?.personalTonics??[],member.characterId).map(row=>choice(row.itemId,itemName(row.itemId,row.name),personalTonicEffect(row.itemId)+' · '+row.selected+'/'+row.quantity+' '+live('Tonics selected / owned')+' · '+live('Bags {bags} · Bank {bank}',{bags:row.bagQuantity??0,bank:row.bankQuantity??0}),row.quantity<=row.selected,undefined,row.itemId))}</>}
+   </ScrollView>
+  </GameModalSurface>;
+ };
  // ── Battle ──────────────────────────────────────────────────────────────────
  const battle=()=>{
   const power=party.reduce((sum,member)=>sum+member.combatPower,0),alone=party.filter(member=>!member.companionId&&!member.companionAway);
@@ -451,8 +525,8 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
    {kind:'three_attempts',now:Math.min(3,used),of:3},{kind:'donations_goal',now:2-overview.donationsLeft,of:2},
    {kind:'community_damage_goal',now:has('community_damage_goal'),of:1},{kind:'personal_damage',now:has('personal_damage'),of:3}];
   return <>
-   <View style={s.row}><Text style={[s.sectionTitle,s.flex]}>{t('Your party')}</Text><Text style={s.small}>{t('Power {power}',{power:n(power)})}</Text></View>
-   <View style={[s.lineup,draft?s.updating:null]}>
+   <View style={s.row}><Text style={[s.sectionTitle,s.flex]}>{t('Your party')}</Text><Text style={s.small}>{personal?t('{count} heroes',{count:party.length}):t('Power {power}',{power:n(power)})}</Text></View>
+   {personal&&!pending?<>{setup.fighters.map(f=>personalCard(f))}<Text style={s.small}>{live('Activities and companion missions continue.')}</Text>{personalStockPanel()}{!setupReady?<Text style={s.warn}>{missingBuild?live('Something changed in the meantime. Check the screen and try again.'):setup.fighters.some(f=>!f.companionId)?live('Choose a different owned companion for every fighter.'):live('Not enough tonic stock.')}</Text>:null}</>:<View style={[s.lineup,draft?s.updating:null]}>
     {Array.from({length:PARTY_SLOTS},(_,i)=>{
      const member=party[i];
      if(!member)return null;
@@ -467,10 +541,10 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
       {member.busy?<View style={s.slotBusyPill}><Text style={s.slotBusy} numberOfLines={2}>{t('In dungeon')}</Text></View>:member.build?<Text style={s.slotBuild} numberOfLines={1}>{member.build}</Text>:null}
      </View>;
     })}
-   </View>
-   {prep?.roster&&!overview.pendingRequestId?<View style={s.pickRow} accessibilityRole="radiogroup" accessibilityLabel={t('Choose who fights')}>
+   </View>}
+   {partyRoster&&partyRoster.length>=3&&!pending?<View style={s.pickRow} accessibilityRole="radiogroup" accessibilityLabel={t('Choose who fights')}>
     <Text style={s.small}>{t('Choose who fights')}</Text>
-    <View style={s.pickChips}>{prep.roster.map(row=>{
+    <View style={s.pickChips}>{partyRoster.map(row=>{
      const on=chosenIds.includes(row.characterId),emblem=classEmblemIconArtwork[row.classId as ClassId];
      return <Pressable key={row.characterId} accessibilityRole="checkbox" accessibilityState={{checked:on,disabled:!!busy}} disabled={!!busy}
       accessibilityLabel={row.name+', '+t('Level {level}',{level:row.level})} onPress={()=>toggleMember(row.characterId)} style={[s.pickChip,on&&s.choiceActive]}>
@@ -478,11 +552,11 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
       <Text style={[s.pickName,!on&&s.pickOff]} numberOfLines={1}>{row.name}</Text><Text style={s.slotMeta}>{row.level}</Text>
      </Pressable>;})}</View>
    </View>:null}
-   {party.map(member=>member.companionAway?<Text key={'away:'+member.characterId} style={s.warn}>{live('{name} is on a trip and will not fight.',{name:contentText(language,worldBossCompanionName(member.companionAway)??undefined)||t('No companion')})}</Text>:null)}
-   {party.map(member=>member.buildProblem?<Text key={'build:'+member.characterId} style={s.warn}>{live(BUILD_PROBLEM[member.buildProblem],{name:member.name})}</Text>:null)}
-   {alone.length?<Text style={s.warn}>{t('{name} has no companion.',{name:alone.map(member=>member.name).join(', ')})}</Text>:null}
+   {!personal&&party.map(member=>member.companionAway?<Text key={'away:'+member.characterId} style={s.warn}>{live('{name} is on a trip and will not fight.',{name:contentText(language,worldBossCompanionName(member.companionAway)??undefined)||t('No companion')})}</Text>:null)}
+   {!personal&&party.map(member=>member.buildProblem?<Text key={'build:'+member.characterId} style={s.warn}>{live(BUILD_PROBLEM[member.buildProblem],{name:member.name})}</Text>:null)}
+   {!personal&&alone.length?<Text style={s.warn}>{t('{name} has no companion.',{name:alone.map(member=>member.name).join(', ')})}</Text>:null}
 
-   {canAttack&&!pending?<View style={s.panel}>
+   {!personal&&canAttack&&!pending?<View style={s.panel}>
     <View style={s.row}><Text style={[s.value,s.flex]} numberOfLines={1}>{chosen?itemName(chosen.itemId,chosen.name):t('No tonic')}</Text>
      <Text style={s.small}>{chosen?'× '+n(chosen.quantity):''}</Text></View>
     <View style={s.tonics} accessibilityRole="radiogroup">
@@ -508,6 +582,13 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
     })}
    </View>
 
+   <Pressable onPress={()=>setSection('camp')} accessibilityRole="button" style={s.panel}><View style={s.row}><Text style={[s.value,s.flex]}>{title(t('WAR CAMP').toLocaleLowerCase())}</Text><Text style={s.small}>{t('{left} left',{left:overview.donationsLeft})} ›</Text></View></Pressable>
+   {used?<View style={s.rowGap}>{overview.attempts.slice(-3).map(a=><View key={a.ordinal} style={s.flex}>
+    {button(t('Watch attempt {ordinal}',{ordinal:a.ordinal}),()=>void run('watch',()=>watch(a.ordinal,overview)),'secondary')}</View>)}</View>:null}
+  </>;
+ };
+
+ const warCamp=()=> <>
    <View style={s.panel}>
     <View style={s.row}><Text style={[s.sectionTitle,s.flex]}>{title(t('WAR CAMP').toLocaleLowerCase())}</Text>
      <View style={s.inline}><Text style={s.small}>{t('{left} left',{left:overview.donationsLeft})} · +5</Text><WorldSigilIcon size={14}/></View></View>
@@ -530,10 +611,7 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
      </View>;
     })}
    </View>
-   {used?<View style={s.rowGap}>{overview.attempts.slice(-3).map(a=><View key={a.ordinal} style={s.flex}>
-    {button(t('Watch attempt {ordinal}',{ordinal:a.ordinal}),()=>void run('watch',()=>watch(a.ordinal,overview)),'secondary')}</View>)}</View>:null}
-  </>;
- };
+ </>;
 
  // ── Rewards: the six chests of this event ───────────────────────────────────
  const chests=()=>{
@@ -549,7 +627,8 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
       accessibilityState={{disabled:!chest||chest.opened}} accessibilityLabel={t(CHEST[slot.kind])+'. '+(chest?t(chest.opened?'Opened':'Open chest'):t(CHEST_SOURCE[slot.kind]))}
       style={[s.chest,chest?(chest.opened?s.chestOpened:s.chestReady):s.chestLocked]}>
       {working?<ActivityIndicator color={C.accent}/>:<View style={chest&&!chest.opened?null:s.dim}><ItemArtwork itemId={cacheId} size={38}/></View>}
-      {chest?.opened?<Text style={s.chestMark}>✓</Text>:null}
+      <View style={s.flex}><Text style={s.value}>{t(CHEST[slot.kind])}</Text><Text style={s.small}>{t(CHEST_SOURCE[slot.kind])}</Text><Text style={[s.small,chest&&!chest.opened&&{color:C.accent}]}>{chest?t(chest.opened?'Opened':'Open chest'):live('Locked reward')}</Text></View>
+      {chest?.opened?<Text style={s.value}>✓</Text>:null}
      </Pressable>;
     })}
    </View>
@@ -708,20 +787,26 @@ export function WorldBossScreen({onClose,onHidden=onClose,onSaveChanged,reduceMo
     </View>
     <View style={s.tabs} accessibilityRole="tablist">
      {SECTIONS.map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:section===item.id}} onPress={()=>{setSection(item.id);setNotice(null);}}
-      style={[s.tab,section===item.id&&s.tabActive]}><Text style={[s.tabText,t(item.label).length>10?s.tabTextLonger:t(item.label).length>9&&s.tabTextLong,section===item.id&&s.tabTextActive]} numberOfLines={1}>{t(item.label)}</Text>
+      style={[s.tab,section===item.id&&s.tabActive]}><Text style={[s.tabText,t(item.label).length>10?s.tabTextLonger:t(item.label).length>9&&s.tabTextLong,section===item.id&&s.tabTextActive]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={.8}>{item.id==='camp'?title(t(item.label).toLocaleLowerCase(language)):t(item.label)}</Text>
       {item.id==='chests'&&toCollect?<Text style={[s.badge,s.tabBadge]}>{toCollect}</Text>:null}</Pressable>)}
     </View>
     {noticeLine}{waitingLine}
-    {section==='battle'?battle():section==='chests'?chests():section==='shop'?shop():rankings()}
+    {section==='battle'?battle():section==='camp'?warCamp():section==='chests'?chests():section==='shop'?shop():rankings()}
    </View>
   </ScrollView>
   {section==='battle'?<View style={s.footer}>
    <View style={s.row}><Text style={[s.small,s.flex]}>{!overview.open?t('The event has ended. Chests and the Sigil Shop stay open.'):needsSecondCharacter?t('World Bosses are fought by a party. Create a second character to take part.')
     :inDungeon.length&&overview.attemptsLeft>0&&!pending?t('{name} is in a dungeon. Finish it to attack.',{name:inDungeon.map(member=>member.name).join(', ')})
     :unlimited?live('Unlimited test attempts'):overview.attemptsLeft>0?t('Attempt {ordinal} of 3',{ordinal:Math.min(3,used+1)}):t('All three attempts are used.')}</Text>{needsSecondCharacter?null:pips}</View>
-   {canAttack?button(attackLabel,()=>void attack(overview),'cta',busy==='attack'):null}
+   {canAttack?button(personal&&!pending?live('Review attack'):attackLabel,personal&&!pending?(!setupReady||draft?undefined:()=>setReview(true)):()=>void attack(overview),'cta',busy==='attack'):null}
   </View>:null}
   {section==='rankings'?rankFooter():null}
+  {personal&&review&&!pending?<View accessibilityViewIsModal style={[StyleSheet.absoluteFill,s.reviewRoot]}>
+   <View style={s.pad}><GameModalHeader title={live('Review attack')} eyebrow={contentText(language,boss.name)} onClose={()=>setReview(false)} closeDisabled={!!busy}/></View>
+   <ScrollView contentContainerStyle={s.pad} showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>{noticeLine}{setup.fighters.map(f=>personalCard(f,true))}{personalStockPanel()}<Text style={s.small}>{live('Activities and companion missions continue.')}</Text></ScrollView>
+   <View style={s.footer}><Text style={s.value}>{live('One attempt · {count} tonics',{count:selectedTonicCount})}</Text>{button(attackLabel,setupReady&&canAttack?()=>void attack(overview):undefined,'cta',busy==='attack')}{button(t('Back'),()=>setReview(false),'secondary')}</View>
+  </View>:null}
+  {personal?pickModal():null}
   {replay?<WorldBossBattleStage input={replay} language={language} reduceMotion={reduceMotion} bossArt={art?.master} onClose={()=>{setReplay(null);setResultOrdinal(watching.current??(overview.attempts[overview.attempts.length-1]?.ordinal??null));}}/>:null}
  </View>;
 }
@@ -765,13 +850,18 @@ const styles=(C:ThemeColors)=>StyleSheet.create({
  tabs:{flexDirection:'row',backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:12,padding:4,marginTop:4},
  tab:{flex:1,minHeight:44,flexDirection:'row',gap:5,alignItems:'center',justifyContent:'center',borderRadius:9,paddingHorizontal:2},
  tabActive:{backgroundColor:C.panelRaised},
- tabText:{color:C.muted,fontSize:13,fontWeight:'700',flexShrink:1},
+ tabText:{color:C.muted,fontSize:12,fontWeight:'700',flexShrink:1},
  tabTextActive:{color:C.text},
  // Pinned to the tab's corner: beside the label it squeezed longer translations ("Beloningen", "Récompenses") into an ellipsis.
  tabBadge:{position:'absolute',top:3,right:3,fontSize:9,lineHeight:14,minWidth:14,height:14,paddingHorizontal:3,textAlign:'center'},
  tabTextLong:{fontSize:11.5},tabTextLonger:{fontSize:10},
  badge:{backgroundColor:C.accent,color:C.bg,fontSize:11,fontWeight:'800',borderRadius:999,paddingHorizontal:6,overflow:'hidden'},
  notice:{color:C.warning,fontSize:13},
+ reviewRoot:{backgroundColor:C.bg,zIndex:2},
+ personalRow:{flexDirection:'row',gap:6},
+ personalCell:{flex:1,minWidth:0,minHeight:48,flexDirection:'row',alignItems:'center',gap:6,padding:7,borderWidth:1,borderColor:C.lineStrong,borderRadius:8,backgroundColor:C.panel2},
+ personalArt:{width:36,height:36},
+ personalChoice:{minHeight:52,flexDirection:'row',alignItems:'center',gap:10,padding:8,borderRadius:8,borderWidth:1,borderColor:C.lineStrong},
  panel:{backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderRadius:12,padding:12,gap:8},
  lineup:{flexDirection:'row',gap:8},
  slot:{flex:1,minHeight:96,backgroundColor:C.panel,borderColor:C.line,borderWidth:1,borderTopWidth:3,borderRadius:10,paddingVertical:8,paddingHorizontal:2,alignItems:'center',gap:4},
@@ -838,8 +928,8 @@ const styles=(C:ThemeColors)=>StyleSheet.create({
  ledgerEmblem:{width:32,height:32},
  earned:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:C.accentSurface,borderColor:C.accent,borderWidth:1,borderRadius:12,padding:12},
  // Rewards
- chestGrid:{flexDirection:'row',gap:6},
- chest:{flex:1,aspectRatio:1,alignItems:'center',justifyContent:'center',borderRadius:10},
+ chestGrid:{gap:6},
+ chest:{flexDirection:'row',gap:10,minHeight:68,padding:10,alignItems:'center',justifyContent:'center',borderRadius:10},
  chestReady:{borderWidth:2,borderColor:C.accent,backgroundColor:C.accentSurface},
  chestOpened:{borderWidth:1,borderColor:C.line,backgroundColor:C.panel},
  chestLocked:{borderWidth:1,borderColor:C.lineStrong,borderStyle:'dashed'},

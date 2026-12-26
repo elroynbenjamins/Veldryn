@@ -4,6 +4,8 @@ import type {GameState} from '../core/types';
 import {activityQueueCapacity,activityQueueHandoffStatus,activityQueueLabel,currentQueueProgressLabel,normalizeActivityQueue,queuedActivityReadiness} from '../core/activity-queue';
 import {useGameTheme} from '../theme/ThemeContext';
 import {useGameplayText} from '../i18n/gameplay';
+import {queueUiText} from '../i18n/activity-queue-ui';
+import {timeUnits} from '../i18n/duration-format';
 import {recentScreenText} from '../i18n/recent-screens';
 import {radii,spacing,type ThemeColors} from '../theme/theme';
 
@@ -19,10 +21,10 @@ export function HomeQueueSummary({state,onOpen}:{state:GameState;onOpen:()=>void
  const progress=currentQueueProgressLabel(state);
  const readiness=next?queuedActivityReadiness(state,next):null;
  const waiting=!!next&&!!state.activity;
- const title=next?gl(activityQueueLabel(next)):state.activity?.queueManaged?gl('Current queue goal'):gl('Your queue is empty');
+ const title=next?(next.goal?.kind==='duration_seconds'?gl(activityQueueLabel({...next,goal:undefined}))+' · '+timeUnits(state.settings.language,Number((next.goal.value/3600).toFixed(2))+'h'):gl(activityQueueLabel(next))):state.activity?.queueManaged?gl('Current queue goal'):gl('Your queue is empty');
  const meta=next
   ?readiness?.ready?(waiting?(handoff.armed?(progress?gl(progress):gl('Handoff armed · starts after the current goal')):gl('Waiting · set a stop goal to enable handoff')):gl('Ready to start')):gl(readiness?.blocker??handoff.nextBlocker??gl('Needs attention'))
-  :state.activity?.queueManaged?gl('Open the queue to review your active goal.'):gl('Plan your next hunt, gathering or crafting activity.');
+  :state.activity?.queueManaged?gl('Open the queue to review your active goal.'):queueUiText(state.settings.language,'Plan your next hunt or gathering activity.');
  const count=recentScreenText(state.settings.language,'{count} / {capacity} queued',{count:queue.length,capacity});
  return <Pressable accessibilityRole="button" accessibilityLabel={gl('Manage activity queue')} accessibilityHint={title+' · '+count} onPress={onOpen} style={({pressed})=>[s.row,pressed&&s.pressed]}>
   <View style={s.flex}>

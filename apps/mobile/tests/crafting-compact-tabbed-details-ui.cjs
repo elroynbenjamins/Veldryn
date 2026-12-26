@@ -54,9 +54,9 @@ assert.match(recipe,/WeaponBonusPool key=\{output\.id\}/);
 assert.match(browser,/controlledExpanded=\{openRecipeKey===recipeGroup\.key\}/);
 assert.match(recipe,/onExpandedChange\?\.\(open\)/);
 assert.match(recipe,/\[wantedQuantity,setWantedQuantity\]=useState\(1\)/);
-assert.match(recipe,/showCraftControls\?\(sharedQueue\?<QueueActivitySheet/);
+assert.match(recipe,/showCraftControls\?<View[^\n]*?\{startAction\}/);
 assert.match(recipe,/<GameButton title=\{craftConfirmed/);
-assert.ok(recipe.includes('onQueueCommand&&(alchemy||processing)')&&recipe.includes('sharedCraftCount={quantity}')&&recipe.includes('<QueueActivitySheet'),'Repeatable crafting uses a separate queue action; Forge remains independent');
+assert.ok(recipe.includes('onQueueCommand&&(alchemy||processing)')&&recipe.includes('quantityMax>=quantity')&&!recipe.includes('<QueueActivitySheet'),'Repeatable crafting keeps exact direct start quantity, not an unsupported duration queue');
 for(const label of ['Stats','Progress','Materials & sources'])assert.ok(language.includes("'"+label+"'")||language.includes('"'+label+'"'),'Missing translation for '+label);
 console.log('PASS: compact tabbed crafting details preserve icons, quantities, sources and forge actions');
 
@@ -71,7 +71,7 @@ assert.ok(recipe.includes('alwaysOpen textScale={state.settings.textScale??1}')&
  // Stats and Progress are read-only; Requirements alone owns recipe production.
  const toolPreview=read('src/components/ToolStatsPreview.tsx');
  assert.ok(recipe.includes("const showCraftControls=!detailsOnly&&detailTab==='materials';"));
- for(const marker of ['{showCraftControls?<View style={s.productionControls}>','{showCraftControls&&(!sharedQueue','{showCraftControls?(sharedQueue?<QueueActivitySheet','{showCraftControls&&actionError?'])assert.ok(recipe.includes(marker),'Missing tab guard '+marker);
+ for(const marker of ['{showCraftControls?<View style={s.productionControls}>','{showCraftControls?<View style={[s.statusCallout','{showCraftControls?<View style={{flexDirection:','{showCraftControls&&actionError?'])assert.ok(recipe.includes(marker),'Missing tab guard '+marker);
  assert.ok(recipe.includes('<ToolStatsPreview key={tool.id} tool={tool}/>')&&recipe.includes("detailTab==='stats'&&!detailsOnly&&output.type!=='tool'"));
  assert.ok(recipe.includes("detailTab==='materials'&&output.type==='tool'")&&recipe.includes('toolBlueprintLearned'));
  assert.match(toolPreview,/useState<ItemRarity>\('uncommon'\)/);

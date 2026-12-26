@@ -3,6 +3,7 @@
  */
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
 import {makeRealPartyPg,installRealPartyLeaveFixture} from './party-event-real-pg-harness.mjs';
 import {PARTY_EVENT_TEST_SCHEMA,PARTY_EVENT_TEST_SCHEMA_LIVE,partyEventHero,partyEventMigrations} from './party-events-fixture.mjs';
 const pg=await makeRealPartyPg();
@@ -72,6 +73,13 @@ try{
  const before=await snapshotBooks([active,completed,claimed]);const sigils=await value('select balance from public.party_sigil_wallets_v1 where account_id=$1',[H1]);
  const gateBefore=await value('select private.party_event_testing_overview_v1()');
  for(const {name,sql:body} of partyEventMigrations({mitigation:true,lockOrder:!baseline,startFence:!baseline&&!baselineFence}).slice(partyEventMigrations().length))await db.exec(body).catch(e=>{throw Error(name+': '+e.message);});
+ if(!baseline&&!baselineFence){
+  await db.exec(readFileSync(new URL('../supabase/migrations/20261226220000_party_event_immutable_selected_party_scope_v1.sql',import.meta.url),'utf8'));
+  await db.exec('update private.party_event_selected_party_scope_v1 set enabled=true where singleton');
+  assert.equal(await value('select private.party_event_open_for_v1($1)',[C]),false,'configured empty scope fails closed before approval');
+  assert.equal(await value('select private.party_event_open_for_v1($1)',[H1]),true,'previously enrolled history remains available');
+  await db.query('insert into private.party_event_selected_party_members_v1(party_id,account_id) select party_id,account_id from public.party_members where party_id=$1 and left_at is null',[PARTY]);
+ }
  assert.deepEqual(await snapshotBooks([active,completed,claimed]),before,'old active/completed/claimed events untouched by additive migrations');
  assert.equal(await value('select balance from public.party_sigil_wallets_v1 where account_id=$1',[H1]),sigils);
  assert.deepEqual(await value('select private.party_event_testing_overview_v1()'),gateBefore,'existing tester gates preserved');

@@ -16,7 +16,7 @@ const locales=['de','es','nl','it','fr','ru','tr'];
 assert.deepEqual(SUPPORTED_LANGUAGES.filter(l=>l!=='pt'&&l!=='zh'),['en',...locales]);
 const placeholders=value=>[...value.matchAll(/\{([a-zA-Z]\w*)\}/g)].map(m=>m[1]).sort();
 for(const [name,rows,translate,expected] of [
- ['Guild Bank',guildBankUiRows,guildBankUiText,112],
+ ['Guild Bank',guildBankUiRows,guildBankUiText,116],
  ['Guild Token Shop',guildTokenShopUiRows,guildTokenShopUiText,94],
 ]){
  assert.equal(Object.keys(rows).length,expected,name+': reviewed key count changed');
@@ -32,6 +32,7 @@ for(const [name,rows,translate,expected] of [
   }
  }
 }
+for(const locale of ALL_LANGUAGES.filter(l=>l!=='en'))for(const key of ['Materials','All materials','Material filter','Donate {amount}'])assert.notEqual(guildBankUiText(locale,key,{amount:10}),key,locale+' '+key);
 assert.equal(guildBankUiText('nl','{stored} stored · {more} more to deposit',{stored:10,more:15}),'10 opgeslagen · 15 nog storten');
 assert.equal(guildBankUiText('ru','Donate quantity {amount}',{amount:50}),'Размер взноса: 50');
 assert.equal(guildBankUiText('tr','Retry saved deposit'),'Kaydedilen yatırmayı yeniden dene');
@@ -43,18 +44,15 @@ const bank=fs.readFileSync(path.join(base,'OnlineGuildBankPanel.tsx'),'utf8');
 const shop=fs.readFileSync(path.join(base,'GuildTokenShopView.tsx'),'utf8');
 assert.ok(bank.includes("state==='Upcoming'")&&bank.includes("ui('{count} needed later'")&&bank.includes("ui('✓ Covered')"),'Future construction shortages must not display as covered');
 assert.ok(bank.includes('const accessibleGrid=windowWidth<430||fontScale>=1.25')&&bank.includes('roomyGrid&&s.roomySlot'),'Bank must give material cards more space with large fonts or narrow screens');
-assert.ok(bank.includes('<TabsV2<BankSection>')&&bank.includes('<StatStripV2 domain="quests"'),'Bank tabs and donation confirmation statistics must remain readable with large text');
+assert.ok(bank.includes('<TabsV2<BankSection>')&&bank.includes('style={s.preview}'),'Bank tabs and live donation confirmation preview must remain readable with large text');
 const shopController=fs.readFileSync(path.join(base,'OnlineGuildTokenShopPanel.tsx'),'utf8');
 for(const token of [
  'useGuildBankUiText()', "ui('Deposit needs confirmation')", 'ui("Retry saved deposit")',
  "ui('Only materials required by published Construction or released Guild Skills can be deposited. Donations cannot be withdrawn.')",
  "ui('This donation is permanent and cannot be withdrawn. Guild Construction or Guild Skills can spend it separately.')",
- "ui('Deposits are permanent. Only Guild systems may allocate these supplies; members cannot withdraw or transfer them.')",
- "ui('Enter a whole number between 1 and {max}.'", "ui('Up to {max} can be donated now.",
- "ui('{amount} {resource} · Retry the saved receipt. Do not create a second donation.'",
- "ui('Donate quantity {amount}'",
+ "ui('Enter a whole number between 1 and {max}.'", "ui('{amount} {resource} · Retry the saved receipt. Do not create a second donation.'",
  'depositOnlineGuildBank(input)', 'discardPendingGuildBankDeposit()', 'Number.isSafeInteger(amount)',
- 'amount<=maxDeposit(selected)', 'maxDeposit=(id:string)', 'onPress={()=>void deposit({resourceId:selected,amount})}',
+ 'amount<=maxDeposit(selected)', 'maxDeposit=(id:string)', 'void deposit({resourceId:selected,amount})',
 ])assert.ok(bank.includes(token),'Guild Bank lost localized copy or authoritative deposit guard: '+token);
 for(const token of [
  'useGuildTokenShopUiText()', 'ui("Guild Token Shop sections")', "ui('{count} rewards'",
@@ -92,7 +90,7 @@ assert.equal(guildBankResourceName('de','gold','Gold'),'Gold');
 assert.equal(guildBankResourceShortName('en','GUILD_REINFORCED_TIMBER','Reinforced Timber Bundle'),'Timber Bundle');
 assert.ok(bank.includes('guildBankResourceName(language,id,english)'),'Guild Bank must use locale-guarded material names');
 assert.ok(bank.includes('guildBankResourceShortName(language,id,resourceTitle(id))'),'compact bank tiles must use localized labels');
-assert.ok(bank.includes('guildUpgradeComponentName(id)??'), 'English material search must continue to work');
+assert.ok(bank.includes('guildUpgradeComponentName(id)??'), 'English material lookup must continue to work');
 assert.ok(!bank.includes('.toLocaleString()'),'Guild Bank must group all numbers according to selected language');
 
 console.log('PASS: Guild Bank (109) and Token Shop (94) templates x seven target languages, exact interpolated values and server-validated transactions');

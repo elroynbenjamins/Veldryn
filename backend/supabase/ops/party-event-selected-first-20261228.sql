@@ -1,20 +1,23 @@
 -- REVIEWED PLAN ONLY. Arm access Monday, never create or impersonate a leader's
--- event. Edit the attestation marker only after signed selected internal app,
+-- event. Edit the attestation marker only after signed normal production Android app,
 -- exact hosted dedicated capability/Auth/readback, migration/lock proof and
 -- selected/nonselected smoke are independently verified. Not deployment approval.
 begin;
 set local lock_timeout='8s';
 set local veldryn.monday_party_attestation='NOT_VERIFIED';
+-- Fill privately with the independently approved exact six party/account pairs,
+-- sorted by partyId then accountId; never commit production identifiers.
+set local veldryn.monday_party_approved_members='NOT_VERIFIED';
 do $launch$
 declare
  g public.ops_remote_config%rowtype; t private.party_event_testing_v1%rowtype; p public.parties%rowtype;
- v_party_ids uuid[]; v_roster_count integer; v_distinct_count integer;
+ v_party_ids uuid[]; v_roster_count integer; v_distinct_count integer; v_approved jsonb; v_actual jsonb;
  v_monday timestamptz:='2026-12-28T00:00:00Z';v_now timestamptz:=now();
  v_enabled boolean;v_mitigation boolean;
 begin
  if current_setting('veldryn.monday_party_attestation',true) is distinct from 'HOSTED_SIGNED_SELECTED_PREFLIGHT_VERIFIED' then raise exception 'PARTY_MONDAY_PREFLIGHT_NOT_ATTESTED';end if;
  if to_regprocedure('private.party_event_start_admitted_v1(uuid,text,bigint,jsonb,text,text)') is null or to_regprocedure('public.party_event_start_formation_server_v1(uuid,text,bigint,jsonb,text,text)') is null
-   or to_regclass('private.party_event_formation_settings_v1') is null then raise exception 'PARTY_START_ADMISSION_MISSING';end if;
+   or to_regclass('private.party_event_formation_settings_v1') is null or to_regclass('private.party_event_selected_party_members_v1') is null or to_regclass('private.party_event_selected_party_scope_v1') is null then raise exception 'PARTY_START_ADMISSION_MISSING';end if;
  if has_function_privilege('authenticated','public.party_event_start_formation_server_v1(uuid,text,bigint,jsonb,text,text)','execute') or has_function_privilege('service_role','private.party_event_start_admitted_v1(uuid,text,bigint,jsonb,text,text)','execute') then raise exception 'PARTY_START_ADMISSION_GRANT_INCORRECT';end if;
  select * into g from public.ops_remote_config where config_key='feature.party_events_weekly.live' for update;
  if not found or g.enabled is distinct from true or g.exposure<>'server_only' or g.value_type<>'json' or g.rollout_percent<>100
@@ -43,6 +46,27 @@ begin
  select count(*),count(distinct account_id) into v_roster_count,v_distinct_count from public.party_members
  where party_id=any(v_party_ids) and left_at is null;
  if v_roster_count<>6 or v_distinct_count<>6 then raise exception 'PARTY_SELECTED_ROSTER_OVERLAP';end if;
+ -- Names and a six-account union alone do not prove the independently
+ -- approved party IDs or the original assignment of each tester.
+ begin v_approved:=current_setting('veldryn.monday_party_approved_members',true)::jsonb;
+ exception when others then raise exception 'PARTY_SELECTED_IMMUTABLE_SCOPE_NOT_ATTESTED';end;
+ select jsonb_agg(jsonb_build_object('partyId',party_id,'accountId',account_id) order by party_id,account_id) into v_actual
+ from public.party_members where party_id=any(v_party_ids) and left_at is null;
+ if v_actual is distinct from v_approved then raise exception 'PARTY_SELECTED_IMMUTABLE_SCOPE_CHANGED';end if;
+ -- Lock the scope singleton; configure the exact initial frozen membership only
+ -- on first admission. A re-run cannot replace an approved UUID or member.
+ perform 1 from private.party_event_selected_party_scope_v1 where singleton for update;
+ if not found then raise exception 'PARTY_SELECTED_SCOPE_MISSING';end if;
+ if exists(select 1 from private.party_event_selected_party_scope_v1 where singleton and enabled) then
+   if (select count(*) from private.party_event_selected_party_members_v1)<>6
+      or exists(select 1 from private.party_event_selected_party_members_v1 s where not exists(select 1 from public.party_members m where m.party_id=s.party_id and m.account_id=s.account_id and m.left_at is null and m.party_id=any(v_party_ids)))
+   then raise exception 'PARTY_SELECTED_IMMUTABLE_SCOPE_CHANGED';end if;
+ else
+   if exists(select 1 from private.party_event_testing_v1 where id=1 and enabled) then raise exception 'PARTY_SELECTED_IMMUTABLE_SCOPE_CHANGED';end if;
+   if exists(select 1 from private.party_event_selected_party_members_v1) then raise exception 'PARTY_SELECTED_IMMUTABLE_SCOPE_CHANGED';end if;
+   insert into private.party_event_selected_party_members_v1(party_id,account_id) select party_id,account_id from public.party_members where party_id=any(v_party_ids) and left_at is null;
+   update private.party_event_selected_party_scope_v1 set enabled=true where singleton;
+ end if;
  if v_now<v_monday then raise exception 'PARTY_MONDAY_ADMISSION_OUTSIDE_DAY';end if;
  select * into t from private.party_event_testing_v1 where id=1 for update;
  if not found or not exists(select 1 from private.party_weekly_event_gate_v2 where id=1) or not exists(select 1 from private.party_event_leaderboard_gate_v2 where id=1) or not exists(select 1 from public.party_sigil_shop_settings_v1 where singleton) then raise exception 'PARTY_GATE_SINGLETON_MISSING';end if;

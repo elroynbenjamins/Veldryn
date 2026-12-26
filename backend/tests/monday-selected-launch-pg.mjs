@@ -32,6 +32,7 @@ const pg=real?{query:(s,p)=>q(real.sql,s,p),transaction:work=>real.sql.begin(tx=
 try{
  await db.exec(real?PARTY_EVENT_TEST_SCHEMA.replace(/^ create role .*$/m,''):PARTY_EVENT_TEST_SCHEMA);await db.exec(PARTY_EVENT_TEST_SCHEMA_LIVE);
  for(const {sql,name} of partyEventMigrations({startFence:true}))await db.exec(sql).catch(e=>{throw Error(name+': '+e.message);});
+ await db.exec(read('migrations/20261226220000_party_event_immutable_selected_party_scope_v1.sql'));
  await db.exec(read('migrations/20261224170100_world_boss_runtime_v110.sql'));
  await db.exec(read('migrations/20261226115540_world_boss_flexible_schedule_v116.sql'));
  for(const accountId of [...accounts,pushExtra,outsider])await db.query('insert into auth.users(id) values($1)',[accountId]);
@@ -85,8 +86,12 @@ try{
  // The approved Monday calendar is static. A separate disposable copy uses
  // today's UTC date to test activation/expiry without moving any real clock.
  const today=new Date(serverNow).toISOString().slice(0,10)+'T00:00:00Z';
- if(serverNow<approvedStart)await fail(attest(party),/PARTY_MONDAY_ADMISSION_OUTSIDE_DAY/);
- const rehearsal=attest(party.replace('2026-12-28T00:00:00Z',today));
+ if(serverNow<approvedStart)await fail(attest(party),/PARTY_SELECTED_IMMUTABLE_SCOPE_NOT_ATTESTED/);
+ const unbound=attest(party.replace('2026-12-28T00:00:00Z',today));
+ const approvedPairs=await value("select jsonb_agg(jsonb_build_object('partyId',party_id,'accountId',account_id) order by party_id,account_id) from public.party_members where party_id in ($1,$2) and left_at is null",[partyId,pushId]);
+ const bind=s=>s.replace("monday_party_approved_members='NOT_VERIFIED'","monday_party_approved_members='"+JSON.stringify(approvedPairs)+"'");
+ const rehearsal=bind(unbound);await fail(unbound,/IMMUTABLE_SCOPE_NOT_ATTESTED/);
+ await fail(rehearsal.replace(JSON.stringify(approvedPairs),JSON.stringify(approvedPairs.slice(1))),/IMMUTABLE_SCOPE_CHANGED/);
  const originalParty=await value("select current_value from public.ops_remote_config where config_key='feature.party_events_weekly.live'");
  await db.exec("update public.ops_remote_config set current_value=jsonb_set(current_value,'{accounts}',(current_value->'accounts')-0) where config_key='feature.party_events_weekly.live'");
  await fail(rehearsal,/PARTY_SELECTED_COHORT_CHANGED/);
@@ -108,5 +113,39 @@ try{
  assert.equal(await value('select private.party_event_formation_available_v1($1)',[outsider]),false);
  assert.equal(await value('select private.party_event_pays_xp_v1($1)',[accounts[0]]),false,'refundable trial does not pay irreversible xp');
  await db.exec(rehearsal);assert.deepEqual(await value('select to_jsonb(t) from private.party_event_testing_v1 t where id=1'),setting,'retry does not restart 14-day access');
+ // Exercise real immutable selected-party policy, actual start RPCs and
+ // historical disclosure, not only the operator's opener check.
+ assert.equal(await value('select count(*)::int from private.party_event_selected_party_members_v1'),6);
+ assert.equal(await value('select enabled from private.party_event_selected_party_scope_v1'),true);
+ assert.equal(await value("select has_table_privilege('service_role','private.party_event_selected_party_members_v1','insert')"),false);
+ const outsiderParty=id(22);const a=accounts[0],b=accounts[1];
+ const status=x=>value('select public.party_event_status_server_v1($1)',[x]);
+ const init=x=>value('select public.party_event_formation_status_server_v1($1,null)',[x]);
+ for(const a of [...accounts,pushExtra]){assert.equal((await status(a)).released,true);assert.equal((await init(a)).formationAvailable,true);}
+ assert.equal((await status(outsider)).released,false);
+ const plan=require(built+'src/server/party/weekly-party-event-planner-v2.js').planServerPartyEvent;
+ const startParty=async(p,a,members,formation=true)=>{const seed=42,family='broken_wards',difficulty='standard',orders=plan({partyId:p,participants:members.map(accountId=>({accountId,levels:{woodcutting:1,mining:1,herbalism:1}})),difficulty,seed,atMs:Date.now(),gateEnabled:true,testFamily:family}).orders;
+ return value(formation?'select public.party_event_start_formation_server_v1($1,$2,$3,$4::jsonb,$5,$6)':'select public.party_event_start_server_v1($1,$2,$3,$4::jsonb,$5)',[a,difficulty,seed,JSON.stringify(orders),family,...(formation?['party-event-formation-v1']:[])]);};
+ await db.query("insert into public.parties(id,leader_account_id,leader_character_id,short_name) values($1,$2,$3,'OTHER')",[outsiderParty,a,leader]);
+ for(const x of [a,b]){await db.query('update public.party_members set left_at=now() where party_id=$1 and account_id=$2',[partyId,x]);await db.query('insert into public.party_members(party_id,account_id,character_id) select $1,account_id,character_id from public.online_game_states where account_id=$2',[outsiderParty,x]);}
+ assert.equal((await status(a)).released,false);assert.equal((await status(a)).party,null);assert.equal((await init(a)).formationAvailable,false);
+ await assert.rejects(startParty(outsiderParty,a,[a,b]),/FORMATION_UNAVAILABLE|WEEKLY_EVENTS_DISABLED/);await assert.rejects(startParty(outsiderParty,a,[a,b],false),/FORMATION_UNAVAILABLE|WEEKLY_EVENTS_DISABLED/);
+ await assert.rejects(value('select public.party_event_planning_server_v1($1)',[a]),/WEEKLY_EVENTS_DISABLED/);
+ await fail(rehearsal,/PARTY_SELECTED_ROSTER_CHANGED/);
+ for(const x of [a,b]){await db.query('update public.party_members set left_at=now() where party_id=$1 and account_id=$2',[outsiderParty,x]);await db.query('update public.party_members set left_at=null where party_id=$1 and account_id=$2',[partyId,x]);}
+ // A rename is not reauthorization; immutable IDs remain valid. Cross-party
+ // selected members are not auto enrolled in each other's approved roster.
+ await db.query("update public.parties set short_name='RENAMED' where id=$1",[partyId]);assert.equal((await init(a)).formationAvailable,true);
+ await db.query('update public.party_members set left_at=now() where party_id=$1 and account_id=$2',[pushId,pushExtra]);await db.query('insert into public.party_members(party_id,account_id,character_id) select $1,account_id,character_id from public.online_game_states where account_id=$2',[partyId,pushExtra]);
+ assert.equal((await status(pushExtra)).released,false);assert.equal(await value('select count(*)::int from private.party_event_eligible_members_v1($1)',[partyId]),4);
+ await db.query('update public.party_members set left_at=now() where party_id=$1 and account_id=$2',[partyId,pushExtra]);await db.query('update public.party_members set left_at=null where party_id=$1 and account_id=$2',[pushId,pushExtra]);
+ const frostEvent=await startParty(partyId,a,accounts.slice(0,4)),pushEvent=await startParty(pushId,accounts[4],[accounts[4],pushExtra]);assert.notEqual(frostEvent.eventId,pushEvent.eventId);
+ assert.equal((await startParty(partyId,a,accounts.slice(0,4))).eventId,frostEvent.eventId);
+ await db.query('update public.party_members set left_at=now() where party_id=$1 and account_id=$2',[partyId,a]);await db.query('update public.party_members set left_at=null where party_id=$1 and account_id=$2',[outsiderParty,a]);
+ const historical=await status(a);assert.equal(historical.released,true);assert.equal(historical.party,null);assert.equal(historical.event.eventId,frostEvent.eventId);assert.equal(historical.rankingsReleased,false);assert.equal((await init(a)).formationAvailable,false);
+ await assert.rejects(startParty(outsiderParty,a,[a,b]),/FORMATION_UNAVAILABLE/);await assert.rejects(startParty(outsiderParty,a,[a,b],false),/FORMATION_UNAVAILABLE/);
+ assert.equal((await value('select public.party_event_formation_status_server_v1($1,$2)',[a,frostEvent.eventId])).strategy.version,'party-event-formation-v1');
+ assert.equal(await value('select count(*)::int from private.party_weekly_event_instances_v2'),2);
+ console.log('PASS immutable Party IDs and frozen account-to-party membership, rename, regroup denied on both start lanes, selected cross-party denied, independent approved starts and historical drain');
  console.log('PASS selected FROST (4) and PUSH (2) access only, exact cohort/party/leader/overlap/leave mismatch rejection, full speed/one paid refundable run, selected/nonselected gate, no timer until leader starts, exact retry preserves expiry');
 }finally{await db.close();}

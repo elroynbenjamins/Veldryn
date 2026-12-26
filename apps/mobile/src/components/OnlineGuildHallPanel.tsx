@@ -75,7 +75,7 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
  const hallTabOffsets=useRef<Partial<Record<(typeof DESTINATIONS)[number],number>>>({});
  const [shop,setShop]=useState<GuildTokenShopSnapshot|null>(null);
  const [shopLoading,setShopLoading]=useState(false);
- const shopFlight=useRef<Promise<void>|null>(null),mounted=useRef(false);
+ const shopFlight=useRef<Promise<boolean>|null>(null),mounted=useRef(false);
  const [shopError,setShopError]=useState('');
  const [bankFocus,setBankFocus]=useState<string|null>(null);
  const [returnBuilding,setReturnBuilding]=useState<string|undefined>(undefined);
@@ -105,12 +105,12 @@ export function GuildHallView({projection,loading=false,error='',onRefresh,activ
  };
  useEffect(()=>{if(section==='Overview'){setReturnBuilding(undefined);setReturnTemplateId(undefined);setReturnSelection(undefined);}},[section]);
  const refreshShop=useCallback(()=>{
-  if(previewMode||!needsSupplies)return Promise.resolve();
+  if(previewMode||!needsSupplies)return Promise.resolve(false);
   if(shopFlight.current)return shopFlight.current;
   setShopLoading(true);setShopError('');
   const flight=(async()=>{
-   try{const next=await loadOnlineGuildTokenShop();if(mounted.current){setShop(next);setUpgradeRefresh(value=>value+1);}}
-   catch(reason){if(mounted.current)setShopError(gameErrorText(language,reason,'Could not load guild construction and bank balances.'))}
+   try{const next=await loadOnlineGuildTokenShop();if(mounted.current){setShop(next);setUpgradeRefresh(value=>value+1);return true;}return false;}
+   catch(reason){if(mounted.current)setShopError(gameErrorText(language,reason,'Could not load guild construction and bank balances.'));return false;}
    finally{if(mounted.current)setShopLoading(false)}
   })().finally(()=>{if(shopFlight.current===flight)shopFlight.current=null;});
   shopFlight.current=flight;return flight;

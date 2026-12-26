@@ -7,6 +7,10 @@ import {useGameLanguage} from './GameLanguageProvider';
 import {fillGap,interpolateTranslation,type TranslationParams} from './translator';
 /** Fixed online Guild Bank UI. Never translate IDs, user-authored values or server validation errors. */
 export const guildBankUiRows={
+ "Donate {amount}": ["{amount} spenden","Donar {amount}","Doneer {amount}","Dona {amount}","Donner {amount}","Внести {amount}","{amount} bağışla"],
+ "Material filter": ["Materialfilter","Filtro de materiales","Materiaalfilter","Filtro materiali","Filtre des matériaux","Фильтр материалов","Malzeme filtresi"],
+ "All materials": ["Alle Materialien","Todos los materiales","Alle materialen","Tutti i materiali","Tous les matériaux","Все материалы","Tüm malzemeler"],
+ "Materials": ["Materialien","Materiales","Materialen","Materiali","Matériaux","Материалы","Malzemeler"],
  "How Guild funding works": ["So funktioniert die Gildenfinanzierung","Cómo se financia el gremio","Zo werkt gildefinanciering","Come funziona il finanziamento della gilda","Comment financer la guilde","Как финансируется гильдия","Lonca finansmanı nasıl çalışır"],
  "1. Deposit your resources here into shared Guild storage.": ["1. Zahle deine Rohstoffe hier in das gemeinsame Gildenlager ein.","1. Deposita aquí tus recursos en el almacén compartido del gremio.","1. Stort je grondstoffen hier in de gezamenlijke gildebank.","1. Deposita qui le tue risorse nel deposito condiviso della gilda.","1. Dépose ici tes ressources dans la réserve commune de la guilde.","1. Внесите свои ресурсы сюда, в общее хранилище гильдии.","1. Kaynaklarını buradan ortak Lonca deposuna yatır."],
  "2. Allocate Bank resources to Construction or Guild Skills. Deposits cannot be withdrawn.": ["2. Weise Bankmaterial dem Bau oder Gildenfertigkeiten zu. Einzahlungen können nicht abgehoben werden.","2. Asigna los recursos del banco a construcciones o habilidades. Los depósitos no pueden retirarse.","2. Wijs bankmiddelen toe aan bouw of gildevaardigheden. Stortingen kun je niet terugnemen.","2. Assegna le risorse della banca a costruzioni o abilità. I depositi non possono essere ritirati.","2. Affecte les ressources de la banque aux constructions ou aux compétences. Les dépôts sont définitifs.","2. Выделяйте ресурсы банка на постройки или навыки гильдии. Забрать взносы нельзя.","2. Banka kaynaklarını İnşaat veya Lonca Becerilerine ayır. Yatırılanlar geri alınamaz."],
@@ -123,7 +127,14 @@ export const guildBankUiRows={
 } as const satisfies Record<string,readonly [string,string,string,string,string,string,string]>;
 export type GuildBankUiKey=keyof typeof guildBankUiRows;
 const idx:Partial<Record<Language,number>>={de:0,es:1,nl:2,it:3,fr:4,ru:5,tr:6};
+const compactBankUiExtra:Partial<Record<Language,Partial<Record<GuildBankUiKey,string>>>>={
+ pt:{'Donate {amount}':'Doar {amount}','Materials':'Materiais','All materials':'Todos os materiais','Material filter':'Filtro de materiais'},
+ zh:{'Donate {amount}':'捐赠 {amount}','Materials':'材料','All materials':'所有材料','Material filter':'材料筛选'},
+ id:{'Donate {amount}':'Sumbang {amount}','Materials':'Bahan','All materials':'Semua bahan','Material filter':'Filter bahan'},
+};
 function guildBankUiTextBase(language:Language,key:GuildBankUiKey,params:TranslationParams={}):string{
+ const extra=compactBankUiExtra[language]?.[key];if(extra)return interpolateTranslation(extra,params);
+
  if(isPackLanguage(language))return interpolateTranslation(packText(language,key),params);
  const i=idx[language];return interpolateTranslation(language==='id'?idText(key):i===undefined?key:guildBankUiRows[key][i],params);
 }

@@ -28,7 +28,7 @@ export function PartyEventStrategyPanel({strategy,busy,onSave,s,gl,n,members=[],
   {strategy.canEdit?<GameButton compact title={gl('Edit attack order')} disabled={!editable} onPress={()=>{setFailed(false);setDraft({order:strategy.targetOrder,revision:strategy.revision})}}/>:null}</View>
   {draft?<GameModalSurface visible={true} presentation="dialog" dismissOnBackdrop={!busy} onClose={()=>{if(!busy)setDraft(null)}}>
    <GameModalHeader title={gl('Attack priority')} closeDisabled={busy} onClose={()=>setDraft(null)}/>
-   <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:8,paddingBottom:8}} keyboardShouldPersistTaps="handled">
+   <ScrollView style={{flexShrink:1}} contentContainerStyle={{gap:8,paddingBottom:8}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false}>
    {(Object.keys(ORDER) as PartyEventTargetOrder[]).map(order=><Pressable key={order} accessibilityRole="radio" accessibilityState={{selected:draft.order===order,disabled:!editable||stale}} disabled={!editable||stale} style={[s.option,draft.order===order&&s.optionOn]} onPress={()=>setDraft({...draft,order})}>
     <Text style={[s.optionTitle,s.flex]}>{gl(ORDER[order])}</Text><View style={[s.radio,draft.order===order&&s.radioOn]}>{draft.order===order?<View style={s.radioDot}/>:null}</View>
    </Pressable>)}

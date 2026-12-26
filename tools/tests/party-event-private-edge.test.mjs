@@ -60,6 +60,7 @@ try{
  setEnv(PRIVATE_PARTY_STAGING_ORIGIN,true,true);
  await load(staged.artifact,'staging');
  assert.equal(typeof handler,'function');
+ const stagedHandler=handler;
  // Forged client JSON/header does not establish a session or capability.
  const denied=await handler(new Request(PRIVATE_PARTY_STAGING_ORIGIN+'/functions/v1/coop/party-event/strategy',{
   method:'POST',headers:{'content-type':'application/json','x-party-event-formation-authority':'true'},body:JSON.stringify({partyEventFormationAuthority:true,targetOrder:'boss_first'}),
@@ -79,6 +80,47 @@ try{
  await load(defaultPath,'canonical');
  assert.equal(typeof handler,'function');
  assert.equal(calls,0,'no network even with forged flags');
+ const canonicalHandler=handler;
+ // Engine-only branches explicitly skip availability (they do not yet
+ // understand the server service capability). On the integrated branch,
+ // exercise the actual compiled HTTP handlers, not a source-string proxy.
+ if(staged.manifest.routeAttestationWired){
+  const accountId='20000000-0000-4000-8000-000000000001',eventId='20000000-0000-4000-8000-000000000002';
+  const baseEvent={eventId,status:'finished',enrolled:false,members:[],endsAt:'2026-12-10T00:00:00.000Z',finaleDue:false,path:null};
+  const source={formationAvailable:true,strategy:{version:'party-event-formation-v1',targetOrder:'healers_first',revision:3,canEdit:true,family:'broken_caravan',seed:123456,decidedPath:[]}};
+  const trace=[],json=(value)=>new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});
+  globalThis.fetch=async(input,init)=>{
+   const u=new URL(String(input)),h=new Headers(init?.headers);trace.push(u.pathname);
+   assert.ok([prod,PRIVATE_PARTY_STAGING_ORIGIN].includes(u.origin),'all calls are local mock requests');
+   if(u.pathname==='/rest/v1/app_release_policy')return json([{platform:'android',latest_version:'2.0.7',minimum_version:'0.1.0',force_after:null,maintenance_mode:false}]);
+   if(u.pathname==='/auth/v1/user'){assert.equal(h.get('Authorization'),'Bearer private-fixture-token');return json({id:accountId});}
+   assert.equal(h.get('Authorization'),'Bearer fake-only-service');
+   const args=JSON.parse(String(init?.body));
+   if(u.pathname.endsWith('/rpc/party_event_status_server_v1')){assert.deepEqual(args,{p_account_id:accountId});return json({released:true,serverNow:'2026-12-26T12:00:00.000Z',event:baseEvent});}
+   if(u.pathname.endsWith('/rpc/party_event_formation_status_server_v1')){assert.deepEqual(args,{p_account_id:accountId,p_event_id:eventId});return json(source);}
+   if(u.pathname.endsWith('/rpc/party_event_lineup_server_v2')){assert.deepEqual(args,{p_account_id:accountId,p_event_id:eventId});return json({members:[],locked:true});}
+   throw Error('unexpected_private_party_http_fixture_rpc:'+u.pathname);
+  };
+  const statusRequest=(origin)=>new Request(origin+'/functions/v1/coop/party-event',{headers:{authorization:'Bearer private-fixture-token','x-app-version':'2.0.7','x-app-platform':'android','x-party-event-formation-authority':'true'}});
+  const read=async(handler,origin,expected)=>{
+   const response=await handler(statusRequest(origin)),body=await response.json();
+   assert.equal(response.status,200,JSON.stringify(body));
+   assert.equal(body.formationAvailable,expected,'SQL availability alone must not grant build capability');
+   assert.equal(body.event.strategy.canEdit,expected);
+   assert.equal(body.event.strategy.intel.unknownCount,2);
+   assert.equal(body.event.strategy.intel.knownEnemies.length,1);
+   assert.equal(body.event.strategy.intel.knownEnemies[0].role,'boss');
+   assert.ok(!JSON.stringify(body).includes('123456'),'base formation seed must never enter HTTP response');
+   assert.ok(!JSON.stringify(body).includes('PARTY_EVENT_GUARD'),'undiscovered enemy IDs must not leak');
+  };
+  await read(stagedHandler,PRIVATE_PARTY_STAGING_ORIGIN,true);
+  await read(canonicalHandler,prod,false);
+  setEnv(PRIVATE_PARTY_STAGING_ORIGIN,true,false);
+  await load(staged.artifact,'staging-skill-off');
+  await read(handler,PRIVATE_PARTY_STAGING_ORIGIN,false);
+  assert.ok(trace.includes('/rest/v1/rpc/party_event_formation_status_server_v1'));
+  console.log('PASS actual bundled private authenticated Party Event availability vs canonical and staging-skill-off; hidden seed/guards absent; only mocked RPCs');
+ }else console.log('SKIP integrated authenticated availability: route capability not wired in this engine-only checkout');
  // The identical neutral Edge build configuration runs the actual trusted
  // selected-skill projection + V2 bodyguard fight. Default build uses
  // precisely the canonical isolation plugin and denies both authorities.

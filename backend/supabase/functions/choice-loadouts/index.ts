@@ -47689,7 +47689,6 @@ var MASTERY_XP = totalXpAtLevel(100);
 
 // ../apps/mobile/src/core/monthly-quest-milestones.ts
 var GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
-var MAX_XP2 = totalXpAtLevel(100);
 
 // ../apps/mobile/src/core/legacy-seasonal-claim.ts
 var LEGACY_SEASONAL_CLAIM_CUTOFF_MS = Date.UTC(2026, 11, 1);

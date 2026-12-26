@@ -11,7 +11,7 @@
 import type {GameState,SkillId,ItemStack} from '../../apps/mobile/src/core/types';
 import {awardClassSkillXp,characterClassSkills,MAX_CLASS_SKILL_XP}
   from '../../apps/mobile/src/core/class-skills';
-import {levelFromXp,totalXpAtLevel}
+import {skillLevelFromXp,skillTotalXpAtLevel}
   from '../../apps/mobile/src/core/progression';
 import {entitlementStorageCapacity}
   from '../../apps/mobile/src/core/account-entitlements';
@@ -26,7 +26,6 @@ export const PARTY_EVENT_SAVE_PROJECTION_V28_RELEASED=false;
 export const PARTY_EVENT_MATERIAL_STACK_CAP_V28=99_999;
 const MAX_SAFE=Number.MAX_SAFE_INTEGER;
 const GEM_DUST='GEM_DUST' as const;
-const PROFESSION_CAP=totalXpAtLevel(100);
 
 function must(ok:unknown,reason:string):asserts ok{
  if(!ok)throw Error('party_event_v28_'+reason);
@@ -214,14 +213,15 @@ export function projectPartyEventSaveV28(input:{
    must(matches.length===1,'profession_target_unverified');
    const selected=matches[0]!;
    const before=validCount(selected.xp,'profession_xp');
-   must(before<=PROFESSION_CAP
-     &&selected.level===levelFromXp(before),
+   const professionCap=skillTotalXpAtLevel(selected.skillId,100);
+   must(before<=professionCap
+     &&selected.level===skillLevelFromXp(selected.skillId,before),
      'profession_level_unverified');
-   must(before<=PROFESSION_CAP-r.skillXp,
+   must(before<=professionCap-r.skillXp,
      'profession_xp_cap_exceeded');
    const after=before+r.skillXp;
    skills=skills.map(s=>s.skillId===input.professionSkillTarget
-     ?{...s,xp:after,level:levelFromXp(after)}:s);
+     ?{...s,xp:after,level:skillLevelFromXp(s.skillId,after)}:s);
    grantedProfessionXp=r.skillXp;
  }else{
    must(input.professionSkillTarget===undefined,

@@ -8,7 +8,7 @@
  */
 import type {GameState,SkillId} from '../../apps/mobile/src/core/types';
 import {awardClassSkillXp} from '../../apps/mobile/src/core/class-skills';
-import {levelFromXp,totalXpAtLevel} from '../../apps/mobile/src/core/progression';
+import {skillLevelFromXp,skillTotalXpAtLevel} from '../../apps/mobile/src/core/progression';
 import {GameplayError,type GameplayServices} from './gameplay';
 import {freezeTrustedPartyEventLoadoutV4} from './party-event-loadout-v4';
 import {planServerPartyEvent,type TrustedPartyParticipant} from '../src/server/party/weekly-party-event-planner-v2';
@@ -30,7 +30,6 @@ const FAMILIES:readonly WeeklyPartyFamily[]=['broken_caravan','nightfall_hunt','
 const TEST_ACTIONS=['next_day','finish_stage','to_finale','finale_again','encounter_again','reset'] as const;
 const savedWindow=(row:{savedFrom?:string;savedUntil?:string})=>row.savedFrom&&row.savedUntil?{fromMs:Date.parse(row.savedFrom),untilMs:Date.parse(row.savedUntil)}:undefined;
 const METRICS=['depth','damage','support','shielding','mechanics'] as const;
-const PROFESSION_XP_CAP=totalXpAtLevel(100);
 const count=(value:unknown,code:string)=>{if(!Number.isSafeInteger(value)||Number(value)<0)throw new GameplayError(code);return Number(value);};
 
 /** Party Event failures are player-facing states, not outages: map them to 4xx with a stable code. */
@@ -58,8 +57,8 @@ export function applyPartyEventReward(state:GameState,bundle:PartyEventRewardBun
   const target=skills.find(skill=>skill.skillId===professionSkill);
   if(!professionSkill||!target)throw new GameplayError('profession_target_required');
   // A capped profession takes what fits; the rest of the bundle is still paid.
-  const xp=Math.min(PROFESSION_XP_CAP,count(target.xp,'party_event_reward_state_invalid')+bundle.skillXp);
-  skills=skills.map(skill=>skill.skillId===professionSkill?{...skill,xp,level:levelFromXp(xp)}:skill);
+  const xp=Math.min(skillTotalXpAtLevel(professionSkill,100),count(target.xp,'party_event_reward_state_invalid')+bundle.skillXp);
+  skills=skills.map(skill=>skill.skillId===professionSkill?{...skill,xp,level:skillLevelFromXp(professionSkill,xp)}:skill);
  }else if(professionSkill!==undefined)throw new GameplayError('profession_target_unexpected');
  const account={...state.account,
   partyRenown:((state.account as {partyRenown?:number}).partyRenown??0)+bundle.partyRenown} as GameState['account'];

@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../..'),read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const html=read('website/guides/dungeons.html'),css=read('website/guides/dungeons.css'),classes=read('website/guides/classes.html');
+const entry=read('backend/src/server/coop/dungeon-entry-policy.ts');
+for(const [id,name] of [['EXP_001','Rootbound Vault'],['EXP_003','Buried Observatory'],['EXP_005','Shiverlake Descent']]){
+ const rule=entry.match(new RegExp(id+':\\{minLevel:(\\d+),powers:\\[(\\d+),(\\d+),(\\d+)\\]'));
+ assert.ok(rule,'canonical policy missing: '+id);
+ const card=html.match(new RegExp('<article class="region-guide [^"]+">[^<]*<p[^>]*>[^<]*</p><h3>'+name+'</h3>[^]*?</article>'));
+ assert.ok(card,'guide card missing '+name);
+ assert.ok(card[0].includes('Combat level '+rule[1]+'+'));
+ for(const power of rule.slice(2))assert.ok(card[0].includes(Number(power).toLocaleString('en-US')+' CP'),name+' admission changed');
+}
+assert.ok(html.includes('Defeat the Fallen Knight')&&html.includes('Defeat the Sand Tyrant'));
+assert.ok(html.includes('recommendation, not an entry requirement')&&html.includes('eligible difficulty is selected automatically'));
+const bosses=read('backend/src/server/expeditions/content/dungeon-boss-rotation.ts');
+for(const name of ['Rootbound Heart','Bell-Warden','The Buried Heliarch','The Veiled Sphinx','The Bellbeast of Shiverlake','The Frozen Cantor'])assert.ok(bosses.includes("name:'"+name+"'")&&html.includes(name));
+const alchemy=read('apps/mobile/src/content/alchemy.ts'),consumables=read('backend/src/server/coop/consumable-policy.ts');
+for(const prefix of ['VIGOR','WARD','HARMONY'])for(const grade of ['', 'GREATER_', 'OATH_'])assert.ok(alchemy.includes("id:'"+grade+prefix+"_TONIC'"));
+assert.match(consumables,/DUNGEON_POTION_CHARGES_BY_TIER=\{1:3,2:3,3:4/);
+assert.match(consumables,/DUNGEON_FOOD_ALLOWED=false/);
+assert.ok(html.includes('3 / 3 / 4 healing potion uses per character')&&html.includes('One tonic per character per run'));
+const counters=read('backend/src/server/coop/dungeon-companion-counters.ts');
+for(const [id,name] of [['spellbreak','Spellbreak'],['armor_break','Armor breaker'],['swarm_hunt','Swarm hunter'],['bulwark','Bulwark'],['recovery','Recovery'],['finisher','Finisher']])assert.ok(counters.includes("id:'"+id+"'")&&html.includes(name));
+const config=read('backend/src/server/coop/config.ts');
+assert.match(config,/enhancedRewardChargeCapacity: 3/);assert.match(config,/enhancedRewardRechargeMs: 8 \* 60/);assert.match(config,/enhancedRewardWeeklyLimit: 12/);
+assert.ok(html.includes('20%')&&html.includes('Seasonal events have separate rules'));
+const anchors=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]));for(const m of html.matchAll(/href="#([^"]+)"/g))assert.ok(anchors.has(m[1]),'missing anchor '+m[1]);
+for(const m of html.matchAll(/href="\/guides\/classes\.html#([^"]+)"/g))assert.ok(classes.includes('id="'+m[1]+'"'),'missing class '+m[1]);
+assert.ok(read('website/index.html').includes('href="/guides/dungeons.html"'));assert.ok(classes.includes('href="/guides/dungeons.html"'));assert.ok(read('website/sitemap.xml').includes('/guides/dungeons.html'));
+assert.ok(!/<script\b|\bstyle=|\bon(?:click|load)=/i.test(html),'CSP forbids inline script and style');
+assert.ok(read('website/_headers').includes("script-src 'none'; style-src 'self'"));
+assert.ok(css.includes('@media(max-width:680px)')&&css.includes('@media(max-width:350px)')&&css.includes('prefers-reduced-motion'));
+console.log('PASS source-bound exact entry requirements, all six bosses/counters, tonic/potion/reward policy, cross-guide anchors, CSP and responsive rules');

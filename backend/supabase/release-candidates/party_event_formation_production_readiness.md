@@ -11,6 +11,8 @@ Use the already-reviewed release migration ledger and exact source SHA. The foll
 3. `20261226152000_party_event_mitigation_policy_v1.sql` — prospective immutable `party-event-mitigation-v1` reservation for a **new B finale only**, default `mitigation_enabled=false`; existing events unchanged.
 4. `20261226152100_party_event_start_strategy_lock_order_v1.sql` — production-readiness correction, no data updates: existing advisory locks, then current party row, then event row; reauthorize committed membership/leader and gates after waits. Rechecks the B admission gate after the inner start so a closed gate rolls back the entire start. The formerly deployed pre-selection service RPCs remain revoked. Do not deploy an obsolete service bundle against this newer RPC contract.
 
+5. `20261226162303_party_event_formation_start_admission_v1.sql` — both authenticated public start RPCs enter one private serialized admission helper. Canonical old-client Start is denied while selected B admission is enabled or an existing B is unsettled; matching B story/difficulty retries read the existing event, changed/legacy-active intent is refused. New legacy events after drain and new B events preserve completed B histories/receipts. No data or gate change.
+
 The first three are schema/contract changes, not approval to activate. The fourth fixes two reproduced real PostgreSQL failures: a leader who left while a start waited was able to create a new event after leave committed; a tester restart held the party while a strategy edit held the event (`40P01`). No blanket transaction retry is needed for either corrected path. Current save locking is `online_game_states -> event -> current party_member` with revision and snapshot CAS; start is `test advisory (if test) -> creation advisory -> party -> event`; strategy is `party share -> event -> strategy`; actual leave is `party-account advisory -> party -> member`. Finale lock/record use event first and no party row lock; reward commit uses game then entitlement then wallet. Preserve these directions in later changes.
 
 ## Required deployment preflight (read-only)
@@ -27,16 +29,18 @@ select private.party_event_testing_overview_v1();
 select to_regprocedure('public.party_event_start_formation_server_v1(uuid,text,bigint,jsonb,text,text)'),
        to_regprocedure('public.party_event_loadout_save_server_v2(uuid,uuid,uuid,text,integer,text,jsonb,text,boolean)'),
        to_regprocedure('public.party_event_finale_lock_server_v3(uuid)'),
-       to_regprocedure('public.party_event_finale_record_server_v3(uuid,integer,jsonb)');
+       to_regprocedure('public.party_event_finale_record_server_v3(uuid,integer,jsonb)'),
+       to_regprocedure('private.party_event_start_admitted_v1(uuid,text,bigint,jsonb,text,text)');
 select has_function_privilege('authenticated','public.party_event_start_formation_server_v1(uuid,text,bigint,jsonb,text,text)','execute') as forbidden_direct_client,
-       has_function_privilege('service_role','public.party_event_loadout_save_server_v1(uuid,uuid,uuid,text,integer,text,jsonb)','execute') as forbidden_obsolete_bundle;
+       has_function_privilege('service_role','public.party_event_loadout_save_server_v1(uuid,uuid,uuid,text,integer,text,jsonb)','execute') as forbidden_obsolete_bundle,
+       has_function_privilege('service_role','private.party_event_start_admitted_v1(uuid,text,bigint,jsonb,text,text)','execute') as forbidden_helper_direct_call;
 select i.status, s.mitigation_policy, count(*) as events
 from private.party_event_formation_strategy_v1 s join private.party_weekly_event_instances_v2 i on i.id=s.event_id
  group by i.status,s.mitigation_policy order by i.status,s.mitigation_policy;
 commit;
 ```
 
-Both `forbidden_*` values must be false. No personal account data need be exported to confirm aggregate counts and gates. Empty settings are disabled. Keep the existing shared Party gates and the independent B admission/mitigation gates distinct. Keep ordinary co-op/compiler isolation, and only the dedicated, path-restricted authenticated Party runtime enabled for the separately approved cohort. Verify canonical Edge parity, the dedicated artifact hash + scoped route/auth tests, minimum client compatibility, actual signed Android/iOS device gameplay, and protected staging evidence on the **combined** exact release SHA before promotion. This database-only pass cannot satisfy those separate gates.
+All `forbidden_*` values must be false. No personal account data need be exported to confirm aggregate counts and gates. Empty settings are disabled. Keep the existing shared Party gates and the independent B admission/mitigation gates distinct. Keep ordinary co-op/compiler isolation, and only the dedicated, path-restricted authenticated Party runtime enabled for the separately approved cohort. Verify canonical Edge parity, the dedicated artifact hash + scoped route/auth tests, minimum client compatibility, actual signed Android/iOS device gameplay, and protected staging evidence on the **combined** exact release SHA before promotion. This database-only pass cannot satisfy those separate gates.
 
 ## Reproducible disposable database proof
 
@@ -53,9 +57,11 @@ export PARTY_PG_DISPOSABLE=I_UNDERSTAND_LOCAL_SYNTHETIC_ONLY
 export PARTY_PG_DRIVER=/path/to/disposable-driver-directory
 # Optional deliberate red test: apply old migrations only and demonstrate both original races.
 PARTY_PG_BASELINE_RACES=1 node tests/party-event-production-readiness-pg.mjs
+PARTY_PG_BASELINE_START_FENCE=1 node tests/party-event-production-readiness-pg.mjs
 # Required green tests on complete chain:
 node tests/party-event-production-readiness-pg.mjs
 node tests/party-event-selected-lineup-v2.mjs
+node tests/monday-selected-launch-pg.mjs
 # Also verify default fast PGlite path still passes without opt-in:
 unset PARTY_PG_URL PARTY_PG_DISPOSABLE PARTY_PG_DRIVER
 node tests/party-event-selected-lineup-v2.mjs

@@ -107,7 +107,6 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
    {hardened?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:accent}]}><Text style={[s.partyName,{color:accent}]}>{st('Hardened threat')} · {st('Hardened +{percent}%',{percent:hardened.percent})}</Text><Text style={[s.detail,{color:C.muted}]}>{st('Your guild has been clearing this boss with attempts to spare, so this week it has {percent}% more health. Needing every attempt brings it back down.',{percent:hardened.percent})}</Text></View>:null}
    {presentation.focusRole?<View style={[s.mechanic,{backgroundColor:C.panel2,borderColor:accent}]}><Text style={[s.partyName,{color:accent}]}>{st('{role} focus',{role:st(presentation.focusRole)})} · {st('65% general / 35% focus')}</Text><Text style={[s.detail,{color:C.muted}]}>{socialLabel(language,presentation.focusDescription??'')}</Text></View>:null}
    {!pending&&row.lastAttemptDamage!=null?<Pressable accessibilityRole="button" accessibilityLabel={st('View attempt summary')} onPress={openTheater} style={({pressed})=>[s.lastAttempt,{borderColor:C.line},pressed&&s.pressed]}><View style={s.flex}><Text style={[s.meta,{color:C.muted}]}>{st('Last attempt')}</Text><Text style={[s.partyName,{color:C.text}]}>{n(row.lastAttemptDamage)} {st(row.kind==='weekly'?'Contribution':'Damage')}</Text></View><Text style={[s.meta,{color:accent,fontWeight:'700'}]}>{st('Summary')} ›</Text></Pressable>:null}
-   <ContributionScores row={row} accent={accent} n={n}/>
    <View style={[s.row,s.sectionHead]}>
     <Text accessibilityRole="header" style={[s.sectionTitle,{color:accent}]}>{st('Milestone rewards')}</Text>
     <Text accessibilityLiveRegion="polite" style={[s.meta,{color:view.milestones.some(m=>m.ready)?C.good:C.muted}]}>{st(view.milestones.some(m=>m.ready)?'Reward unlocked':view.milestones.every(m=>m.claimed)?'Claimed':'Guild progress needed')}</Text>
@@ -118,6 +117,7 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
     <Text style={[s.linkText,{color:C.info}]}>{st(showAllMilestones?'Hide other milestone rewards':'View all milestone rewards')}</Text>
     <Text style={{color:C.muted,fontSize:18}}>{showAllMilestones?'▴':'▾'}</Text>
    </Pressable>:null}
+   <ContributionScores row={row} accent={accent} n={n}/>
    <View style={[s.partySection,{borderColor:C.line}]}>
     <Text accessibilityRole="header" style={[s.sectionTitle,{color:C.text}]}>{st('Your battle party')}</Text>
     <View style={s.party}><View style={[s.portrait,{backgroundColor:C.panel2}]}>{state?.character?<Image accessible={false} source={classIconArtwork[state.character.classId]} style={s.portraitArt}/>:<UiIcon name="character" size={34}/>}</View><View style={[s.portrait,{backgroundColor:C.panel2}]}>{companionArt?<Image accessible={false} source={companionArt} resizeMode="contain" style={s.portraitArt}/>:<UiIcon name="companions" size={30} muted/>}</View><View style={s.flex}><Text style={[s.partyName,{color:C.text}]}>{state?.character?.name??st('Your character')}</Text><Text style={[s.meta,{color:C.muted}]}>{contentText(language,companion?.name)||st('No companion equipped')}</Text></View></View>
@@ -134,17 +134,17 @@ export function GuildPveEncounterCard({row,state,guildRewards=[],numberMode='abb
 const s=StyleSheet.create({
  theaterScene:{height:320,overflow:'hidden',alignItems:'center',justifyContent:'center',borderRadius:16},theaterSceneImage:{opacity:.8,borderRadius:16},theaterShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(5,8,13,.45)'},theaterBoss:{width:244,height:244},theaterMechanic:{fontSize:11,lineHeight:18,color:'#fff1d0',fontWeight:'800',paddingHorizontal:12,paddingVertical:3,textAlign:'center',backgroundColor:'rgba(5,8,13,.75)'},theaterBossName:{color:'#fff5dc',fontSize:19,lineHeight:26,fontWeight:'900',textAlign:'center',backgroundColor:'rgba(5,8,13,.75)',paddingHorizontal:12,paddingVertical:7},theaterParty:{padding:12,borderWidth:1,borderRadius:14,flexDirection:'row',alignItems:'center',gap:10},theaterStatus:{borderWidth:1,borderRadius:14,padding:16,gap:14},
  // Stage: full-bleed scene that breaks out of the Guild scroll padding.
- encounter:{marginHorizontal:-spacing.md},hero:{minHeight:340,justifyContent:'space-between',overflow:'hidden'},heroCompact:{minHeight:300},backdrop:{opacity:.75,width:'100%',height:'100%'},heroShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(5,8,13,.38)'},
+ encounter:{marginHorizontal:-spacing.md},hero:{minHeight:0,justifyContent:'space-between',overflow:'hidden'},heroCompact:{minHeight:0},backdrop:{opacity:.75,width:'100%',height:'100%'},heroShade:{...StyleSheet.absoluteFill,backgroundColor:'rgba(5,8,13,.38)'},
  heroTop:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:spacing.md,paddingTop:12},heroKind:{fontSize:13,lineHeight:18,fontWeight:'800',color:'#F3E6CF'},
  heroPills:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'flex-end',gap:6},hardenedPill:{borderWidth:1,borderColor:'#E7C35A'},
  duration:{backgroundColor:'rgba(5,8,13,.8)',borderRadius:20,paddingHorizontal:10,paddingVertical:5},durationText:{fontSize:11,lineHeight:16,color:'#eee9df',fontWeight:'700'},
- bossArt:{position:'absolute',width:208,height:208,alignSelf:'center',top:34},bossArtCompact:{width:172,height:172,top:36},
+ bossArt:{width:176,height:176,alignSelf:'center'},bossArtCompact:{width:144,height:144},
  heroCopy:{backgroundColor:'rgba(5,8,13,.8)',paddingHorizontal:spacing.md,paddingTop:10,paddingBottom:12,gap:6},
  bossTitle:{color:'#d0c5d8',fontSize:12,lineHeight:17},bossName:{color:'#faf5ec',fontSize:26,lineHeight:31,fontWeight:'800'},
  hpStripes:{flexDirection:'row',gap:2},hpStripe:{flex:1,height:11,borderRadius:2},
  heroMeta:{fontSize:12,lineHeight:17,color:'#D7DCE4'},heroMetaStrong:{color:'#FFFFFF',fontWeight:'800'},
- body:{paddingHorizontal:spacing.md,paddingTop:spacing.md,gap:14},
- actionBar:{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:14},
+ body:{paddingHorizontal:spacing.md,paddingTop:spacing.md,gap:10},
+ actionBar:{flexDirection:'row',alignItems:'center',gap:8,padding:9,borderRadius:12},
  attemptStripes:{flexDirection:'row',gap:4,marginTop:6,maxWidth:140},attemptStripe:{flex:1,height:6,borderRadius:3},
  fight:{flexBasis:'52%',flexGrow:0,flexShrink:1},fightStack:{flexBasis:'auto',alignSelf:'stretch'},
  pending:{flexBasis:'55%',flexDirection:'row',alignItems:'center',gap:8},pendingStack:{flexBasis:'auto'},

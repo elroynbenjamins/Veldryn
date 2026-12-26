@@ -108,7 +108,7 @@ ok(account.includes('lockedItems.map(id=>')&&account.includes('accessibilityStat
 
 const guildFuture=read('src/screens/GuildScreen.tsx');
 const guildNavigation=read('src/components/GuildNavigation.tsx');
-ok(guildFuture.includes('<GuildNavigation value={onlineSection}')&&guildNavigation.includes("GuildPrimarySection='Home'|'Hall'|'Activities'|'Roster'"),'Online Guild navigation must prioritize four primary destinations');
+ok(guildFuture.includes('<GuildNavigation value={onlineSection}')&&guildNavigation.includes("GuildPrimarySection='Home'|'Hall'|'Activities'|'PvE'|'Roster'"),'Online Guild navigation must prioritize five primary destinations');
 ok(guildFuture.includes("onlineSection==='Home'?<GuildOnlineHome"),'Online Guild must expose a dedicated overview home');
 ok(guildFuture.includes('<OnlineGuildMusterPanel ')&&guildFuture.includes('projects={onlineProjects}')&&guildFuture.includes("onlineSection==='Progress'?<GuildProgressPanel")&&guildFuture.includes("onlineSection==='PvE'?(isValidElement")&&guildFuture.includes('cloneElement(onlinePve,{headerHelp:headerGuide,raidScope:JSON.stringify('),"Guild navigation must separate Muster, Progress Projects and PvE");
 ok(guildFuture.includes("onlineSection==='Manage'?<View style={s.sectionStack}")&&guildFuture.includes('{onlineCustomize}')&&!guildFuture.includes('{onlineDirectory}'),'Member-only management must keep customization without displaying guild creation');

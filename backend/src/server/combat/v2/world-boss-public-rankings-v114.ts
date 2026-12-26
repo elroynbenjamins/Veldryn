@@ -2,12 +2,20 @@
  * last party, private save or attempt metadata to clients requesting this version. */
 import type {WorldBossBoardViewV108,WorldBossRankedRowV108} from './world-boss-rankings-v108';
 import type {WorldBossPgV110} from './world-boss-store-pg-v110';
-import type {PlayerNameStylePreference} from '../../../../../apps/mobile/src/core/player-name-style';
+// The public wire DTO is structurally compatible with the mobile preference,
+// but must not import account entitlement and native UI modules into the
+// standalone server build.
+export interface WorldBossPublicNameStyleV114 {
+ readonly mode:'default'|'solid'|'gradient';
+ readonly solidColor?:string;
+ readonly gradientColors?:string[];
+ readonly animation?:'none'|'flow'|'prismatic';
+}
 
 export const WORLD_BOSS_PUBLIC_RANK_LIMIT_V114=25 as const;
 export interface WorldBossPublicRankRowV114 {
  readonly rank:number;readonly isViewer:boolean;readonly creditedDamage:number;readonly displayName:string;
- readonly guildTag?:string;readonly guildTagColorId?:string;readonly nameStyle?:PlayerNameStylePreference;
+ readonly guildTag?:string;readonly guildTagColorId?:string;readonly nameStyle?:WorldBossPublicNameStyleV114;
 }
 export interface WorldBossPublicBoardV114 extends Pick<WorldBossBoardViewV108,'board'|'totalRanked'|'viewerTopPercent'> {
  readonly schema:'wb_public_ranks_v114';readonly top:readonly WorldBossPublicRankRowV114[];
@@ -15,7 +23,7 @@ export interface WorldBossPublicBoardV114 extends Pick<WorldBossBoardViewV108,'b
 }
 interface PublicIdentity {account_id:string;display_name:string;guild_tag:string|null;guild_tag_color_id:string|null;player_name_style:unknown;}
 const HEX=/^#[0-9a-f]{6}$/i;
-function safeStyle(raw:unknown):PlayerNameStylePreference|undefined{
+function safeStyle(raw:unknown):WorldBossPublicNameStyleV114|undefined{
  if(!raw||typeof raw!=='object')return undefined;
  const row=raw as Record<string,unknown>;
  if(row.mode==='solid'&&typeof row.solidColor==='string'&&HEX.test(row.solidColor))return {mode:'solid',solidColor:row.solidColor,animation:'none'};

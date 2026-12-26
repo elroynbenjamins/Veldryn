@@ -448,7 +448,7 @@ function SkillHub({state,now,onSelect,onCombat,onCharacter,combatV2,onOpenCombat
  <GameModalHeader domain="combat" eyebrow={n('Combat skill').toLocaleUpperCase(language)} title={classCodexText(language,'Class passives')} onClose={()=>setDisciplinesOpen(false)}/>
  <ScrollView showsVerticalScrollIndicator={false} showsHorizontalScrollIndicator={false} style={{flexShrink:1}} contentContainerStyle={hubStyles.modalBody}>
   <Text style={hubStyles.modalCopy}>{classCodexText(language,'One Combat skill improves these bonuses up to level 60.')}</Text>
-  {state.character&&codexClassPassives(state.character.classId).map(row=><View key={row.label} style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{classCodexText(language,row.label)}</Text><Text style={hubStyles.modalValue}>+{row.percent}%</Text></View>)}
+  {state.character&&codexClassPassives(state.character.classId).map(row=><View key={row.label} style={hubStyles.modalStat}><Text style={hubStyles.modalLabel}>{classCodexText(language,row.label)}</Text><Text style={hubStyles.modalValue}>{germanPercentSpacing(language,'+'+row.percent+'%')}</Text></View>)}
  </ScrollView>
 </GameModalSurface></>;
 }

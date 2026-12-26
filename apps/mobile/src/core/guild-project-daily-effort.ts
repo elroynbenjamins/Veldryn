@@ -1,6 +1,6 @@
 /**
  * The Guild Project ledger counts 3,000 ms per base effort point
- * (20 effort per active minute), with a two-hour daily UTC cap.
+ * (20 effort per active minute), with a server-projected daily UTC cap (3,500 base points since November 22).
  * Guild efficiency boosts the awarded points, not this activity allowance.
  */
 export type GuildProjectDailyEffort={

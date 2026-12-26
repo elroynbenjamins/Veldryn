@@ -159,7 +159,7 @@ export const guildGuideIt:GuildGuideLocaleTable = {
       ],
       [
         "Come conta il contributo",
-        "Combattimento, raccolta, creazione e donazioni idonee contano se corrispondono al progetto attivo. Dove previsto, combattimento e raccolta danno 20 impegno al minuto e creazione 5 per oggetto. Alcuni progetti limitano a 2.400 impegno al giorno e al 50% del bersaglio per un singolo membro, nelle gilde con almeno due membri. Talvolta servono più partecipanti."
+        "Combattimento, raccolta, creazione e donazioni idonee contano se corrispondono al progetto attivo. Dove previsto, combattimento e raccolta danno 20 impegno al minuto e creazione 5 per oggetto. Alcuni progetti limitano a 3.500 impegno al giorno e al 50% del bersaglio per un singolo membro, nelle gilde con almeno due membri. Talvolta servono più partecipanti."
       ],
       [
         "Premi personali e della gilda",

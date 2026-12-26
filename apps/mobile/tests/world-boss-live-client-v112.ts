@@ -2,6 +2,13 @@
 import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import type {WorldBossPublicNameStyleV114} from '../../../backend/src/server/combat/v2/world-boss-public-rankings-v114';
+import type {PlayerNameStylePreference} from '../src/core/player-name-style';
+// Compile both directions in the mobile test project, not the standalone server
+// project, so the wire DTO can never drift from the rendering preference.
+type Assert<T extends true>=T;
+export type PublicNameStyleWireCompatible=Assert<WorldBossPublicNameStyleV114 extends PlayerNameStylePreference?true:false>;
+export type MobileNameStyleWireCompatible=Assert<PlayerNameStylePreference extends WorldBossPublicNameStyleV114?true:false>;
 import {worldBossAfterFailure as after,worldBossLiveErrorKind as kind,worldBossOrder,worldBossPartyToggle,worldBossPersonalDraft,worldBossPersonalReady,worldBossPersonalStock,type WorldBossLivePreparation} from '../src/core/world-boss-live';
 
 for(const [code,expected] of Object.entries({feature_disabled:'hidden',world_boss_v110_no_event:'no_event',world_boss_v109_unknown_event:'no_event',world_boss_v109_no_attempts_left:'no_attempts',

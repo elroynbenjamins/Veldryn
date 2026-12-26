@@ -159,7 +159,7 @@ export const guildGuideTr:GuildGuideLocaleTable = {
       ],
       [
         "Katkın nasıl sayılır?",
-        "Savaş, toplama, üretim ve uygun bağışlar etkin projenin gereksinimleriyle eşleşirse sayılır. Geçerli olduğunda savaş ve toplama dakikada 20, üretim eşya başına 5 çaba verir. Bazı projeler günlük 2.400 çaba ve iki veya daha çok üyeli loncalarda tek üyenin hedefin en fazla %50'sini karşılaması sınırına sahiptir. Birden çok katkıcı gerekebilir."
+        "Savaş, toplama, üretim ve uygun bağışlar etkin projenin gereksinimleriyle eşleşirse sayılır. Geçerli olduğunda savaş ve toplama dakikada 20, üretim eşya başına 5 çaba verir. Bazı projeler günlük 3.500 çaba ve iki veya daha çok üyeli loncalarda tek üyenin hedefin en fazla %50'sini karşılaması sınırına sahiptir. Birden çok katkıcı gerekebilir."
       ],
       [
         "Kişisel ve lonca ödülleri",

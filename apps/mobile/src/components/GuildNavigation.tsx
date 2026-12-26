@@ -6,12 +6,13 @@ import {textC} from '../i18n/screen-copy-c';
 import {guildNavigationText} from '../i18n/guild-navigation-ui';
 
 /** Keep the stable route IDs for the application, guide and deep links; only
- * four destinations appear in the visible primary strip. */
-export type GuildPrimarySection='Home'|'Hall'|'Activities'|'Roster';
+ * five destinations appear in the visible primary strip. */
+export type GuildPrimarySection='Home'|'Hall'|'Activities'|'PvE'|'Roster';
 const destinations=[
  {id:'Home',label:'Hub'},
  {id:'Hall',label:'Progression'},
  {id:'Activities',label:'Activities'},
+ {id:'PvE',label:'Raid'},
  {id:'Roster',label:'Members'},
 ] as const;
 
@@ -21,19 +22,20 @@ export function guildPrimarySection(value:string,progressTab?:'Projects'|'Skills
   case 'Home':return 'Home';
   case 'Hall':case 'Skills':case 'Bank':return 'Hall';
   case 'Progress':return progressTab==='Skills'?'Hall':'Activities';
-  case 'Activities':case 'PvE':case 'Events':return 'Activities';
+  case 'Activities':case 'Events':return 'Activities';
+  case 'PvE':return 'PvE';
   case 'Roster':case 'Manage':case 'Appearance':case 'Chat':return 'Roster';
   default:return null;
  }
 }
 
-/** Persistent four-way navigation. Wrap long translated text rather than
+/** Persistent five-way navigation. Wrap long translated text rather than
  * shrinking or clipping labels and preserve a 44dp minimum touch target. */
 export function GuildNavigation({value,progressTab,onChange,voteReminder=false,chatUnread=0}:{value:string;progressTab?:'Projects'|'Skills';onChange:(next:GuildPrimarySection)=>void;voteReminder?:boolean;chatUnread?:number}){
  const language=useGameLanguage(),st=useSocialText(),C=useGameTheme();
  const active=guildPrimarySection(value,progressTab);
  return <View accessibilityRole="tablist" accessibilityLabel={textC(language,'Guild sections')} style={[s.tabs,{backgroundColor:C.bg}]}>
-  {destinations.map(item=>{const selected=active===item.id,vote=item.id==='Activities'&&voteReminder,unread=item.id==='Roster'&&chatUnread>0,label=guildNavigationText(language,item.label);return <Pressable
+  {destinations.map(item=>{const selected=active===item.id,vote=item.id==='Activities'&&voteReminder,unread=item.id==='Roster'&&chatUnread>0,label=item.id==='PvE'?st('Raid'):guildNavigationText(language,item.label);return <Pressable
    key={item.id}
    accessibilityRole="tab"
    accessibilityLabel={label+(vote?' · '+st('Vote open'):unread?' · '+st('{count} unread',{count:chatUnread}):'')}

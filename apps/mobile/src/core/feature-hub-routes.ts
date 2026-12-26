@@ -22,5 +22,10 @@ export function featureHubShellPolicy(route:string,guildEventPageOpen=false){
   } as const;
 }
 
+/** The explicit overlay may still serve Party previews, but cannot leak into Events, patch notes or non-ranking World Boss surfaces. */
+export function featureHubChatOverlayAllowed(route:string,worldBossRankingsVisible=false){
+  return route!=='Events'&&route!=='PatchNotes'&&(route!=='WorldBoss'||worldBossRankingsVisible);
+}
+
 /** Debug builds only. Not a substitute for Market/World Boss/Party Event server gates. */
 export const FEATURE_HUB_QA_ENABLED=typeof __DEV__!=='undefined'&&__DEV__===true;

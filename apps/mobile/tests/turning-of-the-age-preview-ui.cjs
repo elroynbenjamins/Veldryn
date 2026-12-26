@@ -56,8 +56,8 @@ assert.match(shell,/hideActivityBar:immersive/);
 assert.match(shell,/hideGlobalChatDock:immersive/);
 assert.match(app,/showActivityBar=\{tab!=='PatchNotes'&&tab!=='ProfileCustomize'&&tab!=='Coop'&&tab!=='Events'/);
 assert.match(app,/hideDock=\{uiV2Shell\|\|tab==='PatchNotes'\|\|tab==='ProfileCustomize'\|\|tab==='Coop'\|\|featureHubShell.hideGlobalChatDock/);
-assert.match(app,/visible=\{showChatOverlay&&tab!=='Events'&&tab!=='PatchNotes'\}/,'no carry-over chat modal on immersive event or patch-notes screens');
-assert.match(app,/if\(tab==='Events'\)setShowChatOverlay\(false\)/);
+assert.match(app,/visible=\{showChatOverlay&&featureHubChatOverlayAllowed\(tab,worldBossRankingsVisible\)\}/,'no carry-over chat modal on immersive event or patch-notes screens');
+assert.match(app,/if\(!featureHubChatOverlayAllowed\(tab,worldBossRankingsVisible\)\)setShowChatOverlay\(false\)/);
 const visual=source('src/theme/remembrance-visuals.ts');
 assert.match(visual,/remembranceHeroHasTitle=true/);
 for(const name of ['hero','pet','companion','emote','chronicle']){
